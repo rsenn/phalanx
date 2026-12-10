@@ -849,3 +849,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-10 20:25 - roman
 
 > The Net sidepane isn't the full height... fix it.. forge an update..    reinstall and restart server.. then commit and push
+
+## 2026-12-10 20:40 - roman
+
+> A result like this should have the filename in the pane title and inside the pane only linenumbers... write to CLAUDE.md that every changeset should trigger a reinstall and restart the server using passwordless sudo...  and then commit and push

@@ -1,1 +1,1 @@
-the Net pane uses the full height
+result panes: file name in the title, line numbers inside

@@ -179,7 +179,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 
 /* result entries - muted */
 .transcript-entry.result { border:1px solid var(--line); background:var(--pane-bg); color:var(--mute); }
-.transcript-entry.result::before { color:var(--mute); content:"result"; }
+.transcript-entry.result::before { color:var(--mute); text-transform:none; }
 .transcript-entry.result .num { color:var(--reasoning-color); }
 
 /* answer entries (model final response) - pink accent */

@@ -282,6 +282,31 @@ function mon(v, cls, html) {
   return d;
 }
 
+/* grep-style result "file:12:text" -> {file, text}: one file gives the pane title and rows "12:text"; several
+   files give a header row per run of lines; null when a line does not have the shape */
+function grepResult(text) {
+  const lines = String(text ?? '').split('\n').filter(l => l != '');
+  const rows = lines.map(l => /^([^\s:][^:]*):(\d+):(.*)$/.exec(l));
+
+  if(!rows.length || rows.some(r => !r)) return null;
+
+  const files = [...new Set(rows.map(r => r[1]))];
+
+  if(files.length == 1) return { file: files[0], text: rows.map(r => `${r[2]}:${r[3]}`).join('\n') };
+
+  let last = '';
+  return { file: null, text: rows.map(r => (r[1] == last ? '' : `${(last = r[1])}\n`) + `${r[2]}:${r[3]}`).join('\n') };
+}
+
+/* a tool result as a block: a grep result gets its file as the pane title and only line numbers inside */
+function monResult(v, prefix, text, ansi) {
+  const g = ansi ? null : grepResult(text);
+  const d = mon(v, 'result', `${prefix}${resultText(v, g ? g.text : text, ansi)}`);
+
+  if(g?.file) d.setAttribute('data-label', g.file);
+  return d;
+}
+
 /* a tool result in both sizes; CSS shows the short one (3 lines and a count) or the long one (12 lines), so the
    Verbose switch works on what is already printed */
 function resultText(v, text, ansi) {
@@ -387,7 +412,7 @@ function activity(v, ev) {
     case 'toolresult': {
       const c = v.card?.name == ev.name ? v.card : null;
 
-      if(!c) { mon(v, 'result', `└ ${resultText(v, ev.text, ev.ansi)}`); break; }
+      if(!c) { monResult(v, '└ ', ev.text, ev.ansi); break; }
 
       const failed = /^(error|\(declined)/.test(ev.text ?? '');
 
@@ -572,7 +597,7 @@ async function history(v, h) {
         term(v, `* ${tc.name} ${argsText(tc.args, 240)}\n`);
       }
     } else if(m.role == 'tool') {
-      mon(v, 'result', `\u2514 ${resultText(v, text)}`);
+      monResult(v, '\u2514 ', text);
       term(v, `  ${text.split('\n').slice(0, 3).join('\n  ')}\n`);
     }
   }

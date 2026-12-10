@@ -1,5 +1,13 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (grepResult, monResult): a grep-style result
+	(`file:12:text`) shows the file as the pane title and only line
+	numbers inside; several files get a header row per run.
+	* web/style.css (.transcript-entry.result::before): the title keeps
+	the file's case.
+	* CLAUDE.md: every changeset reinstalls and restarts the server with
+	passwordless sudo.
+
 	* web/style.css (#pane-network .content): no 16em cap; the Net view
 	fills the pane and scrolls as a whole.
 	* cmake/web-version.cmake, CMakeLists.txt: cmake --install writes
