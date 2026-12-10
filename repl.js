@@ -7313,7 +7313,13 @@ async function main() {
         try {
           const remote = await client.listModels().catch(() => null);
           const usable = remote ? getFilteredModels(null, remote).filter(m => m.available && !m.limited?.blocked && m.status !== 'exhausted' && (m.tools !== false || opts.noTools)) : [];
-          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], rows: likelyModels(usable, 400, Date.now(), true).map(c => c.row) };
+          /* the routes of /route: auto, auto:AXIS and the gateway's named chains; cmd is what a tap on the row types */
+          const routes = gateway?.enabled && remote ? [
+            { name: 'auto', cmd: '/route auto', text: 'the gateway\'s active fallback chain' },
+            ...ROUTE_AXES.map(([n, text]) => ({ name: `auto:${n}`, cmd: `/route ${n}`, text })),
+            ...remote.filter(m => m.name.startsWith('auto:') && !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name)).map(m => ({ name: m.name, cmd: `/route profile ${m.name.slice(5)}`, text: m.available ? 'named chain' : 'named chain, nothing can serve it now' })),
+          ] : [];
+          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], routes, rows: likelyModels(usable, 400, Date.now(), true).map(c => c.row) };
           const json = JSON.stringify(data);
 
           if(json !== lastModels) {

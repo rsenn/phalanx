@@ -1222,6 +1222,12 @@ left empty), the primary only checks and splices the result. It is the same note
 (constant, so `isDefaultSystem` can strip it); it is a prompt rule, the harness does not refuse
 a primary that does the job itself. `/delegate add|remove` refresh the system prompt, as `on|off` do.
 
+### Web slash popup (2026-12-11)
+
+`web/commands.js` (`SLASH`: name, synopsis, description, argument words) feeds the popup that opens above the web input
+when the line starts with `/` (`cmdMatches`, `paintCmds` in `web/app.js`). A new command goes in `HELP_TEXT` and in this
+table; `tests/test-web-commands.js` fails when a `HELP_TEXT` command is missing from it.
+
 ### Web UI follows the TUI theme (2026-12-09)
 
 Decision: the web UI draws its panes in the colours of the TUI theme (`lib/palette.js`, `theme.json`),

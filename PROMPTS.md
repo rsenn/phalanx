@@ -978,3 +978,20 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-10 22:49 - roman
 
 > Make all these colored like in the TUI
+
+## 2026-12-11 09:00 - roman
+
+> In the Web UI when / is entered as first character in the editbox, then show a popup pane above the editbox which offers command (and argument) completion and shows the synopsis of the commands (and a short description with a few words)
+
+## 2026-12-11 09:10 - roman
+
+> Make column headers lowercase.. add a "Context" header above the context size... make them clickable (to toggle sort by that column - always descending order)..
+
+## 2026-12-11 09:20 - roman
+
+> 'model: openai/glm-5.3-flash - the conversation so far is kept"
+> wrapped text is always a variable-width font
+
+## 2026-12-11 09:30 - roman
+
+> Yes i want that  (web model table: first group of rows auto, auto:smart, auto:fast, gateway profiles; tap runs /route X)

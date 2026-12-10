@@ -1,3 +1,43 @@
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (pushModels), web/app.js (renderRouting), web/style.css
+	(#routing .route): the model table starts with the gateway's routes
+	(auto, auto:smart, fast, cheap, reliable, balanced and its named chains)
+	and a tap on one runs the /route command; the route in use is marked.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (.tpanel .hs.wrap): wrapped panel text, such as the
+	result of /model, is set in the page's proportional font; only text
+	that scrolls sideways keeps the fixed-width font.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (sortBy), web/style.css (#routing th): the sorted header
+	has no triangle; the table starts sorted by rate (highlighted) and a tap
+	on another header sorts by that one.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (renderRouting), web/style.css (#routing .age): the age of
+	the last probe is blue, so it differs from the quota percentage.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (renderRouting, sortBy), web/console.html, web/style.css
+	(#routing th): the model table headers are lowercase, the context size
+	has a "context" header, and a tap on a header sorts by that column,
+	highest first; a second tap goes back to the session's order.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/commands.js, web/app.js (cmdMatches, paintCmds, pickCmd),
+	web/console.html, web/style.css (#cmdpop), web/sw.js: typing "/" as the
+	first character of the input opens a popup above it that completes
+	command names and their arguments (arrows, Tab, Enter, tap) and shows
+	the synopsis and a short description of the selected command.
+	* tests/test-web-commands.js: every command of HELP_TEXT is in the table.
+
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/look.js (note, card, waveNote), tests/test-note-sink.js: the line

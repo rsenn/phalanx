@@ -1110,6 +1110,9 @@ const strengthHex = tier => STRENGTH_COLORS[Math.max(0, Math.min(9, Math.round(t
 /* quota left, as in the TUI: green plenty, yellow less, orange little, red (nearly) depleted */
 const leftHex = p => (p > 60 ? '#4ade80' : p > 30 ? '#eab308' : p > 10 ? '#f97316' : '#ef4444');
 
+/* the column the model table is sorted by, highest first (rate until another header is tapped) */
+let sortBy = 'rate';
+
 function renderRouting() {
   const v = views.get(shown);
   const body = $('routing').tBodies[0];
@@ -1122,12 +1125,32 @@ function renderRouting() {
   const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? `${Math.round(s)}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`; };
   const rows = m.rows.filter(r => (r.likely || $('mall').checked || r.name == m.current || pinned.has(r.name)) && (!q || `${r.name} ${r.platforms.join(' ')}`.toLowerCase().includes(q)));
 
-  body.innerHTML = rows.map(r => {
+  if(sortBy) {
+    const key = { rate: r => r.rating, model: r => r.name, context: r => r.ctx, quota: r => quotaOf(r.name)?.left }[sortBy];
+    const cmp = (a, b) => (typeof a == 'string' ? a.localeCompare(b) : a - b);
+
+    /* descending; rows without a value go last */
+    rows.sort((a, b) => {
+      const x = key(a), y = key(b);
+
+      return x == null ? (y == null ? 0 : 1) : y == null ? -1 : cmp(y, x);
+    });
+  }
+  for(const h of document.querySelectorAll('#routing th [data-sort]')) h.classList.toggle('on', h.dataset.sort == sortBy);
+
+  /* the routes of /route (auto, auto:smart, gateway profiles) come first; a tap runs their command */
+  const routeRows = (m.routes ?? []).filter(r => !q || `${r.name} ${r.text}`.toLowerCase().includes(q)).map(r => {
+    const on = r.name == m.current;
+
+    return `<tr class="route${on ? ' cur' : ''}" data-cmd="${esc(r.cmd)}"><td>${on ? '<div class="inuse" title="in use">\u25b6</div>' : ''}</td><td colspan="2"><div class="l"><span class="mname rname">${esc(r.name)}</span></div><div class="l muted"><span>${esc(r.text)}</span></div></td></tr>`;
+  }).join('');
+
+  body.innerHTML = routeRows + rows.map(r => {
     const on = r.name == m.current;
     const sel = pinned.has(r.name);
     const ctx = r.ctx ? `${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`}` : '';
     const caps = r.caps.join(' ');
-    const seen = r.warm ? '<span class="ok">warm</span>' : r.seenAt ? `<span class="ok">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
+    const seen = r.warm ? '<span class="age">warm</span>' : r.seenAt ? `<span class="age">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
     const q = quotaOf(r.name);
     const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${leftHex(q.left)}">${q.left}%</span>`;
 
@@ -1149,6 +1172,13 @@ async function loadQuota() {
 loadQuota();
 setInterval(loadQuota, 30000);
 
+$('routing').tHead.onclick = e => {
+  const h = e.target.closest('[data-sort]');
+
+  if(!h) return;
+  sortBy = h.dataset.sort;
+  renderRouting();
+};
 $('mq').oninput = renderRouting;
 $('mall').onchange = renderRouting;
 /* the model table: a tap uses the model (/model NAME); a long press or a quick double tap selects or deselects it
@@ -1184,6 +1214,9 @@ function toggleSelect(name) {
   tbl.onclick = e => {
     const name = rowName(e);
     const v = views.get(shown);
+    const cmd = e.target.closest('tr[data-cmd]')?.dataset.cmd;
+
+    if(cmd && v) return void sendMsg({ type: 'input', session_id: v.id, data: `${cmd}\n` });
 
     if(swallow) return void (swallow = false);
     if(!name || !v?.models) return;
@@ -1326,8 +1359,72 @@ $('inputbar').onsubmit = e => {
   v.suggest = '';
   paintSuggest(v);
   paintSend(v);
+  paintCmds();
 };
-$('input').oninput = () => paintSend(views.get(shown));
+$('input').oninput = () => { paintSend(views.get(shown)); paintCmds(); };
+
+/* slash popup above the input: "/" as first character lists the commands, "/mode " their arguments.
+ *
+ *   "/mo"      /mode, /model, /mouse   (name starts with it)
+ *   "/mode p"  plan                    (argument words of /mode)
+ */
+let cmdItems = [], cmdSel = 0;
+
+function cmdMatches(text) {
+  if(!text.startsWith('/') || text.includes('\n') || typeof SLASH == 'undefined') return [];
+  const m = /^(\/\S*)(?:\s+(.*))?$/.exec(text);
+
+  if(!m) return [];
+  const [, name, rest] = m;
+
+  if(rest === undefined) {
+    const low = name.toLowerCase();
+    const starts = SLASH.filter(c => c[0].startsWith(low));
+    const items = starts.length ? starts : SLASH.filter(c => c[0].includes(low.slice(1)));
+
+    return items.map(c => ({ base: c[0], insert: c[0] + (c[3] || /[ \[]/.test(c[1].slice(c[0].length)) ? ' ' : ''), name: c[0], syn: c[1], desc: c[2] }));
+  }
+  const c = SLASH.find(c => c[0] == name.toLowerCase());
+
+  if(!c) return [];
+  const low = rest.toLowerCase();
+  const args = (c[3] ?? []).filter(a => a.startsWith(low) && a != low);
+
+  return args.map(a => ({ base: `${c[0]} ${a}`, insert: `${c[0]} ${a}`, name: a, syn: c[1], desc: c[2] }));
+}
+
+function paintCmds() {
+  const pop = $('cmdpop');
+  const text = $('input').value;
+  const c = SLASH.find(c => text.toLowerCase().startsWith(`${c[0]} `));
+
+  cmdItems = cmdMatches(text);
+  cmdSel = Math.min(cmdSel, Math.max(0, cmdItems.length - 1));
+  pop.hidden = !cmdItems.length;
+  if(!cmdItems.length) return;
+  const sel = cmdItems[cmdSel];
+  const li = cmdItems.map((it, i) => `<li data-i="${i}"${i == cmdSel ? ' class="on"' : ''}><span class="cn">${esc(it.name)}</span>${c ? '' : `<span class="cd">${esc(it.desc)}</span>`}</li>`);
+
+  pop.innerHTML = `<ul>${li.join('')}</ul><div class="cs"><b>${esc(sel.syn)}</b> <span>${esc(sel.desc)}</span></div>`;
+  pop.querySelector('li.on')?.scrollIntoView({ block: 'nearest' });
+}
+
+function pickCmd(i) {
+  const it = cmdItems[i];
+
+  if(!it) return;
+  $('input').value = it.insert;
+  $('input').focus();
+  paintSend(views.get(shown));
+  paintCmds();
+}
+
+$('cmdpop').onmousedown = e => e.preventDefault();
+$('cmdpop').onclick = e => {
+  const li = e.target.closest('li[data-i]');
+
+  if(li) pickCmd(+li.dataset.i);
+};
 $('stop').onclick = () => {
   const v = views.get(shown);
 
@@ -1343,6 +1440,27 @@ $('input').onkeydown = e => {
     v.suggest = '';
     paintSuggest(v);
     return;
+  }
+  if(cmdItems.length && !$('cmdpop').hidden) {
+    const n = cmdItems.length;
+
+    if(e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+      e.preventDefault();
+      cmdSel = (cmdSel + (e.key == 'ArrowDown' ? 1 : n - 1)) % n;
+      return void paintCmds();
+    }
+    if(e.key == 'Escape') {
+      e.preventDefault();
+      cmdItems = [];
+      return void ($('cmdpop').hidden = true);
+    }
+    /* Tab always completes; Enter completes unless the line already is the item */
+    const it = cmdItems[cmdSel];
+
+    if(e.key == 'Tab' && !e.shiftKey || e.key == 'Enter' && !e.shiftKey && $('input').value.trim().toLowerCase() != it.base) {
+      e.preventDefault();
+      return void pickCmd(cmdSel);
+    }
   }
   if(e.key == 'Enter' && !e.shiftKey) {
     e.preventDefault();

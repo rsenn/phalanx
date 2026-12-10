@@ -21,7 +21,7 @@
     <h2>Models</h2>
     <div id="mfilter"><input id="mq" type="search" placeholder="filter models" autocomplete="off"><label><input id="mall" type="checkbox"> all</label></div>
     <div id="routingwrap"><table id="routing">
-      <thead><tr><th title="rating">Rate</th><th>Model</th><th>Quota</th></tr></thead>
+      <thead><tr><th title="rating"><span data-sort="rate">rate</span></th><th><div class="l"><span data-sort="model">model</span><span class="r" data-sort="context">context</span></div></th><th><span data-sort="quota">quota</span></th></tr></thead>
       <tbody></tbody>
     </table></div>
     <h2>Quota</h2>
@@ -45,6 +45,7 @@
       </div>
     </section>
     <form id="inputbar" autocomplete="off">
+      <div id="cmdpop" hidden></div>
       <textarea id="input" rows="1" placeholder="message or command"></textarea>
       <button type="button" id="stop" hidden>Stop</button>
       <button type="submit" id="send" disabled>Send</button>
@@ -92,6 +93,7 @@
   <button data-pane="middle" class="active">Workspace</button>
   <button data-pane="right">Telemetry</button>
 </nav>
+<script src="commands.js"></script>
 <script src="app.js"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 </body>
