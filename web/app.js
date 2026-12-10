@@ -105,6 +105,7 @@ function paintLoad(v) {
   const bar = $('loadbar');
 
   bar.hidden = !on;
+  $('viewtabs').classList.toggle('loading', on);
   $('inputbar').classList.toggle('loading', on);
   $('input').disabled = on;
   if(!on) return;
@@ -371,14 +372,17 @@ function writeCard(v, ev) {
 function panelBlock(v, ev) {
   const lines = String(ev.text ?? '').replace(/\n+$/, '').split('\n');
   const body = lines.slice(0, 400).join('\n') + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : '');
-  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${/^\W*reasoning/i.test(String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '')) ? ' wrap' : ''}">${/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)}</div>`;
+  const plainTitle = String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '');
+  const plain = /^\s*\/model\b/.test(plainTitle);   // a model change: coloured wrapped text, no box
+  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain || /^\W*reasoning/i.test(plainTitle) ? ' wrap' : ''}">${/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
 
   if(el) {
     el.innerHTML = html;
+    el.classList.toggle('plain', plain);
     el.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
   } else {
-    el = mon(v, `tpanel${ev.vonly ? ' vonly' : ''}`, html);
+    el = mon(v, `tpanel${plain ? ' plain' : ''}${ev.vonly ? ' vonly' : ''}`, html);
     if(ev.id) v.panels.set(ev.id, el);
   }
   if(isShown(v)) scroll();
@@ -568,6 +572,7 @@ function staleAsks() {
 
 function sessionEvent(v, ev) {
   switch (ev.type) {
+    case 'hello': v.caps = ev.caps ?? []; askModels(v); break;
     case 'ask_open': askOpen(v, ev); break;
     case 'ask_resolved': askResolved(v, ev); break;
     case 'ask_error': askError(v, ev); break;
@@ -1082,19 +1087,35 @@ function updateNet(socks, reqs = [], cards = null) {
 
 function setView(v) {
   $('middle').dataset.view = v;
-  for(const b of document.querySelectorAll('#viewtabs button[data-view]'))
-    b.classList.toggle('on', b.dataset.view == v);
+  $('viewbtn').classList.toggle('on', v == 'monitor');
+  $('viewbtn').textContent = v == 'monitor' ? 'Monitor' : 'Raw';
 }
 
 /* the model table of the shown session (the 'models' event: rows of /model next, the model in use, the /model a,b,c
    scope): filtered by the box, the short list (warm, verified lately, rated well) or all; "use" sends /model NAME,
    "pin" adds or removes the model from the scope (/model a,b,c, or /model scope off when none is left) */
+/* asks a session that can answer (hello caps) for its model list when we have none, at most every 3 s */
+function askModels(v) {
+  if(!v || v.models || !v.caps?.includes('get_models') || Date.now() - (v.modelsAsked ?? 0) < 3000) return;
+  v.modelsAsked = Date.now();
+  sendMsg({ type: 'get_models', session_id: v.id });
+}
+
+setInterval(() => { for(const v of views.values()) askModels(v); }, 2000);
+
+/* model strength colours, as in the TUI (repl.js STRENGTH_COLORS): tier 0 violet ... tier 9 green */
+const STRENGTH_COLORS = ['#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
+const strengthHex = tier => STRENGTH_COLORS[Math.max(0, Math.min(9, Math.round(tier ?? 9)))] ?? 'inherit';
+
+/* quota left, as in the TUI: green plenty, yellow less, orange little, red (nearly) depleted */
+const leftHex = p => (p > 60 ? '#4ade80' : p > 30 ? '#eab308' : p > 10 ? '#f97316' : '#ef4444');
+
 function renderRouting() {
   const v = views.get(shown);
   const body = $('routing').tBodies[0];
   const m = v?.models;
 
-  if(!m) return void (body.innerHTML = '<tr><td colspan="4" class="muted">no model list yet</td></tr>');
+  if(!m) return void (body.innerHTML = `<tr><td colspan="7" class="muted">no model list yet${v && !v.caps?.includes('get_models') ? ' (this session is older: /restart it)' : ''}</td></tr>`);
 
   const q = $('mq').value.trim().toLowerCase();
   const pinned = new Set(m.scope);
@@ -1102,28 +1123,75 @@ function renderRouting() {
   const rows = m.rows.filter(r => (r.likely || $('mall').checked || r.name == m.current || pinned.has(r.name)) && (!q || `${r.name} ${r.platforms.join(' ')}`.toLowerCase().includes(q)));
 
   body.innerHTML = rows.map(r => {
-    const state = r.warm ? '<span class="ok">warm</span>' : r.seenAt ? `<span class="ok">\u2714</span> ${ago(r.seenAt)}` : '<span class="muted">unverified</span>';
     const on = r.name == m.current;
+    const sel = pinned.has(r.name);
+    const ctx = r.ctx ? `${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`}` : '';
+    const caps = r.caps.join(' ');
+    const seen = r.warm ? '<span class="ok">warm</span>' : r.seenAt ? `<span class="ok">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
+    const q = quotaOf(r.name);
+    const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${leftHex(q.left)}">${q.left}%</span>`;
 
-    return `<tr class="${on ? 'cur' : ''}" data-name="${esc(r.name)}"><td>${r.rating ?? ''}</td><td>${esc(r.name)}<div class="muted">${r.ctx ? `ctx ${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`} ` : ''}${esc(r.platforms.slice(0, 2).join(','))}${r.caps.length ? ` ${esc(r.caps.join(' '))}` : ''}</div></td><td>${state}</td><td class="act">${on ? '<b>in use</b>' : '<button data-do="use">use</button>'}<button data-do="pin" class="${pinned.has(r.name) ? 'on' : ''}">${pinned.has(r.name) ? 'pinned' : 'pin'}</button></td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="muted">no match</td></tr>';
+    return `<tr class="${on ? 'cur' : ''}${sel ? ' sel' : ''}" data-name="${esc(r.name)}"><td>${r.rating ?? ''}${on ? '<div class="inuse" title="in use">\u25b6</div>' : ''}</td><td><div class="l"><span class="mname" style="color:${strengthHex(r.tier)}">${esc(r.name)}</span><span class="r">${ctx}</span></div><div class="l muted"><span class="mprov">${esc(r.platforms.slice(0, 2).join(','))}</span><span class="r caps">${esc(caps)}</span></div></td><td>${left}<div class="muted">${seen}</div></td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="muted">no match</td></tr>';
 }
+
+/* quota left of a model from /quota.json (the server asks the gateway): by name, else by the last path segment */
+let quota = { models: {} };
+const quotaOf = name => quota.models[name] ?? quota.models[name.split('/').pop()];
+
+async function loadQuota() {
+  try {
+    const r = await fetch('quota.json', { cache: 'no-store' });
+    if(r.ok) { quota = await r.json(); renderRouting(); }
+  } catch {}
+}
+
+loadQuota();
+setInterval(loadQuota, 30000);
 
 $('mq').oninput = renderRouting;
 $('mall').onchange = renderRouting;
-$('routing').onclick = e => {
-  const b = e.target.closest('button[data-do]');
+/* the model table: a tap uses the model (/model NAME); a long press or a quick double tap selects or deselects it
+   (the selection is the /model a,b,c scope; none left: /model scope off) */
+function toggleSelect(name) {
   const v = views.get(shown);
-  const name = b?.closest('tr').dataset.name;
 
-  if(!b || !v?.models) return;
-  if(b.dataset.do == 'use') return sendMsg({ type: 'input', session_id: v.id, data: `/model ${name}\n` });
+  if(!v?.models) return;
 
   const scope = new Set(v.models.scope);
 
   scope.has(name) ? scope.delete(name) : scope.add(name);
   sendMsg({ type: 'input', session_id: v.id, data: scope.size ? `/model ${[...scope].join(',')}\n` : '/model scope off\n' });
-};
+}
+
+{
+  const tbl = $('routing');
+  let press = null, tap = null, swallow = false;
+
+  const rowName = e => e.target.closest('tr[data-name]')?.dataset.name;
+  const stop = () => { clearTimeout(press); press = null; };
+
+  tbl.onpointerdown = e => {
+    const name = rowName(e);
+
+    stop();
+    if(name) press = setTimeout(() => { press = null; swallow = true; toggleSelect(name); }, 550);
+  };
+  tbl.onpointerup = stop;
+  tbl.onpointercancel = stop;
+  tbl.onpointermove = e => { if(Math.abs(e.movementX) + Math.abs(e.movementY) > 3) stop(); };
+  tbl.oncontextmenu = e => e.preventDefault();
+  tbl.onclick = e => {
+    const name = rowName(e);
+    const v = views.get(shown);
+
+    if(swallow) return void (swallow = false);
+    if(!name || !v?.models) return;
+    if(tap?.name == name) { clearTimeout(tap.t); tap = null; return toggleSelect(name); }   // second tap: select
+    if(tap) clearTimeout(tap.t);
+    tap = { name, t: setTimeout(() => { tap = null; sendMsg({ type: 'input', session_id: v.id, data: `/model ${name}\n` }); }, 300) };
+  };
+}
 
 /* ---- websocket ---- */
 
@@ -1219,8 +1287,7 @@ for(const b of document.querySelectorAll('#tabs button'))
       x.classList.toggle('active', x === b || x.id === b.dataset.pane);
   };
 
-for(const b of document.querySelectorAll('#viewtabs button[data-view]'))
-  b.onclick = () => setView(b.dataset.view);
+$('viewbtn').onclick = () => setView($('middle').dataset.view == 'monitor' ? 'raw' : 'monitor');
 setView('raw');
 
 $('verbose').onclick = toggleVerbose;

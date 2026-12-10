@@ -1,5 +1,58 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (note, card, waveNote), tests/test-note-sink.js: the line
+	copied to the sink is the one the TUI prints, SGR colours and icon
+	included (plain when piped), so the web Monitor shows notes such as
+	"repeated grep call", nudges and stall guards in the TUI colours.
+	* web/app.js (panelBlock), web/style.css (.tpanel.plain): the result of a
+	/model command is coloured wrapped text under a muted title line, no
+	box and no sideways scrolling.
+	* web/app.js (renderRouting), web/style.css (#routing): a model entry is
+	name left and context size right on line 1, providers left and
+	capabilities right on line 2; quota with the probe age below it in the
+	next column; the model in use is marked with a triangle under its
+	rating.
+	* web/app.js (renderRouting, toggleSelect, loadQuota), web/console.html,
+	web/style.css, web/server.js (quotaJson, /quota.json), repl.js
+	(likelyModelsNow): the model table fits the screen in 3 columns (rating,
+	model with context, capabilities, providers and age below it, quota left);
+	a tap uses the model, a long press or double tap selects it (the
+	/model a,b,c scope); the quota comes from the server, which asks the
+	gateway dashboard (cached 20 s); no use/pin buttons.
+	* web/console.html, web/app.js (renderRouting, leftHex), web/style.css,
+	repl.js (likelyModelsNow): the model table has own columns for context
+	size, capabilities (T tools, I image, A audio) and quota left, no longer
+	overlaps on a phone and scrolls sideways; rows carry 'left' (percent).
+	* web/style.css (#routing): the rating column of the model table is as
+	narrow as its content.
+	* web/app.js (renderRouting, strengthHex), web/style.css (.mname): model
+	names in the model table are coloured by strength as in the TUI and never
+	wrap.
+	* CMakeLists.txt, runit/phalanxd/run.in: the phalanxd service reads its
+	environment from <service dir>/phalanxd/env (chpst -e, one file per
+	variable: FREELLMAPI_URL, FREELLMAPI_KEY, FREELLMAPI_DASHBOARD_TOKEN);
+	install creates the directory and never overwrites its files.
+	* web/server.js (LLM_URL, ask): the web prompt box talks to the gateway on
+	port 3001 (the freellmapi default, was 8080: ECONNREFUSED) and an error
+	names who asked, the URL, the model and where the URL came from.
+	* web/app.js (askModels, sessionEvent), lib/agent/control-socket.js
+	(hello caps): a session says in 'hello' that it answers 'get_models';
+	the web UI asks every attached session lacking a list, in any view, every
+	2 s; an older session is never sent it (it would take it as a prompt).
+	* cmake/web-version.cmake, CMakeLists.txt, CLAUDE.md: the update popup
+	notes are made from the new web/ entries of ChangeLog (first sentence of
+	each); web/update-notes.txt is gone.
+	* cmake/web-version.cmake, web/update-notes.txt: the update popup shows
+	the notes of the changeset only once; a build whose notes file did not
+	change gets none (it repeated the notes of build 15).
+	* web/console.html, web/app.js (setView): Monitor and Raw
+	are one two-state button (lit and "Monitor" for the monitor, unlit and
+	"Raw" for raw).
+	* lib/agent/control-socket.js (#accept, event): the last 'models' event
+	is kept and sent to a client that attaches later, so the web model
+	table is filled at once and not only after the list changes.
+	* web/app.js (paintLoad), web/style.css (#viewtabs.loading): the
+	Verbose, Monitor and Raw buttons are hidden while a session loads.
 	* repl.js (likelyModelsNow, startControl pushModels): a 'models' control
 	event (rows of /model next as plain data, model in use, /model a,b,c
 	scope) every 5 s while a client listens, when changed.

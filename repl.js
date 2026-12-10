@@ -7307,7 +7307,7 @@ async function main() {
     /* the web console's model table: the usable models as plain rows, the model in use and the /model a,b,c scope;
        looked at every 5 s while a client listens, sent only when changed */
     let lastModels = '';
-    const pushModels = async () => {
+    const pushModels = async (once = false) => {
       if(control !== mine) return;
       if(control.hasClients) {
         try {
@@ -7322,8 +7322,9 @@ async function main() {
           }
         } catch(e) {}
       } else lastModels = '';
-      setTimeout(pushModels, 5000);
+      if(!once) setTimeout(pushModels, 5000);
     };
+    control.onGetModels = () => void pushModels(true);
     setTimeout(pushModels, 1500);
 
     tui?.drawStatus();

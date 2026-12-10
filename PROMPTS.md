@@ -901,3 +901,80 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-10 21:48 - roman
 
 > These probe status lines should be colored the same way as in the TUI
+
+## 2026-12-10 21:53 - roman
+
+> During loading, hide the buttons on the right
+
+## 2026-12-10 21:55 - roman
+
+> Why is there no model list yet?
+> send it to the Web UI and update it when something changes
+
+## 2026-12-10 21:58 - roman
+
+> Or we do it like this: the Web UI can query the model list when it doesn't have it yet?
+
+## 2026-12-10 22:01 - roman
+
+> Make the monitor and raw buttons into one 2-state button: lit when monitor, unlit when raw (and change text of course)
+
+## 2026-12-10 22:04 - roman
+
+> Update mechanism seems stale on an older build...
+
+## 2026-12-10 22:08 - roman
+
+> Make update-notes automatic, write directions to CLAUDE.md
+
+## 2026-12-10 22:12 - roman
+
+> There is still no model list in the Web UI... when the UI hasn't got one it must request it, regardless of the UI view we're in...
+
+## 2026-12-10 22:15 - roman
+
+> I wonder why this  ECONNREFUSED is.. error messages like this must have more details (where the message comes from and to where it tried to connect to)
+
+## 2026-12-10 22:20 - roman
+
+> Add these env vars to the runit service.... chpst should source them from an env/ directory
+>
+> FREELLMAPI_DASHBOARD_TOKEN="[redacted]" FREELLMAPI_KEY="[redacted]" FREELLMAPI_URL="http://localhost:3001/v1"
+
+## 2026-12-10 22:24 - roman
+
+> color model names according to their strength color... ensure they are not line-wrapped
+
+## 2026-12-10 22:27 - roman
+
+> Narrow the rating column
+
+## 2026-12-10 22:31 - roman
+
+> Fix that layout error....
+> add context size of each model, capabilities (tool, image, audio) and the remaining quota
+
+## 2026-12-10 22:36 - roman
+
+> What is state 31h?
+> make the model list only as wide as the screen..
+> There shouldn't be use/pin buttons, instead we can select/deselect models by a long press or fast double-tap... (multiselect)..
+> Don't make a column for every property.. e.g. the context size and capabilities can be below the model name...
+> The Web UI should query quota info from the server
+
+## 2026-12-10 22:41 - roman
+
+> Format of model entry:
+> Line 1: NAME CTXSIZE
+> Line 2: PROVIDERS CAPABS
+> 1st item on line is left-aligned, 2nd is right-aligned...
+> AGEOFPROBE is below the quote in thr next column
+> "In use" is shown in the rating column, indicated by some unicode art...
+
+## 2026-12-10 22:45 - roman
+
+> Those model changing messages shouldn't be scrollable pane. . Maybe drop the pane alltogether... just colored and wrapped text..
+
+## 2026-12-10 22:49 - roman
+
+> Make all these colored like in the TUI

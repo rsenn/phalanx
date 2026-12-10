@@ -60,6 +60,11 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
   `README.md`, `BUGS`, `TODO.md`) goes in `ChangeLog` here, in the same task, newest entry first, GNU format as in the
   root `CLAUDE.md` (a header per day and author, a TAB before each `* file (function):`, 75 columns). Leave committing
   to the user unless asked. Changes to `chat-bridge` (in the qjs-lws checkout, `examples/chat-bridge/`) are not logged here.
+- Update popup text: automatic, nothing to edit. `cmake --install` makes the notes of a new web build from the
+  `ChangeLog` entries that name a `web/` file and are new since the last build: the first sentence of each, joined
+  with `; `. So the first sentence of a web entry is what the user reads on the phone: say what changed in plain
+  words (`Monitor and Raw are one button.`), not file or function names. `web/version.json` keeps the ids of the
+  entries already used (`seen`); `cmake/web-version.cmake` does it.
 - Developer primer: `doc/ARCHITECTURE.md` is it (overview, source map, wiring, gotchas, tests). Update it in the same
   task as a significant change: a new or moved file in the source map, a new layer rule or wiring pattern, a gotcha you
   hit, a change to how tests or the install run. Keep it in descending order of importance and short. The decision

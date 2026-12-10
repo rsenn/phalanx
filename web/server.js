@@ -249,9 +249,52 @@ async function attach(ws, id) {
   }
 }
 
+/* ---- quota: what is left of each model, asked of the gateway's dashboard API (cached 20 s) ----
+   GET /quota.json -> { at, models: { "<modelId>": { left, used, budget, rpd } }, error? }; left is the smaller
+   percent still free of the monthly token budget and the daily request limit (null: no limit known) */
+
+const GW_ORIGIN = (process.env.FREELLMAPI_URL || 'http://localhost:3001/v1').replace(/\/v1\/?$/, '');
+let quotaCache = { at: 0, body: null };
+
+async function quotaJson() {
+  if(quotaCache.body && Date.now() - quotaCache.at < 20000) return quotaCache.body;
+
+  const tok = process.env.FREELLMAPI_DASHBOARD_TOKEN;
+  const get = async p => {
+    const r = await fetch(`${GW_ORIGIN}${p}`, { headers: tok ? { authorization: `Bearer ${tok}` } : {} });
+    if(!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 120)}`);
+    return r.json();
+  };
+  let body;
+
+  try {
+    const [tu, rl] = await Promise.all([get('/api/fallback/token-usage'), get('/api/fallback/rate-limit-usage')]);
+    const m = {};
+    const at = id => (m[id] ??= { used: 0, budget: 0, rpdUsed: 0, rpdLimit: 0 });
+
+    for(const x of tu.models ?? []) { const e = at(x.modelId); e.used += x.used ?? 0; e.budget += x.budget ?? 0; }
+    for(const x of rl.rows ?? []) if(x.rpd?.limit > 0) { const e = at(x.modelId); e.rpdUsed += x.rpd.used ?? 0; e.rpdLimit += x.rpd.limit; }
+
+    const models = {};
+
+    for(const [id, e] of Object.entries(m)) {
+      const left = [e.budget > 0 ? 1 - e.used / e.budget : null, e.rpdLimit > 0 ? 1 - e.rpdUsed / e.rpdLimit : null].filter(v => v !== null);
+
+      models[id] = { left: left.length ? Math.max(0, Math.round(100 * Math.min(...left))) : null, used: e.used, budget: e.budget, rpd: e.rpdLimit ? { used: e.rpdUsed, limit: e.rpdLimit } : null };
+    }
+
+    body = { at: Date.now(), models };
+  } catch(e) {
+    body = { at: Date.now(), models: {}, error: `${GW_ORIGIN}: ${e.message}${tok ? '' : ' (FREELLMAPI_DASHBOARD_TOKEN is not set in phalanxd)'}` };
+  }
+
+  quotaCache = { at: Date.now(), body };
+  return body;
+}
+
 /* ---- LLM proxy: prompt -> Ollama -> streamed answer -> shell blocks -> AST review -> /run ---- */
 
-const LLM_URL = `${process.env.FREELLMAPI_URL || 'http://localhost:8080/v1'}/chat/completions`;
+const LLM_URL = `${process.env.FREELLMAPI_URL || 'http://localhost:3001/v1'}/chat/completions`;
 const LLM_KEY = process.env.FREELLMAPI_KEY;
 const LLM_MODEL = 'nemotron-3-ultra';
 const LLM_SYSTEM = 'You are a coding agent. To run something, reply with fenced ```sh blocks. ' +
@@ -402,7 +445,10 @@ async function ask(ws, id, prompt) {
       }
     }
   } catch(e) {
-    tell(ws, id, { type: 'output', data: `\n[llm ${LLM_MODEL}: ${e.message}]\n`, llm: true });
+    const why = !process.env.FREELLMAPI_URL ? 'FREELLMAPI_URL is not set in phalanxd, default used' : 'from FREELLMAPI_URL';
+    const key = LLM_KEY ? '' : '; FREELLMAPI_KEY is not set in phalanxd';
+
+    tell(ws, id, { type: 'output', data: `\n[web ask (phalanxd, web/server.js): POST ${LLM_URL}, model ${LLM_MODEL}: ${e.message} (${why}${key})]\n`, llm: true });
   } finally {
     st.asking.delete(id);
   }
@@ -510,6 +556,7 @@ const server = Bun.serve({
       if(msg.type == 'attach') attach(ws, id);
       else if(msg.type == 'input' && typeof msg.data == 'string') input(ws, id, msg.data);
       else if(msg.type == 'ask_reply') askReply(ws, id, msg);
+      else if(msg.type == 'get_models') ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
       else if(msg.type == 'list') send(ws, { type: 'sessions_list', data: publicList(scanSessions()) });
     },
     close(ws) {
@@ -532,6 +579,8 @@ const server = Bun.serve({
 
     if(path == '/ws')
       return srv.upgrade(req, { data: { socks: new Map(), mock: false, confirming: false, verbose: false, pending: new Map(), asking: new Set() } }) ? undefined : new Response('upgrade failed', { status: 400 });
+
+    if(path == '/quota.json') return new Response(JSON.stringify(await quotaJson()), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
     const name = path == '/' ? 'console.html' : path.slice(1);
 

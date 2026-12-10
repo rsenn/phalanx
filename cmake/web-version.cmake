@@ -1,9 +1,11 @@
-# web-version.cmake: writes <DEST>/version.json {"build": N, "hash": "...", "notes": "..."}.
+# web-version.cmake: writes <DEST>/version.json {"build": N, "hash": "...", "notes": "...", "seen": "..."}.
 #
 #   cmake -DSRC=<source root> -DDEST=<installed web dir> -P web-version.cmake
 #
 # N is the previous N + 1 when the web files (as installed in DEST) differ from the ones hashed last time, else it
-# stays; the notes are <SRC>/web/update-notes.txt for a new build, unchanged for the same one.
+# stays. The notes of a new build come from <SRC>/ChangeLog: the first sentence of every entry that names a web/ file
+# and was not there at the previous build ("seen" holds the ids of the entries already used); an unchanged build keeps
+# its notes. Nothing to maintain by hand.
 file(GLOB _files "${DEST}/*.html" "${DEST}/*.js" "${DEST}/*.css" "${DEST}/*.webmanifest" "${DEST}/*.svg" "${DEST}/*.png")
 list(SORT _files)
 
@@ -16,6 +18,9 @@ string(SHA256 _hash "${_all}")
 
 set(_build 1)
 set(_notes "")
+set(_oh "")
+set(_seen_old "")
+set(_have_seen FALSE)
 set(_json "${DEST}/version.json")
 
 if(EXISTS "${_json}")
@@ -23,6 +28,11 @@ if(EXISTS "${_json}")
   string(JSON _ob ERROR_VARIABLE _e GET "${_old}" build)
   string(JSON _oh ERROR_VARIABLE _e GET "${_old}" hash)
   string(JSON _on ERROR_VARIABLE _e GET "${_old}" notes)
+  string(JSON _os ERROR_VARIABLE _e GET "${_old}" seen)
+  if(NOT _os MATCHES "NOTFOUND")
+    set(_seen_old "${_os}")
+    set(_have_seen TRUE)
+  endif()
   if(_ob MATCHES "^[0-9]+$")
     if(_oh STREQUAL _hash)
       set(_build ${_ob})
@@ -33,15 +43,68 @@ if(EXISTS "${_json}")
   endif()
 endif()
 
-if(NOT EXISTS "${_json}" OR NOT _hash STREQUAL "${_oh}")
-  if(EXISTS "${SRC}/web/update-notes.txt")
-    file(READ "${SRC}/web/update-notes.txt" _notes)
-    string(STRIP "${_notes}" _notes)
+# the ChangeLog entries (newest first, the top 40): id = first 8 hex of the text's hash
+set(_ids "")
+set(_new "")
+if(EXISTS "${SRC}/ChangeLog")
+  file(READ "${SRC}/ChangeLog" _cl)
+  string(REPLACE ";" "<SC>" _cl "${_cl}")
+  string(REPLACE "\n\t* " "\n@@" _cl "${_cl}")
+  string(REPLACE "\n" "\n" _cl "${_cl}")
+  string(REGEX REPLACE "\n@@" ";" _cl "${_cl}")
+  set(_n 0)
+  set(_first TRUE)
+  foreach(_e IN LISTS _cl)
+    if(_first)
+      set(_first FALSE)
+      continue()
+    endif()
+    math(EXPR _n "${_n} + 1")
+    if(_n GREATER 40)
+      break()
+    endif()
+    string(REGEX REPLACE "\n\n.*" "" _e "${_e}")          # the entry ends at the next day header
+    string(REGEX REPLACE "\n\t" " " _e "${_e}")
+    string(SHA256 _id "${_e}")
+    string(SUBSTRING "${_id}" 0 8 _id)
+    list(APPEND _ids "${_id}")
+    string(FIND ",${_seen_old}," ",${_id}," _pos)
+    if(_e MATCHES "web/" AND _pos EQUAL -1)
+      string(REGEX REPLACE "^[^:]*: " "" _t "${_e}")
+      string(REGEX REPLACE "\\. .*" "" _t "${_t}")
+      list(APPEND _new "${_t}")
+    endif()
+  endforeach()
+  string(REPLACE ";" "," _idstr "${_ids}")
+endif()
+
+if(NOT _hash STREQUAL "${_oh}")
+  if(_have_seen)
+    string(REPLACE ";" "; " _notes "${_new}")
+  else()
+    set(_notes "")          # first run with this scheme: nothing is known to be new
+  endif()
+  set(_seen "${_idstr}")
+else()
+  set(_seen "${_seen_old}")
+  if(NOT _have_seen)
+    set(_seen "${_idstr}")
   endif()
 endif()
+
+string(REPLACE "<SC>" ";" _notes "${_notes}")
+string(LENGTH "${_notes}" _len)
+if(_len GREATER 300)
+  string(SUBSTRING "${_notes}" 0 299 _notes)
+  string(APPEND _notes "...")
+endif()
+string(REPLACE "\\" "\\\\" _notes "${_notes}")
+string(REPLACE "\"" "\\\"" _notes "${_notes}")
+string(REPLACE "\n" " " _notes "${_notes}")
 
 string(JSON _out SET "{}" build ${_build})
 string(JSON _out SET "${_out}" hash "\"${_hash}\"")
 string(JSON _out SET "${_out}" notes "\"${_notes}\"")
+string(JSON _out SET "${_out}" seen "\"${_seen}\"")
 file(WRITE "${_json}" "${_out}\n")
 message(STATUS "web build ${_build}")

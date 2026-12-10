@@ -179,7 +179,7 @@ install(PROGRAMS tools/triage.js DESTINATION "share/phalanx")   # run by /triage
 install(DIRECTORY web/ DESTINATION "share/phalanx/web" FILES_MATCHING PATTERN "*.html" PATTERN "*.js" PATTERN "*.css" PATTERN "*.webmanifest" PATTERN "*.svg" PATTERN "*.png")
 install(FILES lib/tui/quips.js DESTINATION "share/phalanx/web")   # the web console's spinner quips (served next to the page)
 # web/version.json {build, notes}: build goes up by one whenever the installed web files differ from the last install;
-# the PWA polls it and updates itself. web/update-notes.txt (optional) is the text shown with that build.
+# the PWA polls it and updates itself. the notes shown with a build are made from the new web/ entries of ChangeLog.
 install(CODE "execute_process(COMMAND \"${CMAKE_COMMAND}\" -DSRC=${CMAKE_CURRENT_SOURCE_DIR} -DDEST=\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/phalanx/web -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/web-version.cmake)")
 
 if(PHALANXD_SERVICE_DIR)
@@ -189,11 +189,17 @@ if(PHALANXD_SERVICE_DIR)
     set(PHALANXD_EXEC "exec")
   else()
     set(PHALANXD_SETUP "USER=${PHALANXD_USER}\nHOME=/home/\$USER\nPATH=${CMAKE_INSTALL_PREFIX}/bin:/usr/bin:/bin\n# where the sessions put their control sockets (lib/agent/control-socket.js controlDir())\nXDG_RUNTIME_DIR=/run/user/\$(id -u \$USER)\nexport USER HOME PATH XDG_RUNTIME_DIR")
-    set(PHALANXD_EXEC "exec chpst -u \$USER")
+    set(PHALANXD_EXEC "exec chpst -e ${PHALANXD_SERVICE_DIR}/phalanxd/env -u \$USER")   # env/: one file per variable (secrets stay out of the repo)
   endif()
   configure_file(runit/phalanxd/run.in "${CMAKE_CURRENT_BINARY_DIR}/runit/phalanxd/run" @ONLY)
   install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/runit/phalanxd/run" DESTINATION "${PHALANXD_SERVICE_DIR}/phalanxd")
   install(PROGRAMS runit/phalanxd/log/run DESTINATION "${PHALANXD_SERVICE_DIR}/phalanxd/log")
+  # env/ is read by chpst -e (FREELLMAPI_URL, FREELLMAPI_KEY, FREELLMAPI_DASHBOARD_TOKEN, ...): created, never overwritten
+  if(NOT PHALANXD_TERMUX)
+    install(CODE "file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/env\")
+execute_process(COMMAND chown ${PHALANXD_USER} \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/env\")
+execute_process(COMMAND chmod 700 \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/env\")")
+  endif()
   # svlogd does not create its directory: without it the log service exits and restarts every second
   install(CODE "file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/log/main\")")
 endif()

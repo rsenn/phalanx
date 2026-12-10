@@ -1,1 +1,0 @@
-result panes: file name in the title, line numbers inside
