@@ -853,3 +853,51 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-10 20:40 - roman
 
 > A result like this should have the filename in the pane title and inside the pane only linenumbers... write to CLAUDE.md that every changeset should trigger a reinstall and restart the server using passwordless sudo...  and then commit and push
+
+## 2026-12-10 20:50 - roman
+
+> Why is the prompt i submitted not shown? It should be...  and if a prompt is in-flight resp. the model is busy, a stop-button should be shown in addition to "send"..  and "send" button will be "queue" instead (another prompt and pressing queue that request)...   if the edit box is empty the send/queue button will be disabled..
+
+## 2026-12-10 20:56 - roman
+
+> Can you fix the error by making UTF-8 parsing more permissive? (maybe change textcode module in qjs-modules)
+
+## 2026-12-10 21:02 - roman
+
+> Grep and other result panes whose content goes is wider than the pane should be horizontally scrollable (use the custom scrollbars and multitouch gestures)
+
+## 2026-12-10 21:20 - roman
+
+> Make text in the panes selectable and copyable.... (e.g. Request)
+
+## 2026-12-10 21:31 - roman
+
+> Text in reasoning panes should be wrapped and should never horizontally scroll
+
+## 2026-12-10 21:33 - roman
+
+> Tables like "likely routes" should be displayed in fixed-width font
+
+## 2026-12-10 21:34 - roman
+
+> Why are there empty answer panes?
+>
+> change the all-uppercase pane titles to all lowercase....
+>
+> somewhere we should show the model name in the log output...  (just the model name, without provider, remove everything in front of the slash and including the slash, so there is no slash anymore)... Then, would you recommend to add this model name to the title of reasoning and answer/reply panes? What do you think?
+
+## 2026-12-10 21:41 - roman
+
+> Ok, do this
+
+## 2026-12-10 21:44 - roman
+
+> Session chooser shouldn't he a mobile-app chooser... make it a dropdown that extends from the box on the upper left.. and make it searchable...
+
+## 2026-12-10 21:46 - roman
+
+> Here in this session view the active session should be highlighted and below should be a filterable model table on which the model can be changed (/model next) or pinned...
+
+## 2026-12-10 21:48 - roman
+
+> These probe status lines should be colored the same way as in the TUI

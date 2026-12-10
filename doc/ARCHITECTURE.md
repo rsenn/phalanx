@@ -1924,6 +1924,15 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
 - **sweep**: `/model explore PATTERN`, re-probing matching models.
 - **verbose-only line**: transcript line of kind 1, visible only with Ctrl-O.
 
+### Web model table (decided 2026-12-10)
+
+The Sessions tab lists the usable models like `/model next`: control event `{type:'models', data:{current, scope,
+rows}}` (repl.js `pushModels`, every 5 s while a client listens, only when changed; rows from `likelyModels`'
+`row`). The page filters (short list: warm, verified lately, rated 55+; or all) and sends ordinary input lines:
+`use` = `/model NAME`, `pin` = the model joins or leaves the `/model a,b,c` scope (`/model scope off` when none is
+left). No new command channel. Notes keep their SGR colours (`lib/look.js` `mirror`), the page paints them with
+`ansiHtml`.
+
 ### Web network pane (decided 2026-12-08)
 
 The harness pushes its lws sockets to control-socket clients; the web console draws them.

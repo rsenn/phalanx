@@ -186,7 +186,7 @@ function onSessionLine(ws, id, line) {
   if(ev.type == 'output') tell(ws, id, { type: 'output', data: ev.text });
   else if(ev.type == 'telemetry') tell(ws, id, { type: 'telemetry', data: ev.data ?? ev });
   else if(ev.type == 'net_state') tell(ws, id, { type: ev.type, data: ev.data, requests: ev.requests });
-  else if(ev.type == 'inspect' || ev.type == 'theme') tell(ws, id, { type: ev.type, data: ev.data });
+  else if(ev.type == 'inspect' || ev.type == 'theme' || ev.type == 'models') tell(ws, id, { type: ev.type, data: ev.data });
   else tell(ws, id, { type: 'event', data: ev });
 }
 

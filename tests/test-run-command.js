@@ -13,6 +13,8 @@ eq('cd', r.output, '/tmp\n');
 eq('exit 0', (await runCommand('true')).status, 0);
 eq('exit 127', (await runCommand('nonexistent-cmd-xyz 2>/dev/null')).status, 127);
 eq('timeout kill', (await runCommand('sleep 5', { timeoutMs: 200 })).status, 137);
+r = await runCommand("printf 'a\\267\\275\\347\\000b'");
+eq('invalid UTF-8 output', r.output.includes('ERROR'), false);
 eq('exitCode', [exitCode(0), exitCode(1024), exitCode(9)], [0, 4, 137]);
 r = await runCommand('echo $0');
 console.log('shell:', r.output.trim());

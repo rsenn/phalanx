@@ -1348,6 +1348,8 @@ function likelyModelsNow(list, limit = 8, now = Date.now(), all = false) {
     .slice(0, limit)
     .map(x => ({
       name: x.m.name,
+      /* the same as plain data, for the web table (models event) */
+      row: { name: x.m.name, rating: x.rating ?? null, warm: x.warm, seenAt: x.seenAt || null, ctx: x.ctx || null, platforms: availability?.byModel.get(x.m.name)?.platforms ?? [], caps: x.caps, tier: x.m.strength, likely: x.warm || x.recent || (x.rating ?? 0) >= 55 },
       /* the same as columns, for the chooser to align */
       cells: [
         `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
@@ -7301,6 +7303,28 @@ async function main() {
       setTimeout(pushNet, 1000);
     };
     setTimeout(pushNet, 1000);
+
+    /* the web console's model table: the usable models as plain rows, the model in use and the /model a,b,c scope;
+       looked at every 5 s while a client listens, sent only when changed */
+    let lastModels = '';
+    const pushModels = async () => {
+      if(control !== mine) return;
+      if(control.hasClients) {
+        try {
+          const remote = await client.listModels().catch(() => null);
+          const usable = remote ? getFilteredModels(null, remote).filter(m => m.available && !m.limited?.blocked && m.status !== 'exhausted' && (m.tools !== false || opts.noTools)) : [];
+          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], rows: likelyModels(usable, 400, Date.now(), true).map(c => c.row) };
+          const json = JSON.stringify(data);
+
+          if(json !== lastModels) {
+            lastModels = json;
+            control.event({ type: 'models', data });
+          }
+        } catch(e) {}
+      } else lastModels = '';
+      setTimeout(pushModels, 5000);
+    };
+    setTimeout(pushModels, 1500);
 
     tui?.drawStatus();
     console.log(controlNote(control.path, name));

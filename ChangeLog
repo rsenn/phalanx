@@ -1,5 +1,48 @@
 2026-12-10  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js (likelyModelsNow, startControl pushModels): a 'models' control
+	event (rows of /model next as plain data, model in use, /model a,b,c
+	scope) every 5 s while a client listens, when changed.
+	* web/server.js, web/app.js (renderRouting), web/console.html,
+	web/style.css: the Sessions tab shows the active session highlighted and
+	a filterable model table (short list or all) with "use" (/model NAME)
+	and "pin" (adds to / removes from the /model a,b,c scope).
+	* lib/look.js (mirror), web/app.js (noteHtml): notes keep their SGR
+	colours in the web Monitor (probe status lines look as in the TUI).
+	* web/console.html, web/app.js (paintPick, openPick), web/style.css
+	(#sessionpick, #sppop): the session chooser is a searchable dropdown
+	hanging from the button at the top left, not the native select.
+	* web/app.js (activity), web/style.css (.answer::before): a reasoning
+	or answer pane title adds "· model" when the model differs from the
+	last one named in a title.
+	* web/app.js (activity, shortModel): no empty answer/reasoning pane
+	when a stream opens with blank text; the request line shows the model
+	name without provider or path.
+	* web/style.css (.transcript-entry::before): pane titles in lowercase.
+	* web/style.css (.tpanel .hs): panel text (tables such as "likely
+	routes") is set in a fixed-width font so its columns line up.
+	* web/app.js (panelBlock), web/style.css (.hs.wrap): a reasoning
+	panel wraps its text and never scrolls sideways.
+	* web/style.css (.transcript-entry, .cp): block text is explicitly
+	selectable; a copy button sits on each block's top border.
+	* web/app.js (mon, copyBlock, panelBlock): the copy button copies a
+	whole block (clipboard API, textarea fallback).
+	* web/app.js (panelBlock, monResult), web/style.css (.hs): grep rows,
+	panels and tool results that are wider than the pane scroll sideways
+	(custom scrollbar, native touch pan) instead of wrapping.
+	* lib/run-command.js (readRange): decode the output lossily (invalid
+	UTF-8 becomes U+FFFD), so binary output or a cut multi-byte character
+	no longer fails the whole command.
+	* tests/test-run-command.js: invalid UTF-8 output.
+
+	* web/console.html, web/app.js (paintSend, inputbar.onsubmit): Send
+	becomes Queue while the model is busy, is disabled on an empty
+	input, and a Stop button (sends `stop`) shows while busy.
+	* web/app.js (history): prompts sent from the page that the saved
+	history does not hold yet are shown again after a reload; a prompt
+	sent while busy is marked "queued".
+	* web/style.css (.queued, #stop, button:disabled): their looks.
+
 	* web/app.js (grepResult, monResult): a grep-style result
 	(`file:12:text`) shows the file as the pane title and only line
 	numbers inside; several files get a header row per run.

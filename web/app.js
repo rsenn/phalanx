@@ -11,11 +11,6 @@ const DEMO = {
   blocked: [{ command: 'rm -rf /', reason: 'root filesystem destruction' }],
   script: 'echo hello; :',
 };
-const ROUTES = [
-  ['60/m', 'qwen3-coder:30b', '41%', 'ok'],
-  ['30/m', 'llama3.3:70b', '12%', 'ok'],
-  ['10/m', 'deepseek-r1:14b', '88%', 'warn'],
-];
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const RS = '\x1e';
@@ -271,12 +266,43 @@ function hl(text) {
   return out;
 }
 
+/* copies the text of a block (not the copy button) to the clipboard; works without a secure context too */
+function copyBlock(btn) {
+  const d = btn.parentNode;
+  const text = [...d.childNodes].filter(n => n !== btn).map(n => n.innerText ?? n.textContent).join('');
+  const ok = () => { btn.classList.add('done'); setTimeout(() => btn.classList.remove('done'), 1200); };
+
+  if(navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(ok, () => {});
+  const t = document.createElement('textarea');
+
+  t.value = text;
+  document.body.appendChild(t);
+  t.select();
+  try { document.execCommand('copy'); ok(); } catch(e) {}
+  t.remove();
+}
+
+document.addEventListener('click', e => { if(e.target.classList?.contains('cp')) copyBlock(e.target); });
+
+/* "openrouter/qwen/qwen3-27b" -> "qwen3-27b": the model alone, no provider or path */
+function shortModel(m) {
+  return String(m ?? '').split('/').pop();
+}
+
+/* a note of the TUI log in the TUI's colours (older log lines have none and stay plain) */
+function noteHtml(text) {
+  const t = String(text ?? '');
+
+  return /\x1b\[/.test(t) ? ansiHtml(t) : esc(t);
+}
+
 function mon(v, cls, html) {
   v.out = null;   // a new block ends the growing stream block
   const d = document.createElement('div');
   d.className = 'transcript-entry ' + cls;
   d.setAttribute('data-label', cls.split(' ')[0]);
   d.innerHTML = html;
+  if(!/\b(tool|idle|timing)\b/.test(cls)) d.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
   v.transcript.appendChild(d);
   if(isShown(v)) scroll();
   return d;
@@ -301,7 +327,7 @@ function grepResult(text) {
 /* a tool result as a block: a grep result gets its file as the pane title and only line numbers inside */
 function monResult(v, prefix, text, ansi) {
   const g = ansi ? null : grepResult(text);
-  const d = mon(v, 'result', `${prefix}${resultText(v, g ? g.text : text, ansi)}`);
+  const d = mon(v, 'result', `<div class="hs">${prefix}${resultText(v, g ? g.text : text, ansi)}</div>`);
 
   if(g?.file) d.setAttribute('data-label', g.file);
   return d;
@@ -345,11 +371,13 @@ function writeCard(v, ev) {
 function panelBlock(v, ev) {
   const lines = String(ev.text ?? '').replace(/\n+$/, '').split('\n');
   const body = lines.slice(0, 400).join('\n') + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : '');
-  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span>${/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)}`;
+  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${/^\W*reasoning/i.test(String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '')) ? ' wrap' : ''}">${/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
 
-  if(el) el.innerHTML = html;
-  else {
+  if(el) {
+    el.innerHTML = html;
+    el.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
+  } else {
     el = mon(v, `tpanel${ev.vonly ? ' vonly' : ''}`, html);
     if(ev.id) v.panels.set(ev.id, el);
   }
@@ -359,6 +387,15 @@ function panelBlock(v, ev) {
 /* the input line's placeholder: the suggested next prompt of the shown session, else the plain hint */
 function paintSuggest(v) {
   $('input').placeholder = v?.suggest || 'message or command';
+}
+
+/* the buttons beside the input: Send is Queue while the model is busy, off on an empty line; Stop only when busy */
+function paintSend(v) {
+  const busy = !!v?.busy;
+
+  $('send').textContent = busy ? 'Queue' : 'Send';
+  $('send').disabled = !v || !$('input').value.trim();
+  $('stop').hidden = !busy;
 }
 
 function activity(v, ev) {
@@ -376,17 +413,27 @@ function activity(v, ev) {
   const aside = phase == 'panel' || phase == 'note';   // printed by the TUI, not a step of the model
 
   /* a redraw of a live panel (same id) is not a new block: the answer keeps streaming into its pane */
-  if(aside) { if(!(ev.id && v.panels.has(ev.id))) v.cur = null; return phase == 'panel' ? panelBlock(v, ev) : mon(v, 'tnote', esc(ev.text ?? '')); }
+  if(aside) { if(!(ev.id && v.panels.has(ev.id))) v.cur = null; return phase == 'panel' ? panelBlock(v, ev) : mon(v, 'tnote', noteHtml(ev.text)); }
 
   v.busy = phase != 'idle';
   v.phase = phase;
+  if(isShown(v)) paintSend(v);
   if(v.busy && !v.t0) { v.t0 = Date.now(); v.reqs = 0; }   // attached mid-turn: time from the first event seen
   renderSessions();
 
   if(phase == 'reasoning' || phase == 'answer') {
-    if(v.cur?.phase != phase) v.cur = { phase, raw: '', el: mon(v, phase == 'reasoning' ? 'box' : 'answer', '') };
+    /* a stream that opens with nothing (a turn that only calls tools) makes no empty pane */
+    if(v.cur?.phase != phase && !/\S/.test(ev.text ?? '')) return;
+    if(v.cur?.phase != phase) {
+      /* the title names the model when it differs from the last one named: "answer \u00b7 qwen3-27b" */
+      const sfx = v.model && v.model != v.titled ? ` \u00b7 ${shortModel(v.model)}` : '';
+
+      if(sfx) v.titled = v.model;
+      v.cur = { phase, sfx, raw: '', el: mon(v, phase == 'reasoning' ? 'box' : 'answer', '') };
+      v.cur.el.dataset.sfx = sfx;
+    }
     v.cur.raw += ev.text ?? '';
-    v.cur.el.innerHTML = (phase == 'reasoning' ? '<span class="label">reasoning</span>' : '') + hl(v.cur.raw);
+    v.cur.el.innerHTML = (phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>` : '') + hl(v.cur.raw);
     if(isShown(v)) scroll();
     return;
   }
@@ -398,7 +445,7 @@ function activity(v, ev) {
       if(!v.t0) { v.t0 = Date.now(); v.reqs = 0; }
       v.reqs++;
       v.model = ev.model;
-      mon(v, 'ev-request', `&gt;&gt; request <span class="model">${esc(ev.model ?? '')}</span>, <span class="tok">${ev.messages ?? '?'}</span> messages`);
+      mon(v, 'ev-request', `&gt;&gt; request <span class="model">${esc(shortModel(ev.model))}</span>, <span class="tok">${ev.messages ?? '?'}</span> messages`);
       break;
     case 'toolcall': {
       if(WRITE_TOOLS.has(ev.name)) { v.card = writeCard(v, ev); break; }
@@ -425,7 +472,7 @@ function activity(v, ev) {
     case 'idle':
       if(v.t0) {
         const secs = ((Date.now() - v.t0) / 1000).toFixed(1);
-        const seen = v.reqs ? ` - <span class="model">${esc(v.model ?? '')}</span>, <span class="tok">${v.reqs}</span> request${v.reqs == 1 ? '' : 's'}` : '';
+        const seen = v.reqs ? ` - <span class="model">${esc(shortModel(v.model))}</span>, <span class="tok">${v.reqs}</span> request${v.reqs == 1 ? '' : 's'}` : '';
         mon(v, 'timing', `${quips ? esc(quips.done(secs)) : `done in <span class="t">${secs}s</span>`}${seen}`);
         v.t0 = null;
         v.nextQuip = null;
@@ -530,7 +577,7 @@ function sessionEvent(v, ev) {
       mon(v, 'waiting', `waiting for you at the terminal (${esc(ev.kind)}): ${esc(ev.text)}`);
       renderSessions();
       break;
-    case 'ready': v.cur = null; v.busy = false; renderSessions(); break;
+    case 'ready': v.cur = null; v.busy = false; if(isShown(v)) paintSend(v); renderSessions(); break;
   }
 }
 
@@ -561,7 +608,7 @@ async function history(v, h) {
   const upto = n => {
     while(li < log.length && (log[li].n ?? 0) <= n) {
       const e = log[li++];
-      if(e.note) mon(v, 'tnote', esc(e.text ?? ''));
+      if(e.note) mon(v, 'tnote', noteHtml(e.text));
       else panelBlock(v, { ...e, id: undefined });
     }
   };
@@ -603,6 +650,11 @@ async function history(v, h) {
   }
 
   upto(Infinity);
+  /* prompts sent from here that the saved history does not hold yet (a turn still running) */
+  const saved = new Set(h.data.filter(m => m.role == 'user').map(m => textOf(m.content).trim()));
+
+  v.sent = (v.sent ?? []).filter(t => !saved.has(t));
+  for(const t of v.sent) mon(v, 'ev-request queued', `&gt; ${esc(t)}`);
   mon(v, 'idle', '\u2014 saved history above, live below');
   term(v, '--- live ---\n');
 }
@@ -682,7 +734,33 @@ function renderSessions() {
     return `<li data-id="${esc(s.id)}" class="${cls}"><span class="dot ok"></span>${esc(s.name)}${s.model ? ` <span class="muted">${esc(s.model)}</span>` : ''}${s.mock ? ' <span class="muted">(mock)</span>' : ''}${v?.attn ? ' !' : ''}</li>`;
   }).join(''));
 
-  paint($('sessionpick'), sessions.map(s => `<option value="${esc(s.id)}"${s.id == shown ? ' selected' : ''}>${esc(s.name)}</option>`).join(''));
+  $('spbtn').textContent = (sessions.find(s => s.id == shown)?.name ?? 'sessions') + ' \u25be';
+  paintPick();
+}
+
+/* the session chooser: a dropdown under the button, filtered by what is typed in its search box */
+function paintPick() {
+  const q = $('spq').value.trim().toLowerCase();
+  const list = sessions.filter(s => !q || `${s.name} ${s.model ?? ''}`.toLowerCase().includes(q));
+
+  paint($('splist'), list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ''}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ''}</li>`).join('') || '<li class="none">no match</li>');
+}
+
+function openPick(open) {
+  const pop = $('sppop');
+
+  pop.hidden = !open;
+  if(!open) return;
+
+  /* fixed, so no scrolling ancestor clips it; hangs from the button's lower left edge */
+  const r = $('spbtn').getBoundingClientRect();
+
+  pop.style.left = `${r.left}px`;
+  pop.style.top = `${r.bottom + 2}px`;
+  pop.style.minWidth = `${r.width}px`;
+  $('spq').value = '';
+  paintPick();
+  $('spq').focus();
 }
 
 /* the session shown before the reload (kept per browser) */
@@ -696,6 +774,7 @@ function select(id) {
 
   shown = id;
   v.attn = false;
+  paintSend(v);
   try { localStorage.setItem('phalanx.session', String(id)); } catch(e) {}
 
   for(const x of views.values()) {
@@ -716,6 +795,7 @@ function select(id) {
   updateNet(v.net ?? [], v.netReq ?? [], v.netCards);
   renderInspect(v);
   paintQuota(v);
+  renderRouting();
   setView(sessions.find(s => s.id == id)?.mock ? 'raw' : 'monitor');
   if(v.block) showBlock(v.block); else hideBlock();
   paintVerbose();
@@ -1006,10 +1086,44 @@ function setView(v) {
     b.classList.toggle('on', b.dataset.view == v);
 }
 
+/* the model table of the shown session (the 'models' event: rows of /model next, the model in use, the /model a,b,c
+   scope): filtered by the box, the short list (warm, verified lately, rated well) or all; "use" sends /model NAME,
+   "pin" adds or removes the model from the scope (/model a,b,c, or /model scope off when none is left) */
 function renderRouting() {
-  $('routing').tBodies[0].innerHTML = ROUTES.map(([r, m, c, h]) =>
-    `<tr><td>${r}</td><td>${m}</td><td>${c}</td><td><span class="dot ${h}"></span>${h}</td></tr>`).join('');
+  const v = views.get(shown);
+  const body = $('routing').tBodies[0];
+  const m = v?.models;
+
+  if(!m) return void (body.innerHTML = '<tr><td colspan="4" class="muted">no model list yet</td></tr>');
+
+  const q = $('mq').value.trim().toLowerCase();
+  const pinned = new Set(m.scope);
+  const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? `${Math.round(s)}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`; };
+  const rows = m.rows.filter(r => (r.likely || $('mall').checked || r.name == m.current || pinned.has(r.name)) && (!q || `${r.name} ${r.platforms.join(' ')}`.toLowerCase().includes(q)));
+
+  body.innerHTML = rows.map(r => {
+    const state = r.warm ? '<span class="ok">warm</span>' : r.seenAt ? `<span class="ok">\u2714</span> ${ago(r.seenAt)}` : '<span class="muted">unverified</span>';
+    const on = r.name == m.current;
+
+    return `<tr class="${on ? 'cur' : ''}" data-name="${esc(r.name)}"><td>${r.rating ?? ''}</td><td>${esc(r.name)}<div class="muted">${r.ctx ? `ctx ${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`} ` : ''}${esc(r.platforms.slice(0, 2).join(','))}${r.caps.length ? ` ${esc(r.caps.join(' '))}` : ''}</div></td><td>${state}</td><td class="act">${on ? '<b>in use</b>' : '<button data-do="use">use</button>'}<button data-do="pin" class="${pinned.has(r.name) ? 'on' : ''}">${pinned.has(r.name) ? 'pinned' : 'pin'}</button></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">no match</td></tr>';
 }
+
+$('mq').oninput = renderRouting;
+$('mall').onchange = renderRouting;
+$('routing').onclick = e => {
+  const b = e.target.closest('button[data-do]');
+  const v = views.get(shown);
+  const name = b?.closest('tr').dataset.name;
+
+  if(!b || !v?.models) return;
+  if(b.dataset.do == 'use') return sendMsg({ type: 'input', session_id: v.id, data: `/model ${name}\n` });
+
+  const scope = new Set(v.models.scope);
+
+  scope.has(name) ? scope.delete(name) : scope.add(name);
+  sendMsg({ type: 'input', session_id: v.id, data: scope.size ? `/model ${[...scope].join(',')}\n` : '/model scope off\n' });
+};
 
 /* ---- websocket ---- */
 
@@ -1075,6 +1189,7 @@ function connect() {
       case 'load': queue(v, () => setLoad(v, m.pct, m.label)); break;
       case 'telemetry': updateTelemetry(v, m.data); break;
       case 'net_state': v.net = m.data; v.netReq = m.requests ?? []; v.netCards = m.cards; if(isShown(v)) { updateNet(m.data, v.netReq, v.netCards); renderOverview(v); } renderSessions(); break;
+      case 'models': v.models = m.data; if(isShown(v)) renderRouting(); break;
       case 'theme': applyTheme(m.data); break;
       case 'inspect': Object.assign(v.insp, m.data); if(isShown(v)) renderInspect(v, Object.keys(m.data)); break;
     }
@@ -1109,7 +1224,20 @@ for(const b of document.querySelectorAll('#viewtabs button[data-view]'))
 setView('raw');
 
 $('verbose').onclick = toggleVerbose;
-$('sessionpick').onchange = e => select(e.target.value);
+$('spbtn').onclick = () => openPick($('sppop').hidden);
+$('spq').oninput = paintPick;
+$('spq').onkeydown = e => {
+  if(e.key == 'Escape') openPick(false);
+  if(e.key == 'Enter') $('splist').querySelector('li[data-id]')?.click();
+};
+$('splist').onclick = e => {
+  const li = e.target.closest('li[data-id]');
+
+  if(!li) return;
+  openPick(false);
+  select(li.dataset.id);
+};
+document.addEventListener('click', e => { if(!$('sppop').hidden && !e.target.closest('#sessionpick')) openPick(false); });
 $('sessions').onclick = e => {
   const li = e.target.closest('li');
   if(li) select(li.dataset.id);
@@ -1122,11 +1250,21 @@ $('inputbar').onsubmit = e => {
 
   if(!text.trim() || !v) return;
   term(v, `> ${text}\n`);
-  mon(v, 'ev-request', `&gt; ${esc(text)}`);
+  const d = mon(v, 'ev-request', `&gt; ${esc(text)}`);
+
+  if(v.busy) d.classList.add('queued');
+  (v.sent ??= []).push(text.trim());   // shown again if a history reload rebuilds the transcript before the turn is saved
   sendMsg({ type: 'input', session_id: v.id, data: `${text}\n` });
   $('input').value = '';
   v.suggest = '';
   paintSuggest(v);
+  paintSend(v);
+};
+$('input').oninput = () => paintSend(views.get(shown));
+$('stop').onclick = () => {
+  const v = views.get(shown);
+
+  if(v) sendMsg({ type: 'input', session_id: v.id, data: 'stop\n' });
 };
 $('input').onkeydown = e => {
   const v = views.get(shown);
