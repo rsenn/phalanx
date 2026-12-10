@@ -1,3 +1,138 @@
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (plainNoteHtml, modelTiers): in a plain note a model name
+	is one word in its strength colour (as in the model table), and digits
+	inside a word such as qwen3.6-35b are no longer coloured as numbers.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (panelBody), web/style.css (.hs .prose): the text under the
+	last row of a table panel is joined and set as wrapped proportional text
+	even when the TUI had broken it into short lines; a legend of entries
+	separated by " \u00b7 " is split into one entry per line.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/console.html (viewport), web/style.css (html, body): pinch-zoom is
+	off (maximum-scale=1, touch-action: pan-x pan-y). A zoomed page panned
+	sideways and pushed the top bar and the tab bar out of view.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (html, body, #grid, #tabs): on a phone the page, the grid
+	and the bottom tab bar are pinned to the screen and clip what overflows,
+	so neither bar can be moved by scrolling.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (#grid), web/app.js (scroll listener): on a phone the
+	grid is pinned to the screen and the document is put back at 0 if it ever
+	scrolls, so the top bar with the session chooser and the buttons stays
+	in view.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (html, body), web/app.js (scroll listener): the page
+	never scrolls sideways: the root clips instead of hiding, and a pane,
+	the log or the page moved sideways by a selection or focus is put back
+	at 0.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (stream, activity, history): the text of an answer or
+	reasoning pane is trimmed at both ends, so blank lines the model
+	streams before or after its text no longer pad the pane.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (stop button): Stop sends /stop, which the harness runs at
+	once and which ends the request, the queue and the sub-agents. It sent
+	the bare word "stop", which was only queued as a prompt.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (instantSources, pushTheme), lib/agent/control-socket.js,
+	web/app.js (setInstant, isInstant, onsubmit, paintSend): a command that
+	runs at once while the model works (/queue, /gateway, /delegate pin ...)
+	is no longer marked "queued" in the web console; the harness tells the
+	page which ones. A pasted block of several lines is sent as one line
+	each. One button slot: with text Send (Queue while busy), empty and busy
+	Stop, empty and idle none.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (plainNoteHtml), web/style.css (.tnote .n-*): notes without
+	colour codes, such as "resumed session from ..." or "compacting: ...",
+	get colours: paths yellow, numbers in the numbers colour, model names and
+	the leading word in the accent; a path breaks after a slash, not inside a
+	name.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (.tpanel .hs, .transcript-entry .content): the fixed-width
+	font of panels and entries is smaller (82% and 90%), so it looks as big
+	as the proportional text.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (panelBody), web/style.css (.hs .prose): a long line
+	without column gaps in a table panel, such as the legend under the
+	likely routes, is wrapped proportional text that stays in view while the
+	table scrolls sideways.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (TOOL_DEFAULTS, applyTheme): a tool's name in the Context
+	view has its colour (run_command pink, read_file green, edit_file
+	orange) from the start; a session that sends the theme in the old
+	shape no longer blanks the theme either.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (scroll listener), web/style.css (body.scrolling): while
+	the log is being scrolled, the panes inside it ignore touches, and react
+	again 250 ms after the scrolling came to rest.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (pushTheme), lib/agent/control-socket.js, web/app.js
+	(applyTheme, renderContext), web/style.css (.msgs, .ctxrow): the Context
+	view uses the colours of the TUI context pane: the theme's accent for
+	the bars, the numbers colour for the message index, the tokens colour
+	for sizes and a tool's own colour for its name. The theme message is now
+	{types, roles}.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (renderContext), web/style.css (.msgs): the messages of the
+	Context view are two lines each, index, role and tokens on the first and
+	the preview wrapped over the full width below, instead of four narrow
+	columns.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (synHtml, paintCmds), web/style.css (#cmdpop .cs a.sw):
+	the argument words in the synopsis of the slash popup, such as usage
+	and quota of /gateway, are tappable and put the command with that word
+	into the input line.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (panelBlock): the result of /restart, of any length, is
+	coloured wrapped text without a box, like /model and /route.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (panelBlock): the short result of a slash command, such as
+	/route auto, is coloured wrapped text in the proportional font without
+	a box, like the /model result; /gateway results keep their box.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css (.tpanel .hs): a long panel, such as the result of
+	/gateway quota, is at most 60% of the screen high and scrolls
+	vertically inside its box.
+
 2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
 
 	* repl.js (pushModels), web/app.js (renderRouting), web/style.css

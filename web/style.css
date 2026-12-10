@@ -137,13 +137,19 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 #cmdpop .cs { padding:6px 12px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
 #cmdpop .cs b { font-family:monospace; color:var(--fg); }
 #cmdpop .cs span { color:var(--mute); }
+#cmdpop .cs a.sw { color:var(--amber); text-decoration:underline; padding:4px 1px; cursor:pointer; }
 #input { flex:1; min-width:0; resize:none; font:inherit; font-family:monospace; padding:8px;
   background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
 
 @media (max-width: 768px) {
-  html, body { overflow-x:hidden; }
-  #grid { display:block; height:100dvh; }
-  #grid > .pane { display:none; width:100%; height:100dvh; border:0; padding:12px 12px 64px; overflow-y:auto; overflow-x:hidden; }
+  /* clip, not hidden: a hidden box can still be scrolled sideways by script, a text selection or focus; app.js also puts
+     the panes back at 0 */
+  /* no pinch-zoom: a zoomed page pans sideways and pushes the bars out of view */
+  html, body { position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none; touch-action:pan-x pan-y; }
+  /* the grid is pinned to the screen: the document itself never scrolls, only the panes do, so the top bar of the
+     workspace pane (sticky inside it) is always in view */
+  #grid { display:block; position:fixed; inset:0; height:auto; overflow:hidden; }
+  #grid > .pane { display:none; width:100%; height:100%; border:0; padding:12px 12px 64px; overflow-y:auto; overflow-x:hidden; }
   #grid > .pane.active { display:block; }
   #grid > #middle { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
   #modal { margin-top:12px; padding:10px; }
@@ -158,7 +164,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
   #spq { font-size:16px; }
   #viewtabs button { flex:1; min-height:44px; padding:0 6px; font-size:14px; }
   table { table-layout:fixed; }
-  #tabs { display:flex; position:fixed; left:0; right:0; bottom:0; height:56px; z-index:3;
+  #tabs { display:flex; position:fixed; left:0; right:0; bottom:0; height:calc(56px + env(safe-area-inset-bottom)); z-index:5;
     background:var(--bg); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
   #tabs button { flex:1; border:0; border-radius:0; background:none; color:var(--mute); font-size:12px; }
   #tabs button.active { color:#fff; box-shadow:inset 0 2px 0 var(--amber); }
@@ -205,7 +211,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 /* entry types rendered as inline cards with pane-like styling */
 .transcript-entry { margin-top:14px; border-radius:6px; padding:8px 12px; box-shadow:0 2px 8px rgba(0,0,0,0.3); position:relative; }
 .transcript-entry::before { content:attr(data-label); position:absolute; top:-9px; left:12px; background:var(--bg); padding:0 6px; font-size:11px; letter-spacing:.04em; font-weight:600; }
-.transcript-entry .content { font-family:monospace; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.transcript-entry .content { font-family:monospace; font-size:.9em; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
 .transcript-entry .code { color:#58a6ff; }
 .transcript-entry .num { color:#e3b341; }
 
@@ -336,10 +342,19 @@ button:disabled { opacity:.4; }
 #rdiff .ln, #rgit .ln { color:var(--mute); } #rdiff .add .ln { color:var(--green); opacity:.6; } #rdiff .del .ln { color:var(--red); opacity:.6; }
 .ctxrow { display:flex; align-items:center; gap:8px; font-size:11px; margin:2px 0; }
 .ctxrow .bar { flex:1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
-.ctxrow .bar i { display:block; height:100%; background:#58a6ff; }
+.ctxrow .bar i { display:block; height:100%; background:var(--r-accent, #58a6ff); }
+.ctxrow .n { color:inherit; } .ctxrow .pc { color:var(--mute); }
 .ctxrow .n { min-width:5em; text-align:right; color:var(--mute); }
-table.msgs { font-size:11px; } table.msgs td { padding:2px 3px; vertical-align:top; } table.msgs .pv { color:var(--mute); overflow-wrap:anywhere; }
-table.msgs tr.base td { color:var(--mute); }
+/* messages of the context view: a header line (index, role, tokens), the preview wrapped full-width below */
+.msgs { font-size:11px; }
+.msgs .msg { padding:3px 0; border-bottom:1px solid var(--line); }
+.msgs .mh { display:flex; gap:8px; }
+.msgs .mi { flex:0 0 2.2em; color:var(--r-numbers, var(--mute)); }
+.msgs .mr .tn { font-weight:700; }
+.msgs .mr { flex:1; min-width:0; overflow-wrap:anywhere; }
+.msgs .mt { flex:0 0 auto; color:var(--r-tokens, inherit); }
+.msgs .pv { color:var(--mute); overflow-wrap:anywhere; padding-left:calc(2.2em + 8px); }
+.msgs .base { color:var(--mute); }
 #asttree details { margin-left:12px; } #asttree summary { cursor:pointer; padding:1px 0; }
 #asttree .leaf { margin-left:24px; color:var(--mute); }
 #asttree .blocked > summary, #asttree .blocked { color:var(--red); }
@@ -377,9 +392,14 @@ table.msgs tr.base td { color:var(--mute); }
 
 /* wide content (grep rows, panels, results) scrolls sideways inside its pane; the border and label stay put */
 /* panels are laid out in columns by the TUI: fixed-width font keeps them aligned */
-.tpanel .hs { font-family:'DejaVuSansM Nerd Font', 'DejaVuSansMono Nerd Font', 'DejaVu Sans Mono', monospace; font-size:.9em; }
+.tpanel .hs { font-family:'DejaVuSansM Nerd Font', 'DejaVuSansMono Nerd Font', 'DejaVu Sans Mono', monospace; font-size:.82em; }   /* monospace looks bigger than the proportional font at the same size */
 .tpanel .hs.wrap { font-family:inherit; font-size:inherit; }   /* wrapped text is always proportional */
+/* a long panel (/gateway quota, ...) is at most 60% of the screen high and scrolls inside its box */
+.tpanel .hs { max-height:60dvh; overflow-y:auto; overscroll-behavior:auto; }
+.hs .prose { display:block; position:sticky; left:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:inherit; font-size:1.05em; color:var(--mute); }
+.hs .prose .lg-ok { color:var(--green); } .hs .prose .lg-wait { color:var(--amber); }
 .hs.wrap { overflow-x:hidden; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
+body.scrolling .hs, body.scrolling .transcript-entry pre { pointer-events:none; }
 .hs { overflow-x:auto; white-space:pre; word-break:normal; overflow-wrap:normal; max-width:100%; padding-bottom:4px; }
 
 /* panels and notes of the TUI log (activity 'panel' / 'note', transcript.jsonl) */
@@ -387,10 +407,11 @@ table.msgs tr.base td { color:var(--mute); }
 .transcript-entry.tpanel .label { position:absolute; top:-9px; left:8px; background:var(--bg); padding:0 4px; color:var(--mute, #888); font-size:11px; }
 .transcript-entry.tpanel::before, .transcript-entry.tnote::before, .transcript-entry.tsystem::before { content:none; }
 .transcript-entry.tnote { color:var(--mute, #888); font-size:12px; }
-/* a /model result: the title as a muted line, then the coloured text wrapped; no box, no scrolling */
+.tnote .n-path { color:#ffcc00; } .tnote .n-num { color:var(--r-numbers, #fdba74); } .tnote .n-model { color:var(--r-accent, #2dd4bf); } .tnote .n-key { color:var(--r-accent, #2dd4bf); font-weight:600; }
+/* a /model result: the title as a muted line, then the coloured text wrapped; no box */
 .transcript-entry.tpanel.plain { border:0; border-radius:0; padding:0; margin-top:8px; }
 .transcript-entry.tpanel.plain .label { position:static; display:block; padding:0; margin-bottom:2px; }
-.transcript-entry.tpanel.plain .hs { overflow:visible; padding:0; }
+.transcript-entry.tpanel.plain .hs { padding:0; }
 .transcript-entry.tsystem { border:1px dashed var(--mute, #666); border-radius:6px; padding:8px; margin-top:12px; position:relative; white-space:pre-wrap; color:var(--mute, #888); }
 .transcript-entry.tsystem .label { position:absolute; top:-9px; left:8px; background:var(--bg); padding:0 4px; font-size:11px; }
 .transcript-entry.vonly { display:none; }

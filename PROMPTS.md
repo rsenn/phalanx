@@ -995,3 +995,88 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-11 09:30 - roman
 
 > Yes i want that  (web model table: first group of rows auto, auto:smart, auto:fast, gateway profiles; tap runs /route X)
+
+## 2026-12-11 23:15 - roman
+
+> Large panes with alot of content like the responses of the various /gateway commands should be limited in height and made vertically scrollable.....
+
+## 2026-12-11 23:25 - roman
+
+> Route changes and similar (foreseeable because local) small responses should not be inside a pane....
+> they should be colored, wrapped text with variable width font
+
+## 2026-12-11 23:35 - roman
+
+> Same as model change: no pane, wrapped, variable width  (the /restart result)
+
+## 2026-12-11 23:45 - roman
+
+> Make the sub-commands for which there is a completion clickable, clicking them will put them into the edit box
+
+## 2026-12-11 23:55 - roman
+
+> Format differently for better column economy  (web Context view, messages list)
+
+## 2026-12-12 00:05 - roman
+
+> Web UI context pane should use the same colors as the TUI sidepane
+
+## 2026-12-12 00:15 - roman
+
+> When the whole log view is scrolling in Web UI, then lock scrolling in the contained panes.... only after the overall scrolling came to a rest for a short duration (a fraction of a second) the individual panes react on scrolling..  good idea, not?
+
+## 2026-12-12 00:25 - roman
+
+> Its wrong in Web UI.. run_command should be pink, read_file green, edit_file orange.. etc.  Fix that
+
+## 2026-12-12 00:35 - roman
+
+> Can we make the non-table content ("✔ verified · ◌ probing · · not probed yet · a model") line-wrapped and variable-width?
+
+## 2026-12-12 00:45 - roman
+
+> The fixed width font is a bit bigger than the variable - or at least i have the impression... can we make the fixed width a bit smaller so they  appear equally big?
+
+## 2026-12-12 00:55 - roman
+
+> Color/syntax-highlight all these messages  (plain grey notes: resumed session, compacting, attached, not attached)
+
+## 2026-12-12 01:10 - roman
+
+> There are many directly executed commands that mustnt be queued, like /queue itself... make those work....
+> maybe show the stop button only on an empty editbox.... and send/queue button only when there is something in the editbox..  (multiuse button) .. good idea?
+
+## 2026-12-12 01:20 - roman
+
+> The stop button only leads to this instead of interrupting....  (web Stop button just queued a line)
+
+## 2026-12-12 01:30 - roman
+
+> Always strip leading and trailing padding/whitespace on response panes
+
+## 2026-12-12 01:40 - roman
+
+> There mustn't be an overall horizontal scroll ever.... fix that  (the whole page shifted left, tab bar and input cut off)
+
+## 2026-12-12 01:50 - roman
+
+> The top bar with chooser and buttons must never scroll out of the viewport.. make it fixed
+
+## 2026-12-12 02:00 - roman
+
+> Same goes for the bottom tab bar... make it fixed, pinned to bottom of viewport
+
+## 2026-12-12 02:10 - roman
+
+> Not good, this happens... i guess the document or body overflows (document bigger than viewport)... Fix it
+> Ah, its because of the pinch-zoom i think
+
+## 2026-12-12 02:20 - roman
+
+> The line-wrapped legend ("✔ verified · ◌ probing · · not probed yet · a model whose probe failed is left out, /model health tells why · /model next chooses") should be a variable width font...
+> If you recognize it as a legend (e.g. entries starting with a symbol, separated by " · ") then spread/split it to 1 legend entry per line
+
+## 2026-12-11 23:59 - roman
+
+> Don't color numbers inside an alphanumeric word...
+> Anyway these are model names.. they should be colored after their strength color....

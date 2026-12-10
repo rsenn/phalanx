@@ -141,7 +141,26 @@ $('transcript').addEventListener('scroll', () => {
   if(c.scrollHeight - c.scrollTop - c.clientHeight > 24) c.dataset.away = '1'; else delete c.dataset.away;
 });
 
+/* while the log scrolls (a swipe, a fling) the panes inside it ignore touches, so a pane passing under the finger does not
+   grab the gesture; 250 ms after the last scroll event they react again. scroll() below is the page's own autoscroll
+   and does not count */
+let selfScrollAt = 0, scrollRest;
+/* the page itself never scrolls (the panes do): whatever moved it (a selection, focus, a long line) is put back */
+document.addEventListener('scroll', e => {
+  const t = e.target;
+
+  if(t === document) { if(window.scrollX || window.scrollY) window.scrollTo(0, 0); }
+  else if(t.scrollLeft && (t.classList?.contains('pane') || ['transcript', 'middle', 'term', 'grid'].includes(t.id))) t.scrollLeft = 0;
+}, true);
+document.addEventListener('scroll', e => {
+  if(!['transcript', 'middle', 'term'].includes(e.target.id) || Date.now() - selfScrollAt < 60) return;
+  document.body.classList.add('scrolling');
+  clearTimeout(scrollRest);
+  scrollRest = setTimeout(() => document.body.classList.remove('scrolling'), 250);
+}, true);
+
 function scroll() {
+  selfScrollAt = Date.now();
   const c = $('transcript');
   if(!c.dataset.away) c.scrollTop = c.scrollHeight;
 
@@ -193,7 +212,7 @@ function stream(v, text) {
   if(!v.mirror || (!v.out && !text.trim())) return;
   if(!v.out) { v.out = mon(v, 'answer', ''); v.outRaw = ''; }
   v.outRaw += text;
-  v.out.innerHTML = hl(v.outRaw);
+  v.out.innerHTML = hl(v.outRaw.trim());
   if(isShown(v)) scroll();
 }
 
@@ -294,7 +313,28 @@ function shortModel(m) {
 function noteHtml(text) {
   const t = String(text ?? '');
 
-  return /\x1b\[/.test(t) ? ansiHtml(t) : esc(t);
+  return /\x1b\[/.test(t) ? ansiHtml(t) : plainNoteHtml(t);
+}
+
+/* the tier of every model name seen in a model list, for colouring a model named in a note */
+const modelTiers = new Map();
+
+/* a note without colour codes: paths, numbers, model names and the leading "word:" get the TUI's roles; a path may break
+   after each slash. A model name (hyphenated with a digit, or name:tag) is one word in its strength colour; digits
+   inside a word are not numbers */
+function plainNoteHtml(t) {
+  const re = /(~?\/[\w.@%+-]+(?:\/[\w.@%+-]+)*|\b[\w-]+(?:\.[\w-]+)*\.(?:txt|json|js|mjs|md|c|h|cpp|cmake|sh|yaml|yml)\b)|([A-Za-z][\w.]*(?:-[\w.]+)+(?::[\w.-]+)?|[A-Za-z][\w.]*:\d+(?:\.\d+)?b[\w-]*)|((?<![\w.-])~?\d[\d.,]*(?:k|M|ms|s|%)?(?![\w-]))|^([a-z][\w -]{0,24}?):/g;
+
+  return esc(t).replace(re, (m, path, model, num, key) => {
+    if(path) return `<span class="n-path">${path.replace(/\//g, '/<wbr>')}</span>`;
+    if(model) {
+      if(!/\d/.test(model)) return m;
+      const tier = modelTiers.get(model) ?? modelTiers.get(model.split(':')[0]);
+
+      return `<span class="n-model"${tier == null ? '' : ` style="color:${strengthHex(tier)}"`}>${model}</span>`;
+    }
+    return num ? `<span class="n-num">${num}</span>` : `<span class="n-key">${key}</span>:`;
+  });
 }
 
 function mon(v, cls, html) {
@@ -367,14 +407,45 @@ function writeCard(v, ev) {
   return { name: ev.name, el: mon(v, 'card', `<span class="label"><b>\u2026</b> ${esc(ev.name)} ${esc(ev.args?.path ?? '')}</span>${body}`) };
 }
 
+/* the text of a panel: the table stays as it is (fixed font, scrolls sideways); the text under its last row, such as a
+   legend, becomes wrapped proportional text that stays in view while the table scrolls. A legend "✔ a · ◌ b · · c" is
+   split into one entry per line */
+function panelBody(body) {
+  const one = t => (/\x1b\[/.test(t) ? ansiHtml(t) : hl(t));
+  const strip = l => l.replace(/\x1b\[[0-9;]*m/g, '');
+  const lines = body.split('\n');
+  const gap = l => /\S {2,}\S/.test(strip(l));
+  const gaps = lines.map((l, i) => gap(l) ? i : -1).filter(i => i >= 0);
+  const last = gaps[gaps.length - 1];
+  const foot = gaps.length < 2 ? [] : lines.slice(last + 1).map(strip).map(l => l.trim()).filter(Boolean);
+  const text = foot.join(' ');
+
+  if(text.length <= 40) return one(body);
+
+  /* "a · b · · c": an empty part means the next entry starts with the dot itself */
+  const parts = [];
+  let dot = false;
+
+  for(const x of text.split(' \u00b7 ')) {
+    if(x === '') { dot = true; continue; }
+    parts.push((dot ? '\u00b7 ' : '') + x);
+    dot = false;
+  }
+  const entries = parts.length >= 3 ? parts : [text];
+  const sym = { '\u2714': 'ok', '\u25cc': 'wait' };
+  const html = entries.map(e => `<div>${esc(e).replace(/^(\S)(?= )/, (m, c) => (sym[c] ? `<span class="lg-${sym[c]}">${c}</span>` : m))}</div>`).join('');
+
+  return `${one(lines.slice(0, last + 1).join('\n'))}\n<span class="prose">${html}</span>`;
+}
+
 /* a panel of the TUI as a card: title, then its text; a live panel (ev.id) is redrawn where it stands; a verbose-only
    one is hidden by CSS until Verbose is on, so the switch works backwards too */
 function panelBlock(v, ev) {
   const lines = String(ev.text ?? '').replace(/\n+$/, '').split('\n');
   const body = lines.slice(0, 400).join('\n') + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : '');
   const plainTitle = String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '');
-  const plain = /^\s*\/model\b/.test(plainTitle);   // a model change: coloured wrapped text, no box
-  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain || /^\W*reasoning/i.test(plainTitle) ? ' wrap' : ''}">${/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)}</div>`;
+  const plain = /^\s*\/(model|restart|route)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3);   // /model, or a short local result such as /route: coloured wrapped text, no box
+  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain || /^\W*reasoning/i.test(plainTitle) ? ' wrap' : ''}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
 
   if(el) {
@@ -393,13 +464,27 @@ function paintSuggest(v) {
   $('input').placeholder = v?.suggest || 'message or command';
 }
 
-/* the buttons beside the input: Send is Queue while the model is busy, off on an empty line; Stop only when busy */
+/* the slash commands the harness runs at once while the model works (INSTANT in repl.js); a line matching one is not
+   marked "queued" */
+let instantRes = [];
+
+function setInstant(list) {
+  instantRes = (list ?? []).flatMap(src => { try { return [new RegExp(src)]; } catch { return []; } });
+}
+
+const isInstant = line => instantRes.some(re => re.test(line.trim()));
+
+/* the buttons beside the input, one slot: text in the line shows Send (Queue while busy); an empty line shows Stop while busy,
+   else nothing */
 function paintSend(v) {
   const busy = !!v?.busy;
 
+  const text = !!$('input').value.trim();
+
   $('send').textContent = busy ? 'Queue' : 'Send';
-  $('send').disabled = !v || !$('input').value.trim();
-  $('stop').hidden = !busy;
+  $('send').disabled = !v;
+  $('send').hidden = !text;
+  $('stop').hidden = !busy || text;
 }
 
 function activity(v, ev) {
@@ -437,7 +522,7 @@ function activity(v, ev) {
       v.cur.el.dataset.sfx = sfx;
     }
     v.cur.raw += ev.text ?? '';
-    v.cur.el.innerHTML = (phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>` : '') + hl(v.cur.raw);
+    v.cur.el.innerHTML = (phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>` : '') + hl(v.cur.raw.trim());
     if(isShown(v)) scroll();
     return;
   }
@@ -640,7 +725,7 @@ async function history(v, h) {
       term(v, `> ${text}\n`);
     } else if(m.role == 'assistant') {
       if(text) {
-        mon(v, 'answer', hl(text));
+        mon(v, 'answer', hl(text.trim()));
         term(v, `${text}\n`);
       }
 
@@ -940,12 +1025,12 @@ function renderContext(v) {
   const c = v.insp.context;
   if(!c) return void ($('rcontext').innerHTML = '<div class="empty">(no data yet)</div>');
 
-  const rows = c.rows.map(r => `<div class="ctxrow"><span style="min-width:9em">${esc(r.label)}</span><span class="bar"><i style="width:${Math.min(100, r.percent)}%"></i></span><span class="n">${fmtK(r.tokens)} · ${r.percent}%</span></div>`).join('');
+  const rows = c.rows.map(r => `<div class="ctxrow"><span style="min-width:9em">${esc(r.label)}</span><span class="bar"><i style="width:${Math.min(100, r.percent)}%"></i></span><span class="n">${fmtK(r.tokens)} <span class="pc">${r.percent}%</span></span></div>`).join('');
   const unc = Math.max(0, c.lastPrompt - c.cached);
   const cache = c.lastPrompt ? `<div class="muted">last prompt ${fmtK(c.lastPrompt)} tokens: ${fmtK(c.cached)} cached (${Math.round(100 * c.cached / c.lastPrompt)}%), ${fmtK(unc)} uncached</div>` : '';
-  const msgs = c.messages.map(m => `<tr class="${m.base ? 'base' : ''}"><td>${m.i}</td><td>${esc(m.role)}${m.name ? ' ' + esc(m.name) : ''}</td><td>${fmtK(m.tokens)}</td><td class="pv">${esc(m.preview)}</td></tr>`).join('');
+  const msgs = c.messages.map(m => `<div class="msg${m.base ? ' base' : ''}"><div class="mh"><span class="mi">${m.i}</span><span class="mr">${esc(m.role)}${m.name ? ` <b class="tn" style="color:var(--r-tool-${esc(m.name)}, var(--r-accent, #2dd4bf))">${esc(m.name)}</b>` : ''}</span><span class="mt">${fmtK(m.tokens)}</span></div>${m.preview ? `<div class="pv">${esc(m.preview)}</div>` : ''}</div>`).join('');
 
-  $('rcontext').innerHTML = `<div class="muted">${fmtK(c.total)} tokens in use${c.window ? ` of ${fmtK(c.window)}` : ''}</div>${rows}${cache}<h2>Messages</h2><table class="msgs"><tbody>${msgs}</tbody></table>`;
+  $('rcontext').innerHTML = `<div class="muted">${fmtK(c.total)} tokens in use${c.window ? ` of ${fmtK(c.window)}` : ''}</div>${rows}${cache}<h2>Messages</h2><div class="msgs">${msgs}</div>`;
 }
 
 /* a node of the parsed script: objects become <details>, a command shows its argv; blocked commands are red */
@@ -1290,8 +1375,8 @@ function connect() {
       case 'load': queue(v, () => setLoad(v, m.pct, m.label)); break;
       case 'telemetry': updateTelemetry(v, m.data); break;
       case 'net_state': v.net = m.data; v.netReq = m.requests ?? []; v.netCards = m.cards; if(isShown(v)) { updateNet(m.data, v.netReq, v.netCards); renderOverview(v); } renderSessions(); break;
-      case 'models': v.models = m.data; if(isShown(v)) renderRouting(); break;
-      case 'theme': applyTheme(m.data); break;
+      case 'models': v.models = m.data; for(const r of m.data.rows ?? []) { modelTiers.set(r.name, r.tier); modelTiers.set(r.name.split('/').pop(), r.tier); } if(isShown(v)) renderRouting(); break;
+      case 'theme': applyTheme(m.data.types ?? m.data, m.data.roles); setInstant(m.data.instant); break;
       case 'inspect': Object.assign(v.insp, m.data); if(isShown(v)) renderInspect(v, Object.keys(m.data)); break;
     }
   };
@@ -1299,8 +1384,20 @@ function connect() {
 
 /* the TUI theme's panel types as CSS variables (doc/ARCHITECTURE.md, "Web UI follows the TUI theme"):
    --p-<type>-ink the border colour, --p-<type>-line the box line, --p-<type>-bg the fill; "." is "-" */
-function applyTheme(types) {
+/* the default tool colours of lib/palette.js, used until a session sends its own (an older session sends none) */
+const TOOL_DEFAULTS = { read_file: '#3ed610', list_directory: '#10a0ff', grep: '#3e6efa', write_file: '#b40035', edit_file: '#ff8000', insert_above: '#cec03f', run_command: '#e52087', ask_user: '#8d1fff', for_each: '#96c507', spawn_agent: '#6148ff' };
+for(const [n, c] of Object.entries(TOOL_DEFAULTS)) document.documentElement.style.setProperty(`--r-tool-${n}`, c);
+
+function applyTheme(types, roles) {
   const root = document.documentElement.style;
+
+  /* the colours the TUI context pane uses: index, token size, bar, a tool's name */
+  if(roles) {
+    root.setProperty('--r-accent', roles.accent);
+    root.setProperty('--r-numbers', roles.numbers);
+    root.setProperty('--r-tokens', roles.tokens);
+    for(const [n, c] of Object.entries(roles.tools ?? {})) root.setProperty(`--r-tool-${n}`, c);
+  }
 
   for(const [name, t] of Object.entries(types ?? {})) {
     const k = `--p-${name.replace(/\./g, '-')}`;
@@ -1345,16 +1442,19 @@ $('sessions').onclick = e => {
 
 $('inputbar').onsubmit = e => {
   e.preventDefault();
-  const text = $('input').value;
   const v = views.get(shown);
+  const lines = $('input').value.split('\n').map(l => l.trimEnd()).filter(l => l.trim());
 
-  if(!text.trim() || !v) return;
-  term(v, `> ${text}\n`);
-  const d = mon(v, 'ev-request', `&gt; ${esc(text)}`);
+  if(!lines.length || !v) return;
+  /* a pasted block of commands is one line each: each runs, or waits, on its own */
+  for(const text of lines) {
+    term(v, `> ${text}\n`);
+    const d = mon(v, 'ev-request', `&gt; ${esc(text)}`);
 
-  if(v.busy) d.classList.add('queued');
-  (v.sent ??= []).push(text.trim());   // shown again if a history reload rebuilds the transcript before the turn is saved
-  sendMsg({ type: 'input', session_id: v.id, data: `${text}\n` });
+    if(v.busy && !isInstant(text)) d.classList.add('queued');
+    (v.sent ??= []).push(text.trim());   // shown again if a history reload rebuilds the transcript before the turn is saved
+    sendMsg({ type: 'input', session_id: v.id, data: `${text}\n` });
+  }
   $('input').value = '';
   v.suggest = '';
   paintSuggest(v);
@@ -1393,6 +1493,15 @@ function cmdMatches(text) {
   return args.map(a => ({ base: `${c[0]} ${a}`, insert: `${c[0]} ${a}`, name: a, syn: c[1], desc: c[2] }));
 }
 
+/* the synopsis with each argument word that has a completion as a tappable span: "[usage|status]" */
+function synHtml(it) {
+  const cmd = SLASH.find(c => c[0] == it.base.split(' ')[0]);
+  const words = new Set(cmd?.[3] ?? []);
+
+  return esc(it.syn).replace(/[A-Za-z][\w-]*/g, (w, at, all) =>
+    at > 0 && words.has(w) ? `<a class="sw" data-w="${w}">${w}</a>` : w);
+}
+
 function paintCmds() {
   const pop = $('cmdpop');
   const text = $('input').value;
@@ -1405,7 +1514,7 @@ function paintCmds() {
   const sel = cmdItems[cmdSel];
   const li = cmdItems.map((it, i) => `<li data-i="${i}"${i == cmdSel ? ' class="on"' : ''}><span class="cn">${esc(it.name)}</span>${c ? '' : `<span class="cd">${esc(it.desc)}</span>`}</li>`);
 
-  pop.innerHTML = `<ul>${li.join('')}</ul><div class="cs"><b>${esc(sel.syn)}</b> <span>${esc(sel.desc)}</span></div>`;
+  pop.innerHTML = `<ul>${li.join('')}</ul><div class="cs"><b>${synHtml(sel)}</b> <span>${esc(sel.desc)}</span></div>`;
   pop.querySelector('li.on')?.scrollIntoView({ block: 'nearest' });
 }
 
@@ -1421,6 +1530,16 @@ function pickCmd(i) {
 
 $('cmdpop').onmousedown = e => e.preventDefault();
 $('cmdpop').onclick = e => {
+  const sw = e.target.closest('a.sw');
+
+  if(sw) {
+    const cmd = cmdItems[cmdSel]?.base.split(' ')[0];
+
+    $('input').value = `${cmd} ${sw.dataset.w}`;
+    $('input').focus();
+    paintSend(views.get(shown));
+    return void paintCmds();
+  }
   const li = e.target.closest('li[data-i]');
 
   if(li) pickCmd(+li.dataset.i);
@@ -1428,7 +1547,7 @@ $('cmdpop').onclick = e => {
 $('stop').onclick = () => {
   const v = views.get(shown);
 
-  if(v) sendMsg({ type: 'input', session_id: v.id, data: 'stop\n' });
+  if(v) sendMsg({ type: 'input', session_id: v.id, data: '/stop\n' });
 };
 $('input').onkeydown = e => {
   const v = views.get(shown);
