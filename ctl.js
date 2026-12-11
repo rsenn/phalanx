@@ -16,6 +16,9 @@
  *                                             the conversation kept) and wait until the new process
  *                                             listens; exit 1 when the restart was refused
  *
+ *   phalanx-ctl [-s SESSION] ping [PAYLOAD]   out-of-band ping: the terminal and the Web UI show it, the
+ *                                             model never sees it, nothing is queued; PAYLOAD is JSON when
+ *                                             it parses, else a string; exits 0 once acknowledged
  *   phalanx-ctl [-s SESSION] asks        list the approvals and questions the session waits on
  *                                             (promptId, kind, title, options)
  *   phalanx-ctl [-s SESSION] reply ID ANSWER   answer one: a number picks that option (1st = 0), any other
@@ -62,7 +65,7 @@ if(cmd === 'list') {
   exit(0);
 }
 
-if(!['send', 'steer', 'watch', 'monitor', 'restart', 'asks', 'reply'].includes(cmd)) fail('usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] asks | [-s SESSION] reply ID ANSWER');
+if(!['send', 'steer', 'watch', 'monitor', 'restart', 'asks', 'reply', 'ping'].includes(cmd)) fail('usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] ping [PAYLOAD] | [-s SESSION] asks | [-s SESSION] reply ID ANSWER');
 
 const match = s => (session ? s.name === session || String(s.pid) === session || s.sock === session || s.model.includes(session) : true);
 const sessionLabel = session ? `session "${session}"` : 'an phalanx --listen session';
@@ -93,6 +96,16 @@ const line = cmd === 'restart' ? '/restart' : words.join(' ');
 if((cmd === 'send' || cmd === 'steer') && !line.trim()) fail(`${cmd}: nothing to send`);
 const wire = cmd === 'steer' ? `\x18\x13${line.replaceAll('\n', ' ')}` : line.replaceAll('\n', ' ');
 if(cmd === 'reply' && words.length < 2) fail('reply: usage reply PROMPTID ANSWER');
+/* the payload: JSON when it parses, else the words as one string */
+const pingPayload = () => {
+  const text = words.join(' ');
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
 const sends = cmd === 'send' || cmd === 'steer' || cmd === 'restart';
 const oldSession = found[0];
 
@@ -131,6 +144,7 @@ const handle = ev => {
         sock.send(wire + '\n');
         sent = true;
       }
+      if(cmd === 'ping') sock.send(JSON.stringify({ type: 'ping', payload: pingPayload() }) + '\n');
       if(cmd === 'reply') {
         const [promptId, ...a] = words, text = a.join(' ');
         sock.send(`${JSON.stringify({ type: 'ask_reply', promptId, choice: /^\d+$/.test(text) ? +text : undefined, text, by: 'ctl' })}\n`);
@@ -152,6 +166,11 @@ const handle = ev => {
       break;
     case 'ask_error':
       if(cmd === 'reply') fail(`${ev.promptId}: ${ev.error}`);
+      break;
+    case 'ping_ack':
+      if(!json) stdout.puts(`ping acknowledged ${JSON.stringify(ev.payload)}\n`);
+      stdout.flush();
+      exit(ev.ok ? 0 : 1);
       break;
     case 'accepted':
       accepted = true;
@@ -221,7 +240,7 @@ setReadHandler(sock.fd, () => {
   }
 });
 
-if(sends || cmd === 'reply' || (cmd === 'monitor' && timeout < 600))
+if(sends || cmd === 'reply' || cmd === 'ping' || (cmd === 'monitor' && timeout < 600))
   setTimeout(() => {
     stdout.flush();
     if(cmd === 'monitor') exit(0);

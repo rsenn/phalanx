@@ -1124,6 +1124,7 @@ phalanx-ctl steer 'use b, not a'    # like Ctrl-X Ctrl-S: goes ahead of the queu
 phalanx-ctl asks                    # the approvals and questions the session waits on: id, kind, title, options
 phalanx-ctl reply P1-3 0            # answer one by id: a number picks that option (first = 0), other text answers an ask_user question
 phalanx-ctl -s alpha restart        # /restart: smoke test, new process, same conversation; waits until the session is back (exit 1 when refused)
+phalanx-ctl -s alpha ping '{"job":7}'  # out-of-band ping (JSON or text): shown in the TUI and Web UI, never sent to the model, not queued; the Web UI's `/ping PAYLOAD` does the same
 ```
 
 A session started without `--listen` can open its socket later with

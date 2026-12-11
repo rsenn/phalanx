@@ -6,6 +6,7 @@ const SLASH = [
   ['/clear', '/clear', 'wipe the conversation completely'],
   ['/cd', '/cd DIR', 'change the project directory'],
   ['/stop', '/stop', 'stop the request, the queue and the sub-agents'],
+  ['/ping', '/ping [PAYLOAD]', 'out-of-band ping to the session: shown in the TUI, never sent to the model'],
   ['/exit', '/exit', 'quit'],
   ['/quit', '/quit', 'quit'],
   ['/help', '/help', 'list the commands'],

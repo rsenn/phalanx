@@ -51,11 +51,19 @@ export function loadLog(d) {
 
   const byId = new Map();
   const out = [];
+  const evs = [];
 
   for(const line of text.split('\n').slice(-LOG_KEEP * 3)) {
-    let ev;
-    try { ev = JSON.parse(line); } catch { continue; }
+    try { evs.push(JSON.parse(line)); } catch {}
+  }
 
+  /* `n` only grows while the conversation does: a fall to under half of the one before (/clear, /reset, compaction)
+     starts a new conversation, and the older lines belong to messages that are gone; sorted by n they would land after
+     the new messages */
+  let from = 0;
+  for(let i = 1; i < evs.length; i++) if((evs[i].n ?? 0) < (evs[i - 1].n ?? 0) / 2) from = i;
+
+  for(const ev of evs.slice(from)) {
     if(ev.id && byId.has(ev.id)) out[byId.get(ev.id)] = ev;
     else {
       if(ev.id) byId.set(ev.id, out.length);

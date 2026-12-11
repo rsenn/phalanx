@@ -1,3 +1,70 @@
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (activity): The request line in the Web UI is a dim note in the
+	TUI's form ("-> model - N messages") and shows with Verbose on only.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (answerHtml, stream), web/style.css: In the Web UI an answer
+	starts on the line of its gradient mark, and the lines after it align with
+	the first line of the text.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (promptHtml, answerHtml, history), web/style.css: Prompts and
+	answers in the Web UI look as in the TUI, in the saved history and live:
+	a teal prompt mark with the text in bold white, no "request" box, and the
+	gradient mark on a line of its own above every answer.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/history.js (loadLog), tests/test-web-history.js: A session that was
+	cleared shows only what happened since in the Web UI, as in the TUI. The
+	notes and panels from before /clear no longer follow the new messages.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/session-browser.js (columnWidths, rowCells, detailLines),
+	repl.js (contextLines, /uptime), tests/test-session-browser.js: The
+	session's process id shows in the status pane (and so in the Web UI's
+	Status tab), in /uptime and in a Pid column of /sessions.
+
+2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (moveView, followRestarts), web/server.js (follow): A session
+	that was restarted stays in step in the Web UI. The page moves its view to
+	the new process of the same name and shows the full history again, instead
+	of staying on the old one with no live events.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/control-socket.js (pingOf, onPing), repl.js (startControl),
+	ctl.js, web/server.js, web/app.js, web/commands.js, tests/test-ping.js,
+	README.md, doc/ARCHITECTURE.md: A ping with any payload can be sent to a
+	session without a prompt. "phalanx-ctl -s NAME ping PAYLOAD" and the Web
+	UI's "/ping PAYLOAD" send it; the TUI and the Web UI show it as a note, the
+	model never sees it and nothing is queued. The sender gets an
+	acknowledgement.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (history): A prompt typed on the TUI is not drawn twice when
+	the history is reloaded, and still shows when the turn is not saved yet.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (main), lib/tui/chat-repl.js (handleCmd, onTyped): A prompt typed
+	on the TUI now shows in the Web UI, as a line in the TUI colours. It is
+	sent as a note and kept in the history; lines sent from the Web UI are not
+	echoed twice.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/chat-repl.js (historyPrevious, historyNext, historyAdd),
+	tests/test-history-draft.js: An edited prompt is no longer lost when Up or
+	Down is pressed by accident. The edit is kept per history entry and comes
+	back when you return to it; a submitted line clears the kept edits.
+
 2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
 
 	* web/server.js (send): A message that cannot be sent to the browser is

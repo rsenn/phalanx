@@ -482,3 +482,16 @@ body:not(.web-verbose) .transcript-entry.tool .tname { font-weight:700; }   /* t
 body:not(.web-verbose) .transcript-entry.tool .dot { color:var(--r-accent, #2dd4bf); }
 body:not(.web-verbose) .transcript-entry.tool .targs { color:#6b7280; }
 .rsum .n-num { color:var(--r-numbers, #fdba74); } .rsum .rg { opacity:.6; }
+
+/* a prompt as in the TUI: teal mark, the text bold bright white, no box (history, and what is typed here) */
+.transcript-entry.uprompt { border:0; background:none; box-shadow:none; padding:8px 0 2px; font-family:'DejaVuSansM Nerd Font', 'DejaVuSansMono Nerd Font', 'DejaVu Sans Mono', monospace; font-size:.9em; line-height:1.5; color:#fff; white-space:pre-wrap; overflow-wrap:anywhere; }
+.transcript-entry.uprompt::before { content:none; }
+.transcript-entry.uprompt .pmark { color:var(--r-accent, #2dd4bf); font-weight:700; }
+.transcript-entry.uprompt .ptext { color:#fff; font-weight:700; }
+.transcript-entry.uprompt.queued::after { content:" (queued)"; color:var(--amber); font-weight:400; font-size:.85em; }
+
+/* an answer: the mark in its own column, the text beside it, so every line starts at the same x */
+.transcript-entry.answer { display:flex; align-items:flex-start; gap:.6em; }
+.transcript-entry.answer .mark { flex:none; white-space:nowrap; }
+.transcript-entry.answer .atext { flex:1; min-width:0; overflow-wrap:anywhere; }
+.transcript-entry.answer .atext > :first-child { margin-top:0; }

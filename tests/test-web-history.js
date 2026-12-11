@@ -63,5 +63,15 @@ check('a fat history fits one frame', JSON.stringify(fat).length <= FRAME_MAX);
 check('texts are cut with a note', fat.data.every(m => m.content.length < TEXT_MAX + 100) && fat.data.at(-1).content.includes('more characters not shown'));
 check('the newest messages are kept', fat.data.at(-1).i === 199 && fat.total === 300);
 
+/* /clear: the log lines of the conversation before it are not drawn among the new messages */
+fs.writeFileSync(`${dir}/transcript.jsonl`, [
+  { n: 120, note: true, text: 'old work' },
+  { n: 121, note: true, text: '/clear' },
+  { n: 3, note: true, text: 'new prompt' },
+  { n: 4, id: 'r', title: 'reasoning', text: 'new' },
+].map(e => JSON.stringify(e)).join('\n') + '\n');
+const cl = loadHistory({ name: 'work', root: proj });
+check('lines from before /clear are dropped', cl.log.map(e => e.text).join() === 'new prompt,new');
+
 rmSync(tmp, { recursive: true, force: true });
 console.log('test-web-history: ok');

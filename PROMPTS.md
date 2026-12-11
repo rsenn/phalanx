@@ -1113,3 +1113,55 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-12 03:27 - roman
 
 > Investigate and fix why this session is stuck loading in the Web UI (screenshot: phalanx session, progress bar "loading... 15%", empty Workspace)
+
+## 2026-12-12 03:40 - roman
+
+> If i edit a prompt in the TUI and accidentally press UP/DOWN then the prompt is lost...  fix that
+
+## 2026-12-12 05:58 - roman
+
+> A prompt entered on the TUI doesn't appear on the Web UI.... but it should.. please make it so
+
+## 2026-12-12 06:04 - roman
+
+> The prompt is still not shown. i restarted the TUI
+
+## 2026-12-12 06:23 - roman
+
+> Finish implementing it .. also add phalanx-ctl -s name ping <payload>
+
+## 2026-12-12 06:27 - roman
+
+> FIX this (ReferenceError: 'safeParse' is not defined at control-socket.js:214)
+
+## 2026-12-11 06:40 - roman
+
+> This session is completely desync..  please help me find out why
+
+## 2026-12-11 06:50 - roman
+
+> Do the fixes 1 & 2
+
+## 2026-12-11 06:52 - roman
+
+> Show the sessions PID everywhere where i marked it with green color (web Status tab session block, TUI /sessions list, /uptime output)
+
+## 2026-12-11 07:10 - roman
+
+> [4 screenshots: TUI shows the 6 messages after /clear (hello, which model are you? ... blah); the web shows the old edit_file work, then /clear, then "saved history above, live below"]
+
+## 2026-12-11 07:20 - roman
+
+> Instead of like in the screenshot this should be formatted like this: ❯ hello, which model are you? / ≋≈☼ / I'm Agnes-3.0-flash... The "❯" in teal/cyan. The question in bright bold white. Etcetera... just like in the TUI (2nd screenshot)
+
+## 2026-12-11 07:30 - roman
+
+> All answers should have mark and beginning of text on the same line.. (And subsequent lines indented, so they horizontally align with the beginning of the text on the first line..)
+
+## 2026-12-11 07:40 - roman
+
+> Do me the request line in TUI style too
+
+## 2026-12-11 07:50 - roman
+
+> Why does phalanx do this? (transcript: "Reply with exactly five words, then run: echo hi" -> run_command declined; "say hi" three times, "hello there", "llo there") Don't do this anymore, it wastes tokens

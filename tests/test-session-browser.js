@@ -164,3 +164,13 @@ check('the columns share one gray, the title another', paint('key').slice(0, 19)
 check('a missing value is muted', paintCell({ id: 'model', text: '-    ' }).slice(0, 19) !== paint('model').slice(0, 19));
 
 console.log('test-session-browser: ok');
+
+/* the Pid column: shown when a session runs, own pid in the details */
+{
+  const ps = [{ key: 'a', at: 0, pid: 4242 }, { key: 'b', at: 0 }];
+  const pw = columnWidths(120, ps);
+  check('pid column when a session runs', pw.pid > 0 && visibleColumns(pw).map(c => c.id).join().startsWith('key,pid,age'));
+  check('pid cell, - when saved only', rowCells(ps[0], pw).find(c => c.id == 'pid').text.trim() === '4242' && rowCells(ps[1], pw).find(c => c.id == 'pid').text.trim() === '-');
+  check('no pid column without pids', columnWidths(120, [{ key: 'x', at: 0 }]).pid === 0);
+  check('own pid in the details', detailLines(ps[0], null, { ownKey: 'a' })[0].includes('this session (pid 4242)'));
+}

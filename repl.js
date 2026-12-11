@@ -1151,6 +1151,7 @@ function contextLines(width, kv) {
 
   out.push('', head('◈', 'session'));
   out.push(kv('name', `\x1b[1m${paneOpts?.name ?? usageSession ?? '-'}\x1b[0m`));
+  out.push(kv('pid', num(getpid())));
   out.push(kv('up', time(fmtMs(Date.now() - SESSION_T0))));
   out.push(kv('requests', `${num(t.requests)}${t.failed ? ` ${tint(ERROR, `(${t.failed} failed)`)}` : ''}${t.fallbacks ? ` \x1b[2m${t.fallbacks} fallbacks\x1b[0m` : ''}`));
   out.push(kv('tokens', `${toks(`↑ ${fmtNum(t.prompt)}`)}  ${toks(`↓ ${fmtNum(t.completion)}`)}${t.cached ? ` \x1b[2m${fmtNum(t.cached)} cached\x1b[0m` : ''}`));
@@ -5526,7 +5527,7 @@ async function main() {
       return void repl.openPager(`#${n} ${p.title}`, p.text);
     }
 
-    if(prompt === '/uptime') return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)})`));
+    if(prompt === '/uptime') return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
 
     if(prompt === '/about') return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join('\n')));
 
@@ -5648,6 +5649,7 @@ async function main() {
           sessions,
           live: key => running.get(key) ?? null,
           ownKey: cacheKey,
+          ownPid: getpid(),
           readSession,
           home: getenv('HOME') ?? '',
           onLoad: async key => {
@@ -6950,6 +6952,13 @@ async function main() {
     repl.update();
   };
 
+  /* a line typed on the TUI reaches the Web UI as a note: web-sent lines are echoed by the web itself */
+  repl.onTyped = text => {
+    const ev = { n: journalN(), note: true, text: `\x1b[38;2;45;212;191m❯\x1b[0m \x1b[1;97m${text}\x1b[0m`, kind: 'info' };
+    control?.activity('note', ev);
+    journal?.add(ev);
+  };
+
   repl.onCycleMode = () => {
     setMode(nextMode(opts.mode));
     keyNote(`(mode: ${opts.mode} - ${MODE_INFO[opts.mode]})`);
@@ -7333,6 +7342,13 @@ async function main() {
       if(!once) setTimeout(pushModels, 5000);
     };
     control.onGetModels = () => void pushModels(true);
+    /* a ping is for the person at the terminal, never for the model: one note, here and in the Web UI */
+    control.onPing = payload => {
+      const text = typeof payload === 'string' ? payload : JSON.stringify(payload) ?? '';
+      const line = `ping: ${text.length > 300 ? `${text.slice(0, 300)}...` : text}`;
+
+      console.log(note(line));
+    };
     setTimeout(pushModels, 1500);
 
     tui?.drawStatus();

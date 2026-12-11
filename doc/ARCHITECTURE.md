@@ -171,7 +171,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | File | What |
 |---|---|
 | `repl.js` | The program. ~5500 lines: arg parsing, prompts, the turn engine, all slash commands, all background wiring. §5. |
-| `ctl.js` | `phalanx-ctl`: `list`, `send`, `watch`, `monitor`, `steer`, `cancel`, `restart` against a session's control socket. |
+| `ctl.js` | `phalanx-ctl`: `list`, `send`, `watch`, `monitor`, `steer`, `cancel`, `restart`, `ping` against a session's control socket. |
 | `usage-baseline.js` | `qjsm usage-baseline.js [--days N] [--origin URL] [--json]`: the health numbers of `usage.jsonl` (over `lib/session/usage-baseline.js`). |
 | `check-names.cjs` | `node --expose-internals check-names.cjs repl.js $(find lib -name '*.js')`: names used but not declared, and doubly declared names (§22). |
 | `smoke.sh` | Restart gate and quick check: imports every `lib/**/*.js`, runs a few tests, starts the REPL in a pty and sends 8 commands. §19–20. |
@@ -1238,6 +1238,15 @@ mode has no border) and `--p-<type>-bg` (the fill, `transparent` when the mode h
 type name written as `-` (`net.model` -> `--p-net-model-line`). `style.css` uses them with the old colours as
 fallbacks, so a page without a session looks as before. Mapping: thinking -> reasoning entries, tool -> tool entries
 and code fences, error -> error cards, net.* -> the net pane cards (the web sees only model, cdp, http, tcp).
+
+### Web UI follows a restarted session (2026-12-11)
+
+Decision: a session id is the pid, and /restart gives the session a new pid under the same name. Two ways the page
+catches up: `web/server.js` (`follow`) waits up to 10 s after a session socket closes for a live session of the same
+name and sends `{type:'session_moved', session_id: old, to: new, list}`; `web/app.js` (`followRestarts`, on every
+`sessions_list`, polled every 5 s) does the same when an attached view's id has vanished. Both call `moveView`,
+which drops the old view and selects the new id (attach, history replay). A session that really ended still shows
+`[session NAME closed]`, after the 10 s.
 
 ### Web UI load bar (2026-12-11)
 

@@ -195,6 +195,21 @@ function onSessionLine(ws, id, line) {
   else tell(ws, id, { type: 'event', data: ev });
 }
 
+/* a restart ends the session's process and starts another under the same name (new pid = new id): wait up to 10 s
+   for it and tell the page, which moves its view; false when none came */
+async function follow(ws, id, name) {
+  for(let i = 0; i < 20; i++) {
+    const list = scanSessions();
+    const next = list.find(s => s.name == name && s.id != id && !ws.data.socks.has(s.id));
+
+    if(next) return (tell(ws, id, { type: 'session_moved', to: next.id, list: publicList(list) }), true);
+
+    await new Promise(r => setTimeout(r, 500));
+  }
+
+  return false;
+}
+
 async function attach(ws, id) {
   const st = ws.data;
 
@@ -241,7 +256,11 @@ async function attach(ws, id) {
             if(l) onSessionLine(ws, id, l);
           }
         },
-        close() { st.socks.delete(id); log('session closed', info.name); tell(ws, id, { type: 'output', data: `\n[session ${info.name} closed]\n` }); },
+        close() {
+          st.socks.delete(id);
+          log('session closed', info.name);
+          follow(ws, id, info.name).then(moved => moved || tell(ws, id, { type: 'output', data: `\n[session ${info.name} closed]\n` }));
+        },
         error(_s, e) { tell(ws, id, { type: 'output', data: `\n[socket error: ${e.message}]\n` }); },
       },
     });
@@ -562,6 +581,7 @@ const server = Bun.serve({
       else if(msg.type == 'input' && typeof msg.data == 'string') input(ws, id, msg.data);
       else if(msg.type == 'ask_reply') askReply(ws, id, msg);
       else if(msg.type == 'get_models') ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
+      else if(msg.type == 'ping') ws.data.socks.get(id)?.write(`${JSON.stringify({ type: 'ping', payload: msg.payload })}\n`);
       else if(msg.type == 'list') send(ws, { type: 'sessions_list', data: publicList(scanSessions()) });
     },
     close(ws) {

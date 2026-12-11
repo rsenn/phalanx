@@ -94,6 +94,34 @@ function view(id) {
 
 const isShown = v => v.id == shown;
 
+/* a restart gives a session a new pid (its id) under the same name: the view of the old id is dropped and, if it
+   was the one shown, the new id is selected, which attaches and replays the saved history */
+function moveView(from, to) {
+  const v = views.get(from);
+
+  if(!v || from == to) return;
+
+  const wasShown = shown == from;
+
+  clearTimeout(v.loadTimer);
+  v.raw.remove();
+  v.transcript.remove();
+  views.delete(from);
+  if(wasShown) select(to);
+}
+
+/* `was` is the previous session list: an attached view whose id is gone moves to the new id of the same name */
+function followRestarts(was) {
+  for(const [id, v] of [...views]) {
+    if(!v.attached || sessions.some(s => s.id == id)) continue;
+
+    const name = was.find(s => s.id == id)?.name;
+    const next = name && sessions.find(s => s.name == name && !views.get(s.id)?.attached);
+
+    if(next) moveView(id, next.id);
+  }
+}
+
 /* ---- load bar: the overall progress of what a session is loading, the input is locked until 100% ---- */
 
 /* runs `fn` after everything queued before it for this session; a throw does not stop the queue */
@@ -212,7 +240,7 @@ function stream(v, text) {
   if(!v.mirror || (!v.out && !text.trim())) return;
   if(!v.out) { v.out = mon(v, 'answer', ''); v.outRaw = ''; }
   v.outRaw += text;
-  v.out.innerHTML = hl(v.outRaw.trim());
+  v.out.innerHTML = answerHtml(v.outRaw);
   if(isShown(v)) scroll();
 }
 
@@ -538,7 +566,7 @@ function activity(v, ev) {
     v.cur.raw += ev.text ?? '';
     /* as in the TUI: reasoning in a box titled with the model; an answer without a box, led by the gradient mark */
     v.cur.el.innerHTML = phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>${hl(v.cur.raw.trim())}`
-      : `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u263c</i></span> ${hl(v.cur.raw.trim(), true)}`;
+      : answerHtml(v.cur.raw);
     if(isShown(v)) scroll();
     return;
   }
@@ -550,7 +578,8 @@ function activity(v, ev) {
       if(!v.t0) { v.t0 = Date.now(); v.reqs = 0; }
       v.reqs++;
       v.model = ev.model;
-      mon(v, 'ev-request', `&gt;&gt; request <span class="model">${esc(shortModel(ev.model))}</span>, <span class="tok">${ev.messages ?? '?'}</span> messages`);
+      /* as the TUI's request panel title ("\u2192 model \u00b7 N messages"), a dim note, only with Verbose on */
+      mon(v, 'tnote vonly', `<span class="n-key">\u2192</span> <span class="n-model">${esc(shortModel(ev.model))}</span> \u00b7 <span class="n-num">${ev.messages ?? '?'}</span> messages`);
       break;
     case 'toolcall': {
       if(WRITE_TOOLS.has(ev.name)) { v.card = writeCard(v, ev); break; }
@@ -677,6 +706,7 @@ function sessionEvent(v, ev) {
     case 'ask_open': askOpen(v, ev); break;
     case 'ask_resolved': askResolved(v, ev); break;
     case 'ask_error': askError(v, ev); break;
+    case 'ping_ack': mon(v, 'tnote', noteHtml(`ping delivered: ${JSON.stringify(ev.payload) ?? ''}`)); break;
     case 'activity': activity(v, ev); break;
     case 'waiting':
       v.attn = !isShown(v);
@@ -705,15 +735,24 @@ function fold(text, max = 8) {
   return `${esc(lines.slice(0, max).join('\n'))}<details><summary>\u2026 ${lines.length - max} more lines</summary>${esc(lines.slice(max).join('\n'))}</details>`;
 }
 
+/* a prompt as the TUI draws it: a teal "\u276f", then the text in bold bright white (`html` is already escaped) */
+const promptHtml = html => `<span class="pmark">\u276f</span> <b class="ptext">${html}</b>`;
+
+/* an answer as the TUI draws it: the gradient mark, then the text beside it (no box); later lines align with the first */
+const answerHtml = text => `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u263c</i></span><div class="atext">${hl(text.trim(), true)}</div>`;
+
 /* the same blocks the live events make: system message, user line, answer, tool call, tool result, and between them
    the panels and notes of the TUI log (transcript.jsonl: reasoning, /brief steps, reports) at the place they were printed */
 async function history(v, h) {
   const log = [...(h.log ?? [])].sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.at ?? 0) - (b.at ?? 0));
   let li = 0;
+  const saved = new Set(h.data.filter(m => m.role == 'user').map(m => textOf(m.content).trim()));
 
   const upto = n => {
     while(li < log.length && (log[li].n ?? 0) <= n) {
       const e = log[li++];
+      /* a prompt typed on the TUI: skipped when the history holds it as a user message, else (turn still running) shown */
+      if(e.note && /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) && saved.has(e.text.replace(/\x1b\[[\d;]*m/g, '').slice(2).trim())) continue;
       if(e.note) mon(v, 'tnote', noteHtml(e.text));
       else panelBlock(v, { ...e, id: undefined });
     }
@@ -737,11 +776,11 @@ async function history(v, h) {
       mon(v, 'tsystem', `<span class="label">system</span>${fold(text, 4)}`);
       term(v, `[system] ${text}\n`);
     } else if(m.role == 'user') {
-      mon(v, 'ev-request', `&gt; ${fold(text)}`);
+      mon(v, 'uprompt', promptHtml(fold(text)));
       term(v, `> ${text}\n`);
     } else if(m.role == 'assistant') {
       if(text) {
-        mon(v, 'answer', hl(text.trim()));
+        mon(v, 'answer', answerHtml(text));
         term(v, `${text}\n`);
       }
 
@@ -757,10 +796,8 @@ async function history(v, h) {
 
   upto(Infinity);
   /* prompts sent from here that the saved history does not hold yet (a turn still running) */
-  const saved = new Set(h.data.filter(m => m.role == 'user').map(m => textOf(m.content).trim()));
-
   v.sent = (v.sent ?? []).filter(t => !saved.has(t));
-  for(const t of v.sent) mon(v, 'ev-request queued', `&gt; ${esc(t)}`);
+  for(const t of v.sent) mon(v, 'uprompt queued', promptHtml(esc(t)));
   mon(v, 'idle', '\u2014 saved history above, live below');
   term(v, '--- live ---\n');
 }
@@ -1379,12 +1416,15 @@ function connect() {
     switch (m.type) {
       case 'sessions_list': {
         const first = !sessions.length;
+        const was = sessions;
         sessions = m.data;
+        followRestarts(was);
         renderSessions();
         if(first && sessions.length) select(sessions.find(s => s.id == savedSession())?.id ?? sessions[0].id);
         break;
       }
       /* the messages of one session are handled in order: history draws in chunks, what follows waits for it */
+      case 'session_moved': sessions = m.list ?? sessions; moveView(m.session_id, m.to); renderSessions(); break;
       case 'output': queue(v, () => { v.mirror = !!m.llm; feed(v, m.data); }); break;   // llm: text of the gateway proxy, not a session's own output
       case 'history': queue(v, () => history(v, m)); break;
       case 'event': queue(v, () => sessionEvent(v, m.data)); break;
@@ -1465,8 +1505,19 @@ $('inputbar').onsubmit = e => {
   if(!lines.length || !v) return;
   /* a pasted block of commands is one line each: each runs, or waits, on its own */
   for(const text of lines) {
+    if(/^\/ping(\s|$)/.test(text)) {
+      /* out-of-band: the payload is JSON when it parses, else a string; the model never sees it */
+      const raw = text.replace(/^\/ping\s*/, '');
+      let payload = raw;
+
+      try { payload = JSON.parse(raw); } catch {}
+      sendMsg({ type: 'ping', session_id: v.id, payload });
+      mon(v, 'uprompt', promptHtml(esc(text)));
+      continue;
+    }
+
     term(v, `> ${text}\n`);
-    const d = mon(v, 'ev-request', `&gt; ${esc(text)}`);
+    const d = mon(v, 'uprompt', promptHtml(esc(text)));
 
     if(v.busy && !isInstant(text)) d.classList.add('queued');
     (v.sent ??= []).push(text.trim());   // shown again if a history reload rebuilds the transcript before the turn is saved
