@@ -397,6 +397,7 @@ button:disabled { opacity:.4; }
 /* a long panel (/gateway quota, ...) is at most 60% of the screen high and scrolls inside its box */
 .tpanel .hs { max-height:60dvh; overflow-y:auto; overscroll-behavior:auto; }
 .hs .prose { display:block; position:sticky; left:0; white-space:pre-wrap; overflow-wrap:anywhere; font-family:inherit; font-size:1.05em; color:var(--mute); }
+.hs .prose .legend-box { display:block; margin:10px 0; padding:6px 10px; background:rgba(255,255,255,.07); border-left:3px solid var(--mute); border-radius:4px; }
 .hs .prose .lg-ok { color:var(--green); } .hs .prose .lg-wait { color:var(--amber); }
 .hs.wrap { overflow-x:hidden; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
 body.scrolling .hs, body.scrolling .transcript-entry pre { pointer-events:none; }
@@ -454,3 +455,30 @@ body.web-verbose .vlong { display:inline; }
 #updpop .bar { height:8px; margin-top:8px; border:1px solid var(--line); border-radius:4px; overflow:hidden; background:#000; }
 #updpop .bar[hidden], #updpop p[hidden] { display:none; }
 #updpop .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg, #1fbf6a, #6dfba8); transition:width .2s ease-out; }
+
+/* as in the TUI: reasoning is a box in the thinking colours, monospace; an answer has no box, only the gradient mark */
+.mono-font, .transcript-entry.box, .transcript-entry.answer, .tpanel.think .hs { font-family:'DejaVuSansM Nerd Font', 'DejaVuSansMono Nerd Font', 'DejaVu Sans Mono', monospace; }
+.transcript-entry.box::before, .transcript-entry.answer::before { content:none; }
+.transcript-entry.box { border-color:var(--p-thinking-line, var(--reasoning-color)); background:var(--p-thinking-bg, transparent); color:var(--p-thinking-prose, #999); font-size:.85em; }
+.transcript-entry.box .label, .transcript-entry.tpanel.think .label { color:var(--p-thinking-ink, var(--reasoning-color)); font-weight:700; }
+.transcript-entry.box .code { color:#5080ff; }
+.transcript-entry.tpanel.think { border-color:var(--p-thinking-line, var(--reasoning-color)); background:var(--p-thinking-bg, transparent); }
+.tpanel.think .hs.rwrap { overflow-x:hidden; white-space:pre-wrap; overflow-wrap:anywhere; font-size:.85em; color:#999; }
+.transcript-entry.answer { border:0; background:none; box-shadow:none; padding:4px 0; color:#c0c0c0; font-size:.85em; line-height:1.5; }
+.transcript-entry.answer .mark i { font-style:normal; }
+.transcript-entry.answer .mark i:nth-child(1) { color:var(--r-stop0, #2dd4bf); } .transcript-entry.answer .mark i:nth-child(2) { color:var(--r-stop1, #a3e635); } .transcript-entry.answer .mark i:nth-child(3) { color:var(--r-stop2, #fbbf24); }
+.transcript-entry.answer b { color:#fff; } .transcript-entry.answer .hd { color:#f0883e; font-weight:700; }
+
+/* Verbose off: a tool call is one line and its result a count, as in the TUI; Verbose shows the panes */
+.rsum { display:none; }
+body:not(.web-verbose) .transcript-entry.tool, body:not(.web-verbose) .transcript-entry.result { border:0; background:none; box-shadow:none; border-radius:0; margin-top:4px; padding:0 2px; font-family:'DejaVuSansM Nerd Font', 'DejaVuSansMono Nerd Font', 'DejaVu Sans Mono', monospace; font-size:.8em; }
+body:not(.web-verbose) .transcript-entry.tool::before, body:not(.web-verbose) .transcript-entry.result::before, body:not(.web-verbose) .transcript-entry.result .cp { content:none; display:none; }
+body:not(.web-verbose) .transcript-entry.tool { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; word-break:normal; }
+body:not(.web-verbose) .transcript-entry.tool .tname { color:var(--tool-color); }
+body:not(.web-verbose) .transcript-entry.result { margin-top:0; }
+body:not(.web-verbose) .transcript-entry.result .hs { display:none; }
+body:not(.web-verbose) .transcript-entry.result .rsum { display:block; color:var(--mute); }
+body:not(.web-verbose) .transcript-entry.tool .tname { font-weight:700; }   /* the colour is the tool's, set inline from the theme */
+body:not(.web-verbose) .transcript-entry.tool .dot { color:var(--r-accent, #2dd4bf); }
+body:not(.web-verbose) .transcript-entry.tool .targs { color:#6b7280; }
+.rsum .n-num { color:var(--r-numbers, #fdba74); } .rsum .rg { opacity:.6; }

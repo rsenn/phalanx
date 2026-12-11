@@ -1,5 +1,30 @@
 2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (activity, monResult), web/style.css: a tool call line
+	takes the tool's colour and the accent dot from the TUI theme, and the
+	result count uses the theme's number colour and the TUI's mark.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (monResult), web/style.css (.rsum): with Verbose off a tool
+	call is one line and its result a count of lines and chars, as in the
+	TUI, not a pane; Verbose shows the panes.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (activity, panelBlock, hl, inline, applyTheme),
+	web/style.css, repl.js (pushTheme): reasoning looks as in the TUI, a box
+	in the thinking colours in monospace; an answer has no box and starts
+	with the gradient mark in the theme colours, with bold and headings.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/app.js (panelBody), web/style.css (.hs .prose .legend-box): the
+	legend of a panel sits in a tinted box with a left bar and a margin
+	above and below; the hints under it (/model ...) stay outside the box.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
 	* web/app.js (plainNoteHtml, modelTiers): in a plain note a model name
 	is one word in its strength colour (as in the model table), and digits
 	inside a word such as qwen3.6-35b are no longer coloured as numbers.

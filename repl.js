@@ -160,7 +160,7 @@ import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from './lib/ansi.js
 import { keySectionTitles, keysText } from './lib/tui/keys-help.js';
 
 import { themeListLine } from './lib/tui/theme-editor.js';
-import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
+import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
 
@@ -7253,7 +7253,7 @@ async function main() {
     }
 
     /* the web console draws its panes in the TUI theme: sent now, and again after every theme change */
-    const pushTheme = () => control === mine && control.event({ type: 'theme', data: { types: panelTheme(), roles: { accent: ACCENT, numbers: NUMBERS, tokens: TOKENS, tools: TOOL_COLORS }, instant: instantSources } });
+    const pushTheme = () => control === mine && control.event({ type: 'theme', data: { types: panelTheme(), roles: { accent: ACCENT, stops: [...STOPS], numbers: NUMBERS, tokens: TOKENS, tools: TOOL_COLORS }, instant: instantSources } });
     const mine = control;
     pushTheme();
     onThemeChange(pushTheme);

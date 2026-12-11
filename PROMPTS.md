@@ -1080,3 +1080,20 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > Don't color numbers inside an alphanumeric word...
 > Anyway these are model names.. they should be colored after their strength color....
+
+## 2026-12-12 00:05 - roman
+
+> Format legends so they are clearly recognizable as such... No idea how.. maybe a tinted rectangle in the background.. or do you have an idea?
+> and let them have a bit top and bottom margin (before the /model lines)
+
+## 2026-12-12 00:10 - roman
+
+> In the TUI a reasoning pane looks like the first image and a normal answer like the 2nd... In the web UI its totally different. but in the Web UI it should be the same... (Inclusive the 3 colored unicode symbols at the start of the response)
+
+## 2026-12-12 00:20 - roman
+
+> If verbose is off (1st pic) then tool calling shouldn't be a pane... it should look like in TUI (2nd pic)
+
+## 2026-12-12 00:25 - roman
+
+> But the colors are not matching the TUI... each kind of tool call has a different color.. it should take them from the theme configuration

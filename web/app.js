@@ -262,16 +262,22 @@ const artHtml = html => html.replace(/\uE000/g, '<span class="art">').replace(/\
 /* ---- monitor: activity events as coloured blocks (the TUI's palette) ---- */
 
 /* `code` spans and numbers in escaped text */
-const inline = s => esc(s).replace(/`([^`\n]+)`/g, '<span class="code">$1</span>').replace(/(^|\n)(\d+\.)(?=\s)/g, '$1<span class="num">$2</span>');
+const inline = (s, md = false) => {
+  let h = esc(s).replace(/`([^`\n]+)`/g, '<span class="code">$1</span>').replace(/(^|\n)(\d+\.)(?=\s)/g, '$1<span class="num">$2</span>');
+
+  /* a model answer: **bold** and "# heading" lines as the TUI draws them */
+  if(md) h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)#{1,6} ([^\n]+)/g, '$1<span class="hd">$2</span>');
+  return h;
+};
 
 /* a fenced line: quoted strings green, a whole-line # comment dim */
 const codeLine = l => /^\s*#/.test(l) ? `<span class="cmt">${esc(l)}</span>` : esc(l).replace(/("[^"\n]*"|'[^'\n]*')/g, '<span class="str">$1</span>');
 
 /* text with ```lang fences: prose through inline(), a fence as a bordered block (an open one while streaming) */
-function hl(text) {
+function hl(text, md = false) {
   let out = '', prose = [], code = null;
 
-  const flush = () => { if(prose.length) out += artHtml(inline(markArt(prose.join('\n')))); prose = []; };
+  const flush = () => { if(prose.length) out += artHtml(inline(markArt(prose.join('\n')), md)); prose = []; };
 
   for(const l of text.split('\n')) {
     const f = /^\s*```(\S*)\s*$/.exec(l);
@@ -368,7 +374,9 @@ function grepResult(text) {
 /* a tool result as a block: a grep result gets its file as the pane title and only line numbers inside */
 function monResult(v, prefix, text, ansi) {
   const g = ansi ? null : grepResult(text);
-  const d = mon(v, 'result', `<div class="hs">${prefix}${resultText(v, g ? g.text : text, ansi)}</div>`);
+  const n = String(text ?? '').replace(/\n+$/, '').split('\n').length;
+  const sum = `<div class="rsum"><span class="rg">\u23bf</span> <span class="n-num">${n}</span> line${n == 1 ? '' : 's'}, <span class="n-num">${String(text ?? '').length}</span> chars</div>`;   // Verbose off: this line only, as in the TUI
+  const d = mon(v, 'result', `${sum}<div class="hs">${prefix}${resultText(v, g ? g.text : text, ansi)}</div>`);
 
   if(g?.file) d.setAttribute('data-label', g.file);
   return d;
@@ -433,9 +441,13 @@ function panelBody(body) {
   }
   const entries = parts.length >= 3 ? parts : [text];
   const sym = { '\u2714': 'ok', '\u25cc': 'wait' };
-  const html = entries.map(e => `<div>${esc(e).replace(/^(\S)(?= )/, (m, c) => (sym[c] ? `<span class="lg-${sym[c]}">${c}</span>` : m))}</div>`).join('');
+  const row = e => `<div>${esc(e).replace(/^(\S)(?= )/, (m, c) => (sym[c] ? `<span class="lg-${sym[c]}">${c}</span>` : m))}</div>`;
+  /* the entries that start with a symbol are the legend (tinted box); the rest are hints under it */
+  const nleg = entries.findIndex(e => !/^[\u2714\u25cc\u00b7] /.test(e));
+  const key = nleg < 0 ? entries.length : nleg;
+  const box = key ? `<span class="legend-box">${entries.slice(0, key).map(row).join('')}</span>` : '';
 
-  return `${one(lines.slice(0, last + 1).join('\n'))}\n<span class="prose">${html}</span>`;
+  return `${one(lines.slice(0, last + 1).join('\n'))}\n<span class="prose">${box}${entries.slice(key).map(row).join('')}</span>`;
 }
 
 /* a panel of the TUI as a card: title, then its text; a live panel (ev.id) is redrawn where it stands; a verbose-only
@@ -445,15 +457,17 @@ function panelBlock(v, ev) {
   const body = lines.slice(0, 400).join('\n') + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : '');
   const plainTitle = String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '');
   const plain = /^\s*\/(model|restart|route)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3);   // /model, or a short local result such as /route: coloured wrapped text, no box
-  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain || /^\W*reasoning/i.test(plainTitle) ? ' wrap' : ''}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
+  const think = /^\W*reasoning/i.test(plainTitle);
+  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain ? ' wrap' : /^\W*reasoning/i.test(plainTitle) ? ' rwrap' : ''}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
 
   if(el) {
     el.innerHTML = html;
     el.classList.toggle('plain', plain);
+    el.classList.toggle('think', think);
     el.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
   } else {
-    el = mon(v, `tpanel${plain ? ' plain' : ''}${ev.vonly ? ' vonly' : ''}`, html);
+    el = mon(v, `tpanel${plain ? ' plain' : ''}${think ? ' think' : ''}${ev.vonly ? ' vonly' : ''}`, html);
     if(ev.id) v.panels.set(ev.id, el);
   }
   if(isShown(v)) scroll();
@@ -522,7 +536,9 @@ function activity(v, ev) {
       v.cur.el.dataset.sfx = sfx;
     }
     v.cur.raw += ev.text ?? '';
-    v.cur.el.innerHTML = (phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>` : '') + hl(v.cur.raw.trim());
+    /* as in the TUI: reasoning in a box titled with the model; an answer without a box, led by the gradient mark */
+    v.cur.el.innerHTML = phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>${hl(v.cur.raw.trim())}`
+      : `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u263c</i></span> ${hl(v.cur.raw.trim(), true)}`;
     if(isShown(v)) scroll();
     return;
   }
@@ -542,7 +558,7 @@ function activity(v, ev) {
       const args = Object.entries(ev.args ?? {}).map(([k, x]) => `${k}=${typeof x == 'string' ? x : JSON.stringify(x)}`).join(' ');
       const targs = args.length <= 240 ? esc(args) : `<span class="vshort">${esc(args.slice(0, 240))}</span><span class="vlong">${esc(args.slice(0, 600))}</span>`;
 
-      mon(v, 'tool', `<span class="dot">●</span> <span class="tname">${esc(ev.name)}</span> <span class="targs">${targs}</span>`);
+      mon(v, 'tool', `<span class="dot">●</span> <span class="tname" style="color:var(--r-tool-${esc(ev.name)}, var(--r-accent, #2dd4bf))">${esc(ev.name)}</span> <span class="targs">${targs}</span>`);
       break;
     }
     case 'toolresult': {
@@ -1394,6 +1410,7 @@ function applyTheme(types, roles) {
   /* the colours the TUI context pane uses: index, token size, bar, a tool's name */
   if(roles) {
     root.setProperty('--r-accent', roles.accent);
+    (roles.stops ?? []).forEach((c, i) => root.setProperty(`--r-stop${i}`, c));
     root.setProperty('--r-numbers', roles.numbers);
     root.setProperty('--r-tokens', roles.tokens);
     for(const [n, c] of Object.entries(roles.tools ?? {})) root.setProperty(`--r-tool-${n}`, c);
