@@ -62,7 +62,12 @@ const dir = import.meta.dirname ?? import.meta.url.replace(/^file:\/\//, '').rep
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', webmanifest: 'application/manifest+json', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
 const binary = new Set(['png']);
 /* a socket of a session can close after its browser left; qjsm throws on a closed ws, bun does not */
-const send = (ws, msg) => { try { ws.send(JSON.stringify(msg)); } catch {} };
+const send = (ws, msg) => {
+  try {
+    const s = JSON.stringify(msg);
+    if(ws.send(s) === 0) console.log(`send dropped: ${msg.type} ${s.length} bytes`);   // Bun: 0 = dropped
+  } catch(e) { console.log(`send failed: ${msg.type}: ${e?.message ?? e}`); }
+};
 
 /* ---- demo session: a mock UNIX socket that echoes and sends a fake AST confirm every 5 s ---- */
 

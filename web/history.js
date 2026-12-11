@@ -4,6 +4,8 @@ import fs from 'fs';
 
 export const HISTORY_KEEP = 200;   // messages sent on attach; the page says how many are older
 export const LOG_KEEP = 400;       // panel and note lines of transcript.jsonl (lib/session/transcript.js)
+export const TEXT_MAX = 20000;     // characters of one message or log text sent, the rest is cut
+export const FRAME_MAX = 1500000;  // bytes of the history frame; the ws transport drops a frame over 2 MiB, and every one after it
 const cacheDirs = () => ['phalanx', 'ollama-repl'].map(n => `${process.env.XDG_CACHE_HOME || `${process.env.HOME}/.cache`}/${n}`);
 const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
 
@@ -64,6 +66,27 @@ export function loadLog(d) {
   return out.slice(-LOG_KEEP);
 }
 
+/* `s` cut to TEXT_MAX characters, with a note of what was left out */
+const clip = s => (typeof s == 'string' && s.length > TEXT_MAX ? `${s.slice(0, TEXT_MAX)}\n… ${s.length - TEXT_MAX} more characters not shown` : s);
+const clipContent = c => (Array.isArray(c) ? c.map(p => (typeof p?.text == 'string' ? { ...p, text: clip(p.text) } : p)) : clip(c));
+
+/*
+ * `h` made to fit one websocket frame: long texts cut, then the oldest log lines and messages dropped until
+ * it is under FRAME_MAX bytes (`total` still counts the dropped messages, so the page says how many are missing)
+ */
+export function fitFrame(h) {
+  h.data = h.data.map(m => ({ ...m, content: clipContent(m.content) }));
+  h.log = h.log.map(e => (typeof e.text == 'string' ? { ...e, text: clip(e.text) } : e));
+
+  while(JSON.stringify(h).length > FRAME_MAX && (h.log.length || h.data.length > 1)) {
+    if(h.log.length > 20) h.log = h.log.slice(Math.ceil(h.log.length / 4));
+    else if(h.data.length > 1) h.data = h.data.slice(Math.ceil(h.data.length / 4));
+    else h.log = [];
+  }
+
+  return h;
+}
+
 /*
  * the saved conversation (system messages and full prompts included, `i` = its index), the TUI log lines (`n` = the
  * message count when printed: it belongs before message n) and the saved verbose setting of a session, or null
@@ -78,10 +101,10 @@ export function loadHistory(info) {
   const data = all.slice(-HISTORY_KEEP);
   const from = data[0]?.i ?? 0;
 
-  return {
+  return fitFrame({
     total: all.length,
     data,
     log: loadLog(d).filter(e => (e.n ?? 0) >= from),
     verbose: readJson(`${d}/state.json`)?.settings?.verbose ?? null,
-  };
+  });
 }

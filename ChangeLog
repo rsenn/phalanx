@@ -1,5 +1,18 @@
 2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/server.js (send): A message that cannot be sent to the browser is
+	logged (type and size) instead of dropped without a trace.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/history.js (fitFrame, loadHistory), tests/test-web-history.js: A
+	session with a big saved history no longer hangs at "loading... 15%". The
+	websocket drops any frame over 2 MiB and every one after it, so the history
+	is cut to 20000 characters per text and under 1.5 MB, the oldest lines
+	first.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
 	* tools/brief-all.sh: a brief of every ~/Desktop/NAME-docs.txt in both
 	modes, serially, with a log and state files; finished outputs are skipped
 	so a rerun resumes.

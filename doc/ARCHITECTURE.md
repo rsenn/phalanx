@@ -1819,6 +1819,11 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
 
 ## 22. Gotchas that have bitten before
 
+- **A websocket frame over 2 MiB is lost, silently, with every later one**
+  (qjsm `serve`; `send` in `web/server.js` swallows errors). The history frame
+  of a long session was 2.9 MB, so the page stayed at "loading... 15%".
+  `fitFrame` in `web/history.js` keeps it under 1.5 MB; send anything that can
+  grow in pieces.
 - **Duplicate class methods**: in JavaScript the later `handleKey` silently
   replaces the earlier one. `ChatREPL` once had two; the Ctrl-X chord lived in
   the shadowed one and never ran. Grep `^  name(` before adding a method.

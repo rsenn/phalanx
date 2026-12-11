@@ -1109,3 +1109,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-12 01:10 - roman
 
 > make a shell script which runs for every ~/Desktop/*-docs.txt file (the * is equivalent to a dir in ~/Sources) and launches the project brief twice for every one of them (once in each mode)  ... output should be to Desktop <name>-brief-<size>.md     and a log should be kept . the whole overall process is serial and should be resumable..
+
+## 2026-12-12 03:27 - roman
+
+> Investigate and fix why this session is stuck loading in the Web UI (screenshot: phalanx session, progress bar "loading... 15%", empty Workspace)

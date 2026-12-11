@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { rmSync } from 'fs';
 import { utimes } from 'os';
-import { historyDir, loadHistory } from '../web/history.js';
+import { historyDir, loadHistory, fitFrame, FRAME_MAX, TEXT_MAX } from '../web/history.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-web-history: ${what}`);
@@ -50,6 +50,18 @@ const w = loadHistory({ name: 'work', root: proj });
 check('system message is kept with its index', w.data[0].role === 'system' && w.data[0].i === 0 && w.data[1].i === 1);
 check('a later line of the same id replaces the earlier', w.log.length === 2 && w.log[0].text === 'ab');
 check('a bad line is skipped, the note kept', w.log[1].note === true);
+
+/* a frame over 2 MiB is dropped by the ws transport, with every frame after it: the history stays under FRAME_MAX */
+const big = 'x'.repeat(90000);
+const fat = fitFrame({
+  total: 300,
+  data: Array.from({ length: 200 }, (_, i) => ({ i, role: 'tool', content: big })),
+  log: Array.from({ length: 400 }, (_, i) => ({ n: i, title: 't', text: big })),
+  verbose: null,
+});
+check('a fat history fits one frame', JSON.stringify(fat).length <= FRAME_MAX);
+check('texts are cut with a note', fat.data.every(m => m.content.length < TEXT_MAX + 100) && fat.data.at(-1).content.includes('more characters not shown'));
+check('the newest messages are kept', fat.data.at(-1).i === 199 && fat.total === 300);
 
 rmSync(tmp, { recursive: true, force: true });
 console.log('test-web-history: ok');
