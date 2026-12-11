@@ -1,5 +1,19 @@
 2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/brief-all.sh: a brief of every ~/Desktop/NAME-docs.txt in both
+	modes, serially, with a log and state files; finished outputs are skipped
+	so a rerun resumes.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tools/project-brief.js, tests/test-project-brief-tool.js: /brief as a
+	command. Two modes: ingest (docs read upfront, the model condenses) and
+	explore (the model calls tools itself). Input a directory, a file that
+	names docs, stdin or the docs themselves; output to stdout or a file as
+	text, md or json; --state keeps each finished step so a rerun resumes.
+
+2026-12-12  Roman Senn  <roman.l.senn@gmail.com>
+
 	* web/app.js (activity, monResult), web/style.css: a tool call line
 	takes the tool's colour and the accent dot from the TUI theme, and the
 	result count uses the theme's number colour and the TUI's mark.

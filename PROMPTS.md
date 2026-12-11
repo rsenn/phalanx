@@ -1097,3 +1097,15 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-12 00:25 - roman
 
 > But the colors are not matching the TUI... each kind of tool call has a different color.. it should take them from the theme configuration
+
+## 2026-12-12 00:40 - roman
+
+> make a tools/project-brief.js script (based on and maybe even importing brief-bench.js)  that works the same way as /brief from <file> <size>  and /brief save <output>     ... it should have versatile input and output options and should verbosely output and cache resumable state if wanted
+
+## 2026-12-12 00:52 - roman
+
+> it should have 2 modes, in one it does tool calling and will explore itself, and in the other mode ingestion is upfront
+
+## 2026-12-12 01:10 - roman
+
+> make a shell script which runs for every ~/Desktop/*-docs.txt file (the * is equivalent to a dir in ~/Sources) and launches the project brief twice for every one of them (once in each mode)  ... output should be to Desktop <name>-brief-<size>.md     and a log should be kept . the whole overall process is serial and should be resumable..
