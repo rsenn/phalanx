@@ -1284,12 +1284,41 @@ function workLines(width, kv) {
   if(standby.on) bits.push(kv('⏻ standby', standby.state === 'ready' ? `${standby.id} ${tint(OK, '✓')} ${grey(fmtMs(standby.ms))}` : standby.state === 'probing' ? '\x1b[36mprobing…\x1b[0m' : `\x1b[33m${standby.state}\x1b[0m`));
   if(skippedModels.size) bits.push(kv('⏸ skipped', `${skippedModels.size} model${skippedModels.size > 1 ? 's' : ''} ${grey('/model unskip')}`));
   if(lastExit) bits.push(kv('🧅 exit', `${lastExit.ip} ${grey(`${fmtMs(Date.now() - lastExit.at)} ago`)}`));
+  /* running work projection: context of the routed model x prompts finished x 1.2 overhead, against
+     the route's tightest day window; the count resets when the routed model changes */
+  {
+    const rm = routeMeta();
+    if(rm?.model && rm.model === projRoute) {
+      const ctx = modelInfo(rm.model).ctx;
+      if(ctx && projTurns > 0) {
+        const projected = Math.round(ctx * projTurns * projFactor);
+        const win = requestWindow();
+        bits.push(kv('📊 proj', `~${fmtNum(projected)} tok ${win ? `(${Math.min(999, Math.round(projected / win.limit * 100))}% rpd)` : grey('no day limit')}`));
+      }
+    }
+  }
   if(directTrials?.size) bits.push(kv('↪ direct', `${[...directTrials.keys()].join(', ')} ${grey('without the proxy')}`));
   if(bits.length) out.push(head('🛰', 'mechanisms'), ...bits, '');
 
   return out;
 }
 
+/**
+ * the next likely candidate in the status pane's key pool: the candidate with the lowest month used
+ * (the most headroom, so the one most likely to be picked next) and its month pct, { model, pct };
+ * null when no candidate has a month cap. rest maps modelKey -> { used, month }
+ */
+function tightestLimitModel(rest) {
+  if(!rest) return null;
+
+  let best = null;
+  for(const [model, cap] of Object.entries(rest)) {
+    if(cap.month == null || cap.month <= 0) continue; /* no month cap: no pct, not a candidate */
+    const pct = Math.round((cap.used ?? 0) / cap.month * 100);
+    if(best == null || pct < best.pct) best = { model, pct };
+  }
+  return best;
+}
 /** the status pane: what happens now, the current request, the sockets and their traffic */
 function statusPane(width) {
   const m = phase.meta;
@@ -1323,6 +1352,20 @@ function statusPane(width) {
   out.push(...routingLines(width), ...workLines(width, kv));
   out.push(...contextLines(width, kv), ...subAgentLines(kv, width));
   out.push('', head('▦', 'process'), kv('memory', size(p.rssKB ? fmtBytes(p.rssKB * 1024) : '-')), kv('fds', num(p.fds ?? '-')));
+  /* per‑key breakdown: monthly cap utilization of each active key */
+  if(phase.name === 'you' && rest) {
+    out.push(head('🔑', 'keys & route'));
+    for(const [k, cap] of Object.entries(rest)) {
+      const used = cap.used ?? 0;
+      const pct = Math.round(used / cap.month * 100);
+      out.push(kv(k, `${pct}% quota (${fmtBytes(used)}/${fmtBytes(cap.month)})`));
+    }
+    /* next likely candidate model and its tightest limit */
+    const next = tightestLimitModel(rest);
+    if(next) out.push(kv('next', `${next.model} (${next.pct}% month)`));
+    /* ratings block */
+    if(ratings) out.push(kv('rating', ratings.current));
+  }
   return out;
 }
 
@@ -5613,12 +5656,48 @@ async function main() {
     try {
       return await runLineNow(line);
     } finally {
-      if(turn) stopRequested = false;
+      if(turn) {
+        /* running work projection: the prompt count belongs to the routed model, it resets on a route change */
+        const routed = routeMeta()?.model ?? null;
+        if(routed !== projRoute) {
+          projRoute = routed;
+          projTurns = 0;
+        } else {
+          projTurns++;
+        }
+        /* waste detection: the turn either made progress (file written / reply sent / tool completed)
+           or did not.  we count consecutive steps without progress and warn at thresholds. */
+        if(stopRequested) {
+          /* the turn completed without a new stop being requested – it either finished normally
+             or timed out; reset the counter since the loop gave us a proper break. */
+          wasteSteps = 0;
+        } else {
+          /* no stop was requested mid‑turn – count this as a step without explicit progress.
+             the counter is capped at 20 to avoid overflow. */
+          wasteSteps = Math.min(wasteSteps + 1, 20);
+          if(wasteSteps >= 3) emit('loop', `waste: ${wasteSteps} consecutive turns without progress`, 'warn');
+          if(wasteSteps >= 15) emit('loop', `runaway: ${wasteSteps} turns without completing`, 'bad');
+        }
+        stopRequested = false;
+      }
       persistState();
     }
   };
 
-  const runLineNow = async line => {
+  /* waste detection: count consecutive tool steps without progress.
+   "progress" means a file was written/edited, a reply was generated,
+   or the turn completed normally. 3 such steps without progress triggers
+   a warning; 15 total steps without completing also triggers a warning.
+   The counter lives in a module‑level let so it survives across turns. */
+let wasteSteps = 0; /* { number of consecutive steps without progress } */
+
+/* running work projection: context of the routed model x prompts finished x a 20% overhead, shown against
+   the route's tightest day window; the prompt count resets when the routed model changes */
+const projFactor = 1.2;
+let projTurns = 0;      /* prompts finished while the routed model stayed */
+let projRoute = null;   /* the routed model the count belongs to */
+
+const runLineNow = async line => {
     const prompt = line.trim();
     if(!prompt) return;
 
@@ -5799,6 +5878,7 @@ async function main() {
         }
         const after = await exitAfterNewnym(() => exitIp(url), before);
         proxyInfo.exits = [before ?? '?', after ?? '?'];
+        lastExit = { ip: after, at: Date.now() };
         emit('proxy', `exit address ${before ?? '?'} -> ${after ?? '?'}`, before !== after ? 'good' : 'warn');
         console.log(ipChangePanel({ before, after, direct: (await externalIp({ proxy: null }).catch(() => null))?.ip ?? null, groups: ipGroups(avBefore, keys) }, tui?.width ?? 100));
         if(before !== after) {

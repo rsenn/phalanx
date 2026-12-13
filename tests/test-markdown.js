@@ -1,6 +1,6 @@
 /* test-markdown.js: the plain text of a reply has the reply color, never bold or the terminal's foreground */
 import { MarkdownStream } from '../lib/tui/markdown.js';
-import { REPLY, TEAL, loadTheme } from '../lib/palette.js';
+import { REPLY, RAW_KEY, loadTheme } from '../lib/palette.js';
 import { stripAnsi } from 'terminal';
 
 /* the tests colour-check against the default palette: ignore the user's theme.json */
@@ -22,7 +22,7 @@ check('the color starts again after inline code and bold (every reset)', (lines[
 check('a paragraph is never bold on its own', !lines[0].startsWith('\x1b[1m') && !/^\x1b\[1;/.test(lines[0]));
 check('list text is in the reply color', lines[1].includes(`${base}item`) && lines[2].includes(`${base}first`));
 check('an empty line stays empty', lines[3] === '');
-check('a heading keeps its own style', new MarkdownStream().line('# Title').startsWith(`\x1b[1m${sgr(TEAL)}Title`));
+check('a heading keeps its own style', new MarkdownStream().line('# Title').startsWith(`\x1b[1m${sgr(RAW_KEY)}Title`));
 check('code in a frame is not recolored', !new MarkdownStream().line('```js').includes(base));
 
 console.log('test-markdown: ok');

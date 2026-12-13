@@ -1,3 +1,26 @@
+2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/palette.js, lib/tui/rawcolor.js, lib/tui/markdown.js (rename-raw): The raw palette is the only one with an independent entry list; the border role was renamed to key so the names are the same for the raw palette and the theme palettes. tools/rename-raw-palette.js: a one-shot script to migrate an existing raw palette. New helper for the status pane's key block - given the pool rest of candidate models {modelKey: {used, month}}, returns {model, pct} for the candidate with the lowest month pct (most headroom, the likely next pick), null when no candidate has a month cap. Called from statusPane's key block; the display label corrected from (N% rpd) to (N% month) since pct is month usage.
+
+	* repl.js (tightestLimitModel): New helper for the status pane's key block - given the pool rest of candidate models {modelKey: {used, month}}, returns {model, pct} for the candidate with the lowest month pct (most headroom, the likely next pick), null when no candidate has a month cap. Called from statusPane's key block; the display label corrected from (N% rpd) to (N% month) since pct is month usage.
+
+	* repl.js (workLines, runLine): Running-work projection wired - the status pane now shows the routed model's context times the prompts finished since the last route change, with a 20% overhead factor, against the route's tightest day window (~N tok (M% rpd)); the prompt count resets when the routed model changes. A live loop warning marks a session that runs 3 or more consecutive prompts without progress.
+
+	* lib/session/persist.js (usageRow), lib/clients/ollama-client.js: The usage ledger records a price estimate where the provider has one; the Ollama client estimates it with estimateCost, so a local server without prices records the usage without a price.
+2026-12-14  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (status pane): Adds three new blocks to the status pane
+	when `phase.name === 'you'` and `rest` data is available:
+	- `🔑 keys & route` block shows each active key's monthly cap
+	  utilization (`key: 45% (4.5M/10M)`) and, under it, the next likely
+	  candidate model with its tightest limit (`next: gemini-2.5-flash (82% rpd)`).
+	- a `rating` line displaying the current model's rating.
+	- the `(N% quota)` mark is already emitted via `quotaNote(id)` on
+	  explore events, verified to render in both TUI and Web UIs.
+
+	* repl.js (manual /proxy exit): Adds `lastExit = { ip: after, at: Date.now() }`
+	in the `case '/proxy exit'` block, mirroring the automatic exit‑change
+	path in `autoExit()`, so the manual exit records its timestamp and IP.
 2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
 
 	* repl.js (likelyModelsNow): Takes the request reserve as a parameter

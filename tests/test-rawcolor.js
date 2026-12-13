@@ -4,7 +4,7 @@
  * a failure.
  */
 import { stripAnsi } from 'terminal';
-import { GREEN, RED, TEAL } from '../lib/palette.js';
+import { DIFF_ADD, DIFF_DEL, RAW_KEY } from '../lib/palette.js';
 
 /* the escape of a palette color, so a palette change does not break the checks */
 const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16)).join(';');
@@ -40,11 +40,11 @@ for(const [name, text] of Object.entries(samples)) {
 
 const meta = 'requested   auto:fast\nmodel       kilo/x\nstatus      200\ntime        3.2s total, 80ms to headers\nheaders\n  x-routed-via: kilo/x\n  retry-after: 3';
 check('colorMeta keeps the text', stripAnsi(colorMeta(meta)) === meta);
-check('colorMeta colors the status green', new RegExp(`\\x1b\\[38;2;${rgb(GREEN)}m200`).test(colorMeta(meta)));
-check('colorMeta colors a 503 red', new RegExp(`\\x1b\\[38;2;${rgb(RED)}m503`).test(colorMeta('status      503')));
+check('colorMeta colors the status green', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_ADD)}m200`).test(colorMeta(meta)));
+check('colorMeta colors a 503 red', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_DEL)}m503`).test(colorMeta('status      503')));
 
-check('colorJson colors a key teal', new RegExp(`\\x1b\\[38;2;${rgb(TEAL)}m"path"`).test(colorJson(samples.json)));
-check('colorContent colors a + line green', new RegExp(`\\x1b\\[38;2;${rgb(GREEN)}m\\+new`).test(colorContent(samples.diff)));
+check('colorJson colors a key teal', new RegExp(`\\x1b\\[38;2;${rgb(RAW_KEY)}m"path"`).test(colorJson(samples.json)));
+check('colorContent colors a + line green', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_ADD)}m\\+new`).test(colorContent(samples.diff)));
 
 const args = stripAnsi(colorArgs({ path: 'a.js', old_string: 'one\ntwo', n: 2 }));
 check('colorArgs shows keys', args.includes('path:') && args.includes('old_string:') && args.includes('n: 2'));
