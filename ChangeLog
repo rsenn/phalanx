@@ -1,3 +1,223 @@
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (likelyModelsNow): Takes the request reserve as a parameter
+	instead of reading the local `opts` of main(), which is out of scope:
+	/model next, /model skip and the web models table threw "opts is not
+	defined" when a route had quota data (the filter reached the expression
+	only then).
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/availability.js (availabilityFrom): rowKeys holds the
+	"platform/modelId" strings of the provider rows, not the row objects, so
+	the quota marks, the route queue, the day-request checks and the sibling
+	fallback find their numbers in av.rate and av.budget.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/key-events.js (reportUnreachable): Only transport errors
+	count; "validation inconclusive (HTTP 429)" is no longer reported as a
+	key that cannot connect.
+	* tests/test-key-unreachable.js: The inconclusive case.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/siblings.js (familyOf, siblingsOf): New. The models of the
+	same family that the same provider serves, newest final version first.
+	* repl.js (chatRound, siblingHook): A pinned model at its limit on every
+	key for more than 2 minutes continues on such a sibling before the turn
+	waits; a failover event says so. --no-sibling-fallback.
+	* tests/test-siblings.js: New.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/route-queue.js (loadRouteQueue): New. Where the next
+	request goes (the provider row of a pinned model with the most room, or
+	the gateway's routing order for auto) and who comes after.
+	* repl.js (routeMeta, routingLines, refreshRouteQueue): The status bar,
+	the status pane and the quota pane know the route before the first
+	request and show a routing block (route, queue with the tightest limit
+	of each); the web quota tab lists the queue.
+	* repl.js (likelyModels), lib/gateway/availability.js (requestsLeftOf):
+	The /model next suggestions carry the quota mark and leave out routes
+	whose freest key is nearly out of day requests.
+	* tests/test-route-queue.js: New.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/failover/standby.js (requestsLeft, pickNext): A route whose
+	freest key has 3 or fewer day requests left is not picked while another
+	has room; of equally rated routes the one with more left wins.
+	* repl.js (runToolLoop): The request guard reads the gateway's count of
+	the freest key (the limit is per key) without adding the rounds on top.
+	* tests/test-quota-mark.js: requestsLeft.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/tool-requests.js (editFileMany), lib/agent/modes.js,
+	lib/look.js: edit_file takes `edits: [{old_string, new_string}, ...]`,
+	applied in order, all or none; the approval text and the diff show them.
+	* repl.js (chatRound): A pinned model with every key at its limit is
+	waited for (until the gateway's retry time, at most a day) instead of
+	switching to another model; Esc ends the turn. --no-wait-on-limit.
+	* tests/test-edit-many.js: New.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (requestWindow, runToolLoop, /budget requests): On a route with
+	a day request limit the tool loop stops and asks when 3 requests are left
+	(--request-reserve, /budget requests N|off); never silently.
+	* lib/agent/attach-files.js (namedFiles), repl.js: On such a route the
+	files a prompt names go whole into its first request, so no read rounds
+	are spent on them.
+	* tests/test-attach-files.js: New.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/pace.js (paceWindows, recentRate): New. Which limit of the
+	routed model the session's own pace hits first; tags rpm rpd tpm mo.
+	* repl.js (statusLinesNow, workLines), web/app.js (paintQuota),
+	web/console.html: The quota bar of the status bar and of the web header
+	is two rows, the month in violet and the limit hit first in orange, with
+	the tag and the time to the limit.
+	* lib/agent/tool-requests.js (readFile): A slice past the end of the file
+	says how long the file is instead of failing with "cannot read property
+	'text' of undefined".
+	* tests/test-pace.js: New. tests/test-read-final-newline.js: the slices.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/key-events.js (reportKeyUse), lib/gateway/availability.js:
+	A key switchover inside a provider with several keys is a key event in
+	both UIs when a limit caused it ("google: key 62 -> 86 (key 62 rpd
+	limit, back in 3h)"). The gateway switches by itself; the harness only
+	says it.
+	* tests/test-key-unreachable.js: reportKeyUse.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/look.js (dualMeter), repl.js (statusLinesNow): The quota segment of
+	the status bar is one bar with two rows: the month budget on the upper
+	half in violet, the next limit we hit (the fullest other window) on the
+	lower half in orange, each with its percent in the same colour.
+	* tests/test-quota-mark.js: dualMeter.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* doc/UX-REWORK-HANDOVER.md: New. The brief for the session that
+	continues the UX rework.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (statusPane, workLines): The status pane has grey labels
+	instead of blue and shows the background mechanisms as blocks:
+	exploration (progress bar, who is asked, how many are live), the quota
+	windows of the route, standby, skipped models, the Tor exit address and
+	the direct trials. The web console paints the same lines.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (autoExit, directCheck, setBypass): A keyless provider limited
+	per IP on the exit is tried without the proxy first (the gateway's
+	bypassPlatforms, the keys' own proxy off, cooldowns cleared), before a
+	new exit; limited direct too, it goes back to the proxy for 30 minutes;
+	every step is a proxy event with the own address.
+	* repl.js (mitigateDeadKeys): Keys with a loopback proxy the gateway
+	cannot reach are set to the gateway's own proxy URL; a key event says so.
+	* repl.js (exploreEvent): "X is usable" names the tightest quota used.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/events.js (showAlways), repl.js (setSink), web/app.js (sessionEvent):
+	Events of the proxy, failover, takeover, quota, key, loop and shell kinds
+	(and a model usable again) show without verbose mode in the TUI; the web
+	marks the others verbose-only.
+	* lib/gateway/key-events.js (reportUnreachable): Keys that cannot connect
+	(status stays healthy in the gateway) are reported once per provider, and
+	again when they connect.
+	* tests/test-key-unreachable.js: New.
+	* doc/UX-REWORK.md: Section 11, the audit.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (exploreKeylessAgain): After an exit address change the
+	result of the new probes is a proxy event that names the models that
+	answer now and the new address; both UIs show it.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/ip-fix.js (keylessLimited): New. The keyless providers
+	limited per IP address; one is enough.
+	* repl.js (autoExit): The exit address changes when one keyless provider
+	is limited per IP address, not only when all are exhausted; a failure
+	names the step it failed in; the new address is logged ("new exit address
+	X (was Y)") and shown in the status bar ("proxy exit X").
+	* repl.js (setSink), web/app.js (sessionEvent): Background events (key,
+	proxy, failover, quota ...) also go to the web console.
+	* tests/test-ip-fix.js: keylessLimited.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/ip-fix.js (anonProxy), repl.js: The fallback SOCKS proxy
+	comes from PHALANX_ANON_PROXY (~/.config/phalanx/env), since a gateway in
+	Docker cannot reach 127.0.0.1 of the host.
+	* doc/UX-REWORK.md: Section 8, why Gemini did not run and how it was fixed.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (/model PATTERN): A glob pattern no longer cycles to exhausted
+	models; the note says how many were left out, and an error when all are.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/config.js (probeTimeoutMs), lib/gateway/exploration.js, lib/failover/standby.js:
+	Probe requests wait 150 s (PHALANX_PROBE_TIMEOUT seconds), the 12k probe 1.6
+	times that, since the gateway is reached through an onion proxy.
+	* lib/gateway/exploration.js (Exploration#spentUntil): Until when a model
+	is known to be spent after a probe that ran into a limit or a quota; a
+	timeout is not spent.
+	* repl.js (/model next, standby pick): Models known to be spent are not
+	offered or picked.
+	* lib/look.js (quotaMark), lib/tui/quota-pane.js, lib/gateway/freellm.js
+	(modelsText), repl.js (/gateway models): The "(45% rpd)" mark in the quota
+	pane (the model in use first, then the fullest) and a limit column in
+	/gateway models.
+	* web/app.js (renderQuota, renderRouting): The quota tab lists the fullest
+	model first with its tightest window, and the model table shows the quota
+	used as "(45%)", red at 100%.
+	* tests/test-exploration.js, tests/test-quota-pane.js: Updated.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/availability.js (tightestLimit, quotaMark): New. The
+	tightest and the next-tightest limit of a model, and the "(45% rpd)" mark
+	coloured green to red.
+	* lib/gateway/model-status.js (modelStatusTable): The Quota / Reset
+	column of a READY model shows that mark and the next window.
+	* repl.js (statusLinesNow): The status bar has one quota segment, the
+	tightest window of the routed model as a meter with the next one beside
+	it, "quota unknown" when the gateway gives no limits; the month budget of
+	all models is gone from it (it stays in /about).
+	* tests/test-quota-mark.js: New.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/exploration.js (probeCells, unsureCell, staleMark): A model
+	whose 12k probe ran into a limit or a timeout shows "? unverified"
+	instead of "usable", and a pass older than 6 hours shows how old it is.
+	* tests/test-exploration.js: Both cases.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* repl.js (askUser, tuiSpinner): While the harness waits for the user
+	(ask_user or an approval) the status line says "waiting for you" with
+	the time the question has been open, no spinner animation or quip.
+
+2026-12-13  Roman Senn  <roman.l.senn@gmail.com>
+
+	* doc/UX-REWORK.md: New. Notes for the quota-first UX rework and the
+	finding on the spinner running during ask_user; answers 1, 2 and 6.
+	* TODO.md: Entry for the UX rework.
+
 2026-12-11  Roman Senn  <roman.l.senn@gmail.com>
 
 	* web/app.js (activity): The request line in the Web UI is a dim note in the

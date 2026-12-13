@@ -14,7 +14,8 @@ const data = { total: { used: 100, budget: 1000 }, rows: [
 ] };
 const lines = quotaPaneLines(60, data).map(strip);
 
-eq(lines.some(l => l == 'a/b'), true, 'model');
+eq(lines.some(l => l == 'a/b (50% month)'), true, 'model with its tightest limit');
+eq(strip(quotaPaneLines(60, data, 'c/d').join('\n')).indexOf('c/d') < strip(quotaPaneLines(60, data, 'c/d').join('\n')).indexOf('a/b'), true, 'model in use first');
 eq(lines.some(l => /^\s+month.*50%/.test(l)), true, 'month meter');
 eq(lines.some(l => /^\s+req\/min.*10%/.test(l)), true, 'rpm meter');
 eq(lines.some(l => /no limits/.test(l)), true, 'no limits');

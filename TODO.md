@@ -29,6 +29,19 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 In progress (a detour from the one above it; postponed parts are named):
 
+- **UX rework: quota first, one way to ask** (started 2026-12-13, collecting only, `doc/UX-REWORK.md`; nothing built):
+  (1) spinner during `ask_user`: fixed 2026-12-13, install and check,
+  (2) merge the overlapping `/gateway`, `/model`, `/usage` views by use-case, (3) quota, rate limit and token use always
+  visible with a projection of the running work. Next: the user answers the open questions in section 5.
+  Built 2026-12-13: honest probe cell (? unverified, probed Nh ago), (N% window) in `/model health`, one quota segment in
+  the status bar. Also built: probe timeouts 150 s, `spentUntil` (no offering/picking of spent models), mark in the quota pane, `/gateway models`
+  and the web. Still open: the mark in exploration reports, per-key breakdown and the next likely model in the Status pane,
+  Google AI Studio keys check, an automatic standby discovery check, token ledger, waste detection, quota calendar; the
+  gateway's own 60 s upstream timeout (not the harness's) needs a gateway setting.
+  Built 2026-12-13, to check live: direct-before-exit (section 10), dead-key announce and loopback-proxy fix, events in both UIs.
+  Still open: per-key breakdown and next likely model in the Status pane, token ledger, waste detection, quota calendar.
+  Idea 2026-12-13 (`doc/UX-REWORK.md` section 12): request budget guard for tight limits (20 req/day), attach-first, multi-strike
+  tool calls; waiting for the user's answers on the reserve and the stop behaviour.
 - **Web gaps vs the TUI** (listed 2026-12-10; built: Quota tab, live panels, backlog from `transcript.jsonl`, system messages,
   full prompts, web-only Verbose; `/restart` + `sv restart phalanxd`, then check; remove when seen). Still open: the sidebar
   MODEL ROUTING table is the hard-coded `ROUTES` mock; the Raw view has no backlog; pickers (`/model next`, `/model health`, `/sessions`), `/view` pager and theme editor are TUI only;

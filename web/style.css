@@ -17,6 +17,8 @@ th, td { text-align:left; padding:4px 3px; border-bottom:1px solid var(--line); 
 th { color:var(--mute); font-weight:normal; }
 .meter { height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
 .meter > div { height:100%; background:var(--green); }
+.meter2 { display:flex; flex-direction:column; gap:2px; }
+.tagm { color:#a78bfa; } .tago { color:#fb923c; }
 .muted { color:var(--mute); font-size:12px; margin-top:4px; }
 .add { color:var(--green); } .del { color:var(--red); }
 pre { margin:0; white-space:pre-wrap; word-break:break-all; }

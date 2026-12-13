@@ -713,6 +713,12 @@ function sessionEvent(v, ev) {
       mon(v, 'waiting', `waiting for you at the terminal (${esc(ev.kind)}): ${esc(ev.text)}`);
       renderSessions();
       break;
+    case 'bg': {
+      /* a background event of the harness (key, proxy exit, failover, quota ...): one line, coloured by its level */
+      const col = { good: '#4ade80', warn: '#fbbf24', bad: '#f87171' }[ev.level];
+      mon(v, `tnote${ev.always ? '' : ' vonly'}`, `<span style="${col ? `color:${col}` : 'opacity:.7'}">${esc(ev.kind)}  ${esc(ev.text)}</span>`);
+      break;
+    }
     case 'ready': v.cur = null; v.busy = false; if(isShown(v)) paintSend(v); renderSessions(); break;
   }
 }
@@ -1064,14 +1070,20 @@ function renderQuota(v) {
 
     return `<div class="qwin"><span class="ql">${label}</span><span class="bar"><i class="${p >= 90 ? 'hot' : ''}" style="width:${Math.min(100, p ?? 0)}%"></i></span><span class="n">${p == null ? '' : p + '% \u00b7 '}${txt}</span></div>`;
   };
-  const cards = q.rows.map(r => {
+  /* the fullest first: what runs out first is on top; the tightest window next to the name */
+  const tight = r => [['month', r.month], ['tok/min', r.tpm], ['req/min', r.rpm], ['req/day', r.rpd]].filter(([, w]) => w?.limit > 0).map(([n, w]) => ({ n, p: Math.round(100 * w.used / w.limit) })).sort((a, b) => b.p - a.p)[0];
+  const cards = [...q.rows].sort((a, b) => (tight(b)?.p ?? -1) - (tight(a)?.p ?? -1)).map(r => {
     const body = win('month', r.month) + win('tok/min', r.tpm) + win('req/min', r.rpm) + win('req/day', r.rpd);
+    const t = tight(r);
 
-    return `<div class="qcard"><div class="qname">${esc(r.id)}</div>${body || '<div class="muted">no limits</div>'}</div>`;
+    return `<div class="qcard"><div class="qname">${esc(r.id)}${t ? ` <span style="color:${usedHex(t.p)}">(${Math.min(t.p, 100)}% ${t.n})</span>` : ''}</div>${body || '<div class="muted">no limits</div>'}</div>`;
   }).join('');
   const t = q.total ? `<div class="qtotal">${win('month', { used: q.total.used, limit: q.total.budget })}<div class="muted">budgeted tokens used</div></div>` : '';
 
-  $('rquota').innerHTML = t + cards;
+  /* the routing queue: where the next request goes and who comes after, with how full each is */
+  const queue = (q.queue ?? []).length ? `<div class="qcard"><div class="qname">routing queue</div>${q.queue.map((x, i) => `<div class="qwin"><span class="ql">${i + 1}</span><span>${esc(x.id)}</span><span class="n" style="color:${x.pct == null ? 'inherit' : usedHex(x.pct)}">${x.pct == null ? '' : `${Math.min(100, x.pct)}% ${esc(x.what ?? '')}`}${x.state == 'limited' ? ' \u23f8 limited' : ''}</span></div>`).join('')}</div>` : '';
+
+  $('rquota').innerHTML = queue + t + cards;
 }
 
 function renderContext(v) {
@@ -1140,8 +1152,17 @@ function updateTelemetry(v, t) {
 function paintQuota(v) {
   const t = v.insp.quota?.total;
   if(t?.budget > 0) v.quota = Math.round(100 * t.used / t.budget);
-  $('quota').style.width = `${v.quota ?? 0}%`;
-  $('quotalabel').textContent = v.quota == null ? '-' : `${v.quota}% of ${v.insp.quota?.total ? 'monthly' : 'daily'} tokens`;
+
+  /* the route's windows by pace (rpm rpd tpm mo): the month on the upper bar (violet), the limit hit first beside it (orange) */
+  const route = v.insp.quota?.route ?? [];
+  const mo = route.find(w => w.tag == 'mo');
+  const low = route.find(w => w !== mo);
+  const pct = w => Math.round(100 * w.f);
+  const txt = w => `${w.tag} ${pct(w)}%${w.hit && w.ttx ? ` \u23f1${w.ttx}` : ''}`;
+
+  $('quota').style.width = `${mo ? Math.min(100, pct(mo)) : v.quota ?? 0}%`;
+  $('quota2').style.width = `${low ? Math.min(100, pct(low)) : 0}%`;
+  $('quotalabel').innerHTML = route.length ? `<span class="tagm">${esc(mo ? txt(mo) : '')}</span> <span class="tago">${esc(low ? txt(low) : '')}</span>` : v.quota == null ? '-' : `${v.quota}% of ${v.insp.quota?.total ? 'monthly' : 'daily'} tokens`;
 }
 
 /* ---- network pane: lws sockets pushed once a second, rates worked out here ---- */
@@ -1246,7 +1267,8 @@ const STRENGTH_COLORS = ['#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', 
 const strengthHex = tier => STRENGTH_COLORS[Math.max(0, Math.min(9, Math.round(tier ?? 9)))] ?? 'inherit';
 
 /* quota left, as in the TUI: green plenty, yellow less, orange little, red (nearly) depleted */
-const leftHex = p => (p > 60 ? '#4ade80' : p > 30 ? '#eab308' : p > 10 ? '#f97316' : '#ef4444');
+/* colour of a percent USED: green up to 50, then yellow, orange, red at 100 */
+const usedHex = p => (p <= 50 ? '#4ade80' : p < 75 ? '#eab308' : p < 100 ? '#f97316' : '#ef4444');
 
 /* the column the model table is sorted by, highest first (rate until another header is tapped) */
 let sortBy = 'rate';
@@ -1290,7 +1312,7 @@ function renderRouting() {
     const caps = r.caps.join(' ');
     const seen = r.warm ? '<span class="age">warm</span>' : r.seenAt ? `<span class="age">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
     const q = quotaOf(r.name);
-    const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${leftHex(q.left)}">${q.left}%</span>`;
+    const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${usedHex(100 - q.left)}" title="quota used">(${100 - q.left}%)</span>`;
 
     return `<tr class="${on ? 'cur' : ''}${sel ? ' sel' : ''}" data-name="${esc(r.name)}"><td>${r.rating ?? ''}${on ? '<div class="inuse" title="in use">\u25b6</div>' : ''}</td><td><div class="l"><span class="mname" style="color:${strengthHex(r.tier)}">${esc(r.name)}</span><span class="r">${ctx}</span></div><div class="l muted"><span class="mprov">${esc(r.platforms.slice(0, 2).join(','))}</span><span class="r caps">${esc(caps)}</span></div></td><td>${left}<div class="muted">${seen}</div></td></tr>`;
   }).join('') || '<tr><td colspan="3" class="muted">no match</td></tr>';

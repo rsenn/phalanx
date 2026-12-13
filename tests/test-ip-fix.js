@@ -75,3 +75,14 @@ import { ipProxyTargets, ipProxyReleases, RELEASE_AFTER_MS, ipLimitedPlatforms, 
   check('exhausted platforms: all models limited by an address-lifted limit', [...exhaustedPlatforms(av3)].join() === 'kilo');
   check('auto: routedAll finds keyed ones too', routedAll([...keys2, { id: 8, platform: 'groq', maskedProxyUrl: 'socks5://127.0.0.1:9050' }]).map(k => k.id).join() === '2,8');
 }
+
+{
+  /* one keyless provider limited per IP is enough; the other still works */
+  const { keylessLimited, keylessExhausted } = await import('../lib/gateway/ip-fix.js');
+  const ks = [{ id: 1, platform: 'kilo', keyless: true, enabled: true }, { id: 2, platform: 'ovh', keyless: true, enabled: true }];
+  const av = { byModel: new Map([['k1', { platforms: ['kilo'], blocked: true, kinds: ['ip'] }], ['o1', { platforms: ['ovh'], blocked: false, kinds: [] }]]) };
+  const l = keylessLimited(ks, av);
+  check('limited: only kilo', l?.platforms.join() === 'kilo' && l.keys.length === 1);
+  check('exhausted needs all', keylessExhausted(ks, av) === null);
+  check('none limited is null', keylessLimited(ks, { byModel: new Map([['o1', { platforms: ['ovh'], blocked: false, kinds: [] }]]) }) === null);
+}

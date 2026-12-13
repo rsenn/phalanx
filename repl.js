@@ -115,7 +115,7 @@ import { traceChat } from './lib/clients/trace-chat.js';
 import { betterReason, stepText } from './lib/failover/takeover.js';
 import { loadKeyData, parseKeyScope, modelsOfKeys } from './lib/gateway/key-models.js';
 import { externalIp } from './lib/gateway/ip-check.js';
-import { emit, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
+import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
 import { startLagWatch, timed } from './lib/lag.js';
 import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
 import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
@@ -123,7 +123,7 @@ import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota 
 import { hopLine, hopStyle } from './lib/failover/hop-line.js';
 import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
 import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating } from './lib/gateway/rating.js';
-import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, ANON_PROXY, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
+import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
 import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
 import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pane.js';
 import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from './lib/config.js';
@@ -140,10 +140,15 @@ import { releaseRecovered } from './lib/gateway/skips.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
-import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId } from './lib/gateway/availability.js';
+import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId } from './lib/gateway/availability.js';
 import { modelStatusTable } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
 import { Tui } from './lib/tui/tui.js';
+import { requestsLeftOf } from './lib/gateway/availability.js';
+import { siblingsOf } from './lib/gateway/siblings.js';
+import { loadRouteQueue } from './lib/gateway/route-queue.js';
+import { namedFiles } from './lib/agent/attach-files.js';
+import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
 import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
 import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from './lib/project/resources.js';
 import { MarkdownStream } from './lib/tui/markdown.js';
@@ -152,7 +157,7 @@ import { isHarnessError } from './lib/agent/harness-error.js';
 import { done as doneQuip, slotQuip } from './lib/tui/quips.js';
 import { setDisplayRoot, relPaths, paintMarks } from './lib/rel-path.js';
 import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from './lib/tui/rawcolor.js';
-import { setNoteSink, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath } from './lib/look.js';
+import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath } from './lib/look.js';
 import { stripAnsi } from 'terminal';
 import { enableCapabilities, queryCapabilities } from 'terminal/capabilities';
 import { keyValue, statusBar } from 'terminal/widgets';
@@ -268,7 +273,7 @@ const USAGE = [
 
 function parseArgs(argv) {
   loadEnvFile(); /* ~/.config/phalanx/env, before anything reads FREELLMAPI_* */
-  const base = { ...{ mode: DEFAULT_MODE, provider: 'freellm', model: undefined, host: 'localhost', port: 11434, root: '.', stream: true, debug: false, failsafe: false, numCtx: 16384, temperature: 0.2, maxRounds: DEFAULT_MAX_ROUNDS, maxStale: DEFAULT_MAX_STALE, yes: false, listen: undefined, noSystem: false, name: undefined, think: 'detect', resume: undefined, fallbackModel: undefined, compactAt: 80, sessionId: undefined }, ...globalSettings() };
+  const base = { ...{ requestReserve: 3, waitOnLimit: true, maxWaitMs: 24 * 3600e3, mode: DEFAULT_MODE, provider: 'freellm', model: undefined, host: 'localhost', port: 11434, root: '.', stream: true, debug: false, failsafe: false, numCtx: 16384, temperature: 0.2, maxRounds: DEFAULT_MAX_ROUNDS, maxStale: DEFAULT_MAX_STALE, yes: false, listen: undefined, noSystem: false, name: undefined, think: 'detect', resume: undefined, fallbackModel: undefined, compactAt: 80, sessionId: undefined }, ...globalSettings() };
   /* the options the command line sets (not the defaults or settings.json): saved session settings never override them */
   const given = new Set();
   const opts = new Proxy(base, { set: (t, k, v) => (given.add(k), (t[k] = v), true) });
@@ -313,6 +318,9 @@ function parseArgs(argv) {
     } else if(arg === '--num-ctx') opts.numCtx = +argv[++i];
     else if(arg === '--temperature') opts.temperature = +argv[++i];
     else if(arg === '--max-rounds') opts.maxRounds = +argv[++i];
+    else if(arg === '--request-reserve') opts.requestReserve = +argv[++i];
+    else if(arg === '--no-wait-on-limit') opts.waitOnLimit = false;
+    else if(arg === '--no-sibling-fallback') opts.siblingFallback = false;
     else if(arg === '--max-stale') opts.maxStale = +argv[++i];
     else if(arg === '--shell-ui') opts.shellUi = +argv[++i];
     else if(arg === '--token-budget') opts.tokenBudget = +argv[++i];
@@ -778,7 +786,10 @@ function tuiSpinner(label) {
       factsAt = now;
     }
 
-    const text = `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${nextQuip(phase.name, elapsed)}…${facts ? ` · ${facts}` : ''} ${formatElapsed(elapsed)}`;
+    /* waiting for the user: no animation, no quip; the time is how long the question has been open */
+    const text = phase.name === 'you'
+      ? `✎ waiting for you · ${formatElapsed(now - phase.since)}`
+      : `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${nextQuip(phase.name, elapsed)}…${facts ? ` · ${facts}` : ''} ${formatElapsed(elapsed)}`;
 
     if(text !== lastText) {
       lastText = text;
@@ -822,6 +833,7 @@ let failoverHook = null;
    round run /model skip itself and ask again, up to AUTO_SKIPS times a round; skipError is the error that command
    works from (the stats may not hold it yet) */
 let autoSkipHook = null;
+let siblingHook = null; /* set by main(): { client(), pick(model, tried), switchTo(id) } */
 let skipError = null;
 let skipRetryMs = null; /* how long the gateway says it stays dry, from skipError's Retry-After / retryAtMs */
 const AUTO_SKIPS = 8;
@@ -841,6 +853,8 @@ let usageAttempt = 0;
 
 /* the control socket (--listen, /remote-control), set by startControl(); module level because chatRound() and runToolLoop() publish activity on it */
 let control = null;
+/* { ip, at } of the last automatic exit change, shown in the status bar */
+let lastExit = null;
 let instantSources = [];   /* the sources of the INSTANT patterns (commands that run at once while the model works), told to the web console */
 
 /* lib/tui/tui.js layout, set by main() on a terminal unless --no-tui */
@@ -854,8 +868,11 @@ const ui = { verbose: false };
 setNamer(id => (id && !/\s/.test(id) ? strengthColor(tierOf(id)) : null));
   setSink(ev => {
   appendEvent(ev); /* quota, failover and proxy events outlive the session (events.jsonl) */
-  if(tui?.active) tui.write(`${eventLine(ev)}\n`, 1);
-  else if(ui.verbose) console.log(eventLine(ev));
+  const always = showAlways(ev);
+  if(tui?.active) tui.write(`${eventLine(ev)}\n`, always ? 0 : 1);
+  else if(always || ui.verbose) console.log(eventLine(ev));
+  /* the web console shows them too, except the chatter of the exploration and the lag log */
+  if(control && !['explore', 'lag', 'rating'].includes(ev.kind)) control.event({ type: 'bg', kind: ev.kind, level: ev.level, text: ev.text, at: ev.at, always });
 });
 
 /* set by main(): asks the user to allow a file change (manual mode) */
@@ -1118,7 +1135,7 @@ function paneLinesNow(width, height) {
     return contextPaneLines(width, u.context);
   }
 
-  if(split.mode === 'quota') return quotaPaneLines(width, gatewayRef?.enabled ? gatewayRef.quotaData() : null);
+  if(split.mode === 'quota') return [...routingLines(width), ...quotaPaneLines(width, gatewayRef?.enabled ? gatewayRef.quotaData() : null, routeMeta()?.routedVia ?? null)];
 
   if(split.mode === 'net') return netPaneLines(width, split.sockets, net.records, Date.now(), netRoute);
 
@@ -1131,7 +1148,7 @@ const time = text => tint(TIMES, text);
 const size = text => tint(SIZES, text);
 const num = text => tint(NUMBERS, text);
 const toks = text => tint(TOKENS, text);
-const head = (glyph, title) => `\x1b[1m${fgSgr(ACCENT)}${glyph} ${title}\x1b[0m`;
+const head = (glyph, title) => `\x1b[1m${glyph} ${title}\x1b[0m`;
 
 /* context window and session totals for the status pane: the meter, the messages, the requests so far */
 function contextLines(width, kv) {
@@ -1195,12 +1212,90 @@ function subAgentLines(kv, width = 40) {
   return out;
 }
 
+/* where the next request goes and who comes after (lib/gateway/route-queue.js), refreshed in the background */
+let routeQueue = null;
+
+/** the route the status views use: the last request's, else the one the gateway is expected to use for the pinned model */
+const routeMeta = () => statsRef?.last() ?? (routeQueue?.route ? { platform: routeQueue.route.platform, routedVia: routeQueue.route.routedVia, model: routeQueue.model } : null);
+
+/**
+ * the day's request window of the routed model: { used, limit, route }, null when the route has no request limit (then
+ * the guard and the attach-first rule below stay off)
+ */
+function requestWindow() {
+  const last = routeMeta();
+  const q = gatewayRef?.enabled && last ? gatewayRef.modelQuota(last) : null;
+  return q?.rpd?.limit > 0 ? { used: q.rpd.used, limit: q.rpd.limit, route: last.routedVia ?? last.model } : null;
+}
+
+let chooseRef = null; /* main()'s repl.choose, for the request guard in the tool loop */
+
+/** the routing block of the status and quota panes: where the next request goes, and the queue behind it */
+function routingLines(width) {
+  const rq = routeQueue;
+  if(!rq) return [];
+
+  const grey = s => `\x1b[2m${s}\x1b[0m`;
+  const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
+  const out = [head('🧭', 'routing')];
+
+  out.push(kv('model', `\x1b[1m${rq.model}\x1b[0m${rq.route ? ` → ${rq.route.routedVia}${statsRef?.last() ? '' : grey(' (expected)')}` : grey(' (the gateway picks per request)')}`));
+  rq.queue.forEach((x, i) => out.push(kv(i === 0 ? 'queue' : '', `${grey(`${i + 1}`)} ${(x.name ?? x.id).slice(0, Math.max(10, width - 24))} ${x.q ? quotaMark(x.q) : ''}${x.state === 'limited' ? ' \x1b[33m⏸ limited\x1b[0m' : ''}`.trimEnd())));
+  if(!rq.queue.length) out.push(kv('queue', grey('(nothing known yet)')));
+  out.push('');
+
+  return out;
+}
+
+/* the direct trials of keyless providers (main()'s map), for the status pane */
+let directTrials = null;
+
+/**
+ * the background mechanisms as blocks of the status pane: exploration (progress, who is asked, what is live), the
+ * quota of the routed model, standby, skipped models, and the proxy (exit address, direct trials)
+ */
+function workLines(width, kv) {
+  const out = [];
+  const grey = s => `\x1b[2m${s}\x1b[0m`;
+  const bar = f => meter(Math.max(0, Math.min(1, f)), 10);
+
+  if(exploration) {
+    const live = exploration.liveSummary();
+    if(exploration.pending.size) {
+      const f = exploration.total ? exploration.done / exploration.total : 0;
+      const ids = [...exploration.pending].slice(0, 3);
+      out.push(head('🔎', 'exploration'), kv('◌ probing', `${bar(f)} ${exploration.done}/${exploration.total} ${grey(`${Math.round(100 * f)}%`)}`));
+      for(const id of ids) out.push(`  \x1b[36m◌\x1b[0m ${id.slice(0, Math.max(10, width - 6))}`);
+      if(exploration.pending.size > ids.length) out.push(grey(`  … ${exploration.pending.size - ids.length} more`));
+      if(live.verified) out.push(kv('✔ live', `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}`));
+      out.push('');
+    } else if(live.verified) out.push(head('🔎', 'exploration'), kv('✔ live', `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}${live.at ? grey(`, looked ${fmtMs(Date.now() - live.at)} ago`) : ''}`), '');
+  }
+
+  const q = gatewayRef?.enabled ? gatewayRef.modelQuota(routeMeta()) : null;
+  const wins = q ? paceWindows(q, recentRate(statsRef?.records ?? [])) : [];
+  if(wins.length) {
+    out.push(head('◔', 'quota of the route'));
+    wins.forEach((w, i) => out.push(kv(`${w.tag}${i === 0 ? ' ▲' : ''}`, `${bar(w.f)} ${Math.round(100 * w.f)}%${w.hit ? grey(` ⏱${spanShort(w.ttxMs)}`) : ''}`)));
+    out.push('');
+  }
+
+  const bits = [];
+  if(standby.on) bits.push(kv('⏻ standby', standby.state === 'ready' ? `${standby.id} ${tint(OK, '✓')} ${grey(fmtMs(standby.ms))}` : standby.state === 'probing' ? '\x1b[36mprobing…\x1b[0m' : `\x1b[33m${standby.state}\x1b[0m`));
+  if(skippedModels.size) bits.push(kv('⏸ skipped', `${skippedModels.size} model${skippedModels.size > 1 ? 's' : ''} ${grey('/model unskip')}`));
+  if(lastExit) bits.push(kv('🧅 exit', `${lastExit.ip} ${grey(`${fmtMs(Date.now() - lastExit.at)} ago`)}`));
+  if(directTrials?.size) bits.push(kv('↪ direct', `${[...directTrials.keys()].join(', ')} ${grey('without the proxy')}`));
+  if(bits.length) out.push(head('🛰', 'mechanisms'), ...bits, '');
+
+  return out;
+}
+
 /** the status pane: what happens now, the current request, the sockets and their traffic */
 function statusPane(width) {
   const m = phase.meta;
   const p = processInfo();
   const color = { idle: '2', you: '33', tool: '35' }[phase.name] ?? '32';
-  const kv = (k, v) => `${fgSgr(ACCENT)}${k.padEnd(10)}\x1b[0m ${v}`;
+  const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
   const sgr = phase.name === 'sub-agent' ? `\x1b[1m${fgSgr(getColor('PANEL.net.sub'))}` : `\x1b[1;${color}m`;
   const glyph = phase.name === 'idle' ? '◌' : phase.name === 'you' ? '✎' : phase.name === 'tool' ? '⚒' : '◉';
   const out = [`${sgr}${glyph} ${phaseText() ?? 'idle'}\x1b[0m`, kv('⏱ for', time(fmtMs(Date.now() - phase.since))), ''];
@@ -1225,6 +1320,7 @@ function statusPane(width) {
     out.push('');
   }
 
+  out.push(...routingLines(width), ...workLines(width, kv));
   out.push(...contextLines(width, kv), ...subAgentLines(kv, width));
   out.push('', head('▦', 'process'), kv('memory', size(p.rssKB ? fmtBytes(p.rssKB * 1024) : '-')), kv('fds', num(p.fds ?? '-')));
   return out;
@@ -1333,7 +1429,7 @@ function leftCell(id, now = Date.now()) {
  * models rated well or verified lately, `all` every candidate (the chooser scrolls)
  */
 const likelyModels = (...args) => timed('likelyModels', () => likelyModelsNow(...args));
-function likelyModelsNow(list, limit = 8, now = Date.now(), all = false) {
+function likelyModelsNow(list, limit = 8, now = Date.now(), all = false, reserve = 3) {
   const capCache = loadModalities();
 
   return list
@@ -1343,9 +1439,12 @@ function likelyModelsNow(list, limit = 8, now = Date.now(), all = false) {
       const seenAt = e?.ok ? (e.live?.servedAt ?? e.at) : 0;
       const info = modelInfo(m.name);
       const caps = [...(e?.toolOk || m.tools === true || info.tools === true ? ['tools'] : []), ...capabilitiesOf(capCache, m.name).filter(t => t === 'img' || t === 'aud')];
-      return { m, e, warm, caps, ctx: m.inputTokens || info.ctx, rating: rateOf(m.name), seenAt, recent: !!seenAt && now - seenAt < 24 * 3600e3 };
+      const entry = availability?.byModel.get(m.name);
+      return { m, e, warm, caps, ctx: m.inputTokens || info.ctx, rating: rateOf(m.name), seenAt, recent: !!seenAt && now - seenAt < 24 * 3600e3, q: availability ? tightestLimit(availability, entry) : null, left: availability ? requestsLeftOf(availability, entry) : null };
     })
     .filter(x => all || x.warm || x.recent || (x.rating ?? 0) >= 55)
+    /* a route whose freest key is nearly out of its day requests is not suggested (the warm standby stays) */
+    .filter(x => x.warm || x.left == null || x.left > reserve)
     .sort((a, b) => b.warm - a.warm || (b.rating ?? -1) - (a.rating ?? -1) || a.m.name.localeCompare(b.m.name))
     .slice(0, limit)
     .map(x => ({
@@ -1356,7 +1455,7 @@ function likelyModelsNow(list, limit = 8, now = Date.now(), all = false) {
       cells: [
         `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
         x.rating != null ? ratingCell(x.rating) : '',
-        x.warm ? fgHex(ACCENT, 'warm standby') : x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago`) : fgHex(SPENT, 'not verified'),
+        (x.warm ? fgHex(ACCENT, 'warm standby') : x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago`) : fgHex(SPENT, 'not verified')) + (x.q ? ` ${quotaMark(x.q)}` : ''),
         leftCell(x.m.name, now),
         x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : '',
         /* the providers that serve it, the first column to go when the terminal is narrow */
@@ -1599,15 +1698,41 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
         recordLocalFailure(client.model, e);
       }
 
-      /* a rate-limited model whose cooldown ends within 2 minutes: wait on it,
-         reusing the prefix cache, instead of switching models and re-sending everything */
-      if(fail?.kind === 'limit' && availability && !opts.quiet) {
-        const entry = availability.byModel.get(client.model);
+      /* a rate-limited model whose limit ends soon: wait on it, reusing the prefix cache, instead of switching models and
+         re-sending everything. A model the user pinned (not auto) with every key at its limit is waited for up to
+         opts.maxWaitMs (a day limit ends at 00:00 UTC): the work stays on one model; Esc cancels the wait */
+      if(fail?.kind === 'limit' && !opts.quiet) {
         const now = Date.now();
-        if(entry?.until != null && entry.until - now > 0 && entry.until - now <= 120000) {
-          const waitMs = entry.until - now;
-          console.log(note(`${client.model} rate limited, back in ${Math.round(waitMs / 1000)}s - waiting on the same model (prefix cache kept)`, 'skip'));
-          if(await waitUntil(entry.until, abortRef)) continue;
+        const entry = availability?.byModel.get(client.model);
+        let back = null;
+        try {
+          back = JSON.parse(e.body ?? '{}')?.error?.retryAtMs ?? null; /* the gateway: "N keys are paused ... first back in ..." */
+        } catch(err) {}
+        const until = back ?? entry?.until ?? null;
+        const pinned = !/^auto(:|$)/.test(client.model);
+        const limit = opts.waitOnLimit && pinned ? opts.maxWaitMs : 120000;
+
+        /* a day-long limit on a pinned model: a sibling of the same family on the same provider takes the turn before any wait */
+        if(pinned && opts.siblingFallback !== false && until != null && until - now > 120000 && siblingHook && client === siblingHook.client()) {
+          const sib = siblingHook.pick(client.model, tried);
+          if(sib) {
+            const from = client.model;
+            tried.add(sib.id);
+            console.log(note(`${from} is at its limit on every key: continuing on its sibling ${sib.id} (same provider ${sib.platform}${sib.left != null ? `, ${sib.left} requests left today` : ''})`, 'skip'));
+            emit('failover', `${from} at its limit on every key: sibling ${sib.id} on ${sib.platform} takes the turn`, 'warn');
+            siblingHook.switchTo(sib.id);
+            continue;
+          }
+        }
+
+        if(until != null && until - now > 0 && until - now <= limit) {
+          const waitMs = until - now;
+          const when = new Date(until).toTimeString().slice(0, 5);
+          const left = waitMs >= 3600e3 ? `${Math.floor(waitMs / 3600e3)}h ${Math.round((waitMs % 3600e3) / 60e3)}min` : waitMs >= 90e3 ? `${Math.round(waitMs / 60e3)}min` : `${Math.round(waitMs / 1000)}s`;
+          console.log(note(`${client.model} is at its limit on every key, back at ${when} (${left}) - waiting on the same model, Esc cancels (/model switches)`, 'skip'));
+          if(waitMs > 120000) emit('quota', `${client.model}: every key at its limit, waiting until ${when} (${left}) instead of switching models`, 'warn');
+          if(await waitUntil(until, abortRef)) continue;
+          if(waitMs > 120000) throw Object.assign(new Error('interrupted'), { stopped: true }); /* Esc ends the turn, it does not switch the model */
         }
       }
 
@@ -2532,6 +2657,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
   let nudges = 0;
   let graceUsed = 0;
+  let reserveAsked = false;
   /* loop guard: calls already made this turn (name+args -> times seen) and
      how many rounds in a row consisted only of repeats */
   const seenCalls = new Map();
@@ -2577,6 +2703,25 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       const text = `token budget reached: ${fmtNum(spentTokens())} of ${fmtNum(opts.tokenBudget)} tokens spent in this run, stopped before the next request - /budget N raises the limit, /budget off removes it`;
       if(!opts.quiet) console.log(note(text));
       return text;
+    }
+
+    /* a route with a tight day limit (20 requests): stop and ask before the last requests are spent, never silently */
+    const win = opts.requestReserve > 0 ? requestWindow() : null;
+    if(win) {
+      /* the gateway reports the freest key of the model (per-key limit): it counts down as that key is used, the others have more */
+      const left = win.limit - win.used;
+
+      if(left <= opts.requestReserve && !reserveAsked) {
+        reserveAsked = true;
+        const text = `request reserve reached: the freest key of ${win.route} has ${Math.max(0, left)} of ${win.limit} requests left today`;
+        emit('quota', text, 'warn');
+        const k = chooseRef && !opts.agentId && !opts.quiet ? await chooseRef(`${text} - go on?`, ['Go on', 'Stop here']) : 1;
+        if(k !== 0) {
+          const stopped = `${text}: stopped before the next request - /budget requests N changes the reserve, /budget requests off removes it, /model switches the route`;
+          if(!opts.quiet) console.log(note(stopped, 'warn'));
+          return stopped;
+        }
+      }
     }
 
     await compactHook?.(messages);
@@ -3010,6 +3155,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /delegate [on|off|add MODEL [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget] - sub-agent delegation: the model is told it may hand docs, build wiring, summaries and repetitive jobs to weaker models; the harness discovers candidates (gateway or Ollama), picks per kind by what worked before and remembers it; good/bad rates the last delegated run
 /restart [force] - restart the harness with current session state (serializes to temp file and re-execs); force cancels the running request and skips the startup check, the session is kept
 /events [KIND|WORD] [N] - the recent background events: exploration results, what the gateway inspection saw change (limited, back, quota thresholds, unreachable), skips and switches, standby, takeover, failing models, proxy; in verbose mode (Ctrl+O) they also appear as one line each as they happen
+/budget requests [N|off] - on a route with a day limit (20 requests): stop and ask when N (3) requests are left today; /budget requests shows it
 /budget [N|off] - the token budget of this run (--token-budget): tokens spent and the limit; N sets it, off removes it. The tool loop stops before a request that would start over it.
 /triage [here|handoff [N]] [OPTIONS] - clean against failed turnarounds of the session cache (tools/triage.js, doc/TRIAGE.md): per model, with the incidents; here = this session only; handoff = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them; other words go to the script (--help lists them; --min-edits N, --max-edits N and --sort edits|-edits|score pick and order sessions by their edits)
 /usage [history [DAYS]] - tokens and requests of this session, per routed model and platform; history DAYS (default 7) sums up the earlier sessions from usage.jsonl in ~/.cache/phalanx
@@ -3795,18 +3941,26 @@ function statusLinesNow(opts, stats, messages, ctxWindow, busy, gateway, remote,
   else if(t.failed) two.push(dimmed(`✗ ${t.failed} failed`));
   two.push(`${tc('Σ')} ${t.requests} req ${fmtNum(t.total)} tok`);
 
-  /* a quota as a small meter, used/limit */
-  const quota = (name, x) => (x?.limit ? `${tc('◔')} ${name} ${meter(x.used / x.limit, 5)} ${Math.round((100 * x.used) / x.limit)}% ${dimmed(`${fmtNum(x.used)}/${fmtNum(x.limit)}`)}` : null);
-  const q = gateway?.modelQuota(last);
-  if(q) two.push(...[quota('req/min', q.rpm), quota('req/day', q.rpd), quota('tok/min', q.tpm), quota('month', q.month)].filter(Boolean));
+  /* the quota of the routed model as one segment: the month budget and the limit this pace hits first */
+  const q = gateway?.modelQuota(last ?? routeMeta());
+  const wins = q ? paceWindows(q, recentRate(stats.records)) : [];
+  if(wins.length) {
+    /* the month budget on the upper half in violet; the limit this pace hits first (else the fullest other one) on the lower half in orange, tags rpm rpd tpm mo */
+    const month = wins.find(w => w.tag === 'mo');
+    const other = wins.filter(w => w !== month)[0];
+    const [top, low] = month ? [month, other] : [wins[0], wins[1]];
+    const VIOLET = [167, 139, 250];
+    const ORANGE = [251, 146, 60];
+    const paint = (rgb, s) => `\x1b[38;2;${rgb.join(';')}m${s}\x1b[39m`;
+    const pc = w => `${w.tag} ${Math.round(100 * w.f)}%${w.hit ? ` ⏱${spanShort(w.ttxMs)}` : ''}`;
 
-  const u = gateway?.state.usage;
-  const b = gateway?.state.budget;
-  if(u) two.push(b?.totalBudget ? `${tc('⛁')} gateway ${meter(b.totalUsed / b.totalBudget, 6)} ${Math.round((100 * b.totalUsed) / b.totalBudget)}% ${dimmed(`of ${fmtNum(b.totalBudget)}`)}` : `${tc('⛁')} gateway month ${fmtNum(u.tokens)} tok ${fmtNum(u.requests)} req`);
+    two.push(`${tc('◔')} ${dualMeter(Math.min(top.f, 1), Math.min(low?.f ?? 0, 1), 8, VIOLET, ORANGE)} ${paint(VIOLET, pc(top))}${low ? ` ${paint(ORANGE, pc(low))}` : ''}`);
+  } else if(gateway?.enabled) two.push(dimmed(`${tc('◔')} quota unknown`));
+
   if(last?.rateLimit) two.push(`gw ${last.rateLimit.remaining}/${last.rateLimit.limit}/min`);
   if(proxyInfo.settings?.active) {
     const o = proxyInfo.probe?.overhead;
-    two.push(`${tc('⇆')} proxy ${proxyInfo.measuring ? 'measuring…' : o == null ? 'on' : `${o > 1000 ? '\x1b[33m' : ''}${signedMs(o)}\x1b[39m`}${last && last.proxied === false ? ' (last direct)' : ''}`);
+    two.push(`${tc('⇆')} proxy${lastExit ? ` exit ${lastExit.ip}` : ''} ${proxyInfo.measuring ? 'measuring…' : o == null ? 'on' : `${o > 1000 ? '\x1b[33m' : ''}${signedMs(o)}\x1b[39m`}${last && last.proxied === false ? ' (last direct)' : ''}`);
   }
   if(standby.on) two.push(standby.state === 'ready' ? `${tc('⏻')} standby ${standby.id} ✓ ${fmtMs(standby.ms)}${standby.toolOk ? '' : ' (no tools)'}` : standby.state === 'probing' ? `${tc('⏻')} standby probing…` : `\x1b[33m⏻ standby ${standby.state}\x1b[39m`);
   const health = gateway?.enabled ? routingHealth({ skips: skippedModels.values(), av: availability }) : null;
@@ -4038,11 +4192,11 @@ async function main() {
 
         /* nothing routed yet on auto: the gateway's first choice is what the first request will use, the standby is the one after it */
         if(!standby.pinned && !agent.stats.last()?.routedVia && /^auto(:|$)/.test(opts.model)) {
-          const first = await pickNext(gateway, av, { exclude, allowed: inKeyScope, rate: rateOf });
+          const first = await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
           if(first) exclude.push(first.id);
         }
 
-        const pick = standby.pinned ? { id: standby.pinned, name: standby.pinned } : await pickNext(gateway, av, { exclude, allowed: inKeyScope, rate: rateOf });
+        const pick = standby.pinned ? { id: standby.pinned, name: standby.pinned } : await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
 
         if(!pick) {
           Object.assign(standby, { id: null, name: '', state: 'none', error: 'no other usable model', at: Date.now() });
@@ -4073,6 +4227,20 @@ async function main() {
     }
   }
 
+  siblingHook = {
+    client: () => client,
+    pick: (model, tried) => siblingsOf(availability, model, { exclude: [...tried], reserve: opts.requestReserve ?? 3 }).filter(s => !exploration?.spentUntil(s.id))[0] ?? null,
+    switchTo: name => {
+      opts.model = name;
+      client.model = name;
+      rememberModel();
+      repl.setPromptName?.(name);
+      control?.update({ model: name });
+      refreshRouteQueue();
+      tui?.drawStatus();
+    },
+  };
+
   standbyHook = {
     client: () => client,
     refresh: refreshStandby,
@@ -4097,10 +4265,11 @@ async function main() {
   }
 
   function exploreEvent(n, id, ev) {
+    paneSoon(); /* the status pane shows the exploration progress */
     if(ev.type === 'start') emit('explore', `worker ${n + 1} asks ${id} (${ev.queued} more queued)`);
     else if(ev.type === 'done') {
       const r = ev.result;
-      emit('explore', r.ok ? `${id} is usable: ${fmtMs(r.latencyMs ?? r.ms)}, ${r.toolOk ? 'calls tools' : 'no tool calls'}${r.deep ? `, ${Math.round(r.deep.tokens / 1000)}k context ${r.deep.ok ? 'ok' : r.deep.transient ? 'not tested (provider busy)' : 'failed'}` : ''}` : r.diagnosis ? `${id} failed, diagnosed: ${r.diagnosis.cause} - ${r.diagnosis.detail}` : `${id} failed: ${String(r.error ?? 'no answer').slice(0, 100)}`, r.ok ? 'good' : 'warn');
+      emit('explore', r.ok ? `${id} is usable${quotaNote(id)}: ${fmtMs(r.latencyMs ?? r.ms)}, ${r.toolOk ? 'calls tools' : 'no tool calls'}${r.deep ? `, ${Math.round(r.deep.tokens / 1000)}k context ${r.deep.ok ? 'ok' : r.deep.transient ? 'not tested (provider busy)' : 'failed'}` : ''}` : r.diagnosis ? `${id} failed, diagnosed: ${r.diagnosis.cause} - ${r.diagnosis.detail}` : `${id} failed: ${String(r.error ?? 'no answer').slice(0, 100)}`, r.ok ? 'good' : 'warn');
     }
 
     if(!tui?.active) return;
@@ -4207,7 +4376,7 @@ async function main() {
     autoProxyBusy = true;
 
     try {
-      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : ANON_PROXY;
+      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
       const keys = await gateway.api('/api/keys');
       /* a keyed provider goes direct unless it is limited per IP address (ARCHITECTURE, proxy policy): its keys come off the proxy again 30 minutes after the limit */
       for(const p of ipLimitedPlatforms(availability)) ipLimitedAt.set(p, Date.now());
@@ -4220,7 +4389,7 @@ async function main() {
         if(ok) await loadProxy(false);
       }
 
-      const targets = ipProxyTargets(keys.map(k => (releases.some(r => r.id === k.id) ? { ...k, maskedProxyUrl: undefined } : k)), availability, socks, platform => proxied(proxyInfo.settings, platform) === true);
+      const targets = (ipProxyTargets(keys.map(k => (releases.some(r => r.id === k.id) ? { ...k, maskedProxyUrl: undefined } : k)), availability, socks, platform => proxied(proxyInfo.settings, platform) === true)).filter(t => !direct.has(t.platform));
       if(!targets.length) return;
 
       const m = /\/\/(?:[^@/]*@)?([^/:]+):(\d+)/.exec(socks);
@@ -4286,6 +4455,7 @@ async function main() {
     const tools = {};
     for(const m of gateway.modelsCached() ?? []) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
 
+    const okAgain = [];
     const queued = exploration.run(ids, makeExploreClient, {
       ...exploreOrder(),
       tools,
@@ -4296,11 +4466,14 @@ async function main() {
       onResult: (id, r) => {
         ratings?.recordProbe(id, { ok: r.ok, toolOk: r.toolOk, systemOk: r.systemOk, latencyMs: r.latencyMs ?? r.ms, deep: r.deep, transient: isTransientProbe(r) });
         explored(id, r, true);
+        if(r.ok) okAgain.push(id);
       },
       onDone: ({ explored: n, usable }) => {
         exploreLanes = [];
         tui?.drawStatus();
-        emit('explore', `keyless exploration after the address change finished: ${usable} of ${n} models usable`, usable ? 'good' : 'warn');
+        /* kind 'proxy' so that both UIs show it: which models answer under the new address */
+        const names = okAgain.length > 4 ? `${okAgain.slice(0, 4).join(', ')} and ${okAgain.length - 4} more` : okAgain.join(', ');
+        emit('proxy', `after the address change ${usable} of ${n} keyless models answer${lastExit ? ` (exit ${lastExit.ip})` : ''}${names ? `: ${names}` : ''}`, usable ? 'good' : 'warn');
       },
     });
 
@@ -4317,33 +4490,147 @@ async function main() {
   let autoExitAt = 0;
   let autoExitBusy = false;
 
+  /* a keyless provider limited per IP on the exit is tried without the proxy first (the own address), before a new exit:
+     platform -> { since, said } while the trial runs; a platform that was limited direct too waits DIRECT_RETRY_MS */
+  const DIRECT_MIN_MS = 90e3;
+  const DIRECT_RETRY_MS = 30 * 60e3;
+  const direct = (directTrials = new Map());
+  const directBlocked = new Map();
+  const bypassManaged = new Set();
+
+  /* the gateway's global proxy skips these platforms (PUT /api/settings/proxy bypassPlatforms), the others as set */
+  async function setBypass() {
+    const cur = await gateway.api('/api/settings/proxy');
+    const list = [...(cur?.bypassPlatforms ?? []).filter(p => !bypassManaged.has(p)), ...direct.keys()];
+    await gateway.api('/api/settings/proxy', { method: 'PUT', body: { bypassPlatforms: list } });
+    await loadProxy(false);
+  }
+
+  /**
+   * a preventable block: keys whose own proxy is a loopback address (the gateway in a container cannot reach the host
+   * that way, ECONNREFUSED 127.0.0.1) are set to the gateway's own proxy URL, when that one is not loopback; said as a key event
+   */
+  async function mitigateDeadKeys() {
+    const url = proxyInfo.settings?.url ?? '';
+    const loop = /^[a-z0-9+.-]+:\/\/(?:[^@/]*@)?(127\.|localhost|\[?::1)/i;
+    if(opts.noAutoProxy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || !/^socks/.test(url) || loop.test(url)) return;
+
+    const dead = (await gateway.api('/api/keys')).filter(k => k.enabled !== false && /ECONNREFUSED (127\.|::1|localhost)/.test(k.lastHealthError ?? '') && loop.test(k.maskedProxyUrl ?? ''));
+    if(!dead.length) return;
+
+    const done = await setKeyProxy(gateway, dead.map(k => k.id), url);
+    const ok = done.filter(r => r.ok).map(r => r.id);
+    if(ok.length) {
+      await clearCooldowns(gateway, ok);
+      emit('key', `${ok.length} key${ok.length > 1 ? 's' : ''} of ${[...new Set(dead.filter(k => ok.includes(k.id)).map(k => k.platform))].join(', ')} had a loopback proxy the gateway cannot reach: set to ${url}`, 'good');
+      await loadProxy(false);
+    }
+    if(done.some(r => !r.ok)) emit('key', `the proxy of key ${done.filter(r => !r.ok).map(r => `${r.id} (${r.error})`).join(', ')} could not be fixed`, 'bad');
+  }
+
+  /* " (45% rpd quota)": how full the tightest limit of a model is, '' when unknown */
+  const quotaNote = id => {
+    const q = availability ? tightestLimit(availability, availability.byModel.get(id)) : null;
+    return q ? ` (${Math.min(q.pct, 100)}% ${q.what} quota)` : '';
+  };
+
+  /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
+  let rqAt = 0;
+  let rqBusy = false;
+  async function refreshRouteQueue() {
+    if(rqBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || !availability) return;
+    if(Date.now() - rqAt < 15e3 && routeQueue?.model === opts.model) return;
+    rqBusy = true;
+
+    try {
+      routeQueue = await loadRouteQueue(gateway, availability, { model: opts.model });
+      rqAt = Date.now();
+      paneSoon();
+      tui?.drawStatus();
+    } catch(e) {
+    } finally {
+      rqBusy = false;
+    }
+  }
+
+  /* a trial that ended: the provider answers direct (said once), or is limited direct too (back to the proxy, retried in 30 min) */
+  async function directCheck() {
+    if(!direct.size) return;
+    const limited = keylessLimited([...direct.keys()].map(platform => ({ platform, keyless: true, enabled: true })), availability)?.platforms ?? [];
+    const own = async () => (await externalIp({ proxy: null }).catch(() => null))?.ip ?? '?';
+    let changed = false;
+
+    for(const [p, d] of [...direct]) {
+      if(Date.now() - d.since < DIRECT_MIN_MS) continue;
+
+      if(limited.includes(p)) {
+        direct.delete(p);
+        directBlocked.set(p, Date.now() + DIRECT_RETRY_MS);
+        changed = true;
+        emit('proxy', `${p} is limited on the own address too (${await own()}): back to the proxy, direct again in 30 minutes`, 'warn');
+      } else if(!d.said) {
+        d.said = true;
+        emit('proxy', `${p} answers without the proxy (own address ${await own()})`, 'good');
+      }
+    }
+    if(changed) {
+      await setBypass().catch(e => emit('proxy', `the proxy bypass could not be set: ${String(e.message).split('\n')[0].slice(0, 90)}`, 'bad'));
+      autoExitAt = 0;
+    }
+  }
+
   async function autoExit() {
     if(opts.noAutoProxy || autoExitBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || Date.now() - autoExitAt < AUTO_EXIT_GAP_MS) return;
     if(![...(availability?.byModel ?? [])].some(([, e]) => e.blocked)) return;
     autoExitBusy = true;
+    let stage = 'starting';
 
     try {
-      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : ANON_PROXY;
+      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
+      stage = 'reading the keys from the gateway';
       let keys = await gateway.api('/api/keys');
-      let ex = keylessExhausted(keys, availability, socks);
+      await directCheck();
+      let ex = keylessLimited(keys, availability, socks);
       if(!ex) return;
 
+      /* speed before privacy: the own address first, then a new exit */
+      const now0 = Date.now();
+      const tryNow = ex.platforms.filter(p => !direct.has(p) && (directBlocked.get(p) ?? 0) < now0);
+      if(tryNow.length) {
+        stage = 'trying the provider without the proxy';
+        const ids = ex.keys.filter(k => tryNow.includes(k.platform)).map(k => k.id);
+        for(const p of tryNow) (direct.set(p, { since: now0, said: false }), bypassManaged.add(p));
+        await setBypass();
+        await setKeyProxy(gateway, ids, '');
+        await clearCooldowns(gateway, ids);
+        const ownIp = (await externalIp({ proxy: null }).catch(() => null))?.ip ?? '?';
+        emit('proxy', `${tryNow.join(', ')} limited per IP address on the exit: trying without the proxy first (own address ${ownIp})`, 'warn');
+        recheckAfterIpChange();
+        return;
+      }
+
+      /* a trial is still running: nothing else to do for those; the rest goes to a new exit */
+      const rest = ex.platforms.filter(p => !direct.has(p));
+      if(!rest.length) return;
+      ex = { platforms: rest, keys: ex.keys.filter(k => rest.includes(k.platform)) };
+
       if(ex.keys.some(k => !k.routed)) {
-        await autoProxy('every keyless provider is exhausted');
+        await autoProxy('a keyless provider is limited per IP address');
         keys = await gateway.api('/api/keys');
-        ex = keylessExhausted(keys, availability, socks);
+        ex = keylessLimited(keys, availability, socks);
         if(!ex || ex.keys.some(k => !k.routed)) return;
       }
 
       autoExitAt = Date.now();
       const probe = async proxy => (await externalIp({ proxy }).catch(() => null))?.ip ?? null;
       const before = await probe(socks);
-      if(!before) return void emit('proxy', `every keyless provider is exhausted, but no "what is my IP" host answers through ${socks}: the exit address is not changed`, 'bad');
+      if(!before) return void emit('proxy', `a keyless provider is limited per IP address, but no "what is my IP" host answers through ${socks}: the exit address is not changed`, 'bad');
 
       const groups = ipGroups(availability, keys);
-      emit('proxy', `every keyless provider is exhausted (${ex.platforms.join(', ')}): the exit address of ${socks} changes`, 'warn');
-      const pane = tui?.active ? livePanel('⚠ every keyless provider is exhausted', dim(`${ex.platforms.join(', ')}: asking for a new exit address …`), { type: 'warn' }) : null;
+      emit('proxy', `keyless provider${ex.platforms.length > 1 ? 's' : ''} ${ex.platforms.join(', ')} limited per IP address: the exit address of ${socks} changes`, 'warn');
+      const pane = tui?.active ? livePanel('⚠ keyless provider limited per IP address', dim(`${ex.platforms.join(', ')}: asking for a new exit address …`), { type: 'warn' }) : null;
 
+      stage = 'asking Tor for a new exit (control port)';
       try {
         await newExit({ host: torHost(socks) });
       } catch(e) {
@@ -4352,6 +4639,7 @@ async function main() {
       }
 
       /* a circuit takes a moment to build; Tor answers NEWNYM at most every 10 s */
+      stage = 'checking the new address';
       const after = await exitAfterNewnym(() => probe(socks), before);
 
       const direct = await probe(null);
@@ -4360,12 +4648,13 @@ async function main() {
 
       if(after && after !== before) {
         noteIpChange();
-        emit('proxy', `exit address ${before} -> ${after}`, 'good');
+        lastExit = { ip: after, at: Date.now() };
+        emit('proxy', `new exit address ${after} (was ${before})`, 'good');
         await clearCooldowns(gateway, ex.keys.map(k => k.id));
         recheckAfterIpChange();
       } else emit('proxy', `the exit address stayed ${before}: Tor keeps the circuit`, 'warn');
     } catch(e) {
-      emit('proxy', `automatic exit change failed: ${String(e.detail ?? e.message).split('\n')[0].slice(0, 100)}`, 'bad');
+      emit('proxy', `automatic exit change failed while ${stage}: ${String(e.detail ?? e.message).split('\n')[0].slice(0, 100)}`, 'bad');
     } finally {
       autoExitBusy = false;
     }
@@ -4395,6 +4684,8 @@ async function main() {
           for(const p of exhNow) exhaustSeen.add(p);
           autoProxy([ipNow.length ? `${ipNow.join(', ')} limited per IP address` : '', exhNow.length ? `${exhNow.join(', ')} exhausted` : ''].filter(Boolean).join('; '));
         } else if(paceTicks % 30 === 0) autoProxy();
+        if(paceTicks % 10 === 1) mitigateDeadKeys().catch(() => {});
+        refreshRouteQueue();
         autoExit();
 
         const now = Date.now();
@@ -4627,7 +4918,7 @@ async function main() {
     if(!gateway?.hasLimits) return void console.log(red('error: this needs a dashboard session: /gateway login'));
     if(sub && sub !== 'apply' && sub !== 'clear' && sub !== 'fix') return void console.log('usage: /proxy keyless [apply|clear|fix]');
 
-    const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : ANON_PROXY;
+    const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
     const keys = await gateway.api('/api/keys');
     availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
 
@@ -5194,7 +5485,17 @@ async function main() {
     Object.assign(phase, before, { since: Date.now() });
     return k === 0;
   };
-  const askUser = question => repl.ask(question);
+  chooseRef = (q, options) => repl.choose(q, options, {});
+  const askUser = async question => {
+    const before = { ...phase };
+
+    setPhase('you');
+    try {
+      return await repl.ask(question);
+    } finally {
+      Object.assign(phase, before, { since: Date.now() });
+    }
+  };
 
   /* Runs `task` once per item, each in its own fresh two-message
      conversation (system prompt + the task for that one item) - a small
@@ -5283,7 +5584,7 @@ async function main() {
       const s = rest.find(w => /^sort:/.test(w));
       if(s) keysSort = s.slice(5) || 'use';
       return gateway.keysText(words.join(' '), panelInner(), keysSort);
-    }, forecast: () => gateway.forecastText(panelInner()), quota: () => gateway.quotaText(rest.join(' '), panelInner(), exploration), models: () => gateway.modelsText(rest.join(' '), panelInner(), exploration), limits: () => withAvailability(av => limitsText(av, rest.join(' '), panelInner(), exploration)), limited: () => withAvailability(av => limitedText(av, rest.join(' '), panelInner(), exploration)) })[what];
+    }, forecast: () => gateway.forecastText(panelInner()), quota: () => gateway.quotaText(rest.join(' '), panelInner(), exploration), models: async () => { const av = await loadAvailability(gateway); return gateway.modelsText(rest.join(' '), panelInner(), exploration, id => quotaMark(tightestLimit(av, av.byModel.get(id)))); }, limits: () => withAvailability(av => limitsText(av, rest.join(' '), panelInner(), exploration)), limited: () => withAvailability(av => limitedText(av, rest.join(' '), panelInner(), exploration)) })[what];
 
   /**
    * a report that takes a while (a /gateway view asks the gateway several things) runs in the background: its panel is
@@ -5770,6 +6071,15 @@ async function main() {
     /* /budget [N|off]: the token budget of this run (--token-budget) */
     if(prompt === '/budget' || prompt.startsWith('/budget ')) {
       const arg = prompt.slice('/budget'.length).trim();
+      if(/^requests(\s|$)/.test(arg)) {
+        const v = arg.slice(8).trim();
+        if(v === 'off') opts.requestReserve = 0;
+        else if(/^\d+$/.test(v)) opts.requestReserve = +v;
+        else if(v) return void console.log(red('usage: /budget requests [N|off]'));
+
+        const w = requestWindow();
+        return void console.log(`request reserve: ${opts.requestReserve > 0 ? `${opts.requestReserve} requests` : 'off'}${w ? `; ${w.route}: ${w.used} of ${w.limit} requests used today` : '; this route has no day limit'}`);
+      }
       if(arg === 'off') opts.tokenBudget = 0;
       else if(/^\d+$/.test(arg)) opts.tokenBudget = +arg;
       else if(arg) return void console.log(red('usage: /budget [N|off]'));
@@ -5994,8 +6304,8 @@ async function main() {
       if(arg === 'next') {
         if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 5000)) availability = await loadAvailability(gateway).catch(() => availability);
         const fresh = gateway?.enabled ? await client.listModels().catch(() => remote) : remote;
-        const usable = getFilteredModels(known, fresh).filter(m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== 'exhausted' && (m.tools !== false || opts.noTools));
-        const cands = likelyModels(usable, 60, Date.now(), true);
+        const usable = getFilteredModels(known, fresh).filter(m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== 'exhausted' && !exploration?.spentUntil(m.name) && (m.tools !== false || opts.noTools));
+        const cands = likelyModels(usable, 60, Date.now(), true, opts.requestReserve ?? 3);
         if(!cands.length) return void console.log(note('no model is rated well and verified enough to suggest: /model list shows them all', 'warn'));
 
         const i = piped ? 0 : await repl.choose('Switch to which model?', [...cands.map(c => c.cells), `none: stay on ${opts.model}`], { drop: [5, 3] });
@@ -6071,7 +6381,7 @@ async function main() {
         /* typed by the user (not a round skipping by itself): choose among the models that are more or less sure to work */
         const manual = verb === 'skip' && !skipError && !pattern;
         if(manual && usableNext.length > 1 && !piped) {
-          const cands = likelyModels(usableNext, 60, Date.now(), true);
+          const cands = likelyModels(usableNext, 60, Date.now(), true, opts.requestReserve ?? 3);
           if(cands.length > 1) {
             const i = await repl.choose(`${opts.model} is skipped - which model next?`, [...cands.map(c => c.cells), `none: stay on ${opts.model}`], { drop: [5, 3] });
             if(i === cands.length) return void console.log(note(`staying on ${opts.model} (it stays marked as skipped for 10 minutes)`));
@@ -6103,8 +6413,14 @@ async function main() {
       if(keyScope.models && !isModelGlob(arg) && !/^\d+$/.test(arg) && !keyScope.models.has(arg)) return void console.log(red(`error: ${arg} is outside the key selection ${keyScope.ids.join(', ')} (/model key:off lifts it)`));
 
       if(isModelGlob(arg)) {
-        const matches = modelsForGlob(arg, known);
-        if(!matches.length) return void console.log(red(`error: no model matches "${arg}" (/model list shows the installed ones)`));
+        const found = modelsForGlob(arg, known);
+        if(!found.length) return void console.log(red(`error: no model matches "${arg}" (/model list shows the installed ones)`));
+
+        /* an exhausted model is not cycled to: only how many were left out is said */
+        if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 30000)) availability = await loadAvailability(gateway).catch(() => availability);
+        const matches = found.filter(n => !availability?.byModel.get(n)?.blocked && !exploration?.spentUntil(n));
+        const left = found.length - matches.length;
+        if(!matches.length) return void console.log(red(`error: all ${found.length} model${found.length === 1 ? '' : 's'} matching "${arg}" ${found.length === 1 ? 'is' : 'are'} exhausted right now (/gateway limited ${arg.replace(/\*/g, '')} shows when they are back)`));
 
         /* advance within the same pattern; a fresh pattern (or one now
            matching a different set) restarts at the first match */
@@ -6117,7 +6433,7 @@ async function main() {
         arg = matches[modelCycle.index];
 
         const ofN = matches.length === 1 ? ' (only model matching)' : ` (${modelCycle.index + 1} of ${matches.length})`;
-        console.log(note(`pattern "${modelCycle.pattern}" matched: ${matches.map(modelName).join(', ')} - switching to ${modelName(arg)}${ofN}`));
+        console.log(note(`pattern "${modelCycle.pattern}" matched: ${matches.map(modelName).join(', ')}${left ? ` (${left} exhausted left out)` : ''} - switching to ${modelName(arg)}${ofN}`));
       } else {
         if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 30000)) availability = await loadAvailability(gateway).catch(() => null);
         const lim = availability?.byModel.get(arg);
@@ -6783,6 +7099,15 @@ async function main() {
       }
     }
 
+    /* a route with a day limit: the files the prompt names go in whole, the model needs no read rounds for them */
+    if(requestWindow()) {
+      const att = namedFiles(effectivePrompt, opts.root);
+      if(att.files.length) {
+        finalText += att.block;
+        console.log(note(`attached whole, the route has a day limit: ${att.files.map(f => f.path).join(', ')}${att.skipped.length ? ` (too big: ${att.skipped.join(', ')})` : ''}`, 'attach'));
+      }
+    }
+
     /* a small model told only "every function" tends to narrate a plan or
        start doing them one by one in a single context - say how to do it */
     if(opts.mode === 'plan') finalText += PLAN_NOTE;
@@ -7304,7 +7629,13 @@ async function main() {
             git: split.git ?? '',
             status: statusPane(80),
             root: opts.root,
-            quota: gateway?.enabled ? gateway.quotaData() : null,
+            quota: (() => {
+              if(!gateway?.enabled) return null;
+              const route = paceWindows(gateway.modelQuota(routeMeta()), recentRate(statsRef?.records ?? [])).map(w => ({ tag: w.tag, f: w.f, hit: w.hit, ttx: w.ttxMs != null ? spanShort(w.ttxMs) : null }));
+              const qd = gateway.quotaData();
+              const queue = (routeQueue?.queue ?? []).map(x => ({ id: x.id, platform: x.platform, pct: x.q?.pct ?? null, what: x.q?.what ?? null, state: x.state }));
+              return qd ? { ...qd, route, queue } : route.length || queue.length ? { total: null, rows: [], route, queue } : null;
+            })(),
           });
           const patch = changedKeys(lastInspect, next);
           lastInspect = next;
@@ -7330,7 +7661,7 @@ async function main() {
             ...ROUTE_AXES.map(([n, text]) => ({ name: `auto:${n}`, cmd: `/route ${n}`, text })),
             ...remote.filter(m => m.name.startsWith('auto:') && !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name)).map(m => ({ name: m.name, cmd: `/route profile ${m.name.slice(5)}`, text: m.available ? 'named chain' : 'named chain, nothing can serve it now' })),
           ] : [];
-          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], routes, rows: likelyModels(usable, 400, Date.now(), true).map(c => c.row) };
+          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], routes, rows: likelyModels(usable, 400, Date.now(), true, opts.requestReserve ?? 3).map(c => c.row) };
           const json = JSON.stringify(data);
 
           if(json !== lastModels) {

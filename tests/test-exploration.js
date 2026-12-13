@@ -210,3 +210,28 @@ import { probeCells, costText } from '../lib/gateway/exploration.js';
   chk('only the first model is asked with tools', sent.filter(s => s.endsWith(':tools')).join() === 'm1:tools');
   chk('every model is probed plain and usable', ['m1', 'm2', 'm3'].every(id => results[id].ok && !results[id].toolOk));
 }
+
+{
+  /* a failed 12k probe on a limit or a timeout is "unverified", not usable; an old pass shows its age */
+  const { probeCells: cells } = await import('../lib/gateway/exploration.js');
+  const mk = e => ({ get: () => e, pending: new Set() });
+  const lim = strip(cells(mk({ ok: true, ms: 9, toolOk: true, at: Date.now(), deep: { ok: false, tokens: 12146, error: '22 keys are paused by provider free limits' } }), 'm')[0]);
+  const old = strip(cells(mk({ ok: true, ms: 9, toolOk: true, at: Date.now() - 15 * 3600e3 }), 'm')[0]);
+  if(!/unverified/.test(lim)) throw new Error(`test-exploration: unverified, got ${lim}`);
+  if(!/usable.*probed 15h ago/.test(old)) throw new Error(`test-exploration: stale mark, got ${old}`);
+}
+
+{
+  /* a probe that ran into a limit is spent until it is due again; a timeout is not */
+  const at = Date.now();
+  writeConfigFile(explorationPath(), JSON.stringify({
+    'http://spent|lim': { ok: false, error: 'All models rate-limited', at, retryAt: at + 60e3 },
+    'http://spent|slow': { ok: false, error: 'timeout x1', at, transient: true },
+    'http://spent|deep': { ok: true, ms: 1, at, deep: { ok: false, error: '22 keys are paused by provider free limits', at } },
+  }));
+  const ex2 = new Exploration('http://spent');
+  if(!(ex2.spentUntil('lim') > at)) throw new Error('test-exploration: spent until');
+  if(ex2.spentUntil('slow') !== null) throw new Error('test-exploration: a timeout is not spent');
+  if(!(ex2.spentUntil('deep') > at)) throw new Error('test-exploration: a paused deep probe is spent');
+  if(ex2.spentUntil('nothing') !== null) throw new Error('test-exploration: unknown is null');
+}

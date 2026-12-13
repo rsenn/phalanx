@@ -21,5 +21,10 @@ check('range read without the final newline says of 2', (await read({ path: 'non
 check('the whole file is still returned', (await read({ path: 'nl.txt' })).includes('a\nb'));
 check('an empty file does not throw', typeof (await read({ path: 'empty.txt' })) === 'string');
 
+/* a slice past the end says how long the file is instead of failing ("cannot read property 'text' of undefined") */
+const past = await read({ path: 'nl.txt', start: 50, end: 60 });
+check('a slice past the end is explained', /has only 2 lines/.test(past) && !/^error/.test(past));
+check('a backwards slice is explained', /is empty/.test(await read({ path: 'nl.txt', start: 2, end: 1 })));
+
 sh(`rm -rf '${dir}'`);
 console.log('test-read-final-newline: ok');
