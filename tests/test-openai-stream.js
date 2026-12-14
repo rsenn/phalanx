@@ -29,6 +29,9 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_response(200); self.send_header('content-type', 'text/event-stream'); self.end_headers()
         for t in ('he', 'llo'):
             self.wfile.write(('data: {"choices":[{"delta":{"content":"%s"}}]}\\n\\n' % t).encode())
+        # Test split multi-byte UTF-8 character (€: e2 82 ac) across chunk boundaries
+        self.wfile.write(b'data: {"choices":[{"delta":{"content":"split\\xe2')
+        self.wfile.write(b'\\x82\\xac"}}]}\\n\\n')
         self.wfile.write(b'data: [DONE]\\n\\n')
     def log_message(self, *a): pass
 srv = http.server.HTTPServer(('127.0.0.1', 0), H)
@@ -54,7 +57,7 @@ try {
   const c = new OpenAIClient({ model: 'm' });
   let out = '';
   const r = await Promise.race([c.chatStream([{ role: 'user', content: 'hi' }], {}, t => out += t), new Promise((_, rej) => os.setTimeout(() => rej(new Error('timeout')), 8000))]);
-  check('the streamed text arrives', out === 'hello' && r.content === 'hello');
+  check('the streamed text arrives with split UTF-8', out === 'hellosplit€' && r.content === 'hellosplit€');
 } catch(e) {
   check(`chatStream threw: ${e.message}`, false);
 } finally {
