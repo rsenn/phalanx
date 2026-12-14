@@ -153,6 +153,8 @@ Selection & display
 Destination classification
   --lib-dir=DIR             Library root for classification (default: lib)
   --thresh=N                Min classification score for existing file (default: 20)
+  --caller-bias=N           Max callers for caller-majority destination bias
+                            (default: 3; 0 disables caller bias)
 
 Output
   --closures                Print detailed closure & similarity cluster breakdown
@@ -183,6 +185,12 @@ Generated script behavior
   --no-rollback-on-fail     Continue even if a smoke test fails
                             (default: rollback step & abort)
   --thresholds=25,50,75     Curation thresholds used by the table view
+
+Closure lifting
+  --lift-arg=NAME:A,B       (mover arg) Pass function-scoped closures as args
+  --lift-helper=NAME:A,B    (mover arg) Inline or co-locate function-scoped
+                            local helpers (arrow/fn); never exported as state
+  --lift-state=NAME:A,B     (mover arg) Export mutable/shared closures as state
 
 The generated plan script accepts a "rollback" argument to revert files and
 commits made by that run.
@@ -978,16 +986,36 @@ function classifyDestination(item, deps) {
     if(n.type === "Literal" && typeof n.value === "string") for(const t of tokenize(n.value)) fnTokens.add(t);
   });
 
-  const fnImports = new Set();
+  // Resolve imports used by this item to lib-relative paths
+  const fnImports = new Map(); // lib-relative file (no ext) -> raw import spec
   for(const stmt of ast.body) {
-    if(stmt.type === "ImportDeclaration" && stmt.source?.value) {
-      for(const s of stmt.specifiers) {
-        if(s.local?.name && (deps.imports.has(s.local.name) || deps.topDeps.has(s.local.name) || fnTokens.has(s.local.name))) {
-          fnImports.add(stmt.source.value);
+    if(stmt.type !== "ImportDeclaration" || !stmt.source?.value) continue;
+    for(const s of stmt.specifiers) {
+      const local = s.local?.name;
+      if(!local) continue;
+      if(!(deps.imports.has(local) || deps.topDeps.has(local) || fnTokens.has(local))) continue;
+      const spec = stmt.source.value;
+      const cleaned = spec.replace(/^\.\.?\//, "").replace(/\.js$/, "");
+      fnImports.set(cleaned, spec);
+    }
+  }
+
+  // Hard anchor: if imports point into lib/, only consider lib entries that
+  // match one of those import targets (file or directory).
+  const importAnchoredEntries = (() => {
+    if(fnImports.size === 0) return [];
+    const hits = [];
+    for(const entry of libIndex) {
+      for(const [impRel, spec] of fnImports) {
+        const inDir = entry.dir && (impRel === entry.dir || impRel.startsWith(entry.dir + "/") || entry.dir.endsWith(impRel));
+        const inFile = entry.rel === impRel || entry.base === path.basename(impRel);
+        if(inDir || inFile) {
+          hits.push({ entry, score: inFile ? 60 : 35, reason: `import-origin:${spec}` });
         }
       }
     }
-  }
+    return hits;
+  })();
 
   const scored = libIndex
     .map(entry => {
@@ -997,11 +1025,15 @@ function classifyDestination(item, deps) {
         score += 100;
         reasons.push("exact export");
       }
-      for(const imp of fnImports) {
-        const cleaned = imp.replace(/^\.\.?\//, "");
-        if((entry.dir && cleaned.includes(entry.dir)) || (entry.base && cleaned.includes(entry.base))) {
-          score += 12;
-          reasons.push(`imp:${imp}`);
+      for(const [impRel, spec] of fnImports) {
+        const inDir = entry.dir && (impRel === entry.dir || impRel.startsWith(entry.dir + "/") || entry.dir.endsWith(impRel));
+        const inFile = entry.rel === impRel || entry.base === path.basename(impRel);
+        if(inFile) {
+          score += 60;
+          reasons.push(`imp-file:${spec}`);
+        } else if(inDir) {
+          score += 35;
+          reasons.push(`imp-dir:${spec}`);
         }
       }
       const dirHits = [...fnTokens].filter(t => entry.dirTokens.has(t));
@@ -1023,7 +1055,17 @@ function classifyDestination(item, deps) {
     })
     .sort((a, b) => b.score - a.score);
 
-  const best = scored[0];
+  // If import-anchored hits exist, pick the best anchored entry regardless of
+  // generic token scoring.
+  let best = null;
+  if(importAnchoredEntries.length) {
+    importAnchoredEntries.sort((a, b) => b.score - a.score);
+    const top = importAnchoredEntries[0].entry;
+    best = { ...top, score: Math.max(top.score ?? 0, importAnchoredEntries[0].score), reasons: [importAnchoredEntries[0].reason] };
+  } else {
+    best = scored[0];
+  }
+
   if(best && best.score >= classThresh) {
     return {
       destFile: best.file,
@@ -1035,7 +1077,13 @@ function classifyDestination(item, deps) {
     };
   }
 
-  let chosenDir = best?.dir || "";
+  // New file: place it in the anchored import directory if any, else best dir
+  let chosenDir = "";
+  if(importAnchoredEntries.length) {
+    chosenDir = importAnchoredEntries[0].entry.dir || "";
+  } else if(best?.dir) {
+    chosenDir = best.dir;
+  }
   if(!chosenDir && libIndex.length > 0) {
     const withDir = libIndex.find(e => e.dir);
     chosenDir = withDir ? withDir.dir : "";
@@ -1053,6 +1101,7 @@ function classifyDestination(item, deps) {
     label: `+${newRel}`,
   };
 }
+
 // ---------------------------------------------------------------------------
 // Caller-based destination bias
 // ---------------------------------------------------------------------------
@@ -1188,15 +1237,55 @@ function analyzeDeps(item) {
           return false;
         });
 
+      // --- classify closure binding ---
+      const declNode = closureHit.declNode;
+      const isFunctionScoped = closureHit.ancestor && closureHit.ancestor.type !== "Program";
+
+      const localFunctionBinding = (() => {
+        if(!declNode) return null;
+        if(declNode.type === "VariableDeclaration") {
+          for(const d of declNode.declarations) {
+            const names = collectPatternNames(d.id);
+            if(!names.has(name)) continue;
+            if(d.init && (d.init.type === "ArrowFunctionExpression" || d.init.type === "FunctionExpression")) {
+              return { kind: "var-fn", reassigned: false };
+            }
+          }
+          return null;
+        }
+        if(declNode.type === "FunctionDeclaration") {
+          if(declNode.id?.name === name) return { kind: "fn-decl", reassigned: false };
+        }
+        return null;
+      })();
+
+      const isLocalFunction = !!(localFunctionBinding && isFunctionScoped);
+      const isReassigned = mutatedInFn || mutatedInFile;
+
       let strategy = "arg";
       let reason = "read-only closure available at call sites -> clean parameter";
 
-      if(mutatedInFn || mutatedInFile) {
+      if(isLocalFunction && !isReassigned) {
+        strategy = "helper";
+        reason = "function-scoped local helper (arrow/fn) -> convert to normal fn on move, not reassigned (never export as state)";
+      } else if(isLocalFunction && isReassigned) {
+        strategy = "state";
+        reason = "function-scoped local helper is reassigned -> export let (mutable binding)";
+      } else if(mutatedInFn || mutatedInFile) {
         strategy = "state";
         reason = mutatedInFn ? "mutated inside function -> needs shared state export" : "mutated outside function -> shared mutable state across scopes";
       } else if(!inScopeAtCalls) {
         strategy = "state";
         reason = calls.length === 0 ? "no local call sites with var in scope -> export as state" : "not in scope at all call sites -> export as state";
+
+        // If the binding is a parameter of the immediate enclosing function and
+        // that function is itself being migrated, prefer arg.
+        const isParamOfImmediateAncestor = closureHit.kind === "param" && closureHit.ancestor && closureHit.ancestor === item.ancestorFns[item.ancestorFns.length - 1];
+
+        if(isParamOfImmediateAncestor && !isReassigned) {
+          strategy = "arg";
+          reason = "enclosing function parameter -> pass as arg";
+        }
       } else if(refs.size > 0 && item.kind === "fn" && (item.node.params?.length ?? 0) >= 4) {
         strategy = "state";
         reason = "function already has many parameters -> export as state";
@@ -1266,6 +1355,7 @@ for(const it of migratableItems) {
 
   const argClosures = [...deps.closures.entries()].filter(([, c]) => c.strategy === "arg").map(([k]) => k);
   const stateClosures = [...deps.closures.entries()].filter(([, c]) => c.strategy === "state").map(([k]) => k);
+  const helperClosures = [...deps.closures.entries()].filter(([, c]) => c.strategy === "helper").map(([k]) => k);
   const hasAnyMutation = [...deps.closures.values()].some(c => c.mutatedInFn || c.mutatedInFile);
 
   const liftsToPureFn = deps.closures.size === 1 && argClosures.length === 1 && !hasAnyMutation && deps.topDeps.size === 0 && deps.imports.size === 0;
@@ -1280,6 +1370,8 @@ for(const it of migratableItems) {
     for(const [, info] of deps.closures) {
       if(info.strategy === "arg") {
         closureFriction += info.mutatedInFn ? 6 : 2.5;
+      } else if(info.strategy === "helper") {
+        closureFriction += 1.5; // co-locate/inline; no exported state
       } else {
         closureFriction += 5;
       }
@@ -1302,7 +1394,7 @@ for(const it of migratableItems) {
   const gain = net / effectiveFriction;
   const score = net / (1 + friction / 10);
 
-  const liftSummary = deps.closures.size === 0 ? "none" : [...argClosures.map(n => `${n}->arg`), ...stateClosures.map(n => `${n}->state`)].join(", ");
+  const liftSummary = deps.closures.size === 0 ? "none" : [...argClosures.map(n => `${n}->arg`), ...helperClosures.map(n => `${n}->helper`), ...stateClosures.map(n => `${n}->state`)].join(", ");
 
   const itemObj = {
     ...it,
@@ -1318,6 +1410,7 @@ for(const it of migratableItems) {
     score,
     liftsToPureFn,
     argClosures,
+    helperClosures,
     stateClosures,
     liftSummary,
     classification,
@@ -1355,6 +1448,11 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
     const pick = pickCallerDestination(it, enrichedByName, enrichedByNode);
     if(!pick) continue;
     if(pick.destFile === it.classification.destFile) continue;
+
+    // Do not override an import-origin anchored destination with caller votes.
+    if(it.classification.reasons?.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:"))) {
+      continue;
+    }
 
     // Only override when the caller vote beats the lib-fit logic, OR when
     // the current pick is a brand-new file and the caller destination
@@ -1828,22 +1926,21 @@ function buildMigrationPlan(targetPercent) {
     if(it.argClosures.length > 0) {
       args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
     }
+    if(it.helperClosures?.length > 0) {
+      args.push(`--lift-helper=${shq(`${it.name}:${it.helperClosures.join(",")}`)}`);
+    }
     if(it.stateClosures.length > 0) {
       args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
     }
     args.push("--move");
 
-    const notes = [];
-    notes.push(`cost=${it.cost.toFixed(1)}`);
-    notes.push(`dest=${it.destLabel}`);
-    if(it.classification.bias) notes.push(`bias: ${it.classification.bias.reason} [${it.classification.bias.callers.slice(0, 3).join(",")}${it.classification.bias.callers.length > 3 ? "…" : ""}]`);
-
-    if(it.liftsToPureFn) notes.push(`pure via arg (${it.argClosures[0]})`);
-    else if(it.closureCount > 0) notes.push(`closures: ${it.liftSummary}`);
-    else notes.push("no closures");
-    notes.push(`${it.span}L, gain=${it.gain.toFixed(2)}`);
-
-    lines.push(`# ---- step ${slot}/${stepCount}: ${it.name} (${notes.join(" | ")}) ----`);
+    lines.push(`# ---- step ${slot}/${stepCount}: ${it.name} ----`);
+    lines.push(`#   source: ${file}:${it.startLine}-${it.endLine} (${it.span}L, ${it.kind})`);
+    lines.push(`#   dest:   ${it.destLabel}${it.classification.isNewFile ? " (new file)" : " (existing lib file)"}`);
+    lines.push(`#   why:    cost=${it.cost.toFixed(1)} gain=${it.gain.toFixed(2)} net=${it.net}${it.classification.bias ? ` | bias: ${it.classification.bias.reason}` : ""}`);
+    lines.push(
+      `#   lift:   ${it.liftsToPureFn ? `pure via arg (${it.argClosures[0]})` : it.closureCount ? it.liftSummary : "none"}${it.deps.imports.size ? ` | imports: ${[...it.deps.imports].join(",")}` : ""}${it.deps.topDeps.size ? ` | top-deps: ${[...it.deps.topDeps].join(",")}` : ""}`,
+    );
 
     if(planDependencyOrder) {
       const deps = [...(depsGraph.get(it) ?? [])];
@@ -1952,6 +2049,91 @@ function buildMigrationPlan(targetPercent) {
 }
 
 // ---------------------------------------------------------------------------
+// Human-readable plan summary (printed when --plan is used)
+// ---------------------------------------------------------------------------
+function renderPlanSummary(plan) {
+  const total = plan.items.length;
+  outLine("");
+  outLine(bold(`Migration plan: ${path.basename(file)} -> ${planPct}% target`));
+  outLine(
+    `${bold("Target:")} ${planPct}% (${Math.ceil(plan.targetLines)}L of ${totalExtractable}L extractable)  ` + `${bold("Selected:")} ${total} items / ${plan.coveredLines}L (${plan.pct.toFixed(1)}%)`,
+  );
+  outLine(dim("Each step below is executed in order by the generated script."));
+  outLine("");
+
+  plan.items.forEach((it, i) => {
+    const slot = i + 1;
+    const src = `${path.basename(file)}:${it.startLine}-${it.endLine}`;
+
+    // Header line: step, name, source range, destination
+    outLine(bold(`[${slot}/${total}] `) + accent(it.name) + dim(`  (${it.kind}, ${it.span}L)`) + dim("  ") + src);
+
+    // Destination + why
+    outLine(
+      `    ${bold("dest:")} ${it.destLabel}` +
+        `  ${dim("|")}  ${bold("cost:")} ${it.cost.toFixed(1)}` +
+        `  ${dim("|")}  ${bold("gain:")} ${it.gain.toFixed(2)}` +
+        `  ${dim("|")}  ${bold("net:")} ${it.net}`,
+    );
+
+    const reasons = [];
+    if(it.classification.bias) {
+      reasons.push(`caller majority ${it.classification.bias.reason} [${it.classification.bias.callers.slice(0, 3).join(", ")}${it.classification.bias.callers.length > 3 ? "…" : ""}]`);
+    }
+    if(it.classification.reasons?.length) {
+      reasons.push(`lib-fit: ${it.classification.reasons.slice(0, 3).join(", ")}`);
+    }
+    if(it.classification.isNewFile) reasons.push("new file");
+    else reasons.push("existing lib file");
+    outLine(`    ${bold("why:")} ${reasons.join(" · ")}`);
+
+    // What is lifted / migrated along
+    const lifted = [];
+    if(it.liftsToPureFn) {
+      lifted.push(`pure via arg (${it.argClosures[0]})`);
+    } else if(it.closureCount > 0) {
+      for(const [cName, cInfo] of it.deps.closures) {
+        lifted.push(`${cName} -> ${cInfo.strategy} (${cInfo.reason})`);
+      }
+    }
+    if(it.nestedCount > 0) lifted.push(`${it.nestedCount} nested decl(s) inside`);
+    if(it.deps.imports.size > 0) lifted.push(`imports: ${[...it.deps.imports].join(", ")}`);
+    if(it.deps.topDeps.size > 0) lifted.push(`top-deps: ${[...it.deps.topDeps].join(", ")}`);
+
+    if(lifted.length) {
+      outLine(`    ${bold("lifted along:")} ${lifted.join(" · ")}`);
+    } else {
+      outLine(`    ${bold("lifted along:")} ${dim("none")}`);
+    }
+
+    // Dependency ordering note
+    if(planDependencyOrder) {
+      const deps = [...(depsGraph.get(it) ?? [])];
+      const moved = deps.filter(d => plan.items.includes(d)).map(d => `${d.name}`);
+      const left = deps.filter(d => !plan.items.includes(d)).map(d => `${d.name}`);
+      if(moved.length) outLine(`    ${bold("deps moved earlier:")} ${moved.join(", ")}`);
+      if(left.length) outLine(`    ${bold("deps stay in source:")} ${left.join(", ")}`);
+    }
+
+    // Closure detail lines (same as script comments)
+    for(const [cName, cInfo] of it.deps.closures) {
+      outLine(`      - ${cName}: ${cInfo.strategy} — ${cInfo.reason}`);
+    }
+    outLine("");
+  });
+
+  // Cycle warning
+  if(planDependencyOrder) {
+    const cyc = findCycle(plan.items);
+    if(cyc && cyc.length) {
+      outLine(accent(`WARNING: dependency cycle in selected items: ${cyc.map(i => i.name).join(" -> ")}`));
+      outLine(dim("Cycle members cannot be migrated independently; move them together."));
+      outLine("");
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // JSON output
 // ---------------------------------------------------------------------------
 if(asJson) {
@@ -1978,6 +2160,7 @@ if(asJson) {
           destination: it.classification,
           liftsToPureFn: it.liftsToPureFn,
           argClosures: it.argClosures,
+          helperClosures: it.helperClosures,
           stateClosures: it.stateClosures,
           closureDetails: Object.fromEntries(
             [...it.deps.closures.entries()].map(([k, v]) => [
@@ -2020,13 +2203,17 @@ if(asJson) {
 // ---------------------------------------------------------------------------
 if(planPct !== null) {
   const plan = buildMigrationPlan(planPct);
+
+  if(!asJson) {
+    renderPlanSummary(plan);
+  }
+
   if(planOutFile) {
     fs.writeFileSync(planOutFile, plan.script, "utf8");
     fs.chmodSync(planOutFile, 0o755);
     console.log(`\n${bold("Migration plan written to:")} ${planOutFile}`);
     console.log(`Target: ${planPct}% (${Math.ceil(plan.targetLines)}L) | Planned: ${plan.items.length} items (${plan.coveredLines}L / ${plan.pct.toFixed(1)}%)\n`);
   }
-  console.log(plan.script);
   process.exit(0);
 }
 
