@@ -144,7 +144,7 @@ import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallb
 import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
 import { modelStatusTable } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
-import { Tui } from './lib/tui/tui.js';
+import { Tui, listWidth } from './lib/tui/tui.js';
 import { siblingsOf } from './lib/gateway/siblings.js';
 import { loadRouteQueue } from './lib/gateway/route-queue.js';
 import { namedFiles } from './lib/agent/attach-files.js';
@@ -3650,18 +3650,6 @@ function allModelNames(known = null) {
 /** Clears expired skips. */
 function cleanupSkips() {
   return releaseRecovered(skippedModels, availability);
-}
-
-/** window width in columns minus the panel border, 80 when it cannot be asked */
-function listWidth() {
-  /* in the TUI: the room inside a panel of the transcript (a split pane takes the rest of the window) */
-  if(tui?.active) return Math.max(30, tui.width - 5);
-
-  try {
-    return Math.max(30, (ttyGetWinSize(1)?.[0] ?? 80) - 4);
-  } catch(e) {
-    return 76;
-  }
 }
 
 /** the hop line of an automatic model switch: model names by strength tier, providers teal, times amber (lib/failover/hop-line.js) */
