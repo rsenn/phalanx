@@ -313,7 +313,7 @@ function detectTermWidth() {
 }
 
 const termCols = detectTermWidth();
-const ANSI_RE = /\x1b\[[0-9;]*m/g;
+const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\]8;;.*?\x1b\\/g;
 
 function visibleLen(str) {
   return [...str.replace(ANSI_RE, "")].length;
@@ -1218,6 +1218,28 @@ for(const stmt of ast.body) {
   }
 }
 
+// Map local imported name -> module specifier (e.g. "runCommand" -> "./lib/run-command.js")
+const importOriginByLocal = new Map();
+for(const stmt of ast.body) {
+  if(stmt.type === "ImportDeclaration" && stmt.source?.value) {
+    for(const s of stmt.specifiers) {
+      if(s.local?.name) importOriginByLocal.set(s.local.name, stmt.source.value);
+    }
+  } else if(stmt.type === "VariableDeclaration") {
+    for(const d of stmt.declarations) {
+      if(d.init?.type === "CallExpression" && d.init.callee?.name === "require" && typeof d.init.arguments?.[0]?.value === "string") {
+        const spec = d.init.arguments[0].value;
+        if(d.id?.type === "Identifier") importOriginByLocal.set(d.id.name, spec);
+        else if(d.id?.type === "ObjectPattern") {
+          for(const p of d.id.properties || []) {
+            if(p.value?.type === "Identifier") importOriginByLocal.set(p.value.name, spec);
+          }
+        }
+      }
+    }
+  }
+}
+
 const callSitesByName = new Map();
 {
   const fnStack = [];
@@ -1255,6 +1277,23 @@ const callSitesByName = new Map();
   walkCalls(ast);
 }
 
+// Count total identifier references to each name across the file
+const refCountByName = new Map();
+walkAst(ast, (node, parent, key) => {
+  if(node.type === "Identifier" && isReferencePosition(node, parent, key)) {
+    refCountByName.set(node.name, (refCountByName.get(node.name) || 0) + 1);
+  }
+});
+
+// Count references to `targetName` inside a specific AST subtree
+function countRefsInNode(root, targetName) {
+  let n = 0;
+  walkAst(root, (node, parent, key) => {
+    if(node.type === "Identifier" && node.name === targetName && isReferencePosition(node, parent, key)) n++;
+  });
+  return n;
+}
+
 const fileWrites = new Set();
 walkAst(ast, (node, parent, key) => {
   if(node.type === "Identifier" && isReferencePosition(node, parent, key) && isWritePosition(node, parent, key)) {
@@ -1268,6 +1307,49 @@ function countNestedSpans(item) {
   return { nestedCount: inside.length, nestedLines };
 }
 
+function declScopeLabel(item, closureHit) {
+  const Y = "\x1b[38;5;214m";
+  const CY = "\x1b[36m";
+  const D = "\x1b[2m";
+  const R = "\x1b[0m";
+  const reset = useColor ? R : "";
+  const nameC = s => (useColor ? Y + s + R : s);
+  const dimC = s => (useColor ? D + s + R : s);
+  const cyanC = s => (useColor ? CY + s + R : s);
+
+  const parts = [];
+
+  const scopeNames = [];
+  for(const anc of item.ancestorFns || []) {
+    if(anc.type === "FunctionDeclaration") {
+      scopeNames.push(cyanC("function") + " " + nameC(anc.id?.name ?? "(anon)"));
+    } else if(anc.type === "FunctionExpression" || anc.type === "ArrowFunctionExpression") {
+      const owner = anc.id?.name;
+      scopeNames.push(cyanC("function") + " " + nameC(owner ?? "(anonymous)"));
+    } else if(anc.type === "ClassDeclaration" || anc.type === "ClassExpression") {
+      scopeNames.push(cyanC("class") + " " + nameC(anc.id?.name ?? "(anon)"));
+    }
+  }
+  if(scopeNames.length) {
+    parts.push(scopeNames.join(dimC(" › ")));
+  }
+
+  const declNode = closureHit.declNode ?? closureHit.ancestor;
+  const lineNo = declNode?.loc?.start?.line ?? (declNode?.start != null ? lineOf(declNode.start) : null);
+  if(lineNo) parts.push(fileLinkLabel(path.basename(file), lineNo));
+  return parts.join(dimC(" · "));
+}
+
+function fileLinkLabel(base, line) {
+  // Visible text: repl.js:4017
+  const label = `${base}:${line}`;
+  if(!useColor) return label;
+  // OSC 8 hyperlink: \x1b]8;;URL\x1b\\LABEL\x1b]8;;\x1b\\
+  // Underline the label so it reads as a link (4 = underline, 24 = no underline)
+  const abs = path.resolve(file);
+  const url = `file://${abs}#L${line}`;
+  return `\x1b]8;;${url}\x1b\\\x1b[4m${label}\x1b[24m\x1b]8;;\x1b\\`;
+}
 /* ---------------------------------------------------------------------------
    Semantic destination refinement via CodeRankEmbed (coderank-query.js)
    --------------------------------------------------------------------------- */
@@ -1484,10 +1566,14 @@ function applySemanticRows(item, rows) {
 }
 
 /* ---------------------------------------------------------------------------
-   Lazy semantic classification (TUI on-demand)
+   Lazy semantic classification (TUI on-demand) — serialized queue
    --------------------------------------------------------------------------- */
 const semanticApplied = new Set();
-const semanticStatus = new Map(); /* item -> "pending" | "running" | "done" | "error" | "off" */
+const semanticStatus = new Map(); /* item -> "pending" | "queued" | "running" | "done" | "error" | "off" */
+
+/* Serial queue for semantic queries: only one qjsm process runs at a time */
+const semanticQueue = [];
+let semanticQueueRunning = false;
 
 function semanticStatusOf(item) {
   if(!useSemantic) return "off";
@@ -1495,24 +1581,43 @@ function semanticStatusOf(item) {
   return "pending";
 }
 
-async function ensureSemanticForItem(item) {
+async function drainSemanticQueue() {
+  if(semanticQueueRunning) return;
+  semanticQueueRunning = true;
+
+  while(semanticQueue.length > 0) {
+    const item = semanticQueue.shift();
+    if(!item || semanticApplied.has(item)) continue;
+
+    semanticApplied.add(item);
+    semanticStatus.set(item, "running");
+    scheduleRenderTui?.();
+
+    try {
+      const rows = await querySemanticAsync(item);
+      applySemanticRows(item, rows);
+      semanticStatus.set(item, "done");
+    } catch(err) {
+      semanticStatus.set(item, "error");
+      logSemantic(`lazy semantic failed for ${item.name}: ${err.message?.split("\n")[0] ?? err}`);
+    }
+    scheduleRenderTui?.();
+  }
+
+  semanticQueueRunning = false;
+}
+
+function ensureSemanticForItem(item) {
   if(!useSemantic) return;
   if(semanticApplied.has(item)) return;
-  if(semanticStatus.get(item) === "running") return;
+  if(semanticStatus.get(item) === "running" || semanticStatus.get(item) === "queued") return;
 
-  semanticApplied.add(item);
-  semanticStatus.set(item, "running");
+  semanticStatus.set(item, "queued");
+  semanticQueue.push(item);
   scheduleRenderTui?.();
 
-  try {
-    const rows = await querySemanticAsync(item);
-    applySemanticRows(item, rows);
-    semanticStatus.set(item, "done");
-  } catch(err) {
-    semanticStatus.set(item, "error");
-    logSemantic(`lazy semantic failed for ${item.name}: ${err.message?.split("\n")[0] ?? err}`);
-  }
-  scheduleRenderTui?.();
+  /* Kick the drain loop; it returns immediately if already running */
+  drainSemanticQueue();
 }
 
 /* ---------------------------------------------------------------------------
@@ -1829,6 +1934,7 @@ function analyzeDeps(item) {
         inScopeAtCalls,
         strategy,
         reason,
+        declScope: declScopeLabel(item, closureHit),
       });
       continue;
     }
@@ -2912,36 +3018,43 @@ async function runTui() {
   }
 
   /* ---- Visual helpers ----------------------------------------------------- */
-  const ANSI_RE = /\x1b\[[0-9;]*m/g;
+  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\]8;;.*?\x1b\\/g;
   const visLen = s => [...s.replace(ANSI_RE, "")].length;
-
-  function padTo(s, w) {
-    const len = visLen(s);
-    if(len >= w) return truncTo(s, w);
-    return s + " ".repeat(w - len);
-  }
 
   function truncTo(s, w) {
     if(w <= 0) return "";
     if(visLen(s) <= w) return s;
-    /* strip ANSI-aware truncation */
     let out = "",
       vis = 0,
       i = 0;
     while(i < s.length && vis < w - 1) {
       if(s[i] === "\x1b") {
-        const m = s.slice(i).match(/^\x1b\[[0-9;]*m/);
-        if(m) {
-          out += m[0];
-          i += m[0].length;
+        const mSgr = s.slice(i).match(/^\x1b\[[0-9;?]*[ -/]*[@-~]/);
+        if(mSgr) {
+          out += mSgr[0];
+          i += mSgr[0].length;
+          continue;
+        }
+        const mOsc = s.slice(i).match(/^\x1b\]8;;.*?\x1b\\/);
+        if(mOsc) {
+          out += mOsc[0];
+          i += mOsc[0].length;
           continue;
         }
       }
-      out += s[i];
-      i++;
+      const ch = [...s.slice(i)][0];
+      out += ch;
+      i += ch.length;
       vis++;
     }
-    return out + "\x1b[0m…";
+    return out + "\x1b[0m…\x1b[0m";
+  }
+
+  function padTo(s, w) {
+    if(w <= 0) return "";
+    const len = visLen(s);
+    if(len >= w) return truncTo(s, w);
+    return s + " ".repeat(w - len);
   }
 
   const C = {
@@ -2989,7 +3102,16 @@ async function runTui() {
     const semDone = [...state.selected].filter(i => semanticStatus.get(i) === "done").length;
     const semTotal = state.selected.size;
     const semRunning = [...state.selected].filter(i => semanticStatus.get(i) === "running").length;
-    const semInfo = useSemantic ? (semTotal ? `  sem: ${semDone}/${semTotal}${semRunning ? ` (${semRunning} running…)` : ""}` : "  sem: lazy") : "  sem: off";
+    const semQueued = [...state.selected].filter(i => semanticStatus.get(i) === "queued").length;
+    const semPending = [...state.selected].filter(i => {
+      const st = semanticStatusOf(i);
+      return st === "pending";
+    }).length;
+    const semInfo = useSemantic
+      ? semTotal
+        ? `  sem: ${semDone}/${semTotal}` + (semRunning ? ` ▶${semRunning}` : "") + (semQueued ? ` ⏳${semQueued}` : "") + (semPending ? ` ·${semPending}` : "")
+        : "  sem: lazy"
+      : "  sem: off";
 
     const ctxLine = curItem && curItem.startLine >= state.scrollTop + 1 && curItem.startLine <= state.scrollTop + viewportRows() ? curItem.startLine : state.scrollTop + 1;
     const inner = itemAtOffset(lineToOffset(ctxLine));
@@ -3098,11 +3220,9 @@ async function runTui() {
       if(popW) {
         const map = paneRowMap[r];
         if(map) {
-          const line = paneBuffers[map.p][map.k];
-          /* line is already exactly (popW - 1) visible cols; pad one separator col */
-          rowStr += C.bgPop + " " + C.reset + line;
+          rowStr += C.reset + " " + paneBuffers[map.p][map.k];
         } else {
-          rowStr += C.bgPop + " ".repeat(popW) + C.reset;
+          rowStr += " ".repeat(popW);
         }
       }
       out.push(rowStr);
@@ -3144,32 +3264,60 @@ async function runTui() {
       CY = C.cyan,
       Y = C.yellow;
 
+    const pushSection = title => {
+      if(lines.length) lines.push("");
+      lines.push(B + title + R);
+    };
+
     if(name === "closures") {
-      lines.push(B + `Closures (${deps.closures.size})` + R);
+      pushSection(`Closures (${deps.closures.size})`);
       for(const [n, info] of deps.closures) {
         lines.push(`  ${CY}${n}${R} ${D}-> ${info.strategy}${R}`);
+        if(info.declScope) lines.push(`    ${D}at: ${R}${info.declScope}`);
         lines.push(`    ${D}${info.reason}${R}`);
       }
     } else if(name === "globals") {
-      lines.push(B + `Globals (${deps.globals.size})` + R);
+      pushSection(`Globals (${deps.globals.size})`);
       for(const g of deps.globals) lines.push(`  ${g}`);
     } else if(name === "imports") {
-      lines.push(B + `Imports (${deps.imports.size})` + R);
-      for(const i of deps.imports) lines.push(`  ${i}`);
-      lines.push(B + `Top deps (${deps.topDeps.size})` + R);
-      for(const t of deps.topDeps) lines.push(`  ${t}`);
+      pushSection(`Imports (${deps.imports.size})`);
+      const byOrigin = new Map();
+      for(const i of deps.imports) {
+        const from = importOriginByLocal.get(i) ?? "(unknown)";
+        if(!byOrigin.has(from)) byOrigin.set(from, []);
+        byOrigin.get(from).push(i);
+      }
+      const groups = [...byOrigin.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+      for(const [from, names] of groups) {
+        lines.push(`  ${D}${from}${R} ${CY}${names.join(", ")}${R}`);
+      }
+      pushSection(`Top deps (${deps.topDeps.size})`);
+      for(const t of deps.topDeps) {
+        const total = refCountByName.get(t) ?? 0;
+        const inside = countRefsInNode(it.node, t);
+        const others = Math.max(0, total - inside);
+        lines.push(`  ${t}  ${D}(${others} other reference${others === 1 ? "" : "s"})${R}`);
+      }
     } else if(name === "semantic") {
       const sem = classification.semantic;
-      lines.push(B + `Semantic match` + R);
+      pushSection(`Semantic match`);
       if(!useSemantic) {
         lines.push(D + "  semantic mode is off" + R);
       } else if(!sem) {
         lines.push(D + `  status: ${semanticStatusOf(it)}` + R);
-        lines.push(D + "  press m to run now" + R);
+        lines.push(D + "  press alt+m to run now" + R);
       } else {
-        lines.push(`  status: ${semanticStatusOf(it)}`);
-        lines.push(`  sim: ${sem.sim.toFixed(4)} (thresh=${sem.threshold})`);
-        lines.push(`  current: ${sem.currentSim.toFixed(4)}`);
+        const st = semanticStatusOf(it);
+        lines.push(`  status: ${st}`);
+        if(st === "running" && typeof sem.sim !== "number") {
+          lines.push(D + "  querying…" + R);
+        } else {
+          const simStr = typeof sem.sim === "number" ? sem.sim.toFixed(4) : "—";
+          const curStr = typeof sem.currentSim === "number" ? sem.currentSim.toFixed(4) : "—";
+          const thrStr = typeof sem.threshold === "number" ? sem.threshold : semanticThresh;
+          lines.push(`  sim: ${simStr} (thresh=${thrStr})`);
+          lines.push(`  current: ${curStr}`);
+        }
         if(sem.flagged) lines.push(Y + "  LOW — review destination" + R);
         if(sem.overriddenFrom) lines.push(Y + `  overridden from ${sem.overriddenFrom}` + R);
         if(sem.kind) lines.push(`  kind: ${sem.kind}`);
@@ -3179,17 +3327,20 @@ async function runTui() {
         }
       }
     } else if(name === "deps") {
-      lines.push(B + `Depends on` + R);
+      pushSection(`Depends on`);
       for(const d of depsGraph.get(it) ?? []) lines.push(`  ${CY}${d.name}${R}`);
-      lines.push(B + `Dependents` + R);
+      pushSection(`Dependents`);
       for(const d of dependentsOf(it)) lines.push(`  ${CY}${d.name}${R}`);
       const sem = it.classification.semantic;
-      lines.push(B + `Semantic` + R);
+      pushSection(`Semantic`);
       if(!useSemantic) lines.push(D + "  (disabled)" + R);
       else if(!sem) lines.push(D + `  ${semanticStatusOf(it)}…` + R);
       else {
+        const st = semanticStatusOf(it);
+        const simStr = typeof sem.sim === "number" ? sem.sim.toFixed(3) : "—";
         const top = sem.top?.map(t => `${t.path} ${t.sim.toFixed(2)}`).join(", ") ?? "";
-        lines.push(`  sim=${sem.sim.toFixed(3)}` + (sem.flagged ? Y + " LOW" + R : ""));
+        lines.push(`  status: ${st}`);
+        lines.push(`  sim=${simStr}` + (sem.flagged ? Y + " LOW" + R : ""));
         if(sem.overriddenFrom) lines.push(Y + `  overridden from ${sem.overriddenFrom} (${sem.kind ?? "standard"})` + R);
         if(top) lines.push(D + `  top: ${top}` + R);
       }
@@ -3204,28 +3355,30 @@ async function runTui() {
 
     const all = it ? paneLines(name, it) : [C.dim + "(no item)" + C.reset];
     const total = all.length;
-    const bodyH = Math.max(0, height - 1);
+    const headerH = 1;
+    const spacerH = 1;
+    const bodyH = Math.max(0, height - headerH - spacerH);
 
     const maxScroll = Math.max(0, total - bodyH);
     const scroll = Math.min(paneScrollOf(name), maxScroll);
     setPaneScroll(name, scroll);
 
-    /* --- header row (always exactly `width` visible cols) --- */
     const scrollInfo = total > bodyH ? ` ${scroll + 1}-${Math.min(total, scroll + bodyH)}/${total}` : ` ${total}`;
     const headRaw = ` ${name}${scrollInfo} `;
     const headText = padTo(truncTo(headRaw, width), width);
     const headStyle = focused ? C.bgCursor + C.bold : C.bold + C.cyan;
     out.push(headStyle + headText + C.reset);
 
-    /* --- body rows (always `bodyH` rows, each `width` visible cols) --- */
+    // blank row between pane header and first body section
+    out.push(" ".repeat(width));
+
     for(let r = 0; r < bodyH; r++) {
       const idx = scroll + r;
       const line = idx < total ? all[idx] : "";
-      out.push(C.bgPop + padTo(truncTo(line, width), width) + C.reset);
+      out.push(padTo(truncTo(line, width), width));
     }
 
-    /* Guarantee exact height */
-    while(out.length < height) out.push(C.bgPop + " ".repeat(width) + C.reset);
+    while(out.length < height) out.push(" ".repeat(width));
     return out.slice(0, height);
   }
 
@@ -3381,7 +3534,7 @@ async function runTui() {
     scheduleRender();
   }
 
-  const ALL_PANES = ["closures", "globals", "imports", "semantic", "deps"];
+  const ALL_PANES = ["closures", "imports", "semantic", "deps"];
 
   function panesToShow() {
     if(Array.isArray(state.openPanes)) return state.openPanes;
@@ -3393,6 +3546,56 @@ async function runTui() {
   }
   function setPaneScroll(name, v) {
     state.paneScroll[name] = Math.max(0, v);
+  }
+  /* Return the pane name under a 0-based terminal cell (col,row), or null. */
+  function paneAtCell(col, row) {
+    const panes = panesToShow();
+    if(panes.length === 0) return null;
+    const { cols } = dims();
+    const vRows = viewportRows();
+    const popW = Math.min(48, Math.floor(cols * 0.44));
+    const srcW = cols - popW;
+    if(col < srcW) return null;
+    if(row < HEADER_ROWS || row >= HEADER_ROWS + vRows) return null;
+
+    const maxVisiblePanes = Math.max(1, Math.floor(vRows / 2));
+    const visiblePanes = panes.slice(0, maxVisiblePanes);
+    const baseH = Math.floor(vRows / visiblePanes.length);
+    const remainder = vRows - baseH * visiblePanes.length;
+
+    const vRow = row - HEADER_ROWS;
+    let acc = 0;
+    for(let i = 0; i < visiblePanes.length; i++) {
+      const h = baseH + (i < remainder ? 1 : 0);
+      if(vRow < acc + h) return visiblePanes[i];
+      acc += h;
+    }
+    return null;
+  }
+
+  /* Scroll a pane by delta; clamps internally via renderPane's setPaneScroll. */
+  function scrollPaneBy(name, delta) {
+    const cur = paneScrollOf(name);
+    const next = Math.max(0, cur + delta);
+    if(next !== cur) {
+      setPaneScroll(name, next);
+      scheduleRender();
+    }
+  }
+  function queueSemanticForSelected() {
+    if(!useSemantic) return;
+    const targets =
+      state.selected.size > 0
+        ? [...state.selected]
+        : (() => {
+            const it = activeList()[state.cursor];
+            return it ? [it] : [];
+          })();
+    for(const it of targets) {
+      semanticApplied.delete(it);
+      semanticStatus.delete(it);
+      ensureSemanticForItem(it);
+    }
   }
 
   /* ---- Input handling ----------------------------------------------------- */
@@ -3538,15 +3741,12 @@ async function runTui() {
     }
     if(s === "\x1bm") {
       const list = activeList();
-
-      /* Alt+M: force semantic on cursor item */
       if(list[state.cursor]) {
         const it = list[state.cursor];
         semanticApplied.delete(it);
         semanticStatus.delete(it);
         if(!state.selected.has(it)) state.selected.add(it);
-        queueSemanticForSelected();
-        flash(`semantic: ${it.name}`);
+        queueSemanticForSelected(); // <-- undefined
       }
       return;
     }
@@ -3611,18 +3811,29 @@ async function runTui() {
 
   function handleMouse(btn, col, row, press) {
     if(!press) return;
-    /* Only handle left click (btn 0) and wheel (64/65) */
-    if(btn === 64) {
-      state.scrollTop = Math.max(0, state.scrollTop - 3);
+
+    /* Wheel: scroll side pane if cursor is over it, else source */
+    if(btn === 64 || btn === 65) {
+      const delta = btn === 64 ? -3 : 3;
+      const paneName = paneAtCell(col, row);
+      if(paneName) {
+        scrollPaneBy(paneName, delta);
+        return;
+      }
+      state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
       scheduleRender();
       return;
     }
-    if(btn === 65) {
-      state.scrollTop = Math.min(totalLines - 1, state.scrollTop + 3);
-      scheduleRender();
-      return;
-    }
+
     if(btn !== 0) return;
+
+    /* Left click over a side pane focuses it */
+    const clickedPane = paneAtCell(col, row);
+    if(clickedPane) {
+      state.focus = clickedPane;
+      scheduleRender();
+      return;
+    }
 
     /* Row in source viewport? */
     const mainRow = row - HEADER_ROWS;
@@ -3635,14 +3846,10 @@ async function runTui() {
       if(idx >= 0) {
         state.cursor = idx;
         state.popoverItem = item;
-        if(state.popover) {
-          /* keep popover synced */
-        }
         scheduleRender();
       }
     }
   }
-
   let semanticQueue = Promise.resolve();
 
   function queueSemanticForItems(items) {
@@ -3661,8 +3868,48 @@ async function runTui() {
   }
 
   function activeList() {
-    return filterNavigable();
+    const q = state.search;
+    if(!q) return navigableItems;
+
+    // Regex form: /pattern/flags
+    if(q.startsWith("/") && q.lastIndexOf("/") > 0) {
+      const last = q.lastIndexOf("/");
+      try {
+        const re = new RegExp(q.slice(1, last), q.slice(last + 1));
+        return navigableItems.filter(it => re.test(it.name) || re.test(it.rawName || ""));
+      } catch {
+        return navigableItems;
+      }
+    }
+
+    // Glob/wildcard form: * -> .*, ? -> .
+    if(q.includes("*") || q.includes("?")) {
+      const escaped = q
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*/g, ".*")
+        .replace(/\?/g, ".");
+      const re = new RegExp(escaped, "i");
+      return navigableItems.filter(it => {
+        // Build candidate strings: full name, raw name, parent + raw name
+        const cands = [
+          it.name,
+          it.rawName || "",
+          it.className ? `${it.className}.${it.rawName || ""}` : "",
+          it.parent ? `${it.parent}.${it.rawName || ""}` : "",
+          it.parent && it.rawName ? `${it.parent}.${it.rawName}` : "",
+        ];
+        return cands.some(c => c && re.test(c));
+      });
+    }
+
+    // Plain substring (case-insensitive)
+    const needle = q.toLowerCase();
+    return navigableItems.filter(it => {
+      const cands = [it.name, it.rawName || "", it.parent ? `${it.parent}.${it.rawName || ""}` : ""];
+      return cands.some(c => c && c.toLowerCase().includes(needle));
+    });
   }
+
   /* Update state.search and position the cursor:
      - growing the query ("add") jumps to the first match of the narrowed list
      - shrinking the query ("del") keeps the currently highlighted item if it is
@@ -3702,48 +3949,62 @@ async function runTui() {
   let inputBuf = "";
   let escTimer = null;
 
-  stdin.on("data", chunk => {
-    inputBuf += chunk.toString("utf8");
-    if(escTimer) {
-      clearTimeout(escTimer);
-      escTimer = null;
-    }
+  /* ---- Input loop with SGR mouse consumption ------------------------------ */
+  let pendingEsc = "";
+  const SGR_MOUSE_RE = /\x1b\[<(\d+);(\d+);(\d+)([Mm])/g;
 
-    while(inputBuf.length > 0) {
-      let len = 1;
-      if(inputBuf[0] === "\x1b") {
-        if(inputBuf.length === 1) break; /* wait for next chunk or escTimer */
-        if(inputBuf[1] === "[") {
-          let i = 2;
-          while(i < inputBuf.length && !(inputBuf.charCodeAt(i) >= 0x40 && inputBuf.charCodeAt(i) <= 0x7e)) i++;
-          if(i >= inputBuf.length) break;
-          len = i + 1;
-        } else if(inputBuf[1] === "O") {
-          if(inputBuf.length < 3) break;
-          len = 3;
-        } else if(inputBuf[1] === "\x1b") {
-          if(inputBuf.length < 4) break;
-          len = 4;
-        } else {
-          len = 2; /* Alt+<char> */
+  (async () => {
+    for await(const chunk of stdin) {
+      let s = pendingEsc + chunk.toString("utf8");
+      pendingEsc = "";
+
+      // hold incomplete trailing ESC
+      const lastEsc = s.lastIndexOf("\x1b");
+      if(lastEsc !== -1) {
+        const tail = s.slice(lastEsc);
+        if(/^\x1b$/.test(tail) || /^\x1b\[$/.test(tail) || /^\x1b\[\d*$/.test(tail) || /^\x1b\[<\d*(;\d*)*$/.test(tail)) {
+          pendingEsc = tail;
+          s = s.slice(0, lastEsc);
         }
       }
-      const seq = inputBuf.slice(0, len);
-      inputBuf = inputBuf.slice(len);
-      handleKey(Buffer.from(seq, "utf8"));
-    }
 
-    if(inputBuf === "\x1b") {
-      escTimer = setTimeout(() => {
-        if(inputBuf === "\x1b") {
-          inputBuf = "";
-          handleKey(Buffer.from("\x1b", "utf8"));
+      // consume SGR mouse
+      s = s.replace(SGR_MOUSE_RE, (_, b, x, y, kind) => {
+        const button = parseInt(b, 10),
+          col = parseInt(x, 10),
+          row = parseInt(y, 10);
+        if(kind === "M" && (button & 3) === 0 && !(button & 32)) handleMouseClick(col, row);
+        else if(kind === "M" && button & 64) handleMouseWheel(col, row, (button & 3) === 0 ? -1 : 1);
+        return "";
+      });
+
+      s = s.replace(/\x1b\[M[\s\S]{3}/g, "");
+      if(!s) continue;
+
+      // CSI + single keys
+      let i = 0;
+      while(i < s.length) {
+        if(s[i] === "\x1b" && s[i + 1] === "[") {
+          let j = i + 2;
+          while(j < s.length && !(s.charCodeAt(j) >= 0x40 && s.charCodeAt(j) <= 0x7e)) j++;
+          if(j < s.length) j++;
+          handleKey(s.slice(i, j));
+          i = j;
+        } else if(s[i] === "\x1b" && s[i + 1] && s[i + 1] !== "[") {
+          handleKey(s.slice(i, i + 2));
+          i += 2;
+        } else {
+          handleKey(s[i]);
+          i++;
         }
-      }, 40);
+      }
     }
+  })().catch(err => {
+    restore();
+    console.error(err);
+    process.exit(1);
   });
 
-  /* ---- Resize handling ---------------------------------------------------- */
   stdout.on("resize", () => scheduleRender());
 
   /* ---- Initial render ----------------------------------------------------- */
