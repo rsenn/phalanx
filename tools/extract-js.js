@@ -12,9 +12,11 @@
 
 import fs from "fs";
 import path from "path";
-import { execSync } from "child_process";
+import { execSync, spawn } from "child_process";
 import { fileURLToPath } from "url";
 import { parse } from "../../plot-cv/lib/meriyah.js";
+
+let scheduleRenderTui = null; // set by runTui()
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -370,6 +372,7 @@ const slate = c("37");
 const accent = c("93");
 const dim = c("2");
 const bold = c("1");
+const orange = c("38;5;208"); // yellow-orange (256-color)
 
 function segmentColor(seg) {
   if(seg === 0) return cyan;
@@ -1270,6 +1273,7 @@ function countNestedSpans(item) {
 // ---------------------------------------------------------------------------
 function logSemantic(...args) {
   if(!useSemantic || !semanticVerbose) return;
+  if(tui && !semanticVerboseExplicit) return;
   const prefix = useColor ? "\x1b[35m[sem]\x1b[0m" : "[sem]";
   console.error(`${prefix} ${args.join(" ")}`);
 }
@@ -1307,63 +1311,85 @@ function extractFunctionCard(item) {
   return [preamble, body].filter(Boolean).join("\n");
 }
 
-function querySemantic(item) {
+// Async version of querySemantic using child_process.spawn so the TUI stays responsive.
+function querySemanticAsync(item) {
   const cacheKey = `${item.name}:${item.start}:${item.end}`;
-  if(semanticCache.has(cacheKey)) return semanticCache.get(cacheKey);
+  if(semanticCache.has(cacheKey)) return Promise.resolve(semanticCache.get(cacheKey));
 
   const card = extractFunctionCard(item);
   const tmp = path.join(process.cwd(), `.semantic-card-${process.pid}-${item.start}.txt`);
 
-  const cmdArgs = [
-    semanticQjsm,
-    JSON.stringify(semanticScript),
-    JSON.stringify(semanticIndex),
-    `--text-file=${JSON.stringify(tmp)}`,
-    `--model=${JSON.stringify(semanticModel)}`,
-    `--top=${semanticTop}`,
-  ];
-  const cmdStr = cmdArgs.join(" ");
+  logSemantic(`launch (async): ${semanticQjsm} ${semanticScript} ${semanticIndex} --text-file=${tmp}`);
 
-  logSemantic(`launch: ${cmdStr}`);
-  logSemantic(`card: ${card.length} chars (function ${item.name}, ${item.span}L, preamble=${extractPreambleComment(item.start) ? "yes" : "no"})`);
-
-  let result = null;
-  const t0 = Date.now();
-
-  try {
-    fs.writeFileSync(tmp, card, "utf8");
-    const out = execSync(cmdStr, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-
-    const rows = [];
-    for(const line of out.split("\n")) {
-      const m = line.match(/^\s*([0-9.]+)\s+\[(file|dir)\]\s+(.+)$/);
-      if(m) rows.push({ sim: parseFloat(m[1]), kind: m[2], path: m[3].trim() });
-    }
-
-    logSemantic(`parsed ${rows.length} candidate(s) in ${Date.now() - t0}ms`);
-    for(const r of rows.slice(0, Math.min(5, rows.length))) {
-      logSemantic(`  candidate [${r.kind}] ${r.path}  sim=${r.sim.toFixed(4)}`);
-    }
-
-    if(rows.length) result = rows;
-  } catch(err) {
-    const stderr = err.stderr ? String(err.stderr).trim() : "";
-    logSemantic(`query failed (${Date.now() - t0}ms): ${err.message?.split("\n")[0] ?? err}`);
-    if(stderr) logSemantic(`stderr: ${stderr.split("\n").slice(0, 5).join(" | ")}`);
-  } finally {
+  return new Promise(resolve => {
     try {
-      fs.unlinkSync(tmp);
-    } catch {}
-  }
+      fs.writeFileSync(tmp, card, "utf8");
+    } catch(err) {
+      logSemantic(`async write failed: ${err.message}`);
+      return resolve(null);
+    }
 
-  semanticCache.set(cacheKey, result);
-  return result;
+    const args = [semanticScript, semanticIndex, `--text-file=${tmp}`, `--model=${semanticModel}`, `--top=${semanticTop}`];
+
+    const child = spawn(semanticQjsm, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let errOut = "";
+
+    child.stdout.on("data", d => {
+      out += d.toString("utf8");
+    });
+    child.stderr.on("data", d => {
+      errOut += d.toString("utf8");
+    });
+
+    child.on("error", err => {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {}
+      logSemantic(`async query failed: ${err.message}`);
+      semanticCache.set(cacheKey, null);
+      resolve(null);
+    });
+
+    child.on("close", code => {
+      try {
+        fs.unlinkSync(tmp);
+      } catch {}
+      if(code !== 0) {
+        logSemantic(`async query exit ${code}: ${errOut.split("\n")[0]}`);
+        semanticCache.set(cacheKey, null);
+        return resolve(null);
+      }
+      const rows = [];
+      for(const line of out.split("\n")) {
+        const m = line.match(/^\s*([0-9.]+)\s+\[(file|dir)\]\s+(.+)$/);
+        if(m) rows.push({ sim: parseFloat(m[1]), kind: m[2], path: m[3].trim() });
+      }
+      const result = rows.length ? rows : null;
+      semanticCache.set(cacheKey, result);
+      resolve(result);
+    });
+  });
 }
 
 function applySemanticClassification(item) {
+  const rows = querySemantic(item);
+  if(!rows || !rows.length) {
+    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
+    return;
+  }
+  applySemanticRows(item, rows);
+}
+
+function applySemanticRows(item, rows) {
   const staticDest = item.classification.destFile;
   const staticIsNew = item.classification.isNewFile;
   const staticReasons = item.classification.reasons || [];
+
+  if(!rows || !rows.length) {
+    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
+    return;
+  }
 
   const normRoot = effectiveLibRoot.replace(/\/+$/, "");
   const currentRel = staticDest.startsWith(normRoot + "/") ? staticDest.slice(normRoot.length + 1).replace(/\.js$/, "") : staticDest.replace(/\.js$/, "");
@@ -1376,12 +1402,6 @@ function applySemanticClassification(item) {
   const coarseHit = staticReasons.some(r => r.startsWith("coarse-hit:"));
 
   const hardAnchored = callerBiased || coarseHit || (anchoredReasons.length > 0 && !isCatchall);
-
-  const rows = querySemantic(item);
-  if(!rows || !rows.length) {
-    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
-    return;
-  }
 
   const currentHit = rows.find(
     r => r.kind === "file" && (r.path === currentRel + ".js" || r.path === currentRel || r.path === path.basename(currentRel) + ".js" || r.path === path.basename(currentRel)),
@@ -1461,6 +1481,38 @@ function applySemanticClassification(item) {
       margin: semanticMargin,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Lazy semantic classification (TUI on-demand)
+// ---------------------------------------------------------------------------
+const semanticApplied = new Set();
+const semanticStatus = new Map(); // item -> "pending" | "running" | "done" | "error" | "off"
+
+function semanticStatusOf(item) {
+  if(!useSemantic) return "off";
+  if(semanticStatus.has(item)) return semanticStatus.get(item);
+  return "pending";
+}
+
+async function ensureSemanticForItem(item) {
+  if(!useSemantic) return;
+  if(semanticApplied.has(item)) return;
+  if(semanticStatus.get(item) === "running") return;
+
+  semanticApplied.add(item);
+  semanticStatus.set(item, "running");
+  scheduleRenderTui?.();
+
+  try {
+    const rows = await querySemanticAsync(item);
+    applySemanticRows(item, rows);
+    semanticStatus.set(item, "done");
+  } catch(err) {
+    semanticStatus.set(item, "error");
+    logSemantic(`lazy semantic failed for ${item.name}: ${err.message?.split("\n")[0] ?? err}`);
+  }
+  scheduleRenderTui?.();
 }
 
 // ---------------------------------------------------------------------------
@@ -1979,7 +2031,9 @@ if(useSemantic) {
   logSemantic(`script=${semanticScript}`);
   logSemantic(`model=${semanticModel}`);
   logSemantic(`thresh=${semanticThresh} top=${semanticTop} margin=${semanticMargin} strongThresh=${semanticStrongThresh} strongMargin=${semanticStrongMargin} qjsm=${semanticQjsm}`);
-  for(const it of enriched) applySemanticClassification(it);
+  if(!tui) {
+    for(const it of enriched) applySemanticClassification(it);
+  }
 }
 
 // Merge same-dir new-file proposals sharing a stem token into one broader file
@@ -2703,6 +2757,7 @@ async function runTui() {
     try {
       stdin.setRawMode(false);
     } catch {}
+    scheduleRenderTui = null;
     stdin.pause();
   };
   process.on("exit", restore);
@@ -2720,16 +2775,19 @@ async function runTui() {
 
   // ---- State --------------------------------------------------------------
   const state = {
-    cursor: 0, // index into navigableItems
-    scrollTop: 0, // source line at top of viewport
-    selected: new Set(), // multi-selected items
-    popover: null, // null | "closures" | "globals" | "imports" | "deps"
-    popoverItem: null, // item the popover describes
-    focus: "source", // "source" | "popover"
-    popoverScroll: 0,
-    message: "", // transient status line
+    cursor: 0,
+    scrollTop: 0,
+    selected: new Set(),
+    popover: null, // no longer used as a gate; kept for compat
+    popoverItem: null,
+    focus: "source", // "source" | pane name ("closures","globals","imports","semantic","deps")
+    paneScroll: {}, // { [paneName]: number }
+    openPanes: null, // null => all panes; or a Set/array of names to show
+    message: "",
     messageUntil: 0,
-    jumpStack: [], // back-navigation stack
+    jumpStack: [],
+    search: "", // live search pattern typed by letters
+    searchActive: false, // true once user types a printable char
   };
 
   // ---- Dimensions ---------------------------------------------------------
@@ -2747,11 +2805,42 @@ async function runTui() {
   // ---- Navigable items ----------------------------------------------------
   // Each item is a migratable declaration (function/class/method) with
   // start/end offsets. Sort by start offset for natural source order.
-  const navigableItems = [...allItems].filter(it => it.kind === "fn" || it.kind === "class").sort((a, b) => a.start - b.start);
+  const enrichedByStart = new Map();
+  for(const e of enriched) enrichedByStart.set(`${e.start}:${e.end}`, e);
 
-  // Map offset -> item for "click to select" and "call-site jump"
+  const navigableItems = [...allItems]
+    .filter(it => it.kind === "fn" || it.kind === "class")
+    .sort((a, b) => a.start - b.start)
+    .map(it => {
+      const match = enrichedByStart.get(`${it.start}:${it.end}`);
+      if(match) return match;
+
+      return {
+        ...it,
+        deps: {
+          imports: new Set(),
+          globals: new Set(),
+          closures: new Map(),
+          topDeps: new Set(),
+          referencedOneliners: new Set(),
+        },
+        classification: {
+          isNewFile: false,
+          destFile: "",
+          destDir: "",
+          label: "(unclassified)",
+          reasons: [],
+        },
+        liftSummary: "none",
+        closureCount: 0,
+        topDepCount: 0,
+        importCount: 0,
+        globalCount: 0,
+      };
+    });
+
+  // Map offset -> item (innermost containing item)
   function itemAtOffset(offset) {
-    // innermost containing item
     let best = null;
     for(const it of navigableItems) {
       if(offset >= it.start && offset < it.end) {
@@ -2761,9 +2850,35 @@ async function runTui() {
     return best;
   }
 
+  // Map line -> item, preferring the cursor item so its whole body highlights as one
   function itemAtLine(line) {
-    const offset = lineToOffset(line);
-    return itemAtOffset(offset);
+    const cur = navigableItems[state.cursor];
+    if(cur && line >= cur.startLine && line <= cur.endLine) return cur;
+    return itemAtOffset(lineToOffset(line));
+  }
+
+  // Find the innermost navigable (top-level) function/class containing the
+  // given line. Used for breadcrumb display and context awareness.
+  function topLevelItemAtLine(line) {
+    let best = null;
+    for(const it of navigableItems) {
+      if(line >= it.startLine && line <= it.endLine) {
+        best = it; // navigableItems is sorted by start; later hits are more specific if nested at depth 0
+      } else if(it.startLine > line) {
+        break;
+      }
+    }
+    return best;
+  }
+
+  // Pick the line that represents what the user is currently looking at:
+  // prefer the cursor item's start, else the first visible line in the viewport.
+  function currentContextLine() {
+    const cur = navigableItems[state.cursor];
+    if(cur && cur.startLine >= state.scrollTop + 1 && cur.startLine <= state.scrollTop + viewportRows()) {
+      return cur.startLine;
+    }
+    return state.scrollTop + 1;
   }
 
   // Precompute line starts for fast line<->offset
@@ -2840,6 +2955,8 @@ async function runTui() {
     yellow: "\x1b[93m",
     red: "\x1b[31m",
     green: "\x1b[32m",
+    orange: "\x1b[38;5;208m",
+    yellowOrange: "\x1b[38;5;214m", // 256-color yellow-orange
     bgSel: "\x1b[48;5;236m",
     bgCursor: "\x1b[48;5;24m",
     bgPop: "\x1b[48;5;235m",
@@ -2855,7 +2972,7 @@ async function runTui() {
       render();
     });
   }
-
+  scheduleRenderTui = scheduleRender;
   function render() {
     const { cols, rows } = dims();
     const vRows = viewportRows();
@@ -2864,58 +2981,129 @@ async function runTui() {
     out.push("\x1b[H"); // home
 
     // ---- Header (2 rows) ----
-    const curItem = navigableItems[state.cursor];
+    const list = activeList();
+    if(state.cursor >= list.length) state.cursor = Math.max(0, list.length - 1);
+    const curItem = list[state.cursor] ?? navigableItems[state.cursor];
     const selCount = state.selected.size;
     const title = ` extract-js TUI  ${path.basename(file)}  `;
-    const info = ` ${navigableItems.length} decls  ${selCount} selected  cursor: ${curItem ? curItem.name : "-"} `;
-    out.push(C.bold + C.cyan + padTo(title, cols) + C.reset);
-    out.push(C.dim + padTo(info, cols) + C.reset);
+    const semDone = [...state.selected].filter(i => semanticStatus.get(i) === "done").length;
+    const semTotal = state.selected.size;
+    const semRunning = [...state.selected].filter(i => semanticStatus.get(i) === "running").length;
+    const semInfo = useSemantic ? (semTotal ? `  sem: ${semDone}/${semTotal}${semRunning ? ` (${semRunning} running…)` : ""}` : "  sem: lazy") : "  sem: off";
 
-    // ---- Main area: source (left) + optional popover (right) ----
-    const popW = state.popover ? Math.min(44, Math.floor(cols * 0.42)) : 0;
+    const ctxLine = curItem && curItem.startLine >= state.scrollTop + 1 && curItem.startLine <= state.scrollTop + viewportRows() ? curItem.startLine : state.scrollTop + 1;
+    const inner = itemAtOffset(lineToOffset(ctxLine));
+    const outer = (() => {
+      let best = null;
+      for(const it of navigableItems) {
+        if(ctxLine >= it.startLine && ctxLine <= it.endLine) best = it;
+        else if(it.startLine > ctxLine) break;
+      }
+      return best;
+    })();
+
+    const NAME = C.yellowOrange ?? C.yellow;
+    let breadcrumb;
+    if(inner && outer && inner !== outer) {
+      breadcrumb = NAME + outer.name + C.reset + C.cyan + " ╰─▶ " + inner.kind + " " + C.reset + NAME + inner.name + C.reset + C.cyan + "()" + C.reset;
+    } else if(outer) {
+      breadcrumb = C.cyan + outer.kind + " " + C.reset + NAME + outer.name + C.reset + C.cyan + "()" + C.reset;
+    } else {
+      breadcrumb = C.cyan + "(top-level)" + C.reset;
+    }
+
+    const declCount = state.search ? `${list.length}/${navigableItems.length}` : `${list.length}`;
+    const rightStats = `${declCount} decls · ${selCount} selected${semInfo}`;
+    const leftW = Math.max(10, cols - visLen(rightStats) - 2);
+    const bcText = " " + breadcrumb;
+    const bcShown = truncTo(bcText, leftW);
+    const padCount = Math.max(0, leftW - visLen(bcShown));
+    const line2 = bcShown + " ".repeat(padCount) + C.dim + rightStats + " " + C.reset;
+
+    out.push(C.bold + C.cyan + padTo(title, cols) + C.reset); // header line 1
+    out.push(line2); // header line 2
+
+    // ---- Main area: source (left) + stacked panes (right) ----
+    const panes = panesToShow();
+    const popW = panes.length ? Math.min(48, Math.floor(cols * 0.44)) : 0;
     const srcW = cols - popW;
+
+    // Distribute vRows across panes. Each pane needs >= 2 rows (1 header + 1 body).
+    const maxVisiblePanes = Math.max(1, Math.floor(vRows / 2));
+    const visiblePanes = panes.slice(0, maxVisiblePanes);
+    const baseH = visiblePanes.length ? Math.floor(vRows / visiblePanes.length) : 0;
+    const remainder = visiblePanes.length ? vRows - baseH * visiblePanes.length : 0;
+
+    // Pre-render panes: first `remainder` panes get one extra row
+    const paneBuffers = visiblePanes.map((name, i) => {
+      const h = baseH + (i < remainder ? 1 : 0);
+      return renderPane(name, curItem, h, popW - 1, state.focus === name);
+    });
+
+    // Map global viewport row `r` -> pane + local row
+    const paneRowMap = [];
+    for(let p = 0; p < paneBuffers.length; p++) {
+      for(let k = 0; k < paneBuffers[p].length; k++) paneRowMap.push({ p, k });
+    }
+    // If somehow short (no panes), fill with blanks
+    while(paneRowMap.length < vRows) paneRowMap.push(null);
 
     // Clamp scroll
     state.scrollTop = Math.max(0, Math.min(state.scrollTop, totalLines - 1));
-
-    // Build source viewport lines
-    const cursorItemStartLine = curItem ? curItem.startLine : 1;
-    const cursorItemEndLine = curItem ? curItem.endLine : 1;
 
     for(let r = 0; r < vRows; r++) {
       const lineNo = state.scrollTop + r + 1;
       let text = "";
       if(lineNo <= totalLines) {
         const raw = sourceLine(lineNo);
-        const item = itemAtLine(lineNo);
 
-        // gutter: line number + selection marker
-        const isSel = item && state.selected.has(item);
-        const isCur = item && item === curItem;
-        const gutter = `${String(lineNo).padStart(5)} ${isSel ? "●" : isCur ? "▶" : " "} `;
+        let item = null;
+        const cur = curItem;
+        if(cur && lineNo >= cur.startLine && lineNo <= cur.endLine) {
+          item = cur;
+        } else if(state.selected.size > 0) {
+          let bestSel = null;
+          for(const s of state.selected) {
+            if(lineNo >= s.startLine && lineNo <= s.endLine) {
+              if(!bestSel || s.endLine - s.startLine > bestSel.endLine - bestSel.startLine) bestSel = s;
+            }
+          }
+          item = bestSel ?? itemAtOffset(lineToOffset(lineNo));
+        } else {
+          item = itemAtOffset(lineToOffset(lineNo));
+        }
 
-        // color the line by enclosing item state
+        const isSel = !!(item && state.selected.has(item));
+        const isCur = !!(item && item === curItem);
+        const st = item ? semanticStatusOf(item) : "off";
+        const semMark = !item ? " " : !state.selected.has(item) && st === "pending" ? " " : st === "done" ? "◆" : st === "error" ? "⚠" : st === "running" ? "…" : st === "off" ? " " : "·";
+        const gutter = `${String(lineNo).padStart(5)} ${isSel ? "●" : isCur ? "▶" : " "}${semMark} `;
+
         let body;
-        if(item && isCur) {
+        if(isCur) {
           body = C.bgCursor + raw + C.reset;
-        } else if(item && isSel) {
+        } else if(isSel) {
           body = C.bgSel + raw + C.reset;
         } else {
           body = raw;
         }
-        // Expand tabs
         body = body.replace(/\t/g, "  ");
         text = C.dim + gutter + C.reset + body;
       } else {
         text = C.dim + "~" + C.reset;
       }
 
-      // Clamp to source width, pad, then append popover column
       let rowStr = padTo(truncTo(text, srcW), srcW);
 
-      if(state.popover && r < vRows) {
-        const popLine = renderPopoverLine(r, popW - 1);
-        rowStr += C.bgPop + padTo(popLine, popW) + C.reset;
+      if(popW) {
+        const map = paneRowMap[r];
+        if(map) {
+          const line = paneBuffers[map.p][map.k];
+          // line is already exactly (popW - 1) visible cols; pad one separator col
+          rowStr += C.bgPop + " " + C.reset + line;
+        } else {
+          rowStr += C.bgPop + " ".repeat(popW) + C.reset;
+        }
       }
       out.push(rowStr);
     }
@@ -2928,8 +3116,15 @@ async function runTui() {
     const selLine = selCount ? ` selected: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}` : " selection: (none — Space to toggle)";
     out.push(C.yellow + padTo(selLine, cols) + C.reset);
 
-    const hint = state.focus === "popover" ? " ↑↓/PgUp/PgDn scroll popover · Esc close · Tab back to source " : " ↑↓ move · Space select · Enter jump-to-call · p popovers · Tab popover · q quit ";
-    out.push(C.dim + padTo(hint, cols) + C.reset);
+    if(state.searchActive || state.search.length > 0) {
+      out.push(C.cyan + padTo(` / ${state.search}▏  (Esc clear · Enter keep)`, cols) + C.reset);
+    } else {
+      const hint =
+        state.focus !== "source"
+          ? ` ↑↓/PgUp/PgDn scroll "${state.focus}" pane · Tab cycle panes · Esc back to source `
+          : " type to search · ↑↓ move · Space toggle · Ctrl+S/Alt+S select · Enter call · Tab into panes · Ctrl-C quit ";
+      out.push(C.dim + padTo(hint, cols) + C.reset);
+    }
 
     // ---- Status row ----
     const now = Date.now();
@@ -2939,38 +3134,99 @@ async function runTui() {
     stdout.write(out.join(""));
   }
 
-  // Render one line of the popover pane (r is 0-based row in viewport)
-  function renderPopoverLine(r, width) {
-    if(!state.popoverItem) return "";
-    const it = state.popoverItem;
-    const deps = it.deps;
+  function paneLines(name, it) {
+    const deps = it.deps ?? { closures: new Map(), globals: new Set(), imports: new Set(), topDeps: new Set() };
+    const classification = it.classification ?? {};
+    const lines = [];
+    const B = C.bold,
+      R = C.reset,
+      D = C.dim,
+      CY = C.cyan,
+      Y = C.yellow;
 
-    // Build a list of lines for the current popover
-    let lines = [];
-    if(state.popover === "closures") {
-      lines.push(C.bold + `Closures (${deps.closures.size})` + C.reset);
-      for(const [name, info] of deps.closures) {
-        lines.push(`  ${C.cyan}${name}${C.reset} ${C.dim}-> ${info.strategy}${C.reset}`);
-        lines.push(`    ${C.dim}${info.reason}${C.reset}`);
+    if(name === "closures") {
+      lines.push(B + `Closures (${deps.closures.size})` + R);
+      for(const [n, info] of deps.closures) {
+        lines.push(`  ${CY}${n}${R} ${D}-> ${info.strategy}${R}`);
+        lines.push(`    ${D}${info.reason}${R}`);
       }
-    } else if(state.popover === "globals") {
-      lines.push(C.bold + `Globals (${deps.globals.size})` + C.reset);
+    } else if(name === "globals") {
+      lines.push(B + `Globals (${deps.globals.size})` + R);
       for(const g of deps.globals) lines.push(`  ${g}`);
-    } else if(state.popover === "imports") {
-      lines.push(C.bold + `Imports (${deps.imports.size})` + C.reset);
+    } else if(name === "imports") {
+      lines.push(B + `Imports (${deps.imports.size})` + R);
       for(const i of deps.imports) lines.push(`  ${i}`);
-      lines.push(C.bold + `Top deps (${deps.topDeps.size})` + C.reset);
+      lines.push(B + `Top deps (${deps.topDeps.size})` + R);
       for(const t of deps.topDeps) lines.push(`  ${t}`);
-    } else if(state.popover === "deps") {
-      lines.push(C.bold + `Depends on` + C.reset);
-      for(const d of depsGraph.get(it) ?? []) lines.push(`  ${C.cyan}${d.name}${C.reset}`);
-      lines.push(C.bold + `Dependents` + C.reset);
-      for(const d of dependentsOf(it)) lines.push(`  ${C.cyan}${d.name}${C.reset}`);
+    } else if(name === "semantic") {
+      const sem = classification.semantic;
+      lines.push(B + `Semantic match` + R);
+      if(!useSemantic) {
+        lines.push(D + "  semantic mode is off" + R);
+      } else if(!sem) {
+        lines.push(D + `  status: ${semanticStatusOf(it)}` + R);
+        lines.push(D + "  press m to run now" + R);
+      } else {
+        lines.push(`  status: ${semanticStatusOf(it)}`);
+        lines.push(`  sim: ${sem.sim.toFixed(4)} (thresh=${sem.threshold})`);
+        lines.push(`  current: ${sem.currentSim.toFixed(4)}`);
+        if(sem.flagged) lines.push(Y + "  LOW — review destination" + R);
+        if(sem.overriddenFrom) lines.push(Y + `  overridden from ${sem.overriddenFrom}` + R);
+        if(sem.kind) lines.push(`  kind: ${sem.kind}`);
+        if(sem.top?.length) {
+          lines.push(B + "  top candidates" + R);
+          for(const t of sem.top) lines.push(`    ${t.kind === "file" ? "file" : "dir "} ${t.path}  ${t.sim.toFixed(4)}`);
+        }
+      }
+    } else if(name === "deps") {
+      lines.push(B + `Depends on` + R);
+      for(const d of depsGraph.get(it) ?? []) lines.push(`  ${CY}${d.name}${R}`);
+      lines.push(B + `Dependents` + R);
+      for(const d of dependentsOf(it)) lines.push(`  ${CY}${d.name}${R}`);
+      const sem = it.classification.semantic;
+      lines.push(B + `Semantic` + R);
+      if(!useSemantic) lines.push(D + "  (disabled)" + R);
+      else if(!sem) lines.push(D + `  ${semanticStatusOf(it)}…` + R);
+      else {
+        const top = sem.top?.map(t => `${t.path} ${t.sim.toFixed(2)}`).join(", ") ?? "";
+        lines.push(`  sim=${sem.sim.toFixed(3)}` + (sem.flagged ? Y + " LOW" + R : ""));
+        if(sem.overriddenFrom) lines.push(Y + `  overridden from ${sem.overriddenFrom} (${sem.kind ?? "standard"})` + R);
+        if(top) lines.push(D + `  top: ${top}` + R);
+      }
+    }
+    return lines;
+  }
+
+  // Render one pane into exactly `height` rows, width `width`, with its own scroll.
+  function renderPane(name, it, height, width, focused) {
+    const out = [];
+    if(height <= 0 || width <= 0) return out;
+
+    const all = it ? paneLines(name, it) : [C.dim + "(no item)" + C.reset];
+    const total = all.length;
+    const bodyH = Math.max(0, height - 1);
+
+    const maxScroll = Math.max(0, total - bodyH);
+    const scroll = Math.min(paneScrollOf(name), maxScroll);
+    setPaneScroll(name, scroll);
+
+    // --- header row (always exactly `width` visible cols) ---
+    const scrollInfo = total > bodyH ? ` ${scroll + 1}-${Math.min(total, scroll + bodyH)}/${total}` : ` ${total}`;
+    const headRaw = ` ${name}${scrollInfo} `;
+    const headText = padTo(truncTo(headRaw, width), width);
+    const headStyle = focused ? C.bgCursor + C.bold : C.bold + C.cyan;
+    out.push(headStyle + headText + C.reset);
+
+    // --- body rows (always `bodyH` rows, each `width` visible cols) ---
+    for(let r = 0; r < bodyH; r++) {
+      const idx = scroll + r;
+      const line = idx < total ? all[idx] : "";
+      out.push(C.bgPop + padTo(truncTo(line, width), width) + C.reset);
     }
 
-    const idx = state.popoverScroll + r;
-    if(idx < 0 || idx >= lines.length) return "";
-    return truncTo(lines[idx], width);
+    // Guarantee exact height
+    while(out.length < height) out.push(C.bgPop + " ".repeat(width) + C.reset);
+    return out.slice(0, height);
   }
 
   // ---- Actions ------------------------------------------------------------
@@ -2981,44 +3237,94 @@ async function runTui() {
   }
 
   function moveCursor(delta) {
-    if(navigableItems.length === 0) return;
-    state.cursor = Math.max(0, Math.min(navigableItems.length - 1, state.cursor + delta));
-    const it = navigableItems[state.cursor];
+    const list = activeList();
+    if(list.length === 0) return;
+    state.cursor = Math.max(0, Math.min(list.length - 1, state.cursor + delta));
+    const it = list[state.cursor];
     ensureVisible(it);
     if(state.popover) state.popoverItem = it;
     scheduleRender();
   }
 
+  function scrollFine(delta) {
+    state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
+    scheduleRender();
+  }
+
   function ensureVisible(it) {
+    if(!it) return;
     const vRows = viewportRows();
-    const line = it.startLine;
-    if(line < state.scrollTop + 1) state.scrollTop = Math.max(0, line - 1);
-    else if(line > state.scrollTop + vRows) state.scrollTop = Math.max(0, line - vRows + 1);
+
+    // Include immediately preceding preamble comment lines (//, /*, *, blank)
+    let preambleStart = it.startLine;
+    while(preambleStart > 1) {
+      const prev = sourceLine(preambleStart - 1).trim();
+      if(prev === "" || prev.startsWith("//") || prev.startsWith("*") || prev.startsWith("/*") || prev.startsWith("*/")) {
+        preambleStart--;
+      } else {
+        break;
+      }
+    }
+    // Drop leading blank lines so we hug the comment
+    while(preambleStart < it.startLine && sourceLine(preambleStart).trim() === "") {
+      preambleStart++;
+    }
+
+    // Block height from preamble comment through end of declaration
+    const blockStart = preambleStart;
+    const blockEnd = it.endLine;
+    const blockHeight = blockEnd - blockStart + 1;
+
+    if(blockHeight >= vRows) {
+      // Declaration taller than viewport: align preamble/start at top
+      state.scrollTop = Math.max(0, blockStart - 1);
+      return;
+    }
+
+    // Ensure preamble/start isn't above the viewport top
+    if(blockStart < state.scrollTop + 1) {
+      state.scrollTop = Math.max(0, blockStart - 1);
+    }
+
+    // Ensure the ENTIRE declaration up to endLine fits inside the viewport.
+    // When it doesn't, align the bottom of the declaration with the bottom edge
+    // of the viewport (so the previous function body is scrolled off the top).
+    const visibleBottomLine = state.scrollTop + vRows;
+    if(blockEnd > visibleBottomLine) {
+      state.scrollTop = Math.max(0, blockEnd - vRows);
+    }
+
+    // Clamp to file bounds
+    state.scrollTop = Math.max(0, Math.min(state.scrollTop, Math.max(0, totalLines - vRows)));
   }
 
   function toggleSelect() {
-    const it = navigableItems[state.cursor];
+    const list = activeList();
+    const it = list[state.cursor];
     if(!it) return;
     if(state.selected.has(it)) state.selected.delete(it);
     else state.selected.add(it);
     flash(state.selected.has(it) ? `selected ${it.name}` : `deselected ${it.name}`);
+    queueSemanticForSelected();
   }
 
   function jumpToItem(item, push = true) {
+    const list = activeList();
     if(!item) return;
-    const idx = navigableItems.indexOf(item);
+    const idx = list.indexOf(item);
     if(idx >= 0) {
       if(push) state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
       state.cursor = idx;
-      state.scrollTop = Math.max(0, item.startLine - 1);
       state.popoverItem = item;
+      ensureVisible(item);
       scheduleRender();
     }
   }
 
   // Jump to the call site of the current item's first caller, or cycle callers
   function jumpToCaller() {
-    const it = navigableItems[state.cursor];
+    const list = activeList();
+    const it = list[state.cursor];
     if(!it) return;
     const calls = callSitesByName.get(it.rawName || it.name) ?? [];
     if(calls.length === 0) {
@@ -3032,7 +3338,14 @@ async function runTui() {
     state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
     state.scrollTop = Math.max(0, line - 3);
     const enclosing = cs.enclosingFn ? itemAtOffset(cs.enclosingFn.start) : null;
-    if(enclosing) state.cursor = navigableItems.indexOf(enclosing);
+    if(enclosing) {
+      const idx = activeList().indexOf(enclosing);
+      state.cursor = idx >= 0 ? idx : list.indexOf(enclosing);
+      ensureVisible(enclosing);
+    } else {
+      // top-level call site: put the call line a few rows from the top
+      state.scrollTop = Math.max(0, line - 3);
+    }
     flash(`call site ${state._callIdx + 1}/${calls.length} at line ${line}`);
     scheduleRender();
   }
@@ -3068,6 +3381,20 @@ async function runTui() {
     scheduleRender();
   }
 
+  const ALL_PANES = ["closures", "globals", "imports", "semantic", "deps"];
+
+  function panesToShow() {
+    if(Array.isArray(state.openPanes)) return state.openPanes;
+    if(state.openPanes instanceof Set) return [...state.openPanes];
+    return ALL_PANES;
+  }
+  function paneScrollOf(name) {
+    return state.paneScroll[name] ?? 0;
+  }
+  function setPaneScroll(name, v) {
+    state.paneScroll[name] = Math.max(0, v);
+  }
+
   // ---- Input handling -----------------------------------------------------
   function handleKey(buf) {
     const s = buf.toString("utf8");
@@ -3082,6 +3409,31 @@ async function runTui() {
         handleMouse(btn, col, row, m[4] === "M");
         return;
       }
+    }
+    // Shift+Arrow (xterm: CSI 1;2A/B, rxvt: ESC [ a/b)
+    if(s === "\x1b[1;2A" || s === "\x1b[a") {
+      moveCursor(-1);
+      return;
+    } // Shift+Up: coarse step (prev decl)
+    if(s === "\x1b[1;2B" || s === "\x1b[b") {
+      moveCursor(1);
+      return;
+    } // Shift+Down: coarse step (next decl)
+
+    // Alt+Arrow (xterm: CSI 1;3A/B, or ESC ESC [ A/B)
+    if(s === "\x1b[1;3A" || s === "\x1b\x1b[A") {
+      if(state.focus === "popover") {
+        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
+        scheduleRender();
+      } else scrollFine(-1);
+      return;
+    }
+    if(s === "\x1b[1;3B" || s === "\x1b\x1b[B") {
+      if(state.focus === "popover") {
+        state.popoverScroll++;
+        scheduleRender();
+      } else scrollFine(1);
+      return;
     }
 
     // Escape sequences
@@ -3120,6 +3472,118 @@ async function runTui() {
       return;
     }
 
+    // Popover shortcuts on Ctrl+letter or Alt+digit (letters are search input)
+    if(s === "\x03") {
+      restore();
+      process.exit(0);
+    }
+
+    // Tab / Shift-Tab cycles focus
+    if(s === "\t" || s === "\x1b[Z") {
+      const shift = s === "\x1b[Z";
+      const order = ["source", ...panesToShow()];
+      const i = order.indexOf(state.focus);
+      state.focus = order[(i + (shift ? -1 : 1) + order.length) % order.length];
+      scheduleRender();
+      return;
+    }
+    // Scroll focused pane
+    if((s === "\x1b[5~" || s === "\x1b[6~" || s === "\x1b[A" || s === "\x1b[B") && state.focus !== "source") {
+      const step = s === "\x1b[5~" || s === "\x1b[6~" ? Math.max(1, viewportRows() - 2) : 1;
+      const dir = s === "\x1b[A" || s === "\x1b[5~" ? -1 : 1;
+      setPaneScroll(state.focus, paneScrollOf(state.focus) + dir * step);
+      scheduleRender();
+      return;
+    }
+    if(s === " ") {
+      if(state.focus === "source") toggleSelect();
+      return;
+    }
+    if(s === "\x7f" || s === "\b") {
+      if(state.search.length > 0) {
+        updateSearch(state.search.slice(0, -1), "del");
+      }
+      return;
+    }
+
+    if(s === "\x1b") {
+      if(state.popover) {
+        closePopover();
+      } else if(state.search.length > 0) {
+        updateSearch("", "del");
+      }
+      return;
+    }
+    if(s === "\r") {
+      if(state.searchActive) {
+        state.searchActive = false;
+        scheduleRender();
+      } else if(state.focus === "source") {
+        jumpToCaller();
+      }
+      return;
+    }
+
+    // Modifier chords for actions (letters are reserved for the search bar)
+    if(s === "\x13" || s === "\x1bs") {
+      const list = activeList();
+
+      // Ctrl+S / Alt+S: select current item
+      if(list[state.cursor]) {
+        state.selected.add(list[state.cursor]);
+        flash(`selected ${list[state.cursor].name}`);
+        queueSemanticForSelected();
+      }
+      return;
+    }
+    if(s === "\x1bm") {
+      const list = activeList();
+
+      // Alt+M: force semantic on cursor item
+      if(list[state.cursor]) {
+        const it = list[state.cursor];
+        semanticApplied.delete(it);
+        semanticStatus.delete(it);
+        if(!state.selected.has(it)) state.selected.add(it);
+        queueSemanticForSelected();
+        flash(`semantic: ${it.name}`);
+      }
+      return;
+    }
+    if(s === "\x1b1") {
+      openPopover("closures");
+      return;
+    }
+    if(s === "\x1b2") {
+      openPopover("globals");
+      return;
+    }
+    if(s === "\x1b3") {
+      openPopover("imports");
+      return;
+    }
+    if(s === "\x1b4") {
+      openPopover("deps");
+      return;
+    }
+    if(s === "\x1b5") {
+      openPopover("semantic");
+      return;
+    }
+    if(s === "\x1bb") {
+      jumpBack();
+      return;
+    }
+
+    // Printable characters feed the live search pattern (when not in a popover)
+    if(state.focus === "source" && s.length === 1) {
+      const code = s.charCodeAt(0);
+      if(code >= 0x20 && code < 0x7f && s !== " ") {
+        updateSearch(state.search + s, "add");
+        return;
+      }
+    }
+
     // Single chars
     switch (s) {
       case "\x03": // Ctrl-C
@@ -3139,33 +3603,7 @@ async function runTui() {
         break;
       case "\x1b": // Esc: close popover
         if(state.popover) closePopover();
-        break;
-      case "c":
-        openPopover("closures");
-        break;
-      case "g":
-        openPopover("globals");
-        break;
-      case "i":
-        openPopover("imports");
-        break;
-      case "d":
-        openPopover("deps");
-        break;
-      case "b":
-        jumpBack();
-        break;
-      case "j":
-        moveCursor(1);
-        break;
-      case "k":
-        moveCursor(-1);
-        break;
-      case "s": // select all in current item's range
-        if(navigableItems[state.cursor]) {
-          state.selected.add(navigableItems[state.cursor]);
-          flash(`selected ${navigableItems[state.cursor].name}`);
-        }
+
         break;
     }
     scheduleRender();
@@ -3192,7 +3630,8 @@ async function runTui() {
     const lineNo = state.scrollTop + mainRow + 1;
     const item = itemAtLine(lineNo);
     if(item) {
-      const idx = navigableItems.indexOf(item);
+      const list = activeList();
+      const idx = list.indexOf(item);
       if(idx >= 0) {
         state.cursor = idx;
         state.popoverItem = item;
@@ -3204,32 +3643,103 @@ async function runTui() {
     }
   }
 
+  let semanticQueue = Promise.resolve();
+
+  function queueSemanticForItems(items) {
+    if(!useSemantic) return;
+    for(const it of items) {
+      if(semanticApplied.has(it)) continue;
+      ensureSemanticForItem(it);
+    }
+  }
+
+  // Filter navigable items by state.search (case-insensitive substring match)
+  function filterNavigable() {
+    const q = state.search.trim().toLowerCase();
+    if(!q) return navigableItems;
+    return navigableItems.filter(it => it.name.toLowerCase().includes(q) || (it.rawName || "").toLowerCase().includes(q));
+  }
+
+  function activeList() {
+    return filterNavigable();
+  }
+  // Update state.search and position the cursor:
+  // - growing the query ("add") jumps to the first match of the narrowed list
+  // - shrinking the query ("del") keeps the currently highlighted item if it is
+  //   still present in the widened list; otherwise falls back to the first match
+  function updateSearch(newQuery, mode) {
+    const prevItem = activeList()[state.cursor];
+
+    state.search = newQuery;
+    state.searchActive = newQuery.length > 0;
+
+    const list = activeList();
+
+    if(list.length === 0) {
+      state.cursor = 0;
+      scheduleRender();
+      return;
+    }
+
+    if(mode === "add") {
+      // Narrowed: move to the first matched function
+      state.cursor = 0;
+    } else {
+      // Widened (or same length): keep the previously highlighted item if still in list
+      const keptIdx = prevItem ? list.indexOf(prevItem) : -1;
+      state.cursor = keptIdx >= 0 ? keptIdx : 0;
+    }
+
+    const cur = list[state.cursor];
+    if(cur) {
+      ensureVisible(cur);
+      if(state.popover) state.popoverItem = cur;
+    }
+    scheduleRender();
+  }
+
   // Buffer raw input chunks (escape sequences may arrive split)
   let inputBuf = "";
+  let escTimer = null;
+
   stdin.on("data", chunk => {
     inputBuf += chunk.toString("utf8");
-    // Process complete sequences
+    if(escTimer) {
+      clearTimeout(escTimer);
+      escTimer = null;
+    }
+
     while(inputBuf.length > 0) {
-      // Try to extract one key/sequence
       let len = 1;
       if(inputBuf[0] === "\x1b") {
-        if(inputBuf.length === 1) break; // wait for more
+        if(inputBuf.length === 1) break; // wait for next chunk or escTimer
         if(inputBuf[1] === "[") {
-          // CSI: find final byte @-~
           let i = 2;
           while(i < inputBuf.length && !(inputBuf.charCodeAt(i) >= 0x40 && inputBuf.charCodeAt(i) <= 0x7e)) i++;
-          if(i >= inputBuf.length) break; // wait
+          if(i >= inputBuf.length) break;
           len = i + 1;
         } else if(inputBuf[1] === "O") {
-          len = Math.min(3, inputBuf.length);
-          if(len < 3) break;
+          if(inputBuf.length < 3) break;
+          len = 3;
+        } else if(inputBuf[1] === "\x1b") {
+          if(inputBuf.length < 4) break;
+          len = 4;
         } else {
-          len = 2;
+          len = 2; // Alt+<char>
         }
       }
       const seq = inputBuf.slice(0, len);
       inputBuf = inputBuf.slice(len);
       handleKey(Buffer.from(seq, "utf8"));
+    }
+
+    if(inputBuf === "\x1b") {
+      escTimer = setTimeout(() => {
+        if(inputBuf === "\x1b") {
+          inputBuf = "";
+          handleKey(Buffer.from("\x1b", "utf8"));
+        }
+      }, 40);
     }
   });
 
@@ -3250,6 +3760,7 @@ async function runTui() {
 // ---------------------------------------------------------------------------
 // TUI mode: interactive browser (runs instead of table/plan/json/out)
 // ---------------------------------------------------------------------------
+console.log("tui", tui);
 
 if(tui) {
   await runTui().catch(err => {
