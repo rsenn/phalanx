@@ -78,11 +78,13 @@ let noRollbackOnFailure = false;
 let planDependencyOrder = true;
 let showHelp = false;
 let callerBiasThresh = 3;
+let excludePatterns = [];
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
   else if(a === "--help" || a === "-h") showHelp = true;
   else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
+  else if(a.startsWith("--exclude=")) excludePatterns.push(a.slice(10));
   else if(a === "--top-only") includeNested = false;
   else if(a === "--nested") includeNested = true;
   else if(a.startsWith("--depth=")) {
@@ -139,6 +141,12 @@ Selection & display
   --kind=fn|class           Only functions or classes
   --sort=KEY                Sort by: cost|gain|net|lines|hardness|score|name
                             (default: cost, cheapest first)
+  --exclude=SPEC            Exclude matching items from display and plan.
+                            SPEC forms:
+                              parent:NAME   exclude children of NAME
+                              NAME          exclude exact/substring name
+                              /regex/flags  exclude by regex on item name
+                            Repeatable.
   --cols=N                  Override detected terminal width
   --no-color                Disable ANSI colors
 
@@ -193,7 +201,7 @@ if(showHelp || argv.includes("--help") || argv.includes("-h")) {
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75]",
   );
   process.exit(1);
 }
@@ -561,6 +569,22 @@ function matchesGrep(name) {
   return name.includes(grep);
 }
 
+function matchesExclude(it) {
+  for(const pat of excludePatterns) {
+    if(pat.startsWith("parent:")) {
+      const p = pat.slice(7);
+      if(it.parent === p) return true;
+      if(it.ancestorFns?.some(fn => fn.id?.name === p)) return true;
+    } else if(pat.startsWith("/") && pat.lastIndexOf("/") > 0) {
+      const last = pat.lastIndexOf("/");
+      if(new RegExp(pat.slice(1, last), pat.slice(last + 1)).test(it.name)) return true;
+    } else {
+      if(it.name === pat || it.name.includes(pat)) return true;
+    }
+  }
+  return false;
+}
+
 // ---------------------------------------------------------------------------
 // AST walking
 // ---------------------------------------------------------------------------
@@ -814,7 +838,41 @@ for(const arrow of oneLineArrows) {
   oneLineArrowsByName.set(arrow.name, arrow);
 }
 
-// Migratable candidates exclude 1-line arrow functions
+// ---------------------------------------------------------------------------
+// Exclude main-local short arrow functions that are NOT used by any function
+// declared inside main() (e.g. approveWrite, confirmRun, approveSelf, confirmAst).
+// ---------------------------------------------------------------------------
+function isMainLocalUnownedArrow(it) {
+  if(it.kind !== "fn" || it.isOneLineArrow) return false;
+  if(it.node?.type !== "ArrowFunctionExpression") return false;
+  if(it.parent !== "main") return false;
+
+  // Must be assigned to a local variable declaration inside main
+  const mainNode = allItems.find(x => x.name === "main" && x.kind === "fn")?.node;
+  if(!mainNode) return false;
+
+  const isLocalVarInMain = (mainNode.body?.body ?? []).some(stmt => {
+    if(stmt.type !== "VariableDeclaration") return false;
+    return stmt.declarations.some(d => d.init && d.init.start <= it.start && d.init.end >= it.end);
+  });
+  if(!isLocalVarInMain) return false;
+
+  // Check if any *other* function declared inside main() references it
+  const refName = it.rawName || it.name;
+  const callers = callSitesByName.get(refName) ?? [];
+  const usedByMainFn = callers.some(cs => {
+    if(!cs.enclosingFn) return false;
+    const isInsideMain = cs.enclosingFn.start >= mainNode.start && cs.enclosingFn.end <= mainNode.end;
+    const isMainItself = cs.enclosingFn === mainNode;
+    return isInsideMain && !isMainItself;
+  });
+
+  return !usedByMainFn;
+}
+
+// Migratable candidates exclude 1-line arrow functions.
+// (Main-local unowned arrows are filtered later in the enrichment loop,
+// after callSitesByName has been built.)
 const migratableItems = allItems.filter(it => !it.isOneLineArrow);
 
 // ---------------------------------------------------------------------------
@@ -1193,10 +1251,12 @@ function duplicationCost(item, deps) {
 const enriched = [];
 
 for(const it of migratableItems) {
+  if(isMainLocalUnownedArrow(it)) continue;
   if(parentFilter && it.parent !== parentFilter) continue;
   if(kind === "fn" && it.kind !== "fn") continue;
   if(kind === "class" && it.kind !== "class") continue;
   if(!matchesGrep(it.name)) continue;
+  if(matchesExclude(it)) continue;
   if(it.span < minLines || it.span > maxLines) continue;
 
   const deps = analyzeDeps(it);
