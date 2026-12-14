@@ -227,7 +227,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 |---|---|
 | `lib/gateway/freellm.js` | `Gateway` (§11), `keyCells`, `FREELLM_URL`. |
 | `lib/gateway/gateway-report.js` | `gatewayReport`, `reportText`: `/gateway status`. |
-| `lib/gateway/proxy-probe.js` | `proxySettings`, `setProxyEnabled`, `proxied`, `measure`, `exitIp`, `newExit` (Tor `NEWNYM`), `PROBE_URL`, `EXIT_IP_URL`. |
+| `lib/gateway/proxy-probe.js` | `proxySettings`, `setProxyEnabled`, `proxied`, `measure` (also stamps `proxyRtt`, a bare TCP connect to the proxy's host, and `exit`, its exit address), `exitIp`, `newExit` (Tor `NEWNYM`), `PROBE_URL`, `EXIT_IP_URL`. |
 | `lib/gateway/ip-check.js` | `externalIp`, `parseIp`, `isPublicIp`, `IP_HOSTS`. |
 | `lib/gateway/ip-fix.js` | `ipCandidates`, `routedKeys`, `routedAll`, `setKeyProxy`, `clearCooldowns`, `ipProxyTargets`, `ipLimitedPlatforms`, `ANON_PROXY`. §14. |
 | `lib/session/usage-baseline.js` | `baseline`, `baselineText`, `errorClass`: the numbers of usage.jsonl (turns, failure runs, per platform); run by `usage-baseline.js`. |
