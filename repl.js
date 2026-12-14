@@ -114,7 +114,7 @@ import { funnyName } from './lib/session/session-name.js';
 import { NetActivity } from './lib/tui/net-activity.js';
 import { traceChat } from './lib/clients/trace-chat.js';
 import { betterReason, stepText } from './lib/failover/takeover.js';
-import { loadKeyData, parseKeyScope, modelsOfKeys } from './lib/gateway/key-models.js';
+import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from './lib/gateway/key-models.js';
 import { externalIp } from './lib/gateway/ip-check.js';
 import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
 import { startLagWatch, timed } from './lib/lag.js';
@@ -3399,36 +3399,6 @@ function catalogId(name) {
  * this hundreds of times in a sort, and the group id is a regex.
  */
 const infoIndex = new WeakMap();
-
-function modelInfo(id) {
-  const catalog = gatewayRef?.modelsCached() ?? [];
-  const budgetRows = gatewayRef?.state?.budget?.models ?? [];
-  let ix = infoIndex.get(budgetRows);
-
-  if(!ix || ix.catalog !== catalog) {
-    const byId = new Map(catalog.map(m => [m.id, m]));
-    const used = new Map();
-    const add = (key, b) => {
-      const e = used.get(key) ?? used.set(key, { used: 0, budget: 0, rows: new Set() }).get(key);
-      if(e.rows.has(b)) return;
-      e.rows.add(b);
-      e.used += b.used ?? 0;
-      e.budget += b.budget ?? 0;
-    };
-
-    for(const b of budgetRows) {
-      add(b.modelId, b);
-      add(groupId(b.displayName ?? ''), b);
-    }
-
-    ix = { catalog, byId, used };
-    infoIndex.set(budgetRows, ix);
-  }
-
-  const m = ix.byId.get(id);
-  const u = ix.used.get(id);
-  return { ctx: m?.context_window ?? m?.context_length, tools: m?.capabilities?.tools, used: u?.used ?? 0, budget: u?.budget ?? 0 };
-}
 
 function ratingInputs(id) {
   const e = availability?.byModel.get(id);
