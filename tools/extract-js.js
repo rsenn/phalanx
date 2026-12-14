@@ -1625,8 +1625,8 @@ function buildMigrationPlan(targetPercent) {
   const commitMsgDefault = commitMessageTpl;
 
   const lines = [
-    "#!/usr/bin/env bash",
-    "set -euo pipefail",
+    "#!/bin/sh",
+    "set -eu",
     "",
     `# Migration plan for ${file} up to ${targetPercent}% of extractable lines (cheapest first, dependency-ordered)`,
     `# Target: ${Math.ceil(targetLines)} / ${totalExtractable} lines | Selected: ${selected.length} items (${coveredLines} lines, ${((100 * coveredLines) / totalExtractable).toFixed(1)}%)`,
@@ -1646,20 +1646,27 @@ function buildMigrationPlan(targetPercent) {
   }
 
   // ---- state dir + helpers ----
-  lines.push('SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"');
+  lines.push('SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"');
   lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
   lines.push('STATE_FILE="$STATE_DIR/state.env"');
   lines.push('BACKUP_DIR="$STATE_DIR/backups"');
   lines.push(`SRC_FILE=${JSON.stringify(file)}`);
   lines.push("");
+
+  lines.push(`shquote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }`);
+  lines.push(`escape_sed() { printf '%s' "$1" | sed 's/[&|\\\\]/\\\\&/g'; }`);
+  lines.push("");
+
   lines.push(`log()  { printf "\\033[36m[migrate]\\033[0m %s\\n" "$*"; }`);
   lines.push(`warn() { printf "\\033[33m[migrate]\\033[0m %s\\n" "$*" >&2; }`);
   lines.push(`fail() { printf "\\033[31m[migrate]\\033[0m %s\\n" "$*" >&2; exit 1; }`);
   lines.push("");
+
+  // ---- state + backup + smoke functions (must be defined before use) ----
   lines.push(`init_state() {`);
-  lines.push(`  if [[ -f "$STATE_FILE" ]]; then`);
+  lines.push(`  if [ -f "$STATE_FILE" ]; then`);
   lines.push(`    # shellcheck disable=SC1090`);
-  lines.push(`    source "$STATE_FILE"`);
+  lines.push(`    . "$STATE_FILE"`);
   lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
   lines.push(`    return 0`);
   lines.push(`  fi`);
@@ -1668,35 +1675,37 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`  STEP_DONE=0`);
   lines.push(`  MADE_COMMITS=0`);
   lines.push(`  TOTAL_STEPS=${stepCount}`);
-  lines.push(`  printf 'BASE_COMMIT=%q\\nSTEP_DONE=%q\\nMADE_COMMITS=%q\\nTOTAL_STEPS=%q\\n' "$BASE_COMMIT" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
   lines.push(`  log "Init state: base=$BASE_COMMIT, steps=$TOTAL_STEPS"`);
   lines.push(`}`);
   lines.push("");
+
   lines.push(`save_state() {`);
-  lines.push(`  printf 'BASE_COMMIT=%q\\nSTEP_DONE=%q\\nMADE_COMMITS=%q\\nTOTAL_STEPS=%q\\n' "$BASE_COMMIT" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
   lines.push(`}`);
   lines.push("");
+
   lines.push(`backup_file() {`);
   lines.push(`  local f="$1" slot="$2"`);
   lines.push(`  local dest="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
   lines.push(`  mkdir -p "$(dirname "$dest")"`);
-  lines.push(`  [[ -f "$f" ]] && cp -p "$f" "$dest" || true`);
+  lines.push(`  [ -f "$f" ] && cp -p "$f" "$dest" || true`);
   lines.push(`}`);
   lines.push("");
+
   lines.push(`restore_backup() {`);
   lines.push(`  local f="$1" slot="$2"`);
   lines.push(`  local src="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
-  lines.push(`  if [[ -f "$src" ]]; then cp -p "$src" "$f"; return 0; fi`);
+  lines.push(`  if [ -f "$src" ]; then cp -p "$src" "$f"; return 0; fi`);
   lines.push(`  return 1`);
   lines.push(`}`);
   lines.push("");
+
   lines.push(`run_smoke() {`);
   lines.push(`  local file="$1" name="$2" dest="$3"`);
   lines.push(`  local cmd=${JSON.stringify(smokeTemplate)}`);
-  lines.push(`  if [[ -z "$cmd" ]]; then log "smoke: (disabled)"; return 0; fi`);
-  lines.push(`  cmd="\${cmd//%F/$file}"`);
-  lines.push(`  cmd="\${cmd//%N/$name}"`);
-  lines.push(`  cmd="\${cmd//%D/$dest}"`);
+  lines.push(`  if [ -z "$cmd" ]; then log "smoke: (disabled)"; return 0; fi`);
+  lines.push(`  cmd=$(printf '%s' "$cmd" | sed -e "s|%F|$(escape_sed "$file")|g" -e "s|%N|$(escape_sed "$name")|g" -e "s|%D|$(escape_sed "$dest")|g")`);
   lines.push(`  log "smoke: $cmd"`);
   lines.push(`  if ! eval "$cmd"; then`);
   lines.push(`    warn "smoke test FAILED for $name"`);
@@ -1706,15 +1715,61 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`}`);
   lines.push("");
 
-  // ---- per-step code ----
+  // ---- rollback function ----
+  lines.push(`rollback() {`);
+  lines.push(`  if [ ! -f "$STATE_FILE" ]; then`);
+  lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
+  lines.push(`  fi`);
+  lines.push(`  # shellcheck disable=SC1090`);
+  lines.push(`  . "$STATE_FILE"`);
+  lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
+  if(commitEach) {
+    lines.push(`  if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
+    lines.push(`    log "Resetting git history past \${MADE_COMMITS} commit(s)"`);
+    lines.push(`    git reset --hard "\${BASE_COMMIT}" >/dev/null 2>&1 || git reset --soft HEAD~\${MADE_COMMITS} >/dev/null 2>&1 || true`);
+    lines.push(`  fi`);
+  }
+  lines.push(`  s=1`);
+  lines.push(`  while [ "$s" -le "\${STEP_DONE:-0}" ]; do`);
+  lines.push(`    restore_backup "$SRC_FILE" "$s" || true`);
+  lines.push(`    s=$((s + 1))`);
+  lines.push(`  done`);
+  lines.push(`  rm -f "$STATE_FILE"`);
+  lines.push(`  log "Rollback complete."`);
+  lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
+  lines.push(`    warn "working tree is dirty after rollback; review with: git status"`);
+  lines.push(`  fi`);
+  lines.push(`}`);
+  lines.push("");
+
+  // ---- arg dispatch (must happen before running steps) ----
+  lines.push(`case "\${1:-}" in`);
+  lines.push(`  rollback)`);
+  lines.push(`    rollback`);
+  lines.push(`    exit 0`);
+  lines.push(`    ;;`);
+  lines.push(`  "")`);
+  lines.push(`    init_state`);
+  lines.push(`    ;;`);
+  lines.push(`  *)`);
+  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
+  lines.push(`    exit 2`);
+  lines.push(`    ;;`);
+  lines.push(`esac`);
+  lines.push("");
+  lines.push(`log "Starting migration plan (${stepCount} steps)"`);
+  lines.push("");
+
+  // ---- per-step code (runs after init_state has defined state vars) ----
   selected.forEach((it, i) => {
     const slot = i + 1;
-    const args = ["qjsm", moverScript, JSON.stringify(file), JSON.stringify(it.name)];
+    const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
+    const args = ["qjsm", shq(moverScript), shq(file), shq(it.name)];
     if(it.argClosures.length > 0) {
-      args.push(`--lift-arg=${JSON.stringify(`${it.name}:${it.argClosures.join(",")}`)}`);
+      args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
     }
     if(it.stateClosures.length > 0) {
-      args.push(`--lift-state=${JSON.stringify(`${it.name}:${it.stateClosures.join(",")}`)}`);
+      args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
     }
     args.push("--move");
 
@@ -1742,20 +1797,19 @@ function buildMigrationPlan(targetPercent) {
       lines.push(`#   - ${cName}: ${cInfo.strategy} (${cInfo.reason})`);
     }
 
-    lines.push(`if [[ "\${STEP_DONE:-0}" -lt ${slot} ]]; then`);
+    lines.push(`if [ "\${STEP_DONE:-0}" -lt ${slot} ]; then`);
     lines.push(`  log "Step ${slot}/${stepCount}: ${it.name} -> ${it.destLabel}"`);
     lines.push(`  backup_file "$SRC_FILE" ${slot}`);
-    lines.push(`  backup_file ${JSON.stringify(it.classification.destFile)} ${slot} || true`);
+    lines.push(`  backup_file ${shq(it.classification.destFile)} ${slot} || true`);
     if(requireCleanTree) {
-      lines.push(`  if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then`);
+      lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
       lines.push(`    fail "working tree not clean before step ${slot}; commit or stash first (or drop --require-clean)"`);
       lines.push(`  fi`);
     }
     lines.push(`  ${args.join(" ")}`);
     if(commitEach) {
-      lines.push(`  git add -- "$SRC_FILE" ${JSON.stringify(it.classification.destFile)} 2>/dev/null || git add -A`);
+      lines.push(`  git add -- "$SRC_FILE" ${shq(it.classification.destFile)} 2>/dev/null || git add -A`);
 
-      // Build the commit subject and body once, at generation time.
       const destKind = it.classification.isNewFile ? "new" : "existing";
       const destPath = it.classification.destFile;
       const srcLines = `${it.startLine}-${it.endLine}`;
@@ -1782,10 +1836,9 @@ function buildMigrationPlan(targetPercent) {
         bodyParts.push(`Top-level deps: ${[...it.deps.topDeps].join(", ")}`);
       }
 
-      const bodyText = bodyParts.join("\\n"); // literal backslash-n for the shell heredoc
+      const bodyText = bodyParts.join("\n");
 
-      // Write via heredoc so multi-line commit messages survive shell quoting.
-      lines.push(`  commit_msg_subject=${JSON.stringify(subject)}`);
+      lines.push(`  commit_msg_subject=${shq(subject)}`);
       lines.push(`  commit_msg_body=$(cat <<'__COMMIT_MSG_EOF__'`);
       lines.push(bodyText);
       lines.push(`__COMMIT_MSG_EOF__`);
@@ -1797,15 +1850,15 @@ function buildMigrationPlan(targetPercent) {
       lines.push(`    MADE_COMMITS=$((MADE_COMMITS+1))`);
       lines.push(`  fi`);
     }
-    lines.push(`  if ! run_smoke "$SRC_FILE" ${JSON.stringify(it.name)} ${JSON.stringify(it.classification.destFile)}; then`);
+    lines.push(`  if ! run_smoke "$SRC_FILE" ${shq(it.name)} ${shq(it.classification.destFile)}; then`);
     if(noRollbackOnFailure) {
       lines.push(`    warn "smoke failed for step ${slot} (continuing due to --no-rollback-on-fail)"`);
     } else {
       lines.push(`    warn "rolling back step ${slot}..."`);
       lines.push(`    restore_backup "$SRC_FILE" ${slot} || true`);
-      lines.push(`    restore_backup ${JSON.stringify(it.classification.destFile)} ${slot} || true`);
+      lines.push(`    restore_backup ${shq(it.classification.destFile)} ${slot} || true`);
       if(commitEach) {
-        lines.push(`    if [[ "\${MADE_COMMITS:-0}" -gt 0 ]]; then`);
+        lines.push(`    if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
         lines.push(`      git reset --soft HEAD~1 >/dev/null 2>&1 || true`);
         lines.push(`      git checkout -- "$SRC_FILE" 2>/dev/null || true`);
         lines.push(`      MADE_COMMITS=$((MADE_COMMITS-1))`);
@@ -1821,49 +1874,6 @@ function buildMigrationPlan(targetPercent) {
     lines.push("");
   });
 
-  // ---- rollback ----
-  lines.push(`# ---- rollback ----`);
-  lines.push(`rollback() {`);
-  lines.push(`  if [[ ! -f "$STATE_FILE" ]]; then`);
-  lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
-  lines.push(`  fi`);
-  lines.push(`  # shellcheck disable=SC1090`);
-  lines.push(`  source "$STATE_FILE"`);
-  lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
-  if(commitEach) {
-    lines.push(`  if [[ "\${MADE_COMMITS:-0}" -gt 0 ]]; then`);
-    lines.push(`    log "Resetting git history past \${MADE_COMMITS} commit(s)"`);
-    lines.push(`    git reset --hard "\${BASE_COMMIT}" >/dev/null 2>&1 || git reset --soft HEAD~\${MADE_COMMITS} >/dev/null 2>&1 || true`);
-    lines.push(`  fi`);
-  }
-  lines.push(`  for((s=1; s<=\${STEP_DONE:-0}; s++)); do`);
-  lines.push(`    restore_backup "$SRC_FILE" "$s" || true`);
-  lines.push(`  done`);
-  lines.push(`  rm -f "$STATE_FILE"`);
-  lines.push(`  log "Rollback complete."`);
-  lines.push(`  if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then`);
-  lines.push(`    warn "working tree is dirty after rollback; review with: git status"`);
-  lines.push(`  fi`);
-  lines.push(`}`);
-  lines.push("");
-
-  // ---- arg dispatch ----
-  lines.push(`case "\${1:-}" in`);
-  lines.push(`  rollback)`);
-  lines.push(`    rollback`);
-  lines.push(`    exit 0`);
-  lines.push(`    ;;`);
-  lines.push(`  "")`);
-  lines.push(`    init_state`);
-  lines.push(`    ;;`);
-  lines.push(`  *)`);
-  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
-  lines.push(`    exit 2`);
-  lines.push(`    ;;`);
-  lines.push(`esac`);
-  lines.push("");
-  lines.push(`log "Starting migration plan (${stepCount} steps)"`);
-  lines.push("");
   lines.push(`log "Migration complete: $STEP_DONE/${stepCount} steps, ${coveredLines} lines"`);
   if(commitEach) {
     lines.push(`log "Commits made: $MADE_COMMITS (rollback with: $0 rollback)"`);
