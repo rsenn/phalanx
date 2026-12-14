@@ -8,40 +8,12 @@
  *
  * Usage:
  *   bun tools/extract-js.js <file.js> [options]
- *
- * Options:
- *   --all                Show all migratable declarations (no curation)
- *   --top-only           Only ast.body declarations
- *   --depth=N            Max nesting depth when scanning nested (default 2)
- *   --parent=NAME        Only nested declarations inside this parent
- *   --min=N / --max=N    Line span filter
- *   --grep=PATTERN       Name filter (substring or /regex/flags)
- *   --kind=fn|class      Only functions or classes
- *   --sort=cost|gain|net|lines|hardness|score|name  (default: cost, cheapest first)
- *   --cols=N             Override detected terminal width
- *   --lib-dir=DIR        Library root for classification (default: lib)
- *   --thresh=N           Min classification score for existing file (default: 20)
- *   --closures           Print detailed closure & similarity cluster breakdown
- *   --code               Print source for shown entries
- *   --json               Print JSON array
- *   --out=FILE           Write extracted code for shown entries
- *   --plan[=PCT]         Plan migration up to PCT% of extractable lines (default: first threshold, e.g. 25)
- *   --plan-out=FILE      Write generated migration script to FILE
- *   --mover=PATH         Path to move-function.js in generated script (default: ./tools/move-function.js)
- *   --smoke-test=CMD     Smoke test run after each migration (supports %F, %N, %D)
- *   --commit             Commit after each successful migration step
- *   --commit-msg=TPL     Commit message template (supports %F, %N, %D)
- *   --require-clean      Abort if the working tree is dirty before a step
- *   --no-rollback-on-fail Continue even if a smoke test fails (default: rollback & abort)
- *   --dep-order          Order plan by intra-file dependencies first (default: on)
- *   --no-dep-order       Disable dependency ordering (cost-only)
- *   --no-color           Disable ANSI colors
- *   --thresholds=25,50,75
  */
 
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import { fileURLToPath } from "url";
 import { parse } from "../../plot-cv/lib/meriyah.js";
 
 // ---------------------------------------------------------------------------
@@ -79,10 +51,25 @@ let planDependencyOrder = true;
 let showHelp = false;
 let callerBiasThresh = 3;
 let excludePatterns = [];
+let onlyExisting = false;
+
+// semantic search (CodeRankEmbed via coderank-query.js)
+let useSemantic = false;
+let semanticIndex = null;
+let semanticScript = null;
+let semanticModel = null;
+let semanticThresh = 0.2;
+let semanticTop = 5;
+let semanticQjsm = "qjsm";
+let semanticVerbose = true;
+let semanticCache = new Map();
+let semanticMargin = 0.1; // required improvement over current sim to override
+let noSemanticOverride = false; // flag-only mode
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
   else if(a === "--help" || a === "-h") showHelp = true;
+  else if(a === "--existing") onlyExisting = true;
   else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
   else if(a.startsWith("--exclude=")) excludePatterns.push(a.slice(10));
   else if(a === "--top-only") includeNested = false;
@@ -120,7 +107,34 @@ for(const a of argv) {
   else if(a === "--dep-order") planDependencyOrder = true;
   else if(a === "--no-dep-order") planDependencyOrder = false;
   else if(a === "--no-color") useColor = false;
-  else if(!a.startsWith("--") && !file) file = a;
+  else if(a === "--semantic") useSemantic = true;
+  else if(a.startsWith("--semantic-index=")) {
+    semanticIndex = a.slice(17);
+    useSemantic = true;
+  } else if(a.startsWith("--semantic-script=")) {
+    semanticScript = a.slice(18);
+    useSemantic = true;
+  } else if(a.startsWith("--semantic-model=")) {
+    semanticModel = a.slice(17);
+    useSemantic = true;
+  } else if(a.startsWith("--semantic-thresh=")) {
+    semanticThresh = parseFloat(a.slice(18));
+    useSemantic = true;
+  } else if(a.startsWith("--semantic-top=")) {
+    semanticTop = parseInt(a.slice(15), 10) || 5;
+    useSemantic = true;
+  } else if(a.startsWith("--qjsm=")) {
+    semanticQjsm = a.slice(8);
+    useSemantic = true;
+  } else if(a === "--no-semantic-verbose") semanticVerbose = false;
+  else if(a === "--semantic-verbose") semanticVerbose = true;
+  else if(a.startsWith("--semantic-margin=")) {
+    semanticMargin = parseFloat(a.slice(18)) || 0.1;
+    useSemantic = true;
+  } else if(a === "--semantic-no-override") {
+    noSemanticOverride = true;
+    useSemantic = true;
+  } else if(!a.startsWith("--") && !file) file = a;
 }
 
 const HELP_TEXT = `extract-js.js — grade and plan migrations of functions/classes into lib/
@@ -155,6 +169,25 @@ Destination classification
   --thresh=N                Min classification score for existing file (default: 20)
   --caller-bias=N           Max callers for caller-majority destination bias
                             (default: 3; 0 disables caller bias)
+
+Semantic destination refinement (CodeRankEmbed)
+  --semantic                Use CodeRankEmbed to refine destination fit.
+                            Invokes coderank-query.js with --text-file holding
+                            the function preamble comment + function body.
+  --semantic-index=FILE     Path to .coderank-index.json
+                            (default: <lib-dir>/.coderank-index.json)
+  --semantic-script=FILE    Path to coderank-query.js
+                            (default: ../../qjs-ort/examples/coderank-query.js)
+  --semantic-model=DIR      CodeRankEmbed model directory
+                            (default: ../../qjs-ort/models/sirasagi62--code-rank-embed-onnx)
+  --semantic-thresh=N       Min cosine similarity to trust semantic match
+                            (default: 0.20)
+  --semantic-top=N          Number of candidates to request (default: 5)
+  --qjsm=CMD                qjsm binary used to invoke query script (default: qjsm)
+  --[no-]semantic-verbose   Log query launch and decision to stderr
+  --semantic-margin=N       Required improvement over the current destination's
+                            cosine to allow override (default: 0.10)
+  --semantic-no-override    Only flag/annotate; never override static destination
 
 Output
   --closures                Print detailed closure & similarity cluster breakdown
@@ -200,6 +233,7 @@ Examples:
   bun tools/extract-js.js repl.js --all --sort=gain --closures
   bun tools/extract-js.js repl.js --plan=25 --plan-out=./migration-plan.sh \\
       --smoke-test='node --check %F' --commit --require-clean
+  bun tools/extract-js.js repl.js --plan=25 --semantic --semantic-thresh=0.25
 `;
 
 if(showHelp || argv.includes("--help") || argv.includes("-h")) {
@@ -209,7 +243,7 @@ if(showHelp || argv.includes("--help") || argv.includes("-h")) {
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75] [--semantic] [--semantic-index=FILE] [--semantic-script=FILE] [--semantic-model=DIR] [--semantic-thresh=N] [--semantic-top=N] [--qjsm=CMD]",
   );
   process.exit(1);
 }
@@ -485,6 +519,38 @@ function toKebab(name) {
     .toLowerCase();
 }
 
+// Coarsen new-file names by one nesting/context level:
+//   terminalColorGUI -> terminal-color-gui -> terminal-color (or color)
+// so tui/terminal-color-gui.js becomes tui/terminal-color.js / tui/color.js
+const ROLE_SUFFIXES = ["-gui", "-ui", "-view", "-pane", "-widget", "-control", "-ctl", "-helper", "-helpers", "-util", "-utils", "-manager", "-mgr", "-controller", "-handler", "-hook", "-hooks"];
+
+function coarsenNewFileRel(relPath, fnName) {
+  const dir = path.dirname(relPath) === "." ? "" : path.dirname(relPath);
+  const base = path.basename(relPath, ".js");
+
+  let stem = base;
+  for(const suf of ROLE_SUFFIXES) {
+    if(stem.endsWith(suf) && stem.length > suf.length + 1) {
+      stem = stem.slice(0, -suf.length);
+      break;
+    }
+  }
+
+  const camel = fnName || "";
+  const roleCamel = /(GUI|Ui|UI|View|Pane|Widget|Helper|Util|Manager|Controller|Handler|Hooks?)$/;
+  if(roleCamel.test(camel)) {
+    const stripped = camel.replace(roleCamel, "");
+    if(stripped.length >= 3) {
+      const parts = toKebab(stripped).split("-").filter(Boolean);
+      if(parts.length >= 2) stem = parts.slice(-1)[0];
+      else if(parts.length === 1) stem = parts[0];
+    }
+  }
+
+  const finalBase = (stem || base) + ".js";
+  return dir ? `${dir}/${finalBase}` : finalBase;
+}
+
 function walkJs(dir, out = []) {
   if(!fs.existsSync(dir)) return out;
   for(const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -552,6 +618,14 @@ const libIndex = libFiles.map(lf => {
     exportTokens: new Set(names.flatMap(tokenize)),
   };
 });
+
+// resolve semantic defaults relative to this script
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+if(useSemantic) {
+  if(!semanticIndex) semanticIndex = path.resolve(effectiveLibRoot, ".coderank-index.json");
+  if(!semanticScript) semanticScript = path.resolve(scriptDir, "../../qjs-ort/examples/coderank-query.js");
+  if(!semanticModel) semanticModel = path.resolve(scriptDir, "../../qjs-ort/models/sirasagi62--code-rank-embed-onnx");
+}
 
 // ---------------------------------------------------------------------------
 // Line helpers
@@ -700,7 +774,7 @@ function memberKeyName(keyNode) {
 }
 
 // ---------------------------------------------------------------------------
-// Declaration info (supports <class>.<property-name> for class methods)
+// Declaration info
 // ---------------------------------------------------------------------------
 function declInfo(node, className = null) {
   if(!node || typeof node !== "object") return null;
@@ -838,7 +912,6 @@ function recurseInto(node, nextDepth, parentFn, ancestorFns, currentClass) {
 
 collectFromBody(ast.body, 0, null, [], null);
 
-// One-line arrow helpers (kept separate; not listed as migratable functions)
 const oneLineArrows = allItems.filter(it => it.isOneLineArrow);
 const oneLineArrowsByName = new Map();
 for(const arrow of oneLineArrows) {
@@ -847,15 +920,13 @@ for(const arrow of oneLineArrows) {
 }
 
 // ---------------------------------------------------------------------------
-// Exclude main-local short arrow functions that are NOT used by any function
-// declared inside main() (e.g. approveWrite, confirmRun, approveSelf, confirmAst).
+// Exclude main-local unowned arrow functions
 // ---------------------------------------------------------------------------
 function isMainLocalUnownedArrow(it) {
   if(it.kind !== "fn" || it.isOneLineArrow) return false;
   if(it.node?.type !== "ArrowFunctionExpression") return false;
   if(it.parent !== "main") return false;
 
-  // Must be assigned to a local variable declaration inside main
   const mainNode = allItems.find(x => x.name === "main" && x.kind === "fn")?.node;
   if(!mainNode) return false;
 
@@ -865,7 +936,6 @@ function isMainLocalUnownedArrow(it) {
   });
   if(!isLocalVarInMain) return false;
 
-  // Check if any *other* function declared inside main() references it
   const refName = it.rawName || it.name;
   const callers = callSitesByName.get(refName) ?? [];
   const usedByMainFn = callers.some(cs => {
@@ -878,9 +948,6 @@ function isMainLocalUnownedArrow(it) {
   return !usedByMainFn;
 }
 
-// Migratable candidates exclude 1-line arrow functions.
-// (Main-local unowned arrows are filtered later in the enrichment loop,
-// after callSitesByName has been built.)
 const migratableItems = allItems.filter(it => !it.isOneLineArrow);
 
 // ---------------------------------------------------------------------------
@@ -976,6 +1043,190 @@ function countNestedSpans(item) {
 }
 
 // ---------------------------------------------------------------------------
+// Semantic destination refinement via CodeRankEmbed (coderank-query.js)
+// ---------------------------------------------------------------------------
+function logSemantic(...args) {
+  if(!useSemantic || !semanticVerbose) return;
+  const prefix = useColor ? "\x1b[35m[sem]\x1b[0m" : "[sem]";
+  console.error(`${prefix} ${args.join(" ")}`);
+}
+
+/* Grab the contiguous comment block immediately above the declaration. */
+function extractPreambleComment(startOffset) {
+  const lineStart = source.lastIndexOf("\n", Math.max(0, startOffset - 1)) + 1;
+  if(lineStart <= 0) return "";
+
+  let cursor = source.lastIndexOf("\n", lineStart - 2);
+  if(cursor < 0) return "";
+
+  const collected = [];
+  while(cursor >= 0) {
+    const nextNl = source.indexOf("\n", cursor + 1);
+    const lineEnd = nextNl < 0 ? source.length : nextNl;
+    const line = source.slice(cursor + 1, lineEnd);
+    const trimmed = line.trim();
+
+    if(trimmed === "" || trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*") || trimmed.startsWith("*/")) {
+      collected.unshift(line);
+      if(cursor === 0) break;
+      cursor = source.lastIndexOf("\n", cursor - 1);
+    } else {
+      break;
+    }
+  }
+
+  while(collected.length && collected[0].trim() === "") collected.shift();
+  return collected.join("\n");
+}
+
+/* Build the card passed to coderank-query.js: preamble comment + function body. */
+function extractFunctionCard(item) {
+  const preamble = extractPreambleComment(item.start);
+  const body = source.slice(item.start, item.end);
+  return [preamble, body].filter(Boolean).join("\n");
+}
+
+function querySemantic(item) {
+  const cacheKey = `${item.name}:${item.start}:${item.end}`;
+  if(semanticCache.has(cacheKey)) return semanticCache.get(cacheKey);
+
+  const card = extractFunctionCard(item);
+  const tmp = path.join(process.cwd(), `.semantic-card-${process.pid}-${item.start}.txt`);
+
+  const cmdArgs = [
+    semanticQjsm,
+    JSON.stringify(semanticScript),
+    JSON.stringify(semanticIndex),
+    `--text-file=${JSON.stringify(tmp)}`,
+    `--model=${JSON.stringify(semanticModel)}`,
+    `--top=${semanticTop}`,
+  ];
+  const cmdStr = cmdArgs.join(" ");
+
+  logSemantic(`launch: ${cmdStr}`);
+  logSemantic(`card: ${card.length} chars (function ${item.name}, ${item.span}L, preamble=${extractPreambleComment(item.start) ? "yes" : "no"})`);
+
+  let result = null;
+  const t0 = Date.now();
+
+  try {
+    fs.writeFileSync(tmp, card, "utf8");
+    const out = execSync(cmdStr, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+
+    const rows = [];
+    for(const line of out.split("\n")) {
+      const m = line.match(/^\s*([0-9.]+)\s+\[(file|dir)\]\s+(.+)$/);
+      if(m) rows.push({ sim: parseFloat(m[1]), kind: m[2], path: m[3].trim() });
+    }
+
+    logSemantic(`parsed ${rows.length} candidate(s) in ${Date.now() - t0}ms`);
+    for(const r of rows.slice(0, Math.min(5, rows.length))) {
+      logSemantic(`  candidate [${r.kind}] ${r.path}  sim=${r.sim.toFixed(4)}`);
+    }
+
+    if(rows.length) result = rows;
+  } catch(err) {
+    const stderr = err.stderr ? String(err.stderr).trim() : "";
+    logSemantic(`query failed (${Date.now() - t0}ms): ${err.message?.split("\n")[0] ?? err}`);
+    if(stderr) logSemantic(`stderr: ${stderr.split("\n").slice(0, 5).join(" | ")}`);
+  } finally {
+    try {
+      fs.unlinkSync(tmp);
+    } catch {}
+  }
+
+  semanticCache.set(cacheKey, result);
+  return result;
+}
+
+function applySemanticClassification(item) {
+  const staticDest = item.classification.destFile;
+  const staticIsNew = item.classification.isNewFile;
+  const staticReasons = item.classification.reasons || [];
+
+  const structurallyAnchored =
+    item.classification.bias || staticReasons.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:") || r.startsWith("coarse-hit:"));
+
+  const rows = querySemantic(item);
+  if(!rows || !rows.length) {
+    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
+    return;
+  }
+
+  const normRoot = effectiveLibRoot.replace(/\/+$/, "");
+  const currentRel = staticDest.startsWith(normRoot + "/") ? staticDest.slice(normRoot.length + 1).replace(/\.js$/, "") : staticDest.replace(/\.js$/, "");
+
+  const currentHit = rows.find(
+    r => r.kind === "file" && (r.path === currentRel + ".js" || r.path === currentRel || r.path === path.basename(currentRel) + ".js" || r.path === path.basename(currentRel)),
+  );
+
+  const currentSim = currentHit ? currentHit.sim : 0;
+  const topHit = rows.find(r => r.kind === "file") || rows[0];
+
+  const canOverride =
+    !noSemanticOverride &&
+    !staticIsNew &&
+    !structurallyAnchored &&
+    currentHit && // static dest must be in candidates
+    currentSim < semanticThresh &&
+    topHit &&
+    topHit.sim >= semanticThresh &&
+    topHit.sim >= currentSim + semanticMargin;
+
+  logSemantic(
+    `compare ${item.name}: static dest=${currentRel}` +
+      ` (${currentHit ? `sim=${currentSim.toFixed(4)}` : "not in candidates"})` +
+      `, new=${staticIsNew ? "yes" : "no"}` +
+      `, anchored=${structurallyAnchored ? "yes" : "no"}` +
+      `, threshold=${semanticThresh.toFixed(2)}, margin=${semanticMargin.toFixed(2)},` +
+      ` best=${topHit.path} (${topHit.sim.toFixed(4)}), canOverride=${canOverride ? "yes" : "no"}`,
+  );
+
+  if(canOverride) {
+    const targetRel = topHit.path.replace(/\.js$/, "");
+    const targetAbs = path.join(normRoot, targetRel + ".js");
+
+    if(fs.existsSync(targetAbs)) {
+      logSemantic(
+        `override ${item.name}: ${currentRel} -> ${targetRel}` +
+          ` (top ${topHit.sim.toFixed(4)} >= ${semanticThresh.toFixed(2)} and >= current ${currentSim.toFixed(4)} + ${semanticMargin.toFixed(2)})`,
+      );
+      item.classification = {
+        ...item.classification,
+        destFile: targetAbs,
+        destDir: path.dirname(targetAbs),
+        isNewFile: false,
+        label: `${targetRel} (sem)`,
+        semantic: {
+          sim: topHit.sim,
+          currentSim,
+          top: rows.slice(0, 3),
+          overriddenFrom: currentRel,
+          threshold: semanticThresh,
+          margin: semanticMargin,
+        },
+      };
+      item.destLabel = item.classification.label;
+      return;
+    }
+  }
+
+  const flagged = currentSim < semanticThresh && !staticIsNew;
+  logSemantic(`keep ${item.name}: ${currentRel}` + ` (${staticIsNew ? "new file" : flagged ? "LOW" : "ok"} sim=${currentSim.toFixed(4)})`);
+
+  item.classification = {
+    ...item.classification,
+    semantic: {
+      sim: currentSim,
+      flagged,
+      top: rows.slice(0, 3),
+      threshold: semanticThresh,
+      margin: semanticMargin,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Classification into lib/ (existing file or new file in existing folder)
 // ---------------------------------------------------------------------------
 function classifyDestination(item, deps) {
@@ -986,8 +1237,7 @@ function classifyDestination(item, deps) {
     if(n.type === "Literal" && typeof n.value === "string") for(const t of tokenize(n.value)) fnTokens.add(t);
   });
 
-  // Resolve imports used by this item to lib-relative paths
-  const fnImports = new Map(); // lib-relative file (no ext) -> raw import spec
+  const fnImports = new Map();
   for(const stmt of ast.body) {
     if(stmt.type !== "ImportDeclaration" || !stmt.source?.value) continue;
     for(const s of stmt.specifiers) {
@@ -1000,8 +1250,6 @@ function classifyDestination(item, deps) {
     }
   }
 
-  // Hard anchor: if imports point into lib/, only consider lib entries that
-  // match one of those import targets (file or directory).
   const importAnchoredEntries = (() => {
     if(fnImports.size === 0) return [];
     const hits = [];
@@ -1055,8 +1303,6 @@ function classifyDestination(item, deps) {
     })
     .sort((a, b) => b.score - a.score);
 
-  // If import-anchored hits exist, pick the best anchored entry regardless of
-  // generic token scoring.
   let best = null;
   if(importAnchoredEntries.length) {
     importAnchoredEntries.sort((a, b) => b.score - a.score);
@@ -1077,7 +1323,6 @@ function classifyDestination(item, deps) {
     };
   }
 
-  // New file: place it in the anchored import directory if any, else best dir
   let chosenDir = "";
   if(importAnchoredEntries.length) {
     chosenDir = importAnchoredEntries[0].entry.dir || "";
@@ -1088,35 +1333,41 @@ function classifyDestination(item, deps) {
     const withDir = libIndex.find(e => e.dir);
     chosenDir = withDir ? withDir.dir : "";
   }
-  const kebab = `${toKebab(item.rawName || item.name)}.js`;
-  const newFile = chosenDir ? path.join(effectiveLibRoot, chosenDir, kebab) : path.join(effectiveLibRoot, kebab);
-  const newRel = chosenDir ? `${chosenDir}/${kebab}` : kebab;
 
+  const kebab = `${toKebab(item.rawName || item.name)}.js`;
+  const rawRel = chosenDir ? `${chosenDir}/${kebab}` : kebab;
+  const coarseRel = coarsenNewFileRel(rawRel, item.rawName || item.name);
+  const existingCoarse = libIndex.find(e => e.rel === coarseRel.replace(/\.js$/, ""));
+
+  if(existingCoarse) {
+    return {
+      destFile: existingCoarse.file,
+      destDir: existingCoarse.dir || ".",
+      isNewFile: false,
+      score: best?.score ?? 0,
+      reasons: [...(best?.reasons ?? []), `coarse-hit:${coarseRel}`],
+      label: `${existingCoarse.rel} (ex)`,
+    };
+  }
+
+  const newFile = path.join(effectiveLibRoot, coarseRel);
   return {
     destFile: newFile,
-    destDir: chosenDir || ".",
+    destDir: path.dirname(coarseRel) === "." ? "." : path.dirname(coarseRel),
     isNewFile: true,
     score: best?.score ?? 0,
     reasons: best?.reasons ?? [],
-    label: `+${newRel}`,
+    label: `+${coarseRel}`,
   };
 }
 
 // ---------------------------------------------------------------------------
 // Caller-based destination bias
 // ---------------------------------------------------------------------------
-// For an item with few callers, prefer the destination where most of its
-// callers will live. This keeps callers and callees together and reduces
-// cross-file imports (and, in the worst case, circular imports).
-//
-// Callers are looked up via callSitesByName. Each call site carries the
-// enclosing function node; we resolve that back to an enriched item to get
-// its destination. Call sites not inside a migratable function are counted
-// as "stays in source file".
 function computeCallerVotes(item, enrichedByName, enrichedByNode) {
   const calls = callSitesByName.get(item.rawName || item.name) ?? [];
-  const votes = new Map(); // destFile -> count
-  const details = new Map(); // destFile -> Set<callerName>
+  const votes = new Map();
+  const details = new Map();
   const sourceAbs = path.resolve(file);
 
   for(const cs of calls) {
@@ -1134,7 +1385,7 @@ function pickCallerDestination(item, enrichedByName, enrichedByNode) {
   const { votes, details, callerCount } = computeCallerVotes(item, enrichedByName, enrichedByNode);
 
   if(callerCount === 0 || callerCount > callerBiasThresh) {
-    return null; // too many callers: existing lib-fit logic wins
+    return null;
   }
 
   let bestDest = null;
@@ -1146,8 +1397,6 @@ function pickCallerDestination(item, enrichedByName, enrichedByNode) {
     }
   }
 
-  // Require a clear majority of callers on one destination, and never
-  // override to the source file itself (that would un-migrate the item).
   const sourceAbs = path.resolve(file);
   if(!bestDest || bestDest === sourceAbs) return null;
   if(bestCount < 2) return null;
@@ -1162,6 +1411,7 @@ function pickCallerDestination(item, enrichedByName, enrichedByNode) {
     callerNames,
   };
 }
+
 // ---------------------------------------------------------------------------
 // Dependency & closure lifting analysis
 // ---------------------------------------------------------------------------
@@ -1237,7 +1487,6 @@ function analyzeDeps(item) {
           return false;
         });
 
-      // --- classify closure binding ---
       const declNode = closureHit.declNode;
       const isFunctionScoped = closureHit.ancestor && closureHit.ancestor.type !== "Program";
 
@@ -1278,8 +1527,6 @@ function analyzeDeps(item) {
         strategy = "state";
         reason = calls.length === 0 ? "no local call sites with var in scope -> export as state" : "not in scope at all call sites -> export as state";
 
-        // If the binding is a parameter of the immediate enclosing function and
-        // that function is itself being migrated, prefer arg.
         const isParamOfImmediateAncestor = closureHit.kind === "param" && closureHit.ancestor && closureHit.ancestor === item.ancestorFns[item.ancestorFns.length - 1];
 
         if(isParamOfImmediateAncestor && !isReassigned) {
@@ -1371,7 +1618,7 @@ for(const it of migratableItems) {
       if(info.strategy === "arg") {
         closureFriction += info.mutatedInFn ? 6 : 2.5;
       } else if(info.strategy === "helper") {
-        closureFriction += 1.5; // co-locate/inline; no exported state
+        closureFriction += 1.5;
       } else {
         closureFriction += 5;
       }
@@ -1420,14 +1667,21 @@ for(const it of migratableItems) {
     closureCount: deps.closures.size,
     topDepCount: deps.topDeps.size,
   };
+
+  const isEntrypoint = it.name === "main" || it.rawName === "main" || (it.kind === "fn" && it.parent === null && /^main$|^run$|^cli$/.test(it.rawName || ""));
+  itemObj.isEntrypoint = isEntrypoint;
+
   itemObj.segment = classifySegment(itemObj);
   enriched.push(itemObj);
+}
+
+for(const it of enriched) {
+  it.hasNestedMigratableChildren = enriched.some(o => o !== it && o.start >= it.start && o.end <= it.end && o.depth > it.depth);
 }
 
 // ---------------------------------------------------------------------------
 // Second-pass destination bias from callers
 // ---------------------------------------------------------------------------
-// Build lookups: name -> item, AST node -> item (for resolving call sites).
 const enrichedByName = new Map();
 const enrichedByNode = new Map();
 for(const it of enriched) {
@@ -1437,8 +1691,6 @@ for(const it of enriched) {
   if(it.wrapNode) enrichedByNode.set(it.wrapNode, it);
 }
 
-// Fixpoint: iterate the caller-voting pass until destinations stop moving.
-// Bounded to a few rounds because chains (f -> g -> h) converge quickly.
 const MAX_BIAS_ROUNDS = 3;
 let biasChanges = 0;
 
@@ -1449,21 +1701,16 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
     if(!pick) continue;
     if(pick.destFile === it.classification.destFile) continue;
 
-    // Do not override an import-origin anchored destination with caller votes.
     if(it.classification.reasons?.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:"))) {
       continue;
     }
 
-    // Only override when the caller vote beats the lib-fit logic, OR when
-    // the current pick is a brand-new file and the caller destination
-    // already exists in lib/ (or already has other items targeting it).
     const currentIsNew = it.classification.isNewFile;
     const callerIsExisting = libIndex.some(e => path.resolve(e.file) === path.resolve(pick.destFile));
     const alreadyTargeted = enriched.some(o => o !== it && o.classification.destFile === pick.destFile);
 
     if(!currentIsNew && !callerIsExisting && !alreadyTargeted) continue;
 
-    // Compute the display label for the new destination.
     const relLib = (() => {
       const normRoot = effectiveLibRoot.replace(/\/+$/, "");
       const p = pick.destFile;
@@ -1484,7 +1731,6 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
       },
     };
     it.destLabel = newLabel;
-    // Recompute cost: existing-lib destinations cost less; new files cost more.
     it.cost = Math.max(0.5, it.cost + (callerIsExisting ? -4 : 4));
     changed++;
   }
@@ -1493,10 +1739,33 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
 }
 
 // ---------------------------------------------------------------------------
+// Semantic refinement pass (after caller bias)
+// ---------------------------------------------------------------------------
+if(useSemantic) {
+  if(!fs.existsSync(semanticIndex)) {
+    console.error(`semantic: index not found: ${semanticIndex}`);
+    process.exit(1);
+  }
+  if(!fs.existsSync(semanticScript)) {
+    console.error(`semantic: query script not found: ${semanticScript}`);
+    process.exit(1);
+  }
+  if(!fs.existsSync(semanticModel)) {
+    console.error(`semantic: model dir not found: ${semanticModel}`);
+    process.exit(1);
+  }
+  logSemantic(`index=${semanticIndex}`);
+  logSemantic(`script=${semanticScript}`);
+  logSemantic(`model=${semanticModel}`);
+  logSemantic(`thresh=${semanticThresh} top=${semanticTop} qjsm=${semanticQjsm}`);
+  for(const it of enriched) {
+    applySemanticClassification(it);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Intra-file dependency graph between migratable items
 // ---------------------------------------------------------------------------
-// Edge A -> B means "A references B" and B is still in the source file.
-// To avoid circular imports, B must be migrated before A.
 const itemByName = new Map();
 const itemByRawName = new Map();
 for(const it of enriched) {
@@ -1620,23 +1889,21 @@ const similarityClusters = [];
     if(groupMembers.length >= 2) {
       for(const m of groupMembers) visited.add(m.name);
       const commonClosures = [...new Set(groupMembers.flatMap(m => [...m.deps.closures.keys()]))];
-      // shared-closure branch
       similarityClusters.push({
-        key: commonClosures.slice(0, 3).join("+") || it.destLabel, // was it.destLabel
+        key: commonClosures.slice(0, 3).join("+") || it.destLabel,
         members: groupMembers.map(m => m.name),
         closures: commonClosures,
-        dest: it.destLabel, // was it.destLabel
+        dest: it.destLabel,
         type: "shared-closure",
       });
     } else if(sameDestPeers.length >= 1) {
       const destGroup = [it, ...sameDestPeers];
       for(const m of destGroup) visited.add(m.name);
-      // shared-dest branch
       similarityClusters.push({
-        key: it.destLabel, // was it.destLabel
+        key: it.destLabel,
         members: destGroup.map(m => m.name),
         closures: [],
-        dest: it.destLabel, // was it.destLabel
+        dest: it.destLabel,
         type: "shared-dest",
       });
     }
@@ -1654,7 +1921,7 @@ for(const it of enriched) {
 }
 
 // ---------------------------------------------------------------------------
-// Curation & sorting (default: sort by cost ascending = cheapest first)
+// Curation & sorting
 // ---------------------------------------------------------------------------
 const totalExtractable = enriched.reduce((s, it) => s + it.span, 0);
 
@@ -1685,8 +1952,7 @@ if(!showAll && thresholds.length > 0 && totalExtractable > 0) {
   shown = curated;
 }
 
-// Determine which 1-line arrow helpers are used inside the *listed* (shown) migratable functions
-const usedOneliners = []; // { arrow, users: string[] }
+const usedOneliners = [];
 {
   const shownByName = new Set(shown.map(s => s.name));
   for(const arrow of oneLineArrows) {
@@ -1704,9 +1970,6 @@ const usedOneliners = []; // { arrow, users: string[] }
   }
 }
 
-// ---------------------------------------------------------------------------
-// Annotate each shown row with its in-plan dependency chain reference
-// ---------------------------------------------------------------------------
 const shownIndex = new Map();
 shown.forEach((it, i) => shownIndex.set(it, i + 1));
 
@@ -1729,27 +1992,32 @@ for(const it of shown) {
 }
 
 // ---------------------------------------------------------------------------
-// Migration plan generator (e.g. until 25%, cheapest first)
+// Migration plan generator
 // ---------------------------------------------------------------------------
 function buildMigrationPlan(targetPercent) {
   if(totalExtractable <= 0) return { items: [], coveredLines: 0, targetLines: 0, pct: 0 };
   const targetLines = (totalExtractable * targetPercent) / 100;
 
-  // 1. Order candidates so dependencies come first (unless disabled).
-  //    Ties within each "ready" layer are broken by cost/net.
+  const eligible = enriched.filter(it => {
+    if(it.hasNestedMigratableChildren) return false;
+    if(it.isEntrypoint || it.name === "main" || it.rawName === "main") return false;
+    if(onlyExisting) {
+      if(it.classification.isNewFile) return false;
+      if((it.classification.score ?? 0) < classThresh) return false;
+    }
+    return true;
+  });
+
   let orderedItems;
   let cyclicItems = [];
   if(planDependencyOrder) {
-    const topo = topoOrder(enriched);
+    const topo = topoOrder(eligible);
     orderedItems = topo.order;
     cyclicItems = topo.leftover;
   } else {
-    orderedItems = [...enriched].sort((a, b) => a.cost - b.cost || b.net - a.net);
+    orderedItems = [...eligible].sort((a, b) => a.cost - b.cost || b.net - a.net);
   }
 
-  // 2. Greedy pick in that order until we hit the target line count.
-  //    Deps come first, so any dep that will be moved is already in
-  //    `selected` before its caller is considered.
   const selected = [];
   const selectedSet = new Set();
   let coveredLines = 0;
@@ -1757,6 +2025,8 @@ function buildMigrationPlan(targetPercent) {
   for(const it of orderedItems) {
     if(coveredLines >= targetLines) break;
     if(it.net <= 0) continue;
+    if(it.hasNestedMigratableChildren) continue;
+    if(it.isEntrypoint || it.name === "main" || it.rawName === "main") continue;
 
     const overlapsChosen = selected.some(s => (it.start >= s.start && it.end <= s.end) || (s.start >= it.start && s.end <= it.end));
     if(overlapsChosen) continue;
@@ -1766,12 +2036,14 @@ function buildMigrationPlan(targetPercent) {
     coveredLines += it.span;
   }
 
-  // 3. If there were cycle members, append them at the end (cheapest first)
-  //    so the operator can see them clearly in the plan.
   if(planDependencyOrder && cyclicItems.length > 0) {
     for(const it of cyclicItems) {
+      if(coveredLines >= targetLines) break; // also fixes the 80.5% overshoot
       if(selectedSet.has(it)) continue;
       if(it.net <= 0) continue;
+      if(it.hasNestedMigratableChildren) continue;
+      if(it.isEntrypoint || it.name === "main" || it.rawName === "main") continue;
+
       selected.push(it);
       selectedSet.add(it);
       coveredLines += it.span;
@@ -1780,7 +2052,6 @@ function buildMigrationPlan(targetPercent) {
 
   const smokeTemplate = smokeTestCmd ?? "";
   const stepCount = selected.length;
-  const commitMsgDefault = commitMessageTpl;
 
   const lines = [
     "#!/bin/sh",
@@ -1792,7 +2063,6 @@ function buildMigrationPlan(targetPercent) {
     "",
   ];
 
-  // Cycle warning at the top of the plan
   if(planDependencyOrder) {
     const cyc = findCycle(selected);
     if(cyc && cyc.length) {
@@ -1803,7 +2073,6 @@ function buildMigrationPlan(targetPercent) {
     }
   }
 
-  // ---- state dir + helpers ----
   lines.push('SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"');
   lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
   lines.push('STATE_FILE="$STATE_DIR/state.env"');
@@ -1820,10 +2089,8 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`fail() { printf "\\033[31m[migrate]\\033[0m %s\\n" "$*" >&2; exit 1; }`);
   lines.push("");
 
-  // ---- state + backup + smoke functions (must be defined before use) ----
   lines.push(`init_state() {`);
   lines.push(`  if [ -f "$STATE_FILE" ]; then`);
-  lines.push(`    # shellcheck disable=SC1090`);
   lines.push(`    . "$STATE_FILE"`);
   lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
   lines.push(`    return 0`);
@@ -1873,12 +2140,10 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`}`);
   lines.push("");
 
-  // ---- rollback function ----
   lines.push(`rollback() {`);
   lines.push(`  if [ ! -f "$STATE_FILE" ]; then`);
   lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
   lines.push(`  fi`);
-  lines.push(`  # shellcheck disable=SC1090`);
   lines.push(`  . "$STATE_FILE"`);
   lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
   if(commitEach) {
@@ -1900,7 +2165,6 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`}`);
   lines.push("");
 
-  // ---- arg dispatch (must happen before running steps) ----
   lines.push(`case "\${1:-}" in`);
   lines.push(`  rollback)`);
   lines.push(`    rollback`);
@@ -1918,7 +2182,6 @@ function buildMigrationPlan(targetPercent) {
   lines.push(`log "Starting migration plan (${stepCount} steps)"`);
   lines.push("");
 
-  // ---- per-step code (runs after init_state has defined state vars) ----
   selected.forEach((it, i) => {
     const slot = i + 1;
     const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -1936,8 +2199,23 @@ function buildMigrationPlan(targetPercent) {
 
     lines.push(`# ---- step ${slot}/${stepCount}: ${it.name} ----`);
     lines.push(`#   source: ${file}:${it.startLine}-${it.endLine} (${it.span}L, ${it.kind})`);
-    lines.push(`#   dest:   ${it.destLabel}${it.classification.isNewFile ? " (new file)" : " (existing lib file)"}`);
+    lines.push(`#   dest:   ${it.classification.isNewFile ? "[NEW] " : ""}${it.destLabel}${it.classification.isNewFile ? " (new file)" : " (existing lib file)"}`);
     lines.push(`#   why:    cost=${it.cost.toFixed(1)} gain=${it.gain.toFixed(2)} net=${it.net}${it.classification.bias ? ` | bias: ${it.classification.bias.reason}` : ""}`);
+
+    if(it.classification.semantic) {
+      const sm = it.classification.semantic;
+      if(sm.overriddenFrom) {
+        lines.push(`#   semantic: ${sm.sim.toFixed(3)} (overridden from ${sm.overriddenFrom}; thresh=${sm.threshold})`);
+      } else if(sm.flagged) {
+        lines.push(`#   semantic: ${sm.sim.toFixed(3)} (LOW — review; thresh=${sm.threshold}; top: ${sm.top.map(t => `${t.path}:${t.sim.toFixed(2)}`).join(", ")})`);
+      } else {
+        lines.push(`#   semantic: ${sm.sim.toFixed(3)} (thresh=${sm.threshold})`);
+      }
+      if(sm.top?.length) {
+        lines.push(`#   semantic-top: ${sm.top.map(t => `${t.path}=${t.sim.toFixed(4)}`).join(", ")}`);
+      }
+    }
+
     lines.push(
       `#   lift:   ${it.liftsToPureFn ? `pure via arg (${it.argClosures[0]})` : it.closureCount ? it.liftSummary : "none"}${it.deps.imports.size ? ` | imports: ${[...it.deps.imports].join(",")}` : ""}${it.deps.topDeps.size ? ` | top-deps: ${[...it.deps.topDeps].join(",")}` : ""}`,
     );
@@ -1976,6 +2254,11 @@ function buildMigrationPlan(targetPercent) {
       bodyParts.push(`Moved: ${it.name} (${it.span}L, cost ${it.cost.toFixed(1)}, gain ${it.gain.toFixed(2)})`);
       bodyParts.push(`  from ${path.basename(file)}:${srcLines}`);
       bodyParts.push(`  to   ${destPath} (${destKind})`);
+      if(it.classification.semantic) {
+        const sm = it.classification.semantic;
+        const semLine = sm.overriddenFrom ? `semantic ${sm.sim.toFixed(3)} (overridden from ${sm.overriddenFrom})` : `semantic ${sm.sim.toFixed(3)}${sm.flagged ? " (LOW)" : ""}`;
+        bodyParts.push(`  ${semLine}`);
+      }
       bodyParts.push("");
       if(it.closureCount === 0) {
         bodyParts.push(`Lifted along: none`);
@@ -2055,6 +2338,9 @@ function renderPlanSummary(plan) {
   const total = plan.items.length;
   outLine("");
   outLine(bold(`Migration plan: ${path.basename(file)} -> ${planPct}% target`));
+  if(useSemantic) {
+    outLine(`${bold("Semantic:")} index=${semanticIndex} script=${semanticScript} thresh=${semanticThresh} top=${semanticTop}`);
+  }
   outLine(
     `${bold("Target:")} ${planPct}% (${Math.ceil(plan.targetLines)}L of ${totalExtractable}L extractable)  ` + `${bold("Selected:")} ${total} items / ${plan.coveredLines}L (${plan.pct.toFixed(1)}%)`,
   );
@@ -2065,12 +2351,11 @@ function renderPlanSummary(plan) {
     const slot = i + 1;
     const src = `${path.basename(file)}:${it.startLine}-${it.endLine}`;
 
-    // Header line: step, name, source range, destination
     outLine(bold(`[${slot}/${total}] `) + accent(it.name) + dim(`  (${it.kind}, ${it.span}L)`) + dim("  ") + src);
 
-    // Destination + why
     outLine(
       `    ${bold("dest:")} ${it.destLabel}` +
+        (it.classification.isNewFile ? ` ${accent("[NEW]")}` : "") +
         `  ${dim("|")}  ${bold("cost:")} ${it.cost.toFixed(1)}` +
         `  ${dim("|")}  ${bold("gain:")} ${it.gain.toFixed(2)}` +
         `  ${dim("|")}  ${bold("net:")} ${it.net}`,
@@ -2087,7 +2372,12 @@ function renderPlanSummary(plan) {
     else reasons.push("existing lib file");
     outLine(`    ${bold("why:")} ${reasons.join(" · ")}`);
 
-    // What is lifted / migrated along
+    if(it.classification.semantic) {
+      const sm = it.classification.semantic;
+      const tag = sm.overriddenFrom ? accent("overridden") : sm.flagged ? accent("LOW") : dim("ok");
+      outLine(`    ${bold("semantic:")} ${sm.sim.toFixed(3)} (${tag})  ${dim(sm.top.map(t => `${t.path} ${t.sim.toFixed(2)}`).join(" · "))}`);
+    }
+
     const lifted = [];
     if(it.liftsToPureFn) {
       lifted.push(`pure via arg (${it.argClosures[0]})`);
@@ -2106,7 +2396,6 @@ function renderPlanSummary(plan) {
       outLine(`    ${bold("lifted along:")} ${dim("none")}`);
     }
 
-    // Dependency ordering note
     if(planDependencyOrder) {
       const deps = [...(depsGraph.get(it) ?? [])];
       const moved = deps.filter(d => plan.items.includes(d)).map(d => `${d.name}`);
@@ -2115,14 +2404,12 @@ function renderPlanSummary(plan) {
       if(left.length) outLine(`    ${bold("deps stay in source:")} ${left.join(", ")}`);
     }
 
-    // Closure detail lines (same as script comments)
     for(const [cName, cInfo] of it.deps.closures) {
       outLine(`      - ${cName}: ${cInfo.strategy} — ${cInfo.reason}`);
     }
     outLine("");
   });
 
-  // Cycle warning
   if(planDependencyOrder) {
     const cyc = findCycle(plan.items);
     if(cyc && cyc.length) {
@@ -2158,6 +2445,7 @@ if(asJson) {
           segment: it.segment,
           cluster: it.clusterKey,
           destination: it.classification,
+          semantic: it.classification.semantic ?? null,
           liftsToPureFn: it.liftsToPureFn,
           argClosures: it.argClosures,
           helperClosures: it.helperClosures,
@@ -2218,20 +2506,26 @@ if(planPct !== null) {
 }
 
 // ---------------------------------------------------------------------------
-// Print table (responsive to terminal width, never wrapping)
+// Print table
 // ---------------------------------------------------------------------------
 const closureUserCount = enriched.filter(i => i.closureCount > 0).length;
 const existingDestCount = enriched.filter(i => !i.classification.isNewFile).length;
+const newDestCount = enriched.filter(i => i.classification.isNewFile).length;
 
 outLine(`\n${bold("File:")} ${path.basename(file)}  ${dim(`(${totalLines}L, ${termCols} cols)`)}`);
 outLine(
   `${bold("Migratable:")} ${enriched.length}  ${bold("Lines:")} ${totalExtractable}  ${bold("Closures:")} ${closureUserCount}  ${bold("Existing lib:")} ${existingDestCount}  ${bold("Sort:")} ${sortBy}`,
 );
+outLine(`${bold("New dests:")} ${newDestCount} (marked [NEW] in table)`);
+if(useSemantic) {
+  outLine(`${bold("Semantic:")} index=${semanticIndex} thresh=${semanticThresh} top=${semanticTop}`);
+}
 if(!showAll) {
   const shownLines = shown.reduce((s, it) => s + it.span, 0);
   outLine(`${bold("Shown:")} ${shown.length} (${((100 * shownLines) / Math.max(1, totalExtractable)).toFixed(1)}%)`);
 }
 outLine(dim("Seg: ") + cyan("S0 cheap+ex-lib") + dim(" · ") + magenta("S1 low-cost") + dim(" · ") + blue("S2 mod") + dim(" · ") + dim(slate("S3 heavy")));
+outLine(dim("Marks: [NEW] new file/dir · ⚑ caller-bias · ◆ semantic override · ⚠ semantic LOW"));
 outLine("");
 
 const W_IDX = 4;
@@ -2330,6 +2624,13 @@ for(const it of shown) {
   }
   idx++;
 
+  let destMark = "";
+  if(it.classification.isNewFile) destMark += " [NEW]";
+  if(it.classification.bias) destMark += " ⚑";
+  if(it.classification.semantic) {
+    destMark += it.classification.semantic.overriddenFrom ? " ◆" : it.classification.semantic.flagged ? " ⚠" : "";
+  }
+
   const rowText = formatTableRow({
     idx: idxCell,
     seg: segLabel,
@@ -2343,7 +2644,7 @@ for(const it of shown) {
     range,
     name: it.name,
     lift: it.liftSummary,
-    dest: it.classification.bias ? `${it.destLabel} ⚑` : it.destLabel,
+    dest: `${it.destLabel}${destMark}`,
   });
 
   outLine(rowColor(rowText));
@@ -2371,16 +2672,6 @@ outLine(
     `${blue(`■ S2:${sCounts[2]}/${sLines[2]}L`)}  ` +
     `${dim(slate(`■ S3:${sCounts[3]}/${sLines[3]}L`))}`,
 );
-
-// 1-line arrow helpers used within listed migratable functions
-/*if(usedOneliners.length > 0) {
-  outLine("");
-  outLine(bold("=== 1-Line Arrow Helpers Used by Listed Functions ==="));
-  for(const { arrow, users } of usedOneliners) {
-    outLine(`${accent(arrow.name)} :${arrow.startLine}`);
-    outLine(`  ${dim("used by:")} ${users.join(", ")}`);
-  }
-}*/
 
 if(showCode) {
   outLine(`\n${bold("=== CODE ===")}\n`);
