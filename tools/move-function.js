@@ -1097,7 +1097,6 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
       if(!target.named.has(sym)) target.named.set(sym, sym);
     }
   }
-
   // Remove old ImportDeclarations wherever they appeared in bodyText
   let strippedBody = bodyText;
   if(existingImportStmts.length > 0) {
@@ -1110,12 +1109,34 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
   }
 
   strippedBody = strippedBody.replace(/^\s*\n+/, "");
+
+  // --- NEW: split off a leading comment prologue so imports go AFTER it ---
+  let prologue = "";
+  const prologueMatch = strippedBody.match(/^(?:\s*\/\*[\s\S]*?\*\/\s*|\s*(?:\/\/[^\n]*\n)+)/);
+  if(prologueMatch) {
+    prologue = prologueMatch[0];
+    strippedBody = strippedBody.slice(prologue.length);
+    // Trim the blank lines that separated prologue from the body
+    strippedBody = strippedBody.replace(/^\s*\n+/, "");
+  }
+  // ---------------------------------------------------------------------
+
   const mergedBlock = orderedSources.map(src => formatImportStatement(bySource.get(src))).join("\n");
 
-  if(!strippedBody) {
-    return `${shebang}${mergedBlock}\n`;
+  if(!mergedBlock) {
+    // Nothing to insert; just reassemble
+    const body = strippedBody ? `${prologue}${strippedBody}` : prologue;
+    return `${shebang}${body}`;
   }
-  return `${shebang}${mergedBlock}\n\n${strippedBody}`;
+
+  if(!strippedBody) {
+    // No body: prologue (if any) then imports
+    return `${shebang}${prologue ? prologue.trimEnd() + "\n\n" : ""}${mergedBlock}\n`;
+  }
+
+  // Reassemble: shebang → prologue → imports → body
+  const prologuePart = prologue ? prologue.trimEnd() + "\n\n" : "";
+  return `${shebang}${prologuePart}${mergedBlock}\n\n${strippedBody}`;
 }
 
 // ---------------------------------------------------------------------------
