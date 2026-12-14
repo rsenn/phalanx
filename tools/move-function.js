@@ -253,9 +253,7 @@ if(!sourceFile || fnSpecsRaw.length === 0) {
   console.error("Error: missing <source.js> and/or function name(s).\n");
   console.error("Run with --help for full usage, or:\n");
   console.error("  bun move-function.js <source.js> <fn1[:dest]> [fn2[:dest] ...] [options]\n");
-  console.error(
-    "Options: --move --dry --force --thresh=N --no-deps --keep-outer --no-promote-closure --lift-arg=SPEC --lift-state=SPEC --shared-state=FILE --verbose --help",
-  );
+  console.error("Options: --move --dry --force --thresh=N --no-deps --keep-outer --no-promote-closure --lift-arg=SPEC --lift-state=SPEC --shared-state=FILE --verbose --help");
   process.exit(1);
 }
 
@@ -277,12 +275,22 @@ function parseFnSpec(raw) {
 const fnSpecs = fnSpecsRaw.map(parseFnSpec);
 const funcNames = fnSpecs.map(s => s.name);
 
-vlog("CLI:", JSON.stringify({
-  sourceFile,
-  fnSpecs,
-  doMove, dryRun, force, noDeps, keepOuter, promoteClosure,
-  sharedStateFile, threshold, verbose,
-}));
+vlog(
+  "CLI:",
+  JSON.stringify({
+    sourceFile,
+    fnSpecs,
+    doMove,
+    dryRun,
+    force,
+    noDeps,
+    keepOuter,
+    promoteClosure,
+    sharedStateFile,
+    threshold,
+    verbose,
+  }),
+);
 
 function getForcedStrategy(fnName, varName) {
   if(forcedArgVars.get(fnName)?.has(varName) || forcedArgVars.get("*")?.has(varName)) return "arg";
@@ -294,31 +302,152 @@ function getForcedStrategy(fnName, varName) {
 // Globals & lib index
 // ---------------------------------------------------------------------------
 const GLOBALS = new Set([
-  "console", "process", "globalThis", "global", "Math", "JSON", "Object", "Array",
-  "String", "Number", "Boolean", "Symbol", "BigInt", "Date", "RegExp", "Error",
-  "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError",
-  "URIError", "AggregateError", "Promise", "Set", "Map", "WeakSet", "WeakMap",
-  "WeakRef", "FinalizationRegistry", "Buffer", "ArrayBuffer", "SharedArrayBuffer",
-  "DataView", "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array",
-  "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array",
-  "BigInt64Array", "BigUint64Array", "setTimeout", "clearTimeout", "setInterval",
-  "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask",
-  "structuredClone", "require", "module", "exports", "__dirname", "__filename",
-  "undefined", "NaN", "Infinity", "parseInt", "parseFloat", "isNaN", "isFinite",
-  "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent", "escape",
-  "unescape", "eval", "Function", "Reflect", "Proxy", "Intl", "Bun", "Deno",
-  "window", "document", "navigator", "fetch", "Request", "Response", "Headers",
-  "URL", "URLSearchParams", "TextEncoder", "TextDecoder", "AbortController",
-  "AbortSignal", "ReadableStream", "WritableStream", "TransformStream", "Blob",
-  "File", "FormData", "atob", "btoa", "crypto", "performance", "arguments",
-  "this", "super", "util", "fs", "deep", "std",
+  "console",
+  "process",
+  "globalThis",
+  "global",
+  "Math",
+  "JSON",
+  "Object",
+  "Array",
+  "String",
+  "Number",
+  "Boolean",
+  "Symbol",
+  "BigInt",
+  "Date",
+  "RegExp",
+  "Error",
+  "TypeError",
+  "RangeError",
+  "SyntaxError",
+  "ReferenceError",
+  "EvalError",
+  "URIError",
+  "AggregateError",
+  "Promise",
+  "Set",
+  "Map",
+  "WeakSet",
+  "WeakMap",
+  "WeakRef",
+  "FinalizationRegistry",
+  "Buffer",
+  "ArrayBuffer",
+  "SharedArrayBuffer",
+  "DataView",
+  "Int8Array",
+  "Uint8Array",
+  "Uint8ClampedArray",
+  "Int16Array",
+  "Uint16Array",
+  "Int32Array",
+  "Uint32Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "setTimeout",
+  "clearTimeout",
+  "setInterval",
+  "clearInterval",
+  "setImmediate",
+  "clearImmediate",
+  "queueMicrotask",
+  "structuredClone",
+  "require",
+  "module",
+  "exports",
+  "__dirname",
+  "__filename",
+  "undefined",
+  "NaN",
+  "Infinity",
+  "parseInt",
+  "parseFloat",
+  "isNaN",
+  "isFinite",
+  "encodeURI",
+  "decodeURI",
+  "encodeURIComponent",
+  "decodeURIComponent",
+  "escape",
+  "unescape",
+  "eval",
+  "Function",
+  "Reflect",
+  "Proxy",
+  "Intl",
+  "Bun",
+  "Deno",
+  "window",
+  "document",
+  "navigator",
+  "fetch",
+  "Request",
+  "Response",
+  "Headers",
+  "URL",
+  "URLSearchParams",
+  "TextEncoder",
+  "TextDecoder",
+  "AbortController",
+  "AbortSignal",
+  "ReadableStream",
+  "WritableStream",
+  "TransformStream",
+  "Blob",
+  "File",
+  "FormData",
+  "atob",
+  "btoa",
+  "crypto",
+  "performance",
+  "arguments",
+  "this",
+  "super",
+  "util",
+  "fs",
+  "deep",
+  "std",
 ]);
 
 const STOPWORDS = new Set([
-  "get", "set", "run", "do", "make", "new", "is", "has", "to", "from", "of",
-  "the", "and", "for", "with", "into", "out", "on", "in", "by", "js", "id",
-  "data", "value", "node", "item", "items", "list", "map", "obj", "object",
-  "array", "str", "fn", "func",
+  "get",
+  "set",
+  "run",
+  "do",
+  "make",
+  "new",
+  "is",
+  "has",
+  "to",
+  "from",
+  "of",
+  "the",
+  "and",
+  "for",
+  "with",
+  "into",
+  "out",
+  "on",
+  "in",
+  "by",
+  "js",
+  "id",
+  "data",
+  "value",
+  "node",
+  "item",
+  "items",
+  "list",
+  "map",
+  "obj",
+  "object",
+  "array",
+  "str",
+  "fn",
+  "func",
 ]);
 
 function tokenize(str) {
@@ -799,12 +928,22 @@ function findClosureVars(funcName, declInfo) {
           strategy,
           forced: !!forced,
         });
-        vlog(`  closure var ${name}: ${foundDecl.type} in enclosing fn → strategy=${strategy}${forced ? " (forced)" : ""} (mutFn=${mutatedInFn}, mutFile=${mutatedInFile}, inScopeAtCalls=${inScopeAtCalls})`);
+        vlog(
+          `  closure var ${name}: ${foundDecl.type} in enclosing fn → strategy=${strategy}${forced ? " (forced)" : ""} (mutFn=${mutatedInFn}, mutFile=${mutatedInFile}, inScopeAtCalls=${inScopeAtCalls})`,
+        );
         break;
       }
     }
   }
-  vlog(`closure for ${funcName}: ${closure.size} var(s) → arg=[${[...closure].filter(([, c]) => c.strategy === "arg").map(([k]) => k).join(", ")}] state=[${[...closure].filter(([, c]) => c.strategy === "state").map(([k]) => k).join(", ")}]`);
+  vlog(
+    `closure for ${funcName}: ${closure.size} var(s) → arg=[${[...closure]
+      .filter(([, c]) => c.strategy === "arg")
+      .map(([k]) => k)
+      .join(", ")}] state=[${[...closure]
+      .filter(([, c]) => c.strategy === "state")
+      .map(([k]) => k)
+      .join(", ")}]`,
+  );
   vlogExit();
   return closure;
 }
