@@ -16,9 +16,10 @@
  * merges imports cleanly at the top of existing destination files.
  *
  * Usage:
- *   bun move-function.js <source.js> <fn1> [fn2 ...] [options]
+ *   bun move-function.js <source.js> <fn1[:dest]> [fn2[:dest] ...] [options]
  *
  * Options:
+ *   --help, -h            Show this help and exit
  *   --move                Remove moved declarations from source
  *   --dry                 Print plan + generated code, no writes
  *   --force               Allow low-confidence destination
@@ -29,6 +30,7 @@
  *   --lift-arg=SPEC       Force arg lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-state=SPEC     Force state export lifting: "fn:a,b" or "a,b" (repeatable)
  *   --shared-state=FILE   Put promoted state vars into this file
+ *   --verbose, -v         Log progress to stderr
  */
 
 import fs from "fs";
@@ -50,10 +52,28 @@ let keepOuter = false;
 let promoteClosure = true;
 let sharedStateFile = null;
 let threshold = 20;
+let verbose = false;
+let showHelp = false;
 
 // Map<fnName | '*', Set<varName>>
 const forcedArgVars = new Map();
 const forcedStateVars = new Map();
+
+// Verbose logger — writes to stderr with a consistent prefix
+let vlogDepth = 0;
+function vlog(...args) {
+  if(!verbose) return;
+  const indent = "  ".repeat(vlogDepth);
+  console.error(`[v] ${indent}${args.join(" ")}`);
+}
+function vlogEnter(...args) {
+  vlog(...args);
+  vlogDepth++;
+}
+function vlogExit(...args) {
+  vlogDepth = Math.max(0, vlogDepth - 1);
+  vlog(...args);
+}
 
 function addSpec(map, raw) {
   for(const part of raw
@@ -78,12 +98,14 @@ function addSpec(map, raw) {
 }
 
 for(const a of argv) {
-  if(a === "--move") doMove = true;
+  if(a === "--help" || a === "-h") showHelp = true;
+  else if(a === "--move") doMove = true;
   else if(a === "--dry") dryRun = true;
   else if(a === "--force") force = true;
   else if(a === "--no-deps") noDeps = true;
   else if(a === "--keep-outer") keepOuter = true;
   else if(a === "--no-promote-closure") promoteClosure = false;
+  else if(a === "--verbose" || a === "-v") verbose = true;
   else if(a.startsWith("--lift-arg=")) addSpec(forcedArgVars, a.slice(11));
   else if(a.startsWith("--lift-state=")) addSpec(forcedStateVars, a.slice(13));
   else if(a.startsWith("--shared-state=")) sharedStateFile = a.slice(15);
@@ -91,15 +113,176 @@ for(const a of argv) {
   else positional.push(a);
 }
 
-const sourceFile = positional[0];
-const funcNames = positional.slice(1);
+// ---------------------------------------------------------------------------
+// Help
+// ---------------------------------------------------------------------------
+function printHelp() {
+  const text = `
+move-function.js — extract/move functions (and classes) + closure deps into lib/<domain>/<module>.js
 
-if(!sourceFile || funcNames.length === 0) {
+USAGE
+  bun move-function.js <source.js> <fn1[:dest]> [fn2[:dest] ...] [options]
+
+ARGUMENTS
+  <source.js>           Source file to move declarations out of (e.g. repl.js)
+  <fn1[:dest]>          One or more top-level or nested function/class names.
+                        Each name may optionally carry an explicit destination
+                        file path after a colon:
+                          listWidth                  → classified into lib/…
+                          listWidth:lib/tui/tui.js   → forced to that file
+                        The explicit destination form bypasses scoring and
+                        --thresh entirely. The file will be created if missing.
+
+OPTIONS
+  -h, --help            Show this help and exit
+
+  --move                Remove the moved declarations from the source file.
+                        Without this, only the destination is written and the
+                        source keeps its declarations (call sites / imports in
+                        the source are still updated when needed).
+
+  --dry                 Print the plan and the generated destination code to
+                        stdout without writing any files. Exits after printing.
+
+  --force               Allow a destination even when the classification score
+                        is below the threshold. Only bypasses the threshold;
+                        the top-scored candidate is still used as destination.
+
+  --thresh=N            Minimum classification score required to accept a
+                        destination (default: 20). Higher = stricter matching.
+
+  --no-deps             Skip the top-level dependency closure. Moved functions
+                        will not pull along other top-level declarations they
+                        reference.
+
+  --keep-outer          Do not lift closure variables at all — just report them.
+                        Useful for inspecting what would need lifting before
+                        committing to a strategy.
+
+  --no-promote-closure  Disable automatic closure lifting (neither "arg" nor
+                        "state" strategies are auto-applied). Equivalent to
+                        --keep-outer for the auto-promotion decision.
+
+  --lift-arg=SPEC       Force closure vars to be lifted as extra parameters.
+                        SPEC forms:
+                          "fn:a,b"   lift vars a,b for function fn
+                          "a,b"      lift vars a,b for all moved functions
+                        Repeatable. Comma-separated; use ";" or "|" inside a
+                        single SPEC to list multiple vars for one fn key.
+
+  --lift-state=SPEC     Force closure vars to be lifted to exported module state.
+                        Same SPEC grammar as --lift-arg.
+                        Repeatable.
+
+  --shared-state=FILE   Put all promoted state vars into this file instead of
+                        into each function's destination file. The source file
+                        will import them from FILE.
+
+  -v, --verbose         Log progress to stderr (indexing, closure analysis,
+                        classification scores, per-file writes, offsets of
+                        removed declarations, merged import groups). Does not
+                        affect stdout (plan report / --dry output).
+
+EXPLICIT DESTINATIONS
+  Any function name in the positional list may carry a destination after a
+  colon:  <fn>:<relative/path.js>
+  When present:
+    * classification is skipped (no scoring, no --thresh check)
+    * the destination path is used verbatim (relative to the current dir)
+    * missing destination files are created
+    * the destination file is NOT required to exist in lib/ (any path works)
+
+LIFTING STRATEGIES
+  arg   Adds the closure var(s) as parameters to the moved function and appends
+        the corresponding arguments at every call site in the source file.
+        Auto-chosen when the var is not mutated and is in scope at all call
+        sites.
+
+  state Promotes the closure var declaration(s) to module scope
+        (export const/let ...), removes them from the enclosing scope, and
+        imports them back into the source file. Auto-chosen when the var is
+        mutated, or when it is not in scope at all call sites.
+
+EXAMPLES
+  # Dry-run: see where "listWidth" would go and the generated code
+  bun move-function.js repl.js listWidth --dry
+
+  # Force "listWidth" into lib/tui/tui.js regardless of classification
+  bun move-function.js repl.js listWidth:lib/tui/tui.js --move --dry
+  bun move-function.js repl.js listWidth:lib/tui/tui.js --move
+
+  # Mixed: one explicit destination, one classified
+  bun move-function.js repl.js listWidth:lib/tui/tui.js prepareRestart --move
+
+  # Move several functions at once with verbose progress
+  bun move-function.js repl.js prepareRestart routingLines --move -v
+
+  # Force a closure var to become an argument / exported state
+  bun move-function.js repl.js text --lift-state='text:ids' --move
+  bun move-function.js repl.js helper --lift-arg='opts,ctx' --move
+
+  # Put all promoted state into one shared file
+  bun move-function.js repl.js foo --shared-state=lib/state.js --move
+
+  # Accept a low-confidence destination
+  bun move-function.js repl.js weirdFn --force --move
+
+NOTES
+  * Destination is chosen by classification against the lib/ index: exact export
+    match (+100), dir/file/export token matches, and import-path hints. If no
+    candidate clears --thresh, the script aborts with suggestions; use --force
+    to override.
+  * An explicit <fn>:<dest> destination overrides classification completely.
+  * Leading comments attached to a moved declaration are migrated with it. If
+    the declaration has its own comment, no "// Moved from ..." header is added.
+  * Existing destination files have their imports merged at the top.
+  * Use --verbose to see per-var closure decisions and candidate scores.
+`;
+  console.log(text);
+}
+
+if(showHelp) {
+  printHelp();
+  process.exit(0);
+}
+
+const sourceFile = positional[0];
+const fnSpecsRaw = positional.slice(1);
+
+if(!sourceFile || fnSpecsRaw.length === 0) {
+  console.error("Error: missing <source.js> and/or function name(s).\n");
+  console.error("Run with --help for full usage, or:\n");
+  console.error("  bun move-function.js <source.js> <fn1[:dest]> [fn2[:dest] ...] [options]\n");
   console.error(
-    "Usage: move-function.js <source.js> <fn1> [fn2 ...] [--move] [--dry] [--force] [--thresh=N] [--no-deps] [--keep-outer] [--no-promote-closure] [--lift-arg=fn:x,y] [--lift-state=fn:z] [--shared-state=FILE]",
+    "Options: --move --dry --force --thresh=N --no-deps --keep-outer --no-promote-closure --lift-arg=SPEC --lift-state=SPEC --shared-state=FILE --verbose --help",
   );
   process.exit(1);
 }
+
+// Parse each positional fn spec as "name" or "name:dest/path.js"
+function parseFnSpec(raw) {
+  // Only treat the first colon as the separator if what follows looks like a path
+  // (contains '/' or ends with '.js'). This avoids breaking on exotic names.
+  const idx = raw.indexOf(":");
+  if(idx > 0) {
+    const name = raw.slice(0, idx).trim();
+    const dest = raw.slice(idx + 1).trim();
+    if(name && dest && (dest.includes("/") || dest.endsWith(".js"))) {
+      return { name, dest };
+    }
+  }
+  return { name: raw.trim(), dest: null };
+}
+
+const fnSpecs = fnSpecsRaw.map(parseFnSpec);
+const funcNames = fnSpecs.map(s => s.name);
+
+vlog("CLI:", JSON.stringify({
+  sourceFile,
+  fnSpecs,
+  doMove, dryRun, force, noDeps, keepOuter, promoteClosure,
+  sharedStateFile, threshold, verbose,
+}));
 
 function getForcedStrategy(fnName, varName) {
   if(forcedArgVars.get(fnName)?.has(varName) || forcedArgVars.get("*")?.has(varName)) return "arg";
@@ -111,152 +294,31 @@ function getForcedStrategy(fnName, varName) {
 // Globals & lib index
 // ---------------------------------------------------------------------------
 const GLOBALS = new Set([
-  "console",
-  "process",
-  "globalThis",
-  "global",
-  "Math",
-  "JSON",
-  "Object",
-  "Array",
-  "String",
-  "Number",
-  "Boolean",
-  "Symbol",
-  "BigInt",
-  "Date",
-  "RegExp",
-  "Error",
-  "TypeError",
-  "RangeError",
-  "SyntaxError",
-  "ReferenceError",
-  "EvalError",
-  "URIError",
-  "AggregateError",
-  "Promise",
-  "Set",
-  "Map",
-  "WeakSet",
-  "WeakMap",
-  "WeakRef",
-  "FinalizationRegistry",
-  "Buffer",
-  "ArrayBuffer",
-  "SharedArrayBuffer",
-  "DataView",
-  "Int8Array",
-  "Uint8Array",
-  "Uint8ClampedArray",
-  "Int16Array",
-  "Uint16Array",
-  "Int32Array",
-  "Uint32Array",
-  "Float32Array",
-  "Float64Array",
-  "BigInt64Array",
-  "BigUint64Array",
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "setImmediate",
-  "clearImmediate",
-  "queueMicrotask",
-  "structuredClone",
-  "require",
-  "module",
-  "exports",
-  "__dirname",
-  "__filename",
-  "undefined",
-  "NaN",
-  "Infinity",
-  "parseInt",
-  "parseFloat",
-  "isNaN",
-  "isFinite",
-  "encodeURI",
-  "decodeURI",
-  "encodeURIComponent",
-  "decodeURIComponent",
-  "escape",
-  "unescape",
-  "eval",
-  "Function",
-  "Reflect",
-  "Proxy",
-  "Intl",
-  "Bun",
-  "Deno",
-  "window",
-  "document",
-  "navigator",
-  "fetch",
-  "Request",
-  "Response",
-  "Headers",
-  "URL",
-  "URLSearchParams",
-  "TextEncoder",
-  "TextDecoder",
-  "AbortController",
-  "AbortSignal",
-  "ReadableStream",
-  "WritableStream",
-  "TransformStream",
-  "Blob",
-  "File",
-  "FormData",
-  "atob",
-  "btoa",
-  "crypto",
-  "performance",
-  "arguments",
-  "this",
-  "super",
-  "util",
-  "fs",
-  "deep",
-  "std",
+  "console", "process", "globalThis", "global", "Math", "JSON", "Object", "Array",
+  "String", "Number", "Boolean", "Symbol", "BigInt", "Date", "RegExp", "Error",
+  "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError",
+  "URIError", "AggregateError", "Promise", "Set", "Map", "WeakSet", "WeakMap",
+  "WeakRef", "FinalizationRegistry", "Buffer", "ArrayBuffer", "SharedArrayBuffer",
+  "DataView", "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array",
+  "Uint16Array", "Int32Array", "Uint32Array", "Float32Array", "Float64Array",
+  "BigInt64Array", "BigUint64Array", "setTimeout", "clearTimeout", "setInterval",
+  "clearInterval", "setImmediate", "clearImmediate", "queueMicrotask",
+  "structuredClone", "require", "module", "exports", "__dirname", "__filename",
+  "undefined", "NaN", "Infinity", "parseInt", "parseFloat", "isNaN", "isFinite",
+  "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent", "escape",
+  "unescape", "eval", "Function", "Reflect", "Proxy", "Intl", "Bun", "Deno",
+  "window", "document", "navigator", "fetch", "Request", "Response", "Headers",
+  "URL", "URLSearchParams", "TextEncoder", "TextDecoder", "AbortController",
+  "AbortSignal", "ReadableStream", "WritableStream", "TransformStream", "Blob",
+  "File", "FormData", "atob", "btoa", "crypto", "performance", "arguments",
+  "this", "super", "util", "fs", "deep", "std",
 ]);
 
 const STOPWORDS = new Set([
-  "get",
-  "set",
-  "run",
-  "do",
-  "make",
-  "new",
-  "is",
-  "has",
-  "to",
-  "from",
-  "of",
-  "the",
-  "and",
-  "for",
-  "with",
-  "into",
-  "out",
-  "on",
-  "in",
-  "by",
-  "js",
-  "id",
-  "data",
-  "value",
-  "node",
-  "item",
-  "items",
-  "list",
-  "map",
-  "obj",
-  "object",
-  "array",
-  "str",
-  "fn",
-  "func",
+  "get", "set", "run", "do", "make", "new", "is", "has", "to", "from", "of",
+  "the", "and", "for", "with", "into", "out", "on", "in", "by", "js", "id",
+  "data", "value", "node", "item", "items", "list", "map", "obj", "object",
+  "array", "str", "fn", "func",
 ]);
 
 function tokenize(str) {
@@ -429,7 +491,9 @@ function extractExportsAndImports(file) {
 }
 
 const LIB_ROOT = "lib";
+vlogEnter(`Indexing ${LIB_ROOT}/ ...`);
 const libFiles = walkJs(LIB_ROOT);
+vlog(`found ${libFiles.length} js file(s) under ${LIB_ROOT}/`);
 const libIndex = libFiles.map(file => {
   const rel = file.replace(/^lib\//, "").replace(/\.js$/, "");
   const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
@@ -447,10 +511,12 @@ const libIndex = libFiles.map(file => {
     exportTokens: new Set(names.flatMap(tokenize)),
   };
 });
+vlogExit(`lib index ready: ${libIndex.length} entry(ies)`);
 
 // ---------------------------------------------------------------------------
 // Parse source
 // ---------------------------------------------------------------------------
+vlogEnter(`Parsing source ${sourceFile} ...`);
 const source = fs.readFileSync(sourceFile, "utf8");
 const ast = parse(source, {
   sourceType: "module",
@@ -459,6 +525,8 @@ const ast = parse(source, {
   ranges: true,
   loc: true,
 });
+vlog(`parsed ${ast.body.length} top-level statement(s), ${source.length} chars`);
+vlogExit();
 
 // ---------------------------------------------------------------------------
 // Leading comment extraction for declarations
@@ -545,6 +613,7 @@ function extractLeadingComment(text, nodeStart) {
 // ---------------------------------------------------------------------------
 // Index all declarations + call sites + file writes
 // ---------------------------------------------------------------------------
+vlogEnter("Indexing declarations, call sites, and writes ...");
 const allDecls = new Map();
 
 function registerDeclaration(node, wrapNode, kind, parentFn, ancestorFns) {
@@ -601,6 +670,7 @@ function walkBodyForDecls(body, parentFn, ancestorFns) {
 }
 
 walkBodyForDecls(ast.body, null, []);
+vlog(`registered ${allDecls.size} declaration(s): ${[...allDecls.keys()].slice(0, 20).join(", ")}${allDecls.size > 20 ? ", …" : ""}`);
 
 const callSitesByName = new Map();
 const fileWrites = new Set();
@@ -643,19 +713,24 @@ const fileWrites = new Set();
   }
   walkSource(ast, null, null);
 }
+vlog(`collected ${callSitesByName.size} distinct callee name(s), ${fileWrites.size} written identifier(s)`);
+vlogExit();
 
 const topLevelNames = new Set();
 for(const stmt of ast.body) for(const b of getTopLevelBoundNames(stmt)) topLevelNames.add(b);
+vlog(`top-level bound names: ${[...topLevelNames].join(", ") || "(none)"}`);
 
 // ---------------------------------------------------------------------------
 // Closure analysis with per-var lift strategy ('arg' | 'state')
 // ---------------------------------------------------------------------------
 function findClosureVars(funcName, declInfo) {
+  vlogEnter(`closure analysis for ${funcName} ...`);
   const { node: targetNode, ancestorFns } = declInfo;
   const locals = collectLocals(targetNode);
   const { refs, writes } = collectIdentifierUsage(targetNode);
   const closure = new Map();
   const calls = callSitesByName.get(funcName) ?? [];
+  vlog(`${locals.size} local(s), ${refs.size} referenced name(s), ${calls.length} call site(s), ${ancestorFns.length} enclosing fn(s)`);
 
   for(const name of refs) {
     if(locals.has(name) || GLOBALS.has(name)) continue;
@@ -677,6 +752,7 @@ function findClosureVars(funcName, declInfo) {
           strategy,
           forced: !!forced,
         });
+        vlog(`  closure var ${name}: param of enclosing fn → strategy=${strategy}${forced ? " (forced)" : ""}`);
         break;
       }
 
@@ -723,10 +799,13 @@ function findClosureVars(funcName, declInfo) {
           strategy,
           forced: !!forced,
         });
+        vlog(`  closure var ${name}: ${foundDecl.type} in enclosing fn → strategy=${strategy}${forced ? " (forced)" : ""} (mutFn=${mutatedInFn}, mutFile=${mutatedInFile}, inScopeAtCalls=${inScopeAtCalls})`);
         break;
       }
     }
   }
+  vlog(`closure for ${funcName}: ${closure.size} var(s) → arg=[${[...closure].filter(([, c]) => c.strategy === "arg").map(([k]) => k).join(", ")}] state=[${[...closure].filter(([, c]) => c.strategy === "state").map(([k]) => k).join(", ")}]`);
+  vlogExit();
   return closure;
 }
 
@@ -739,6 +818,7 @@ function resolveDependencies(declInfo) {
   const { refs } = collectIdentifierUsage(targetNode);
   const freeVars = new Set();
   for(const r of refs) if(!locals.has(r) && !GLOBALS.has(r)) freeVars.add(r);
+  vlog(`  deps: ${freeVars.size} free var(s) initially: ${[...freeVars].join(", ") || "(none)"}`);
 
   const collectedDecls = [],
     collectedImports = [],
@@ -787,6 +867,7 @@ function resolveDependencies(declInfo) {
   }
 
   const unresolved = [...freeVars].filter(n => !collectedNames.has(n) && !GLOBALS.has(n));
+  vlog(`  deps resolved: ${collectedImports.length} import(s), ${collectedDecls.length} decl(s), ${unresolved.length} unresolved`);
   return { imports: collectedImports, decls: collectedDecls, names: collectedNames, unresolved };
 }
 
@@ -794,12 +875,14 @@ function resolveDependencies(declInfo) {
 // Classification
 // ---------------------------------------------------------------------------
 function classifyFunction(funcName, targetNode, deps) {
+  vlogEnter(`classify ${funcName} ...`);
   const fnTokens = new Set(tokenize(funcName));
   deep.forEach(targetNode, n => {
     if(!n || typeof n !== "object") return;
     if(n.type === "Identifier" && n.name) for(const t of tokenize(n.name)) fnTokens.add(t);
     if(n.type === "Literal" && typeof n.value === "string") for(const t of tokenize(n.value)) fnTokens.add(t);
   });
+  vlog(`  fnTokens: ${[...fnTokens].join(", ") || "(none)"}`);
 
   const fnImports = new Set();
   for(const stmt of ast.body) {
@@ -812,6 +895,7 @@ function classifyFunction(funcName, targetNode, deps) {
     }
   }
   for(const imp of deps.imports) if(imp.source?.value) fnImports.add(imp.source.value);
+  if(fnImports.size) vlog(`  fnImports: ${[...fnImports].join(", ")}`);
 
   const scored = libIndex.map(entry => {
     let score = 0;
@@ -846,6 +930,12 @@ function classifyFunction(funcName, targetNode, deps) {
   });
 
   scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 3);
+  for(const t of top) {
+    if(t.score > 0) vlog(`    candidate ${String(t.score).padStart(4)}  ${t.file}  [${t.reasons.slice(0, 4).join("; ")}]`);
+  }
+  if(top.length === 0 || top[0].score === 0) vlog("    no candidate scored above 0");
+  vlogExit();
   return scored;
 }
 
@@ -912,6 +1002,7 @@ function getCallSiteArgEdits(funcName, argVars) {
   if(argVars.length === 0) return [];
   const calls = callSitesByName.get(funcName) ?? [];
   const edits = [];
+  vlog(`  call-site edits for ${funcName}: ${calls.length} call(s), appending [${argVars.join(", ")}]`);
 
   for(const { callNode } of calls) {
     const args = callNode.arguments ?? [];
@@ -1111,7 +1202,7 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
 
   strippedBody = strippedBody.replace(/^\s*\n+/, "");
 
-  // --- NEW: split off a leading comment prologue so imports go AFTER it ---
+  // --- split off a leading comment prologue so imports go AFTER it ---
   let prologue = "";
   const prologueMatch = strippedBody.match(/^(?:\s*\/\*[\s\S]*?\*\/\s*|\s*(?:\/\/[^\n]*\n)+)/);
   if(prologueMatch) {
@@ -1120,22 +1211,18 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
     // Trim the blank lines that separated prologue from the body
     strippedBody = strippedBody.replace(/^\s*\n+/, "");
   }
-  // ---------------------------------------------------------------------
 
   const mergedBlock = orderedSources.map(src => formatImportStatement(bySource.get(src))).join("\n");
 
   if(!mergedBlock) {
-    // Nothing to insert; just reassemble
     const body = strippedBody ? `${prologue}${strippedBody}` : prologue;
     return `${shebang}${body}`;
   }
 
   if(!strippedBody) {
-    // No body: prologue (if any) then imports
     return `${shebang}${prologue ? prologue.trimEnd() + "\n\n" : ""}${mergedBlock}\n`;
   }
 
-  // Reassemble: shebang → prologue → imports → body
   const prologuePart = prologue ? prologue.trimEnd() + "\n\n" : "";
   return `${shebang}${prologuePart}${mergedBlock}\n\n${strippedBody}`;
 }
@@ -1143,29 +1230,58 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
 // ---------------------------------------------------------------------------
 // Plan extraction
 // ---------------------------------------------------------------------------
+vlogEnter("Building plan ...");
 const plans = [];
 const blocked = [];
 
+// Build a name -> explicit dest lookup from parsed fn specs
+const explicitDests = new Map();
+for(const spec of fnSpecs) {
+  if(spec.dest) explicitDests.set(spec.name, spec.dest);
+}
+
 for(const funcName of funcNames) {
+  vlog(`plan: ${funcName}`);
   const decl = allDecls.get(funcName);
   if(!decl) {
+    vlog(`  not found in source`);
     blocked.push({ funcName, reason: `function/class "${funcName}" not found` });
     continue;
   }
+  vlog(`  found: kind=${decl.kind}, depth=${decl.depth}, parentFn=${decl.parentFn?.id?.name ?? "(top-level)"}`);
 
   const deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl);
   const closure = !keepOuter && (promoteClosure || forcedArgVars.size > 0 || forcedStateVars.size > 0) && decl.ancestorFns.length > 0 ? findClosureVars(funcName, decl) : new Map();
 
-  const candidates = classifyFunction(funcName, decl.node, deps);
-  const best = candidates[0];
+  // Determine destination: explicit spec overrides classification
+  let destination;
+  let score;
+  let reasons;
+  const explicitDest = explicitDests.get(funcName);
 
-  if(!best || best.score < threshold) {
-    if(!force || !best) {
-      const suggestionDir = best ? `lib/${best.dir || "misc"}` : "lib/misc";
-      const suggestion = `${suggestionDir}/${funcName.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}.js`;
-      blocked.push({ funcName, reason: `no confident lib/ match (best score ${best?.score ?? 0} < ${threshold})`, suggestion, top: candidates.slice(0, 3) });
-      continue;
+  if(explicitDest) {
+    destination = explicitDest;
+    score = "explicit";
+    reasons = [`explicit destination: ${explicitDest}`];
+    vlog(`  destination=${destination} (EXPLICIT, classification skipped)`);
+  } else {
+    const candidates = classifyFunction(funcName, decl.node, deps);
+    const best = candidates[0];
+
+    if(!best || best.score < threshold) {
+      if(!force || !best) {
+        const suggestionDir = best ? `lib/${best.dir || "misc"}` : "lib/misc";
+        const suggestion = `${suggestionDir}/${funcName.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}.js`;
+        vlog(`  blocked: best score ${best?.score ?? 0} < threshold ${threshold}`);
+        blocked.push({ funcName, reason: `no confident lib/ match (best score ${best?.score ?? 0} < ${threshold})`, suggestion, top: candidates.slice(0, 3) });
+        continue;
+      }
+      vlog(`  --force applied, accepting score ${best.score}`);
     }
+    destination = best.file;
+    score = best.score;
+    reasons = best.reasons;
+    vlog(`  destination=${destination} (score ${score})`);
   }
 
   const argVars = [...closure.entries()].filter(([, c]) => c.strategy === "arg").map(([k]) => k);
@@ -1180,11 +1296,12 @@ for(const funcName of funcNames) {
     argVars,
     stateVars,
     comment,
-    destination: best.file,
-    score: best.score,
-    reasons: best.reasons,
+    destination,
+    score,
+    reasons,
   });
 }
+vlogExit(`plan ready: ${plans.length} movable, ${blocked.length} blocked`);
 
 if(blocked.length > 0) {
   console.error("\n=== ABORTED: unresolved destination(s) ===\n");
@@ -1193,7 +1310,7 @@ if(blocked.length > 0) {
     if(b.suggestion) console.error(`    Suggested new file: ${b.suggestion}`);
     if(b.top) for(const t of b.top) if (t.score > 0) console.error(`    candidate ${String(t.score).padStart(3)}  ${t.file}  [${t.reasons.slice(0, 3).join("; ")}]`);
   }
-  console.error("\nRe-run with --force or create the suggested file first.");
+  console.error("\nRe-run with --force, supply an explicit destination (fn:path.js), or create the suggested file first.");
   process.exit(1);
 }
 
@@ -1203,8 +1320,9 @@ if(blocked.length > 0) {
 console.log(`\n=== Plan: ${sourceFile} → lib/ ===\n`);
 for(const p of plans) {
   const parent = p.decl.parentFn?.id?.name ?? null;
+  const scoreStr = p.score === "explicit" ? "explicit destination" : `score ${p.score}`;
   console.log(`  ${p.funcName}  (depth ${p.decl.depth}${parent ? `, inside ${parent}` : ""})`);
-  console.log(`    → ${p.destination}  (score ${p.score})`);
+  console.log(`    → ${p.destination}  (${scoreStr})`);
   console.log(`    deps: ${p.deps.imports.length} imports, ${p.deps.decls.length} decls${p.comment.hasComment ? ", +leading comment" : ""}`);
   if(p.reasons.length) console.log(`    why:  ${p.reasons.slice(0, 4).join("; ")}`);
   if(p.deps.unresolved.length) console.log(`    unresolved: ${p.deps.unresolved.join(", ")}`);
@@ -1236,6 +1354,7 @@ if(dryRun) {
 // ---------------------------------------------------------------------------
 // Emit destination files & state exports (merging imports at the top)
 // ---------------------------------------------------------------------------
+vlogEnter("Emitting destination files ...");
 const byDest = new Map();
 for(const p of plans) {
   if(!byDest.has(p.destination)) byDest.set(p.destination, []);
@@ -1246,6 +1365,7 @@ const statePromotions = new Map(); // varName -> { destFile, declNode }
 const sharedStateChunks = [];
 
 for(const [dest, group] of byDest) {
+  vlog(`destination ${dest}: ${group.length} decl(s)`);
   const existing = fs.existsSync(dest) ? fs.readFileSync(dest, "utf8") : "";
   const existingNames = new Set();
   if(existing) {
@@ -1271,6 +1391,7 @@ for(const [dest, group] of byDest) {
       if(!importNodes.includes(imp)) importNodes.push(imp);
     }
   }
+  if(importNodes.length) vlog(`  ${importNodes.length} import(s) to merge at top of ${dest}`);
 
   for(const p of group) {
     for(const d of p.deps.decls) {
@@ -1300,23 +1421,20 @@ for(const [dest, group] of byDest) {
 
       statePromotions.set(vName, { destFile: targetStateFile, declNode: info.declNode });
       promotedHereCount++;
+      vlog(`  promote state ${vName} → ${targetStateFile}`);
     }
   }
 
-  // --- moved-function chunks -------------------------------------------------
-  // If the function already carries its own leading comment, emit it as-is
-  // (no "Moved from" header). Otherwise prefix a single header line that also
-  // documents any lifted closure vars / args.
   for(const p of group) {
     if(existingNames.has(p.funcName)) {
       console.warn(`  ! ${dest} already defines ${p.funcName} — skipping`);
+      vlog(`  skip ${p.funcName} (already defined in ${dest})`);
       continue;
     }
 
     const snippet = buildMovedFunctionSnippet(p);
 
     if(p.comment.hasComment) {
-      // Function has its own comment: do NOT add "Moved from" header.
       chunks.push(snippet);
     } else {
       const notes = [];
@@ -1332,9 +1450,6 @@ for(const [dest, group] of byDest) {
   if(chunks.length > 0) {
     let separator;
     if(!existing) {
-      // Fresh file: if the first thing we're writing is a comment (either the
-      // function's own comment or a "Moved from" header), don't add an extra
-      // auto-extract banner.
       separator = "";
     } else {
       separator = "\n\n";
@@ -1344,11 +1459,20 @@ for(const [dest, group] of byDest) {
 
   updatedDest = mergeImportsAtTop(updatedDest, importNodes, [], dest);
 
+  // Ensure parent dir exists for explicit destinations that don't yet exist
+  const destDir = path.dirname(dest);
+  if(destDir && !fs.existsSync(destDir)) {
+    fs.mkdirSync(destDir, { recursive: true });
+    vlog(`  created directory ${destDir}`);
+  }
+
   fs.writeFileSync(dest, updatedDest, "utf8");
   console.log(`Wrote ${dest}  (+${group.length} decls, +${promotedHereCount} state vars)`);
 }
+vlogExit();
 
 if(sharedStateFile && sharedStateChunks.length > 0) {
+  vlog(`Writing shared state file ${sharedStateFile} (+${sharedStateChunks.length} vars)`);
   const existingState = fs.existsSync(sharedStateFile) ? fs.readFileSync(sharedStateFile, "utf8") : "";
   const hasComment = sharedStateChunks.some(c => /^(\/\/|\/\*)/.test(c.trim()));
   const stateHeader = !existingState
@@ -1359,6 +1483,8 @@ if(sharedStateFile && sharedStateChunks.length > 0) {
       ? "\n\n"
       : `\n\n// --- Shared state from ${path.basename(sourceFile)} ---\n\n`;
   const nextStateContent = existingState.trimEnd() + stateHeader + sharedStateChunks.join("\n\n") + "\n";
+  const stateDir = path.dirname(sharedStateFile);
+  if(stateDir && !fs.existsSync(stateDir)) fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(sharedStateFile, nextStateContent, "utf8");
   console.log(`Wrote ${sharedStateFile}  (+${sharedStateChunks.length} exported state vars)`);
 }
@@ -1366,6 +1492,7 @@ if(sharedStateFile && sharedStateChunks.length > 0) {
 // ---------------------------------------------------------------------------
 // Update source file via offset edits (call sites + removals + merged top imports)
 // ---------------------------------------------------------------------------
+vlogEnter("Updating source file ...");
 const edits = [];
 const seenNodes = new Set();
 const movedFuncsInSource = [];
@@ -1383,6 +1510,7 @@ for(const p of plans) {
       let end = node.end;
       while(end < source.length && (source[end] === "\n" || source[end] === "\r")) end++;
       edits.push({ start, end, text: "" });
+      vlog(`  remove declaration ${p.funcName} (chars ${start}–${end})`);
     }
     movedFuncsInSource.push(p);
   }
@@ -1396,6 +1524,7 @@ for(const p of plans) {
       let end = info.declNode.end;
       while(end < source.length && (source[end] === "\n" || source[end] === "\r")) end++;
       edits.push({ start, end, text: "" });
+      vlog(`  remove promoted state ${vName} (chars ${start}–${end})`);
     }
   }
 }
@@ -1427,6 +1556,7 @@ if(needSourceUpdate) {
       source: src,
       names: [...syms],
     }));
+    vlog(`  merging ${extraImports.length} import group(s) into source: ${extraImports.map(e => `${e.source}=[${e.names.join(",")}]`).join("; ")}`);
     updated = mergeImportsAtTop(updated, [], extraImports, sourceFile);
   }
 
@@ -1435,3 +1565,4 @@ if(needSourceUpdate) {
 } else {
   console.log("(source unchanged; use --move to remove declarations)");
 }
+vlogExit("done");
