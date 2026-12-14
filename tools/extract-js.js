@@ -52,6 +52,8 @@ let showHelp = false;
 let callerBiasThresh = 3;
 let excludePatterns = [];
 let onlyExisting = false;
+const CATCHALL_FILES = new Set(["look", "util", "utils", "helpers", "misc", "common"]);
+let semanticAllowAnchoredOverride = true;
 
 // semantic search (CodeRankEmbed via coderank-query.js)
 let useSemantic = false;
@@ -63,14 +65,21 @@ let semanticTop = 5;
 let semanticQjsm = "qjsm";
 let semanticVerbose = true;
 let semanticCache = new Map();
-let semanticMargin = 0.1; // required improvement over current sim to override
-let noSemanticOverride = false; // flag-only mode
+let semanticMargin = 0.1;
+let noSemanticOverride = false;
+let semanticNoAnchoredOverride = false;
+let semanticStrongThresh = 0.5;
+let semanticStrongMargin = 0.15;
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
   else if(a === "--help" || a === "-h") showHelp = true;
   else if(a === "--existing") onlyExisting = true;
-  else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
+  else if(a === "--semantic-no-anchored-override") {
+    semanticNoAnchoredOverride = true;
+    semanticAllowAnchoredOverride = false;
+    useSemantic = true;
+  } else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
   else if(a.startsWith("--exclude=")) excludePatterns.push(a.slice(10));
   else if(a === "--top-only") includeNested = false;
   else if(a === "--nested") includeNested = true;
@@ -134,6 +143,12 @@ for(const a of argv) {
   } else if(a === "--semantic-no-override") {
     noSemanticOverride = true;
     useSemantic = true;
+  } else if(a.startsWith("--semantic-strong-thresh=")) {
+    semanticStrongThresh = parseFloat(a.slice(24)) || 0.5;
+    useSemantic = true;
+  } else if(a.startsWith("--semantic-strong-margin=")) {
+    semanticStrongMargin = parseFloat(a.slice(24)) || 0.15;
+    useSemantic = true;
   } else if(!a.startsWith("--") && !file) file = a;
 }
 
@@ -187,7 +202,18 @@ Semantic destination refinement (CodeRankEmbed)
   --[no-]semantic-verbose   Log query launch and decision to stderr
   --semantic-margin=N       Required improvement over the current destination's
                             cosine to allow override (default: 0.10)
+  --semantic-strong-thresh=N
+                            Allow override even of anchored destinations when
+                            top semantic match >= N (default: 0.50)
+  --semantic-strong-margin=N
+                            ...and beats current by >= N cosine (default: 0.15)
   --semantic-no-override    Only flag/annotate; never override static destination
+  --semantic-no-anchored-override
+                            Never override a destination chosen by an import/caller
+                            anchor, even if it is a catch-all file (look/util/...)
+  --semantic-allow-catchall-override
+                            Allow semantic override of catch-all files (look, util,
+                            helpers, misc, common) when semantic match is strong
 
 Output
   --closures                Print detailed closure & similarity cluster breakdown
@@ -199,6 +225,8 @@ Migration planning
   --plan[=PCT]              Plan migration up to PCT% of extractable lines
                             (default: first threshold, e.g. 25)
   --plan-out=FILE           Write generated migration script to FILE
+  --existing                Plan only moves landing in existing lib/ files with
+                            classification score >= --thresh (no new files).
   --mover=PATH              Path to move-function.js in generated script
                             (default: ./tools/move-function.js)
   --dep-order               Order plan by intra-file dependencies first (default: on)
@@ -243,7 +271,7 @@ if(showHelp || argv.includes("--help") || argv.includes("-h")) {
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75] [--semantic] [--semantic-index=FILE] [--semantic-script=FILE] [--semantic-model=DIR] [--semantic-thresh=N] [--semantic-top=N] [--qjsm=CMD]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--existing] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75] [--semantic] [--semantic-index=FILE] [--semantic-script=FILE] [--semantic-model=DIR] [--semantic-thresh=N] [--semantic-top=N] [--qjsm=CMD] [--semantic-margin=N] [--semantic-strong-thresh=N] [--semantic-strong-margin=N] [--semantic-no-override] [--semantic-no-anchored-override]",
   );
   process.exit(1);
 }
@@ -363,141 +391,27 @@ try {
 // Host globals & lib/ classifier
 // ---------------------------------------------------------------------------
 const HOST_GLOBALS = new Set([
-  "console",
-  "process",
-  "globalThis",
-  "global",
-  "Math",
-  "JSON",
-  "Object",
-  "Array",
-  "String",
-  "Number",
-  "Boolean",
-  "Symbol",
-  "BigInt",
-  "Date",
-  "RegExp",
-  "Error",
-  "TypeError",
-  "RangeError",
-  "SyntaxError",
-  "ReferenceError",
-  "Promise",
-  "Set",
-  "Map",
-  "WeakSet",
-  "WeakMap",
-  "WeakRef",
-  "Buffer",
-  "ArrayBuffer",
-  "DataView",
-  "Int8Array",
-  "Uint8Array",
-  "Int16Array",
-  "Uint16Array",
-  "Int32Array",
-  "Uint32Array",
-  "Float32Array",
-  "Float64Array",
-  "BigInt64Array",
-  "BigUint64Array",
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "setImmediate",
-  "clearImmediate",
-  "queueMicrotask",
-  "structuredClone",
-  "require",
-  "module",
-  "exports",
-  "__dirname",
-  "__filename",
-  "undefined",
-  "NaN",
-  "Infinity",
-  "parseInt",
-  "parseFloat",
-  "isNaN",
-  "isFinite",
-  "encodeURI",
-  "decodeURI",
-  "encodeURIComponent",
-  "decodeURIComponent",
-  "eval",
-  "Function",
-  "Reflect",
-  "Proxy",
-  "Intl",
-  "Bun",
-  "Deno",
-  "fetch",
-  "Request",
-  "Response",
-  "Headers",
-  "URL",
-  "URLSearchParams",
-  "TextEncoder",
-  "TextDecoder",
-  "AbortController",
-  "AbortSignal",
-  "ReadableStream",
-  "WritableStream",
-  "TransformStream",
-  "Blob",
-  "File",
-  "FormData",
-  "atob",
-  "btoa",
-  "crypto",
-  "performance",
-  "arguments",
-  "this",
-  "super",
-  "util",
-  "fs",
-  "deep",
-  "std",
+  "console", "process", "globalThis", "global", "Math", "JSON", "Object", "Array",
+  "String", "Number", "Boolean", "Symbol", "BigInt", "Date", "RegExp", "Error",
+  "TypeError", "RangeError", "SyntaxError", "ReferenceError", "Promise", "Set",
+  "Map", "WeakSet", "WeakMap", "WeakRef", "Buffer", "ArrayBuffer", "DataView",
+  "Int8Array", "Uint8Array", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array",
+  "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array", "setTimeout",
+  "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate",
+  "queueMicrotask", "structuredClone", "require", "module", "exports", "__dirname",
+  "__filename", "undefined", "NaN", "Infinity", "parseInt", "parseFloat", "isNaN",
+  "isFinite", "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent",
+  "eval", "Function", "Reflect", "Proxy", "Intl", "Bun", "Deno", "fetch", "Request",
+  "Response", "Headers", "URL", "URLSearchParams", "TextEncoder", "TextDecoder",
+  "AbortController", "AbortSignal", "ReadableStream", "WritableStream", "TransformStream",
+  "Blob", "File", "FormData", "atob", "btoa", "crypto", "performance", "arguments",
+  "this", "super", "util", "fs", "deep", "std",
 ]);
 
 const STOPWORDS = new Set([
-  "get",
-  "set",
-  "run",
-  "do",
-  "make",
-  "new",
-  "is",
-  "has",
-  "to",
-  "from",
-  "of",
-  "the",
-  "and",
-  "for",
-  "with",
-  "into",
-  "out",
-  "on",
-  "in",
-  "by",
-  "js",
-  "id",
-  "data",
-  "value",
-  "node",
-  "item",
-  "items",
-  "list",
-  "map",
-  "obj",
-  "object",
-  "array",
-  "str",
-  "fn",
-  "func",
+  "get", "set", "run", "do", "make", "new", "is", "has", "to", "from", "of", "the",
+  "and", "for", "with", "into", "out", "on", "in", "by", "js", "id", "data", "value",
+  "node", "item", "items", "list", "map", "obj", "object", "array", "str", "fn", "func",
 ]);
 
 function tokenize(str) {
@@ -519,16 +433,40 @@ function toKebab(name) {
     .toLowerCase();
 }
 
-// Coarsen new-file names by one nesting/context level:
-//   terminalColorGUI -> terminal-color-gui -> terminal-color (or color)
-// so tui/terminal-color-gui.js becomes tui/terminal-color.js / tui/color.js
-const ROLE_SUFFIXES = ["-gui", "-ui", "-view", "-pane", "-widget", "-control", "-ctl", "-helper", "-helpers", "-util", "-utils", "-manager", "-mgr", "-controller", "-handler", "-hook", "-hooks"];
+// ---------------------------------------------------------------------------
+// Broaden new-file names: strip role suffixes and action prefixes,
+// then merge same-dir proposals sharing a stem token into one broader file.
+// ---------------------------------------------------------------------------
+const ROLE_SUFFIXES = [
+  "-gui", "-ui", "-view", "-pane", "-widget", "-control", "-ctl",
+  "-helper", "-helpers", "-util", "-utils",
+  "-manager", "-mgr", "-controller", "-handler", "-hook", "-hooks",
+  "-tool", "-tools", "-row", "-rows", "-item", "-items", "-list", "-entry", "-entries",
+];
+
+const ACTION_PREFIXES = [
+  "render", "draw", "show", "display", "format", "parse",
+  "build", "make", "create", "compute", "calculate",
+  "handle", "process", "update", "refresh", "load", "save",
+  "get", "set", "find", "read", "write", "open", "close",
+  "init", "start", "stop", "run", "exec", "apply", "check",
+];
+
+const ACTION_SUFFIXES = ["Now", "All", "Safe", "Checked", "Fast", "Simple", "Lite", "Default"];
+
+function stripCamelSuffix(name) {
+  for(const s of ACTION_SUFFIXES) {
+    if(name.endsWith(s) && name.length > s.length + 2) return name.slice(0, -s.length);
+  }
+  return name;
+}
 
 function coarsenNewFileRel(relPath, fnName) {
   const dir = path.dirname(relPath) === "." ? "" : path.dirname(relPath);
   const base = path.basename(relPath, ".js");
 
   let stem = base;
+
   for(const suf of ROLE_SUFFIXES) {
     if(stem.endsWith(suf) && stem.length > suf.length + 1) {
       stem = stem.slice(0, -suf.length);
@@ -536,10 +474,17 @@ function coarsenNewFileRel(relPath, fnName) {
     }
   }
 
-  const camel = fnName || "";
-  const roleCamel = /(GUI|Ui|UI|View|Pane|Widget|Helper|Util|Manager|Controller|Handler|Hooks?)$/;
-  if(roleCamel.test(camel)) {
-    const stripped = camel.replace(roleCamel, "");
+  for(const pre of ACTION_PREFIXES) {
+    if(stem.startsWith(pre + "-") && stem.length > pre.length + 2) {
+      stem = stem.slice(pre.length + 1);
+      break;
+    }
+  }
+
+  const camelRaw = stripCamelSuffix(fnName || "");
+  const roleCamel = /(GUI|Ui|UI|View|Pane|Widget|Helper|Util|Manager|Controller|Handler|Hooks?|Row|Rows|Item|Items|Entry|Entries|List|Tool|Tools)$/;
+  if(roleCamel.test(camelRaw)) {
+    const stripped = camelRaw.replace(roleCamel, "");
     if(stripped.length >= 3) {
       const parts = toKebab(stripped).split("-").filter(Boolean);
       if(parts.length >= 2) stem = parts.slice(-1)[0];
@@ -547,8 +492,66 @@ function coarsenNewFileRel(relPath, fnName) {
     }
   }
 
+  const stemParts = stem.split("-").filter(Boolean);
+  while(stemParts.length > 1 && ACTION_PREFIXES.includes(stemParts[0])) stemParts.shift();
+  while(stemParts.length > 1 && ROLE_SUFFIXES.includes("-" + stemParts[stemParts.length - 1])) stemParts.pop();
+  stem = stemParts.join("-");
+
   const finalBase = (stem || base) + ".js";
   return dir ? `${dir}/${finalBase}` : finalBase;
+}
+
+function reconcileNewFileTargets(enriched) {
+  const broadGroups = new Map();
+  for(const it of enriched) {
+    if(!it.classification.isNewFile) continue;
+    const destRel = it.classification.label.replace(/^\+/, "");
+    const dir = path.dirname(destRel);
+    const base = path.basename(destRel, ".js");
+    const firstTok = base.split("-")[0];
+    if(!firstTok || firstTok.length < 2) continue;
+    const key = `${dir}::${firstTok}`;
+    if(!broadGroups.has(key)) broadGroups.set(key, []);
+    broadGroups.get(key).push(it);
+  }
+
+  for(const [key, items] of broadGroups) {
+    if(items.length < 2) continue;
+    const [dir, firstTok] = key.split("::");
+    const broadRel = dir === "." ? `${firstTok}.js` : `${dir}/${firstTok}.js`;
+    const broadNoExt = broadRel.replace(/\.js$/, "");
+    const existing = libIndex.find(e => e.rel === broadNoExt);
+
+    if(existing) {
+      logSemantic(`broad-merge ${key}: ${items.map(i => i.name).join(", ")} -> ${existing.rel} (ex)`);
+      for(const it of items) {
+        it.classification = {
+          ...it.classification,
+          destFile: existing.file,
+          destDir: existing.dir || ".",
+          isNewFile: false,
+          label: `${existing.rel} (ex)`,
+          reasons: [...(it.classification.reasons || []), `broad-merge:${existing.rel}`],
+        };
+        it.destLabel = it.classification.label;
+      }
+    } else {
+      logSemantic(`broad-merge ${key}: ${items.map(i => i.name).join(", ")} -> +${broadRel}`);
+      for(const it of items) {
+        const currentRel = it.classification.label.replace(/^\+/, "");
+        if(currentRel === broadRel) continue;
+        const newPath = path.join(effectiveLibRoot, broadRel);
+        it.classification = {
+          ...it.classification,
+          destFile: newPath,
+          destDir: dir === "." ? "." : dir,
+          label: `+${broadRel}`,
+          reasons: [...(it.classification.reasons || []), `broad-merge:${broadRel}`],
+        };
+        it.destLabel = it.classification.label;
+      }
+    }
+  }
 }
 
 function walkJs(dir, out = []) {
@@ -619,7 +622,6 @@ const libIndex = libFiles.map(lf => {
   };
 });
 
-// resolve semantic defaults relative to this script
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 if(useSemantic) {
   if(!semanticIndex) semanticIndex = path.resolve(effectiveLibRoot, ".coderank-index.json");
@@ -919,9 +921,6 @@ for(const arrow of oneLineArrows) {
   oneLineArrowsByName.set(arrow.name, arrow);
 }
 
-// ---------------------------------------------------------------------------
-// Exclude main-local unowned arrow functions
-// ---------------------------------------------------------------------------
 function isMainLocalUnownedArrow(it) {
   if(it.kind !== "fn" || it.isOneLineArrow) return false;
   if(it.node?.type !== "ArrowFunctionExpression") return false;
@@ -1051,7 +1050,6 @@ function logSemantic(...args) {
   console.error(`${prefix} ${args.join(" ")}`);
 }
 
-/* Grab the contiguous comment block immediately above the declaration. */
 function extractPreambleComment(startOffset) {
   const lineStart = source.lastIndexOf("\n", Math.max(0, startOffset - 1)) + 1;
   if(lineStart <= 0) return "";
@@ -1079,7 +1077,6 @@ function extractPreambleComment(startOffset) {
   return collected.join("\n");
 }
 
-/* Build the card passed to coderank-query.js: preamble comment + function body. */
 function extractFunctionCard(item) {
   const preamble = extractPreambleComment(item.start);
   const body = source.slice(item.start, item.end);
@@ -1144,17 +1141,23 @@ function applySemanticClassification(item) {
   const staticIsNew = item.classification.isNewFile;
   const staticReasons = item.classification.reasons || [];
 
-  const structurallyAnchored =
-    item.classification.bias || staticReasons.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:") || r.startsWith("coarse-hit:"));
+  const normRoot = effectiveLibRoot.replace(/\/+$/, "");
+  const currentRel = staticDest.startsWith(normRoot + "/") ? staticDest.slice(normRoot.length + 1).replace(/\.js$/, "") : staticDest.replace(/\.js$/, "");
+  const currentBase = path.basename(currentRel);
+
+  const isCatchall = CATCHALL_FILES.has(currentBase.toLowerCase());
+
+  const anchoredReasons = staticReasons.filter(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:"));
+  const callerBiased = !!item.classification.bias;
+  const coarseHit = staticReasons.some(r => r.startsWith("coarse-hit:"));
+
+  const hardAnchored = callerBiased || coarseHit || (anchoredReasons.length > 0 && !isCatchall);
 
   const rows = querySemantic(item);
   if(!rows || !rows.length) {
     logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
     return;
   }
-
-  const normRoot = effectiveLibRoot.replace(/\/+$/, "");
-  const currentRel = staticDest.startsWith(normRoot + "/") ? staticDest.slice(normRoot.length + 1).replace(/\.js$/, "") : staticDest.replace(/\.js$/, "");
 
   const currentHit = rows.find(
     r => r.kind === "file" && (r.path === currentRel + ".js" || r.path === currentRel || r.path === path.basename(currentRel) + ".js" || r.path === path.basename(currentRel)),
@@ -1163,23 +1166,41 @@ function applySemanticClassification(item) {
   const currentSim = currentHit ? currentHit.sim : 0;
   const topHit = rows.find(r => r.kind === "file") || rows[0];
 
-  const canOverride =
+  // Strong semantic override: allow even for hard anchors when semantics are decisive
+  const strongSemanticOverride =
     !noSemanticOverride &&
     !staticIsNew &&
-    !structurallyAnchored &&
-    currentHit && // static dest must be in candidates
-    currentSim < semanticThresh &&
+    topHit &&
+    topHit.sim >= semanticStrongThresh &&
+    topHit.sim >= currentSim + semanticStrongMargin &&
+    !callerBiased &&
+    !coarseHit &&
+    !semanticNoAnchoredOverride;
+
+  // Standard override
+  const notHardAnchored = semanticNoAnchoredOverride ? false : (!hardAnchored || (semanticAllowAnchoredOverride && isCatchall));
+  const standardOverride =
+    !noSemanticOverride &&
+    !staticIsNew &&
+    notHardAnchored &&
+    (!currentHit || currentSim < semanticThresh) &&
     topHit &&
     topHit.sim >= semanticThresh &&
     topHit.sim >= currentSim + semanticMargin;
+
+  const canOverride = strongSemanticOverride || standardOverride;
+  const overrideKind = strongSemanticOverride ? "strong" : standardOverride ? "standard" : "none";
 
   logSemantic(
     `compare ${item.name}: static dest=${currentRel}` +
       ` (${currentHit ? `sim=${currentSim.toFixed(4)}` : "not in candidates"})` +
       `, new=${staticIsNew ? "yes" : "no"}` +
-      `, anchored=${structurallyAnchored ? "yes" : "no"}` +
-      `, threshold=${semanticThresh.toFixed(2)}, margin=${semanticMargin.toFixed(2)},` +
-      ` best=${topHit.path} (${topHit.sim.toFixed(4)}), canOverride=${canOverride ? "yes" : "no"}`,
+      `, anchored=${anchoredReasons.length ? "yes" : "no"}` +
+      `, catchall=${isCatchall ? "yes" : "no"}` +
+      `, hardAnchored=${hardAnchored ? "yes" : "no"}` +
+      `, threshold=${semanticThresh.toFixed(2)}, margin=${semanticMargin.toFixed(2)}` +
+      `, strongThresh=${semanticStrongThresh.toFixed(2)}, strongMargin=${semanticStrongMargin.toFixed(2)}` +
+      `, best=${topHit.path} (${topHit.sim.toFixed(4)}), canOverride=${canOverride ? overrideKind : "no"}`,
   );
 
   if(canOverride) {
@@ -1188,8 +1209,8 @@ function applySemanticClassification(item) {
 
     if(fs.existsSync(targetAbs)) {
       logSemantic(
-        `override ${item.name}: ${currentRel} -> ${targetRel}` +
-          ` (top ${topHit.sim.toFixed(4)} >= ${semanticThresh.toFixed(2)} and >= current ${currentSim.toFixed(4)} + ${semanticMargin.toFixed(2)})`,
+        `override ${item.name} [${overrideKind}]: ${currentRel} -> ${targetRel}` +
+          ` (top ${topHit.sim.toFixed(4)} vs current ${currentSim.toFixed(4)})`,
       );
       item.classification = {
         ...item.classification,
@@ -1204,6 +1225,7 @@ function applySemanticClassification(item) {
           overriddenFrom: currentRel,
           threshold: semanticThresh,
           margin: semanticMargin,
+          kind: overrideKind,
         },
       };
       item.destLabel = item.classification.label;
@@ -1227,7 +1249,7 @@ function applySemanticClassification(item) {
 }
 
 // ---------------------------------------------------------------------------
-// Classification into lib/ (existing file or new file in existing folder)
+// Classification into lib/
 // ---------------------------------------------------------------------------
 function classifyDestination(item, deps) {
   const fnTokens = new Set(tokenize(item.name));
@@ -1254,6 +1276,7 @@ function classifyDestination(item, deps) {
     if(fnImports.size === 0) return [];
     const hits = [];
     for(const entry of libIndex) {
+      if(CATCHALL_FILES.has(entry.base.toLowerCase())) continue;
       for(const [impRel, spec] of fnImports) {
         const inDir = entry.dir && (impRel === entry.dir || impRel.startsWith(entry.dir + "/") || entry.dir.endsWith(impRel));
         const inFile = entry.rel === impRel || entry.base === path.basename(impRel);
@@ -1384,9 +1407,7 @@ function computeCallerVotes(item, enrichedByName, enrichedByNode) {
 function pickCallerDestination(item, enrichedByName, enrichedByNode) {
   const { votes, details, callerCount } = computeCallerVotes(item, enrichedByName, enrichedByNode);
 
-  if(callerCount === 0 || callerCount > callerBiasThresh) {
-    return null;
-  }
+  if(callerCount === 0 || callerCount > callerBiasThresh) return null;
 
   let bestDest = null;
   let bestCount = 0;
@@ -1429,9 +1450,7 @@ function analyzeDeps(item) {
   for(const refName of refs) {
     if(oneLineArrowsByName.has(refName)) {
       const arrowObj = oneLineArrowsByName.get(refName);
-      if(arrowObj && arrowObj.node !== item.node) {
-        referencedOneliners.add(arrowObj);
-      }
+      if(arrowObj && arrowObj.node !== item.node) referencedOneliners.add(arrowObj);
     }
   }
 
@@ -1496,9 +1515,7 @@ function analyzeDeps(item) {
           for(const d of declNode.declarations) {
             const names = collectPatternNames(d.id);
             if(!names.has(name)) continue;
-            if(d.init && (d.init.type === "ArrowFunctionExpression" || d.init.type === "FunctionExpression")) {
-              return { kind: "var-fn", reassigned: false };
-            }
+            if(d.init && (d.init.type === "ArrowFunctionExpression" || d.init.type === "FunctionExpression")) return { kind: "var-fn", reassigned: false };
           }
           return null;
         }
@@ -1528,7 +1545,6 @@ function analyzeDeps(item) {
         reason = calls.length === 0 ? "no local call sites with var in scope -> export as state" : "not in scope at all call sites -> export as state";
 
         const isParamOfImmediateAncestor = closureHit.kind === "param" && closureHit.ancestor && closureHit.ancestor === item.ancestorFns[item.ancestorFns.length - 1];
-
         if(isParamOfImmediateAncestor && !isReassigned) {
           strategy = "arg";
           reason = "enclosing function parameter -> pass as arg";
@@ -1574,15 +1590,13 @@ function duplicationCost(item, deps) {
     else cost += 5;
   }
   let stateClosures = 0;
-  for(const [, info] of deps.closures) {
-    if(info.strategy === "state") stateClosures++;
-  }
+  for(const [, info] of deps.closures) if(info.strategy === "state") stateClosures++;
   cost += stateClosures * 1;
   return cost;
 }
 
 // ---------------------------------------------------------------------------
-// Enrich migratable items (excluding 1-line arrow functions)
+// Enrich migratable items
 // ---------------------------------------------------------------------------
 const enriched = [];
 
@@ -1615,17 +1629,11 @@ for(const it of migratableItems) {
     closureFriction = 1;
   } else {
     for(const [, info] of deps.closures) {
-      if(info.strategy === "arg") {
-        closureFriction += info.mutatedInFn ? 6 : 2.5;
-      } else if(info.strategy === "helper") {
-        closureFriction += 1.5;
-      } else {
-        closureFriction += 5;
-      }
+      if(info.strategy === "arg") closureFriction += info.mutatedInFn ? 6 : 2.5;
+      else if(info.strategy === "helper") closureFriction += 1.5;
+      else closureFriction += 5;
     }
-    if(deps.closures.size >= 3) {
-      closureFriction += (deps.closures.size - 2) * 3;
-    }
+    if(deps.closures.size >= 3) closureFriction += (deps.closures.size - 2) * 3;
   }
 
   const friction = closureFriction + deps.imports.size * 2 + deps.topDeps.size * 2 + deps.globals.size * 0.5 + (nestedCount > 0 ? 10 + nestedCount * 2 : 0);
@@ -1701,9 +1709,7 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
     if(!pick) continue;
     if(pick.destFile === it.classification.destFile) continue;
 
-    if(it.classification.reasons?.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:"))) {
-      continue;
-    }
+    if(it.classification.reasons?.some(r => r.startsWith("import-origin:") || r.startsWith("imp-file:") || r.startsWith("imp-dir:"))) continue;
 
     const currentIsNew = it.classification.isNewFile;
     const callerIsExisting = libIndex.some(e => path.resolve(e.file) === path.resolve(pick.destFile));
@@ -1757,11 +1763,12 @@ if(useSemantic) {
   logSemantic(`index=${semanticIndex}`);
   logSemantic(`script=${semanticScript}`);
   logSemantic(`model=${semanticModel}`);
-  logSemantic(`thresh=${semanticThresh} top=${semanticTop} qjsm=${semanticQjsm}`);
-  for(const it of enriched) {
-    applySemanticClassification(it);
-  }
+  logSemantic(`thresh=${semanticThresh} top=${semanticTop} margin=${semanticMargin} strongThresh=${semanticStrongThresh} strongMargin=${semanticStrongMargin} qjsm=${semanticQjsm}`);
+  for(const it of enriched) applySemanticClassification(it);
 }
+
+// Merge same-dir new-file proposals sharing a stem token into one broader file
+reconcileNewFileTargets(enriched);
 
 // ---------------------------------------------------------------------------
 // Intra-file dependency graph between migratable items
@@ -1783,14 +1790,10 @@ function directDepsOf(item) {
 }
 
 const depsGraph = new Map();
-for(const it of enriched) {
-  depsGraph.set(it, directDepsOf(it));
-}
+for(const it of enriched) depsGraph.set(it, directDepsOf(it));
 
 function findCycle(items) {
-  const WHITE = 0,
-    GRAY = 1,
-    BLACK = 2;
+  const WHITE = 0, GRAY = 1, BLACK = 2;
   const color = new Map(items.map(i => [i, WHITE]));
   const stack = [];
   let cycle = null;
@@ -1812,9 +1815,7 @@ function findCycle(items) {
     return false;
   }
 
-  for(const it of items) {
-    if(color.get(it) === WHITE && dfs(it)) break;
-  }
+  for(const it of items) if(color.get(it) === WHITE && dfs(it)) break;
   return cycle;
 }
 
@@ -1855,9 +1856,7 @@ function topoOrder(items) {
 
 function dependentsOf(item) {
   const out = [];
-  for(const [k, deps] of depsGraph) {
-    if(deps.has(item)) out.push(k);
-  }
+  for(const [k, deps] of depsGraph) if(deps.has(item)) out.push(k);
   return out;
 }
 
@@ -1879,9 +1878,7 @@ const similarityClusters = [];
     if(visited.has(it.name)) continue;
     const sharedClosurePeers = new Set();
     for(const cName of it.deps.closures.keys()) {
-      for(const peer of closureToItems.get(cName) ?? []) {
-        if(peer.name !== it.name) sharedClosurePeers.add(peer);
-      }
+      for(const peer of closureToItems.get(cName) ?? []) if(peer.name !== it.name) sharedClosurePeers.add(peer);
     }
     const sameDestPeers = enriched.filter(o => o.name !== it.name && o.classification.destFile === it.classification.destFile);
 
@@ -1911,14 +1908,8 @@ const similarityClusters = [];
 }
 
 const clusterByMember = new Map();
-for(const cl of similarityClusters) {
-  for(const m of cl.members) {
-    if(!clusterByMember.has(m)) clusterByMember.set(m, cl.key);
-  }
-}
-for(const it of enriched) {
-  it.clusterKey = clusterByMember.get(it.name) ?? "-";
-}
+for(const cl of similarityClusters) for(const m of cl.members) if(!clusterByMember.has(m)) clusterByMember.set(m, cl.key);
+for(const it of enriched) it.clusterKey = clusterByMember.get(it.name) ?? "-";
 
 // ---------------------------------------------------------------------------
 // Curation & sorting
@@ -1960,13 +1951,9 @@ const usedOneliners = [];
     for(const s of shown) {
       if(!shownByName.has(s.name)) continue;
       const usesArrow = [...s.deps.referencedOneliners].some(a => a === arrow);
-      if(usesArrow && !users.includes(s.name)) {
-        users.push(s.name);
-      }
+      if(usesArrow && !users.includes(s.name)) users.push(s.name);
     }
-    if(users.length >= 1) {
-      usedOneliners.push({ arrow, users });
-    }
+    if(users.length >= 1) usedOneliners.push({ arrow, users });
   }
 }
 
@@ -2038,7 +2025,7 @@ function buildMigrationPlan(targetPercent) {
 
   if(planDependencyOrder && cyclicItems.length > 0) {
     for(const it of cyclicItems) {
-      if(coveredLines >= targetLines) break; // also fixes the 80.5% overshoot
+      if(coveredLines >= targetLines) break;
       if(selectedSet.has(it)) continue;
       if(it.net <= 0) continue;
       if(it.hasNestedMigratableChildren) continue;
@@ -2186,15 +2173,9 @@ function buildMigrationPlan(targetPercent) {
     const slot = i + 1;
     const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
     const args = ["qjsm", shq(moverScript), shq(file), shq(it.name)];
-    if(it.argClosures.length > 0) {
-      args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
-    }
-    if(it.helperClosures?.length > 0) {
-      args.push(`--lift-helper=${shq(`${it.name}:${it.helperClosures.join(",")}`)}`);
-    }
-    if(it.stateClosures.length > 0) {
-      args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
-    }
+    if(it.argClosures.length > 0) args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
+    if(it.helperClosures?.length > 0) args.push(`--lift-helper=${shq(`${it.name}:${it.helperClosures.join(",")}`)}`);
+    if(it.stateClosures.length > 0) args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
     args.push("--move");
 
     lines.push(`# ---- step ${slot}/${stepCount}: ${it.name} ----`);
@@ -2205,15 +2186,13 @@ function buildMigrationPlan(targetPercent) {
     if(it.classification.semantic) {
       const sm = it.classification.semantic;
       if(sm.overriddenFrom) {
-        lines.push(`#   semantic: ${sm.sim.toFixed(3)} (overridden from ${sm.overriddenFrom}; thresh=${sm.threshold})`);
+        lines.push(`#   semantic: ${sm.sim.toFixed(3)} (overridden from ${sm.overriddenFrom}; kind=${sm.kind ?? "standard"}; thresh=${sm.threshold})`);
       } else if(sm.flagged) {
         lines.push(`#   semantic: ${sm.sim.toFixed(3)} (LOW — review; thresh=${sm.threshold}; top: ${sm.top.map(t => `${t.path}:${t.sim.toFixed(2)}`).join(", ")})`);
       } else {
         lines.push(`#   semantic: ${sm.sim.toFixed(3)} (thresh=${sm.threshold})`);
       }
-      if(sm.top?.length) {
-        lines.push(`#   semantic-top: ${sm.top.map(t => `${t.path}=${t.sim.toFixed(4)}`).join(", ")}`);
-      }
+      if(sm.top?.length) lines.push(`#   semantic-top: ${sm.top.map(t => `${t.path}=${t.sim.toFixed(4)}`).join(", ")}`);
     }
 
     lines.push(
@@ -2228,9 +2207,7 @@ function buildMigrationPlan(targetPercent) {
       if(left.length) lines.push(`#   ! dep stays in source: ${left.join(", ")} (mover must keep/rewrite import)`);
     }
 
-    for(const [cName, cInfo] of it.deps.closures) {
-      lines.push(`#   - ${cName}: ${cInfo.strategy} (${cInfo.reason})`);
-    }
+    for(const [cName, cInfo] of it.deps.closures) lines.push(`#   - ${cName}: ${cInfo.strategy} (${cInfo.reason})`);
 
     lines.push(`if [ "\${STEP_DONE:-0}" -lt ${slot} ]; then`);
     lines.push(`  log "Step ${slot}/${stepCount}: ${it.name} -> ${it.destLabel}"`);
@@ -2264,17 +2241,13 @@ function buildMigrationPlan(targetPercent) {
         bodyParts.push(`Lifted along: none`);
       } else {
         bodyParts.push(`Lifted along:`);
-        for(const [cName, cInfo] of it.deps.closures) {
-          bodyParts.push(`  - ${cName} (${cInfo.strategy}): ${cInfo.reason}`);
-        }
+        for(const [cName, cInfo] of it.deps.closures) bodyParts.push(`  - ${cName} (${cInfo.strategy}): ${cInfo.reason}`);
       }
       if(it.deps.imports.size > 0) {
         bodyParts.push("");
         bodyParts.push(`Imports touched: ${[...it.deps.imports].join(", ")}`);
       }
-      if(it.deps.topDeps.size > 0) {
-        bodyParts.push(`Top-level deps: ${[...it.deps.topDeps].join(", ")}`);
-      }
+      if(it.deps.topDeps.size > 0) bodyParts.push(`Top-level deps: ${[...it.deps.topDeps].join(", ")}`);
 
       const bodyText = bodyParts.join("\n");
 
@@ -2332,7 +2305,7 @@ function buildMigrationPlan(targetPercent) {
 }
 
 // ---------------------------------------------------------------------------
-// Human-readable plan summary (printed when --plan is used)
+// Human-readable plan summary
 // ---------------------------------------------------------------------------
 function renderPlanSummary(plan) {
   const total = plan.items.length;
@@ -2365,9 +2338,7 @@ function renderPlanSummary(plan) {
     if(it.classification.bias) {
       reasons.push(`caller majority ${it.classification.bias.reason} [${it.classification.bias.callers.slice(0, 3).join(", ")}${it.classification.bias.callers.length > 3 ? "…" : ""}]`);
     }
-    if(it.classification.reasons?.length) {
-      reasons.push(`lib-fit: ${it.classification.reasons.slice(0, 3).join(", ")}`);
-    }
+    if(it.classification.reasons?.length) reasons.push(`lib-fit: ${it.classification.reasons.slice(0, 3).join(", ")}`);
     if(it.classification.isNewFile) reasons.push("new file");
     else reasons.push("existing lib file");
     outLine(`    ${bold("why:")} ${reasons.join(" · ")}`);
@@ -2382,19 +2353,14 @@ function renderPlanSummary(plan) {
     if(it.liftsToPureFn) {
       lifted.push(`pure via arg (${it.argClosures[0]})`);
     } else if(it.closureCount > 0) {
-      for(const [cName, cInfo] of it.deps.closures) {
-        lifted.push(`${cName} -> ${cInfo.strategy} (${cInfo.reason})`);
-      }
+      for(const [cName, cInfo] of it.deps.closures) lifted.push(`${cName} -> ${cInfo.strategy} (${cInfo.reason})`);
     }
     if(it.nestedCount > 0) lifted.push(`${it.nestedCount} nested decl(s) inside`);
     if(it.deps.imports.size > 0) lifted.push(`imports: ${[...it.deps.imports].join(", ")}`);
     if(it.deps.topDeps.size > 0) lifted.push(`top-deps: ${[...it.deps.topDeps].join(", ")}`);
 
-    if(lifted.length) {
-      outLine(`    ${bold("lifted along:")} ${lifted.join(" · ")}`);
-    } else {
-      outLine(`    ${bold("lifted along:")} ${dim("none")}`);
-    }
+    if(lifted.length) outLine(`    ${bold("lifted along:")} ${lifted.join(" · ")}`);
+    else outLine(`    ${bold("lifted along:")} ${dim("none")}`);
 
     if(planDependencyOrder) {
       const deps = [...(depsGraph.get(it) ?? [])];
@@ -2404,9 +2370,7 @@ function renderPlanSummary(plan) {
       if(left.length) outLine(`    ${bold("deps stay in source:")} ${left.join(", ")}`);
     }
 
-    for(const [cName, cInfo] of it.deps.closures) {
-      outLine(`      - ${cName}: ${cInfo.strategy} — ${cInfo.reason}`);
-    }
+    for(const [cName, cInfo] of it.deps.closures) outLine(`      - ${cName}: ${cInfo.strategy} — ${cInfo.reason}`);
     outLine("");
   });
 
