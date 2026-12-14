@@ -1,22 +1,27 @@
 #!/usr/bin/env bun
 /**
  * tools/extract-js.js
- * Rank functions/classes by *gain* (net line reduction per unit of friction),
- * evaluate closure-to-arg vs closure-to-state, and generate migration scripts
- * using move-function.js.
+ * Grade migratable functions/classes by migration cost (invasiveness +
+ * destination fit), display cheapest/least-invasive first by default, exclude
+ * 1-line arrow helpers from migration rows, list 1-line arrow helpers used
+ * by 1+ listed migratable functions at the end, and generate migration scripts.
  *
  * Usage:
  *   bun tools/extract-js.js <file.js> [options]
  *
  * Options:
- *   --all                Show all declarations (no curation)
+ *   --all                Show all migratable declarations (no curation)
  *   --top-only           Only ast.body declarations
  *   --depth=N            Max nesting depth when scanning nested (default 2)
  *   --parent=NAME        Only nested declarations inside this parent
  *   --min=N / --max=N    Line span filter
  *   --grep=PATTERN       Name filter (substring or /regex/flags)
  *   --kind=fn|class      Only functions or classes
- *   --sort=gain|net|lines|hardness|score|name  (default: gain)
+ *   --sort=cost|gain|net|lines|hardness|score|name  (default: cost, cheapest first)
+ *   --cols=N             Override detected terminal width
+ *   --lib-dir=DIR        Library root for classification (default: lib)
+ *   --thresh=N           Min classification score for existing file (default: 20)
+ *   --closures           Print detailed closure & similarity cluster breakdown
  *   --code               Print source for shown entries
  *   --json               Print JSON array
  *   --out=FILE           Write extracted code for shown entries
@@ -29,6 +34,7 @@
 
 import fs from "fs";
 import path from "path";
+import { execSync } from "child_process";
 import { parse } from "../../plot-cv/lib/meriyah.js";
 
 // ---------------------------------------------------------------------------
@@ -44,7 +50,11 @@ let minLines = 0;
 let maxLines = Infinity;
 let grep = null;
 let kind = null;
-let sortBy = "gain";
+let sortBy = "cost";
+let colsOverride = null;
+let libRoot = "lib";
+let classThresh = 20;
+let showClosures = false;
 let showCode = false;
 let asJson = false;
 let outFile = null;
@@ -69,6 +79,10 @@ for(const a of argv) {
   else if(a.startsWith("--grep=")) grep = a.slice(7);
   else if(a.startsWith("--kind=")) kind = a.slice(7);
   else if(a.startsWith("--sort=")) sortBy = a.slice(7);
+  else if(a.startsWith("--cols=")) colsOverride = parseInt(a.slice(7), 10);
+  else if(a.startsWith("--lib-dir=")) libRoot = a.slice(10);
+  else if(a.startsWith("--thresh=")) classThresh = parseInt(a.slice(9), 10);
+  else if(a === "--closures") showClosures = true;
   else if(a.startsWith("--out=")) outFile = a.slice(6);
   else if(a === "--plan") planPct = thresholds[0] ?? 25;
   else if(a.startsWith("--plan=")) planPct = parseFloat(a.slice(7));
@@ -85,9 +99,74 @@ for(const a of argv) {
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=gain|net|lines|hardness|score|name] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--no-color] [--thresholds=25,50,75]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--no-color] [--thresholds=25,50,75]",
   );
   process.exit(1);
+}
+
+// ---------------------------------------------------------------------------
+// Terminal width detection & strict line clamping
+// ---------------------------------------------------------------------------
+function detectTermWidth() {
+  if(Number.isFinite(colsOverride) && colsOverride >= 20) return colsOverride;
+  if(process.stdout.columns && process.stdout.columns >= 20) return process.stdout.columns;
+  const envCols = parseInt(process.env.COLUMNS || "", 10);
+  if(Number.isFinite(envCols) && envCols >= 20) return envCols;
+  try {
+    const out = execSync("tput cols", { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).trim();
+    const n = parseInt(out, 10);
+    if(Number.isFinite(n) && n >= 20) return n;
+  } catch {}
+  return 100;
+}
+
+const termCols = detectTermWidth();
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
+
+function visibleLen(str) {
+  return [...str.replace(ANSI_RE, "")].length;
+}
+
+function clampLine(str, maxW = termCols) {
+  if(maxW <= 0) return "";
+  if(visibleLen(str) <= maxW) return str;
+
+  const limit = Math.max(0, maxW - 1);
+  let out = "";
+  let vis = 0;
+  let i = 0;
+
+  while(i < str.length && vis < limit) {
+    if(str[i] === "\x1b") {
+      const m = str.slice(i).match(/^\x1b\[[0-9;]*m/);
+      if(m) {
+        out += m[0];
+        i += m[0].length;
+        continue;
+      }
+    }
+    const ch = [...str.slice(i)][0];
+    out += ch;
+    i += ch.length;
+    vis++;
+  }
+
+  if(useColor && out.includes("\x1b[")) {
+    out += "\x1b[0m";
+  }
+  return out + (maxW >= 1 ? "…" : "");
+}
+
+function padOrTrunc(str, width) {
+  const s = String(str);
+  const chars = [...s];
+  if(chars.length <= width) return s.padEnd(width);
+  if(width <= 1) return "…".slice(0, width);
+  return chars.slice(0, width - 1).join("") + "…";
+}
+
+function outLine(str = "") {
+  console.log(clampLine(str, termCols));
 }
 
 // ---------------------------------------------------------------------------
@@ -110,10 +189,10 @@ function segmentColor(seg) {
 }
 
 function classifySegment(it) {
-  if(it.net > 0 && (it.liftsToPureFn || it.friction <= 4)) return 0; // S0: crisp / pure-arg / minimal friction
-  if(it.net > 0 && it.friction <= 15) return 1; // S1: low-friction lift
-  if(it.net > 0 && it.friction <= 40) return 2; // S2: moderate coupling
-  return 3; // S3: heavy / hub / high friction
+  if(it.net > 0 && !it.classification.isNewFile && it.cost <= 8) return 0;
+  if(it.net > 0 && it.cost <= 22) return 1;
+  if(it.net > 0 && it.cost <= 50) return 2;
+  return 3;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,7 +216,7 @@ try {
 }
 
 // ---------------------------------------------------------------------------
-// Host globals
+// Host globals & lib/ classifier
 // ---------------------------------------------------------------------------
 const HOST_GLOBALS = new Set([
   "console",
@@ -238,6 +317,131 @@ const HOST_GLOBALS = new Set([
   "deep",
   "std",
 ]);
+
+const STOPWORDS = new Set([
+  "get",
+  "set",
+  "run",
+  "do",
+  "make",
+  "new",
+  "is",
+  "has",
+  "to",
+  "from",
+  "of",
+  "the",
+  "and",
+  "for",
+  "with",
+  "into",
+  "out",
+  "on",
+  "in",
+  "by",
+  "js",
+  "id",
+  "data",
+  "value",
+  "node",
+  "item",
+  "items",
+  "list",
+  "map",
+  "obj",
+  "object",
+  "array",
+  "str",
+  "fn",
+  "func",
+]);
+
+function tokenize(str) {
+  if(!str) return [];
+  return str
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/[_\-./]+/g, " ")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(w => w.length > 1 && !STOPWORDS.has(w));
+}
+
+function toKebab(name) {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
+    .replace(/[_\s]+/g, "-")
+    .toLowerCase();
+}
+
+function walkJs(dir, out = []) {
+  if(!fs.existsSync(dir)) return out;
+  for(const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if(e.isDirectory()) walkJs(p, out);
+    else if(e.name.endsWith(".js")) out.push(p);
+  }
+  return out;
+}
+
+function extractExportsAndImports(libFile) {
+  let libAst;
+  try {
+    libAst = parse(fs.readFileSync(libFile, "utf8"), {
+      sourceType: "module",
+      module: true,
+      next: true,
+      ranges: true,
+    });
+  } catch {
+    return { names: [], imports: [] };
+  }
+
+  const names = new Set();
+  const imports = new Set();
+  walkAst(libAst.body, n => {
+    if(!n || typeof n !== "object") return;
+    if(n.type === "ImportDeclaration" && n.source?.value) imports.add(n.source.value);
+    if(n.type === "CallExpression" && n.callee?.name === "require" && typeof n.arguments?.[0]?.value === "string") imports.add(n.arguments[0].value);
+    if(n.type === "ExportNamedDeclaration" && n.declaration) {
+      const d = n.declaration;
+      if(d.id?.name) names.add(d.id.name);
+      for(const dec of d.declarations || []) if(dec.id?.type === "Identifier") names.add(dec.id.name);
+    }
+    if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) names.add(n.declaration.id.name);
+    if(n.type === "FunctionDeclaration" && n.id?.name) names.add(n.id.name);
+  });
+  return { names: [...names], imports: [...imports] };
+}
+
+function resolveLibRoot() {
+  if(fs.existsSync(libRoot)) return libRoot;
+  const candidate = path.resolve(path.dirname(file), "..", libRoot);
+  if(fs.existsSync(candidate)) return candidate;
+  return libRoot;
+}
+
+const effectiveLibRoot = resolveLibRoot();
+const libFiles = walkJs(effectiveLibRoot);
+const libIndex = libFiles.map(lf => {
+  const normRoot = effectiveLibRoot.replace(/\/+$/, "");
+  const rel = lf.startsWith(normRoot + "/") ? lf.slice(normRoot.length + 1).replace(/\.js$/, "") : lf.replace(/^lib\//, "").replace(/\.js$/, "");
+  const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
+  const base = rel.split("/").pop();
+  const { names, imports } = extractExportsAndImports(lf);
+  return {
+    file: lf,
+    rel,
+    dir,
+    base,
+    names,
+    imports,
+    dirTokens: new Set(tokenize(dir.split("/").join(" "))),
+    fileTokens: new Set(tokenize(base)),
+    exportTokens: new Set(names.flatMap(tokenize)),
+  };
+});
 
 // ---------------------------------------------------------------------------
 // Line helpers
@@ -362,31 +566,57 @@ function collectLocals(fnNode) {
   return locals;
 }
 
+function memberKeyName(keyNode) {
+  if(!keyNode) return null;
+  if(keyNode.type === "Identifier") return keyNode.name;
+  if(keyNode.type === "Literal" || keyNode.type === "StringLiteral") return String(keyNode.value);
+  return null;
+}
+
 // ---------------------------------------------------------------------------
-// Declaration info
+// Declaration info (supports <class>.<property-name> for class methods)
 // ---------------------------------------------------------------------------
-function declInfo(node) {
+function declInfo(node, className = null) {
   if(!node || typeof node !== "object") return null;
   if(node.type === "FunctionDeclaration" && node.id?.name) {
-    return { name: node.id.name, kind: "fn", node, async: !!node.async, generator: !!node.generator };
+    const fnName = className ? `${className}.${node.id.name}` : node.id.name;
+    return { name: fnName, rawName: node.id.name, className, kind: "fn", node, async: !!node.async, generator: !!node.generator };
   }
   if(node.type === "ClassDeclaration" && node.id?.name) {
-    return { name: node.id.name, kind: "class", node };
+    return { name: node.id.name, rawName: node.id.name, className: null, kind: "class", node };
+  }
+  if((node.type === "MethodDefinition" || node.type === "PropertyDefinition") && className) {
+    const prop = memberKeyName(node.key);
+    const val = node.value;
+    if(prop && val && (val.type === "FunctionExpression" || val.type === "ArrowFunctionExpression")) {
+      return {
+        name: `${className}.${prop}`,
+        rawName: prop,
+        className,
+        kind: "fn",
+        node: val,
+        wrapNode: node,
+        async: !!val.async,
+        generator: !!val.generator,
+      };
+    }
+    return null;
   }
   if(node.type === "VariableDeclaration") {
     const out = [];
     for(const d of node.declarations) {
       if(!d.id || d.id.type !== "Identifier" || !d.init) continue;
+      const fnName = className ? `${className}.${d.id.name}` : d.id.name;
       if(d.init.type === "FunctionExpression" || d.init.type === "ArrowFunctionExpression") {
-        out.push({ name: d.id.name, kind: "fn", node: d.init, declNode: d, async: !!d.init.async, generator: !!d.init.generator });
+        out.push({ name: fnName, rawName: d.id.name, className, kind: "fn", node: d.init, declNode: d, async: !!d.init.async, generator: !!d.init.generator });
       } else if(d.init.type === "ClassExpression") {
-        out.push({ name: d.id.name, kind: "class", node: d.init, declNode: d });
+        out.push({ name: fnName, rawName: d.id.name, className, kind: "class", node: d.init, declNode: d });
       }
     }
     return out.length ? out : null;
   }
   if(node.type === "ExportNamedDeclaration" || node.type === "ExportDefaultDeclaration") {
-    const inner = declInfo(node.declaration);
+    const inner = declInfo(node.declaration, className);
     if(!inner) return null;
     if(Array.isArray(inner)) return inner.map(i => ({ ...i, exported: true, wrapNode: node }));
     return { ...inner, exported: true, wrapNode: node };
@@ -394,13 +624,14 @@ function declInfo(node) {
   if(node.type === "ExpressionStatement" && node.expression?.type === "AssignmentExpression") {
     const left = node.expression.left,
       right = node.expression.right;
-    const name = left?.type === "Identifier" ? left.name : left?.type === "MemberExpression" && left.property?.name ? left.property.name : null;
-    if(!name) return null;
+    const raw = left?.type === "Identifier" ? left.name : left?.type === "MemberExpression" && left.property?.name ? left.property.name : null;
+    if(!raw) return null;
+    const fnName = className ? `${className}.${raw}` : raw;
     if(right?.type === "FunctionExpression" || right?.type === "ArrowFunctionExpression") {
-      return { name, kind: "fn", node: right, wrapNode: node, async: !!right.async, generator: !!right.generator };
+      return { name: fnName, rawName: raw, className, kind: "fn", node: right, wrapNode: node, async: !!right.async, generator: !!right.generator };
     }
     if(right?.type === "ClassExpression") {
-      return { name, kind: "class", node: right, wrapNode: node };
+      return { name: fnName, rawName: raw, className, kind: "class", node: right, wrapNode: node };
     }
   }
   return null;
@@ -411,50 +642,86 @@ function declInfo(node) {
 // ---------------------------------------------------------------------------
 const allItems = [];
 
-function collectFromBody(body, depth, parentFn, ancestorFns) {
+function collectFromBody(body, depth, parentFn, ancestorFns, currentClass = null) {
   if(!Array.isArray(body)) return;
   for(const stmt of body) {
-    const infos = declInfo(stmt);
+    const infos = declInfo(stmt, currentClass);
     const list = Array.isArray(infos) ? infos : infos ? [infos] : [];
 
     for(const info of list) {
       const rangeNode = info.wrapNode ?? info.node;
       const loc = nodeSpan(rangeNode);
+      const isOneLineArrow = info.kind === "fn" && info.node?.type === "ArrowFunctionExpression" && loc.span === 1;
+
       allItems.push({
         ...info,
         depth,
-        parent: parentFn?.id?.name ?? null,
+        parent: parentFn?.id?.name ?? currentClass ?? null,
         ancestorFns,
         start: rangeNode.start,
         end: rangeNode.end,
         startLine: loc.startLine,
         endLine: loc.endLine,
         span: loc.span,
+        isOneLineArrow,
       });
 
       if(includeNested && depth < maxDepth) {
-        recurseInto(info.node, depth + 1, info.node, [...ancestorFns, info.node]);
+        const nextClass = info.kind === "class" ? info.rawName : currentClass;
+        recurseInto(info.node, depth + 1, info.node, [...ancestorFns, info.node], nextClass);
       }
     }
   }
 }
 
-function recurseInto(node, nextDepth, parentFn, ancestorFns) {
+function recurseInto(node, nextDepth, parentFn, ancestorFns, currentClass) {
   if(!node) return;
   if(node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression") {
-    collectFromBody(node.body?.body ?? [], nextDepth, parentFn, ancestorFns);
+    collectFromBody(node.body?.body ?? [], nextDepth, parentFn, ancestorFns, currentClass);
     return;
   }
   if(node.type === "ClassDeclaration" || node.type === "ClassExpression") {
+    const clsName = node.id?.name ?? currentClass;
     for(const el of node.body?.body || []) {
-      if(el.type === "MethodDefinition" && el.value?.body) {
-        collectFromBody(el.value.body.body || [], nextDepth, parentFn, ancestorFns);
+      const mInfo = declInfo(el, clsName);
+      if(mInfo) {
+        const rangeNode = mInfo.wrapNode ?? mInfo.node;
+        const loc = nodeSpan(rangeNode);
+        const isOneLineArrow = mInfo.kind === "fn" && mInfo.node?.type === "ArrowFunctionExpression" && loc.span === 1;
+        allItems.push({
+          ...mInfo,
+          depth: nextDepth,
+          parent: clsName,
+          ancestorFns,
+          start: rangeNode.start,
+          end: rangeNode.end,
+          startLine: loc.startLine,
+          endLine: loc.endLine,
+          span: loc.span,
+          isOneLineArrow,
+        });
+        if(includeNested && nextDepth < maxDepth && el.value?.body?.body) {
+          collectFromBody(el.value.body.body, nextDepth + 1, el.value, [...ancestorFns, el.value], clsName);
+        }
+      } else if(el.type === "MethodDefinition" && el.value?.body) {
+        collectFromBody(el.value.body.body || [], nextDepth, parentFn, ancestorFns, clsName);
       }
     }
   }
 }
 
-collectFromBody(ast.body, 0, null, []);
+collectFromBody(ast.body, 0, null, [], null);
+
+// One-line arrow helpers (kept separate; not listed as migratable functions)
+const oneLineArrows = allItems.filter(it => it.isOneLineArrow);
+const oneLineArrowsByName = new Map();
+for(const arrow of oneLineArrows) {
+  oneLineArrowsByName.set(arrow.rawName, arrow);
+  oneLineArrowsByName.set(arrow.name, arrow);
+}
+
+// Migratable candidates exclude 1-line arrow functions
+const migratableItems = allItems.filter(it => !it.isOneLineArrow);
 
 // ---------------------------------------------------------------------------
 // Top-level bound names + import tracking + call-site index
@@ -543,9 +810,96 @@ walkAst(ast, (node, parent, key) => {
 });
 
 function countNestedSpans(item) {
-  const inside = allItems.filter(o => o !== item && o.start >= item.start && o.end <= item.end && o.depth > item.depth);
+  const inside = migratableItems.filter(o => o !== item && o.start >= item.start && o.end <= item.end && o.depth > item.depth);
   const nestedLines = inside.reduce((s, o) => s + o.span, 0);
   return { nestedCount: inside.length, nestedLines };
+}
+
+// ---------------------------------------------------------------------------
+// Classification into lib/ (existing file or new file in existing folder)
+// ---------------------------------------------------------------------------
+function classifyDestination(item, deps) {
+  const fnTokens = new Set(tokenize(item.name));
+  walkAst(item.node, n => {
+    if(!n || typeof n !== "object") return;
+    if(n.type === "Identifier" && n.name) for(const t of tokenize(n.name)) fnTokens.add(t);
+    if(n.type === "Literal" && typeof n.value === "string") for(const t of tokenize(n.value)) fnTokens.add(t);
+  });
+
+  const fnImports = new Set();
+  for(const stmt of ast.body) {
+    if(stmt.type === "ImportDeclaration" && stmt.source?.value) {
+      for(const s of stmt.specifiers) {
+        if(s.local?.name && (deps.imports.has(s.local.name) || deps.topDeps.has(s.local.name) || fnTokens.has(s.local.name))) {
+          fnImports.add(stmt.source.value);
+        }
+      }
+    }
+  }
+
+  const scored = libIndex
+    .map(entry => {
+      let score = 0;
+      const reasons = [];
+      if(entry.names.includes(item.rawName || item.name)) {
+        score += 100;
+        reasons.push("exact export");
+      }
+      for(const imp of fnImports) {
+        const cleaned = imp.replace(/^\.\.?\//, "");
+        if((entry.dir && cleaned.includes(entry.dir)) || (entry.base && cleaned.includes(entry.base))) {
+          score += 12;
+          reasons.push(`imp:${imp}`);
+        }
+      }
+      const dirHits = [...fnTokens].filter(t => entry.dirTokens.has(t));
+      if(dirHits.length) {
+        score += dirHits.length * 4;
+        reasons.push(`dir:${dirHits.join(",")}`);
+      }
+      const fileHits = [...fnTokens].filter(t => entry.fileTokens.has(t));
+      if(fileHits.length) {
+        score += fileHits.length * 5;
+        reasons.push(`file:${fileHits.join(",")}`);
+      }
+      const expHits = [...fnTokens].filter(t => entry.exportTokens.has(t));
+      if(expHits.length) {
+        score += expHits.length * 2;
+        reasons.push(`exp:${expHits.join(",")}`);
+      }
+      return { ...entry, score, reasons };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const best = scored[0];
+  if(best && best.score >= classThresh) {
+    return {
+      destFile: best.file,
+      destDir: best.dir || ".",
+      isNewFile: false,
+      score: best.score,
+      reasons: best.reasons,
+      label: `${best.rel || best.file} (ex)`,
+    };
+  }
+
+  let chosenDir = best?.dir || "";
+  if(!chosenDir && libIndex.length > 0) {
+    const withDir = libIndex.find(e => e.dir);
+    chosenDir = withDir ? withDir.dir : "";
+  }
+  const kebab = `${toKebab(item.rawName || item.name)}.js`;
+  const newFile = chosenDir ? path.join(effectiveLibRoot, chosenDir, kebab) : path.join(effectiveLibRoot, kebab);
+  const newRel = chosenDir ? `${chosenDir}/${kebab}` : kebab;
+
+  return {
+    destFile: newFile,
+    destDir: chosenDir || ".",
+    isNewFile: true,
+    score: best?.score ?? 0,
+    reasons: best?.reasons ?? [],
+    label: `+${newRel}`,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -560,8 +914,18 @@ function analyzeDeps(item) {
   const globals = new Set();
   const closures = new Map();
   const topDeps = new Set();
+  const referencedOneliners = new Set();
 
-  const calls = callSitesByName.get(item.name) ?? [];
+  for(const refName of refs) {
+    if(oneLineArrowsByName.has(refName)) {
+      const arrowObj = oneLineArrowsByName.get(refName);
+      if(arrowObj && arrowObj.node !== item.node) {
+        referencedOneliners.add(arrowObj);
+      }
+    }
+  }
+
+  const calls = callSitesByName.get(item.rawName || item.name) ?? [];
 
   for(const name of refs) {
     if(locals.has(name)) continue;
@@ -629,6 +993,7 @@ function analyzeDeps(item) {
 
       closures.set(name, {
         ...closureHit,
+        isOneLineArrow: oneLineArrowsByName.has(name),
         mutatedInFn,
         mutatedInFile,
         inScopeAtCalls,
@@ -650,7 +1015,7 @@ function analyzeDeps(item) {
     globals.add(name);
   }
 
-  return { imports, globals, closures, topDeps };
+  return { imports, globals, closures, topDeps, referencedOneliners };
 }
 
 function duplicationCost(item, deps) {
@@ -670,11 +1035,11 @@ function duplicationCost(item, deps) {
 }
 
 // ---------------------------------------------------------------------------
-// Enrich all items with deps + leverage + friction + gain
+// Enrich migratable items (excluding 1-line arrow functions)
 // ---------------------------------------------------------------------------
 const enriched = [];
 
-for(const it of allItems) {
+for(const it of migratableItems) {
   if(parentFilter && it.parent !== parentFilter) continue;
   if(kind === "fn" && it.kind !== "fn") continue;
   if(kind === "class" && it.kind !== "class") continue;
@@ -684,6 +1049,7 @@ for(const it of allItems) {
   const deps = analyzeDeps(it);
   const { nestedCount, nestedLines } = countNestedSpans(it);
   const dupCost = duplicationCost(it, deps);
+  const classification = classifyDestination(it, deps);
 
   const argClosures = [...deps.closures.entries()].filter(([, c]) => c.strategy === "arg").map(([k]) => k);
   const stateClosures = [...deps.closures.entries()].filter(([, c]) => c.strategy === "state").map(([k]) => k);
@@ -712,18 +1078,16 @@ for(const it of allItems) {
 
   const friction = closureFriction + deps.imports.size * 2 + deps.topDeps.size * 2 + deps.globals.size * 0.5 + (nestedCount > 0 ? 10 + nestedCount * 2 : 0);
 
-  // Gain = least friction multiplied by size reduction (net / effective friction floor)
+  const existingDestDelta = classification.isNewFile ? 10 : -15;
+  const callSiteCount = callSitesByName.get(it.rawName || it.name)?.length ?? 0;
+  const argEditCost = argClosures.length * Math.max(1, callSiteCount) * 1.5;
+  const netReductionCredit = net > 0 ? Math.min(12, net * 0.25) : 0;
+
+  const cost = Math.max(0.5, friction + argEditCost + existingDestDelta - netReductionCredit);
+
   const effectiveFriction = Math.max(0.5, friction);
   const gain = net / effectiveFriction;
   const score = net / (1 + friction / 10);
-
-  let maxTier = 2;
-  const fewClosures = deps.closures.size <= 2 && stateClosures.length <= 1;
-  if((deps.closures.size === 0 && deps.topDeps.size <= 2 && deps.imports.size <= 2 && it.span >= 20 && nestedCount <= 2) || (liftsToPureFn && it.span >= 15 && nestedCount <= 1)) {
-    maxTier = 0;
-  } else if(fewClosures && deps.topDeps.size <= 5 && deps.imports.size <= 4 && it.span >= 25) {
-    maxTier = 1;
-  }
 
   const liftSummary = deps.closures.size === 0 ? "none" : [...argClosures.map(n => `${n}->arg`), ...stateClosures.map(n => `${n}->state`)].join(", ");
 
@@ -736,13 +1100,15 @@ for(const it of allItems) {
     leverage,
     net,
     friction,
+    cost,
     gain,
     score,
-    maxTier,
     liftsToPureFn,
     argClosures,
     stateClosures,
     liftSummary,
+    classification,
+    destLabel: classification.label,
     importCount: deps.imports.size,
     globalCount: deps.globals.size,
     closureCount: deps.closures.size,
@@ -753,7 +1119,66 @@ for(const it of allItems) {
 }
 
 // ---------------------------------------------------------------------------
-// Curation & sorting (default: sort by gain)
+// Group similar functions by shared closure vars & shared destination
+// ---------------------------------------------------------------------------
+const closureToItems = new Map();
+for(const it of enriched) {
+  for(const cName of it.deps.closures.keys()) {
+    if(!closureToItems.has(cName)) closureToItems.set(cName, []);
+    closureToItems.get(cName).push(it);
+  }
+}
+
+const similarityClusters = [];
+{
+  const visited = new Set();
+  for(const it of enriched) {
+    if(visited.has(it.name)) continue;
+    const sharedClosurePeers = new Set();
+    for(const cName of it.deps.closures.keys()) {
+      for(const peer of closureToItems.get(cName) ?? []) {
+        if(peer.name !== it.name) sharedClosurePeers.add(peer);
+      }
+    }
+    const sameDestPeers = enriched.filter(o => o.name !== it.name && o.classification.destFile === it.classification.destFile);
+
+    const groupMembers = [it, ...sharedClosurePeers];
+    if(groupMembers.length >= 2) {
+      for(const m of groupMembers) visited.add(m.name);
+      const commonClosures = [...new Set(groupMembers.flatMap(m => [...m.deps.closures.keys()]))];
+      similarityClusters.push({
+        key: commonClosures.slice(0, 3).join("+") || it.classification.destLabel,
+        members: groupMembers.map(m => m.name),
+        closures: commonClosures,
+        dest: it.classification.destLabel,
+        type: "shared-closure",
+      });
+    } else if(sameDestPeers.length >= 1) {
+      const destGroup = [it, ...sameDestPeers];
+      for(const m of destGroup) visited.add(m.name);
+      similarityClusters.push({
+        key: it.classification.destLabel,
+        members: destGroup.map(m => m.name),
+        closures: [],
+        dest: it.classification.destLabel,
+        type: "shared-dest",
+      });
+    }
+  }
+}
+
+const clusterByMember = new Map();
+for(const cl of similarityClusters) {
+  for(const m of cl.members) {
+    if(!clusterByMember.has(m)) clusterByMember.set(m, cl.key);
+  }
+}
+for(const it of enriched) {
+  it.clusterKey = clusterByMember.get(it.name) ?? "-";
+}
+
+// ---------------------------------------------------------------------------
+// Curation & sorting (default: sort by cost ascending = cheapest first)
 // ---------------------------------------------------------------------------
 const totalExtractable = enriched.reduce((s, it) => s + it.span, 0);
 
@@ -764,8 +1189,9 @@ const comparator = (a, b) => {
   if(sortBy === "lines") return b.span - a.span;
   if(sortBy === "hardness") return a.friction - b.friction;
   if(sortBy === "score") return b.score - a.score;
-  if(sortBy === "net") return b.net - a.net || a.friction - b.friction;
-  return b.gain - a.gain || b.net - a.net; // default: gain
+  if(sortBy === "net") return b.net - a.net || a.cost - b.cost;
+  if(sortBy === "gain") return b.gain - a.gain || a.cost - b.cost;
+  return a.cost - b.cost || b.net - a.net;
 };
 
 shown.sort(comparator);
@@ -783,14 +1209,33 @@ if(!showAll && thresholds.length > 0 && totalExtractable > 0) {
   shown = curated;
 }
 
+// Determine which 1-line arrow helpers are used inside the *listed* (shown) migratable functions
+const usedOneliners = []; // { arrow, users: string[] }
+{
+  const shownByName = new Set(shown.map(s => s.name));
+  for(const arrow of oneLineArrows) {
+    const users = [];
+    for(const s of shown) {
+      if(!shownByName.has(s.name)) continue;
+      const usesArrow = [...s.deps.referencedOneliners].some(a => a === arrow);
+      if(usesArrow && !users.includes(s.name)) {
+        users.push(s.name);
+      }
+    }
+    if(users.length >= 1) {
+      usedOneliners.push({ arrow, users });
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
-// Migration plan generator (e.g. until 25%)
+// Migration plan generator (e.g. until 25%, cheapest first)
 // ---------------------------------------------------------------------------
 function buildMigrationPlan(targetPercent) {
   if(totalExtractable <= 0) return { items: [], coveredLines: 0, targetLines: 0, pct: 0 };
   const targetLines = (totalExtractable * targetPercent) / 100;
 
-  const ranked = [...enriched].sort((a, b) => b.gain - a.gain || a.friction - b.friction);
+  const ranked = [...enriched].sort((a, b) => a.cost - b.cost || b.net - a.net);
 
   const selected = [];
   let coveredLines = 0;
@@ -808,7 +1253,7 @@ function buildMigrationPlan(targetPercent) {
   const lines = [
     "#!/usr/bin/env bash",
     "set -euo pipefail",
-    `# Migration plan for ${file} up to ${targetPercent}% of extractable lines`,
+    `# Migration plan for ${file} up to ${targetPercent}% of extractable lines (cheapest first)`,
     `# Target: ${Math.ceil(targetLines)} / ${totalExtractable} lines | Selected: ${selected.length} items (${coveredLines} lines, ${((100 * coveredLines) / totalExtractable).toFixed(1)}%)`,
     "",
   ];
@@ -824,10 +1269,12 @@ function buildMigrationPlan(targetPercent) {
     args.push("--move");
 
     const notes = [];
+    notes.push(`cost=${it.cost.toFixed(1)}`);
+    notes.push(`dest=${it.destLabel}`);
     if(it.liftsToPureFn) notes.push(`pure via arg (${it.argClosures[0]})`);
     else if(it.closureCount > 0) notes.push(`closures: ${it.liftSummary}`);
     else notes.push("no closures");
-    notes.push(`${it.span}L, gain=${it.gain.toFixed(2)}, fric=${it.friction.toFixed(1)}`);
+    notes.push(`${it.span}L, gain=${it.gain.toFixed(2)}`);
 
     lines.push(`# ${it.name} (${notes.join(" | ")})`);
     for(const [cName, cInfo] of it.deps.closures) {
@@ -852,42 +1299,52 @@ function buildMigrationPlan(targetPercent) {
 if(asJson) {
   console.log(
     JSON.stringify(
-      shown.map(it => ({
-        name: it.name,
-        kind: it.kind,
-        depth: it.depth,
-        parent: it.parent,
-        span: it.span,
-        startLine: it.startLine,
-        endLine: it.endLine,
-        leverage: it.leverage,
-        dupCost: it.dupCost,
-        net: it.net,
-        friction: Number(it.friction.toFixed(2)),
-        gain: Number(it.gain.toFixed(2)),
-        score: Number(it.score.toFixed(2)),
-        segment: it.segment,
-        liftsToPureFn: it.liftsToPureFn,
-        argClosures: it.argClosures,
-        stateClosures: it.stateClosures,
-        closureDetails: Object.fromEntries(
-          [...it.deps.closures.entries()].map(([k, v]) => [
-            k,
-            {
-              strategy: v.strategy,
-              mutatedInFn: v.mutatedInFn,
-              mutatedInFile: v.mutatedInFile,
-              inScopeAtCalls: v.inScopeAtCalls,
-              reason: v.reason,
-            },
-          ]),
-        ),
-        imports: [...it.deps.imports],
-        globals: [...it.deps.globals],
-        closures: [...it.deps.closures.keys()],
-        topDeps: [...it.deps.topDeps],
-        nestedCount: it.nestedCount,
-      })),
+      {
+        items: shown.map(it => ({
+          name: it.name,
+          kind: it.kind,
+          depth: it.depth,
+          parent: it.parent,
+          span: it.span,
+          startLine: it.startLine,
+          endLine: it.endLine,
+          leverage: it.leverage,
+          dupCost: it.dupCost,
+          net: it.net,
+          friction: Number(it.friction.toFixed(2)),
+          cost: Number(it.cost.toFixed(2)),
+          gain: Number(it.gain.toFixed(2)),
+          score: Number(it.score.toFixed(2)),
+          segment: it.segment,
+          cluster: it.clusterKey,
+          destination: it.classification,
+          liftsToPureFn: it.liftsToPureFn,
+          argClosures: it.argClosures,
+          stateClosures: it.stateClosures,
+          closureDetails: Object.fromEntries(
+            [...it.deps.closures.entries()].map(([k, v]) => [
+              k,
+              {
+                strategy: v.strategy,
+                mutatedInFn: v.mutatedInFn,
+                mutatedInFile: v.mutatedInFile,
+                inScopeAtCalls: v.inScopeAtCalls,
+                reason: v.reason,
+              },
+            ]),
+          ),
+          imports: [...it.deps.imports],
+          globals: [...it.deps.globals],
+          closures: [...it.deps.closures.keys()],
+          topDeps: [...it.deps.topDeps],
+          nestedCount: it.nestedCount,
+        })),
+        usedOneLineArrows: usedOneliners.map(({ arrow, users }) => ({
+          name: arrow.name,
+          line: arrow.startLine,
+          usedBy: users,
+        })),
+      },
       null,
       2,
     ),
@@ -911,58 +1368,133 @@ if(planPct !== null) {
 }
 
 // ---------------------------------------------------------------------------
-// Print table
+// Print table (responsive to terminal width, never wrapping)
 // ---------------------------------------------------------------------------
-console.log(`\n${bold("File:")} ${path.basename(file)}  ${dim(`(${totalLines} lines)`)}`);
-console.log(`${bold("Declarations:")} ${allItems.length}  ${bold("Extractable:")} ${enriched.length}  ${bold("Total extractable lines:")} ${totalExtractable}  ${bold("Sort:")} ${sortBy}`);
+const closureUserCount = enriched.filter(i => i.closureCount > 0).length;
+const existingDestCount = enriched.filter(i => !i.classification.isNewFile).length;
+
+outLine(`\n${bold("File:")} ${path.basename(file)}  ${dim(`(${totalLines}L, ${termCols} cols)`)}`);
+outLine(
+  `${bold("Migratable:")} ${enriched.length}  ${bold("Lines:")} ${totalExtractable}  ${bold("Closures:")} ${closureUserCount}  ${bold("Existing lib:")} ${existingDestCount}  ${bold("Sort:")} ${sortBy}`,
+);
 if(!showAll) {
   const shownLines = shown.reduce((s, it) => s + it.span, 0);
-  console.log(`${bold("Shown:")} ${shown.length} (${((100 * shownLines) / totalExtractable).toFixed(1)}% of extractable)`);
+  outLine(`${bold("Shown:")} ${shown.length} (${((100 * shownLines) / Math.max(1, totalExtractable)).toFixed(1)}%)`);
 }
-console.log(dim("Segments: ") + cyan("S0 crisp/pure-arg") + dim(" · ") + magenta("S1 low-fric") + dim(" · ") + blue("S2 moderate") + dim(" · ") + dim(slate("S3 heavy")));
-console.log("");
+outLine(dim("Seg: ") + cyan("S0 cheap+ex-lib") + dim(" · ") + magenta("S1 low-cost") + dim(" · ") + blue("S2 mod") + dim(" · ") + dim(slate("S3 heavy")));
+outLine("");
 
-const nameW = Math.max(6, ...shown.map(it => it.name.length), 4);
-const liftW = Math.max(10, ...shown.map(it => it.liftSummary.length));
-const header =
-  `${"#".padStart(3)}  ` +
-  `${"seg".padStart(3)}  ` +
-  `${"lines".padStart(6)}  ` +
-  `${"net".padStart(6)}  ` +
-  `${"fric".padStart(5)}  ` +
-  `${"gain".padStart(6)}  ` +
-  `${"imp".padStart(3)}  ` +
-  `${"clo".padStart(3)}  ` +
-  `${"top".padStart(3)}  ` +
-  `${"nest".padStart(4)}  ` +
-  `${"range".padStart(11)}  ` +
-  `${"name".padEnd(nameW)}  ` +
-  `${"closure lift".padEnd(liftW)}`;
-console.log(bold(header));
-console.log(dim("-".repeat(header.length)));
+const W_IDX = 3;
+const W_SEG = 3;
+const W_LINES = 5;
+const W_NET = 5;
+const W_COST = 5;
+const W_GAIN = 6;
+const W_CLO = 3;
+const W_TOP = 3;
+const W_NEST = 4;
+const W_RANGE = 11;
+const GAP = 2;
+
+const fixedWidth = W_IDX + GAP + W_SEG + GAP + W_LINES + GAP + W_NET + GAP + W_COST + GAP + W_GAIN + GAP + W_CLO + GAP + W_TOP + GAP + W_NEST + GAP + W_RANGE + GAP;
+
+const availTail = Math.max(16, termCols - fixedWidth);
+const maxNameIdeal = Math.max(6, ...shown.map(it => [...it.name].length));
+const maxLiftIdeal = Math.max(4, ...shown.map(it => [...it.liftSummary].length));
+const maxDestIdeal = Math.max(4, ...shown.map(it => [...it.destLabel].length));
+
+let nameW;
+let liftW;
+let destW;
+
+if(availTail >= maxNameIdeal + maxLiftIdeal + maxDestIdeal + GAP * 2) {
+  nameW = maxNameIdeal;
+  liftW = maxLiftIdeal;
+  destW = maxDestIdeal;
+} else if(availTail >= 36) {
+  nameW = Math.max(10, Math.min(maxNameIdeal, Math.floor(availTail * 0.36)));
+  liftW = Math.max(6, Math.min(maxLiftIdeal, Math.floor(availTail * 0.26)));
+  destW = Math.max(8, availTail - nameW - liftW - GAP * 2);
+} else if(availTail >= 22) {
+  nameW = Math.max(8, Math.floor(availTail * 0.55));
+  liftW = Math.max(4, availTail - nameW - GAP);
+  destW = 0;
+} else {
+  nameW = Math.max(6, availTail);
+  liftW = 0;
+  destW = 0;
+}
+
+function formatTableRow(cells) {
+  const parts = [
+    String(cells.idx).padStart(W_IDX),
+    String(cells.seg).padStart(W_SEG),
+    String(cells.lines).padStart(W_LINES),
+    String(cells.net).padStart(W_NET),
+    String(cells.cost).padStart(W_COST),
+    String(cells.gain).padStart(W_GAIN),
+    String(cells.clo).padStart(W_CLO),
+    String(cells.top).padStart(W_TOP),
+    String(cells.nest).padStart(W_NEST),
+    String(cells.range).padStart(W_RANGE),
+    padOrTrunc(cells.name, nameW),
+  ];
+  if(liftW > 0) parts.push(padOrTrunc(cells.lift, liftW));
+  if(destW > 0) parts.push(padOrTrunc(cells.dest, destW));
+  return clampLine(parts.join(" ".repeat(GAP)), termCols);
+}
+
+const headerText = formatTableRow({
+  idx: "#",
+  seg: "seg",
+  lines: "lines",
+  net: "net",
+  cost: "cost",
+  gain: "gain",
+  clo: "clo",
+  top: "top",
+  nest: "nest",
+  range: "range",
+  name: "name",
+  lift: "lift",
+  dest: "dest",
+});
+
+outLine(bold(headerText));
+outLine(dim("─".repeat(Math.max(1, Math.min(termCols, visibleLen(headerText))))));
 
 let idx = 1;
 for(const it of shown) {
   const color = segmentColor(it.segment);
   const range = `${it.startLine}-${it.endLine}`;
   const segLabel = `S${it.segment}`;
-  const pureTag = it.liftsToPureFn ? accent(" [pure-arg]") : "";
 
-  const row =
-    `${String(idx++).padStart(3)}  ` +
-    `${segLabel.padStart(3)}  ` +
-    `${String(it.span).padStart(6)}  ` +
-    `${String(it.net).padStart(6)}  ` +
-    `${String(it.friction.toFixed(1)).padStart(5)}  ` +
-    `${String(it.gain.toFixed(1)).padStart(6)}  ` +
-    `${String(it.importCount).padStart(3)}  ` +
-    `${String(it.closureCount).padStart(3)}  ` +
-    `${String(it.topDepCount).padStart(3)}  ` +
-    `${String(it.nestedCount).padStart(4)}  ` +
-    `${range.padStart(11)}  ` +
-    `${it.name.padEnd(nameW)}  ` +
-    `${it.liftSummary.padEnd(liftW)}`;
-  console.log(color(row) + pureTag);
+  const rowText = formatTableRow({
+    idx: idx++,
+    seg: segLabel,
+    lines: it.span,
+    net: it.net,
+    cost: it.cost.toFixed(1),
+    gain: it.gain.toFixed(1),
+    clo: it.closureCount,
+    top: it.topDepCount,
+    nest: it.nestedCount,
+    range,
+    name: it.name,
+    lift: it.liftSummary,
+    dest: it.destLabel,
+  });
+
+  outLine(color(rowText));
+}
+
+if(showClosures && similarityClusters.length > 0) {
+  outLine("");
+  outLine(bold("=== Similar Function Groups ==="));
+  for(const cl of similarityClusters.slice(0, 12)) {
+    const kindTag = cl.type === "shared-closure" ? "closure" : "dest";
+    outLine(`  [${kindTag}:${cl.key}] (${cl.members.length}): ${cl.members.join(", ")}`);
+  }
 }
 
 const sCounts = { 0: 0, 1: 0, 2: 0, 3: 0 };
@@ -971,21 +1503,33 @@ for(const it of shown) {
   sCounts[it.segment]++;
   sLines[it.segment] += it.span;
 }
-console.log("");
-console.log(
-  `${cyan(`■ S0: ${sCounts[0]} / ${sLines[0]}L`)}  ` +
-    `${magenta(`■ S1: ${sCounts[1]} / ${sLines[1]}L`)}  ` +
-    `${blue(`■ S2: ${sCounts[2]} / ${sLines[2]}L`)}  ` +
-    `${dim(slate(`■ S3: ${sCounts[3]} / ${sLines[3]}L`))}`,
+outLine("");
+outLine(
+  `${cyan(`■ S0:${sCounts[0]}/${sLines[0]}L`)}  ` +
+    `${magenta(`■ S1:${sCounts[1]}/${sLines[1]}L`)}  ` +
+    `${blue(`■ S2:${sCounts[2]}/${sLines[2]}L`)}  ` +
+    `${dim(slate(`■ S3:${sCounts[3]}/${sLines[3]}L`))}`,
 );
 
+// 1-line arrow helpers used within listed migratable functions
+if(usedOneliners.length > 0) {
+  outLine("");
+  outLine(bold("=== 1-Line Arrow Helpers Used by Listed Functions ==="));
+  for(const { arrow, users } of usedOneliners) {
+    outLine(`${accent(arrow.name)} :${arrow.startLine}`);
+    outLine(`  ${dim("used by:")} ${users.join(", ")}`);
+  }
+}
+
 if(showCode) {
-  console.log(`\n${bold("=== CODE ===")}\n`);
+  outLine(`\n${bold("=== CODE ===")}\n`);
   for(const it of shown) {
     const color = segmentColor(it.segment);
-    console.log(color(`// ===== ${it.kind} ${it.name} (${it.span}L, net=${it.net}, fric=${it.friction.toFixed(1)}, gain=${it.gain.toFixed(1)}, S${it.segment}) =====`));
-    console.log(source.slice(it.start, it.end));
-    console.log("");
+    outLine(color(`// ===== ${it.kind} ${it.name} (${it.span}L, net=${it.net}, cost=${it.cost.toFixed(1)}, gain=${it.gain.toFixed(1)}, S${it.segment}) =====`));
+    for(const srcLine of source.slice(it.start, it.end).split("\n")) {
+      outLine(srcLine);
+    }
+    outLine("");
   }
 }
 
@@ -997,5 +1541,5 @@ if(outFile) {
     parts.push("");
   }
   fs.writeFileSync(outFile, parts.join("\n"), "utf8");
-  console.log(`\nWrote ${shown.length} blocks to ${outFile}`);
+  outLine(`\nWrote ${shown.length} blocks to ${outFile}`);
 }

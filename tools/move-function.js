@@ -1002,14 +1002,27 @@ function parseImportDeclNode(stmt) {
 }
 
 /**
+ * Resolve an import specifier to an absolute path relative to the importing file.
+ */
+function resolveImportPath(fromFile, spec) {
+  if(!spec || !spec.startsWith(".")) return null;
+  return path.resolve(path.dirname(fromFile), spec);
+}
+
+/**
  * Merge `newImportNodes` (AST ImportDeclaration nodes) and `extraNamedImports`
  * (Array<{ source, names: string[] }>) with any existing ImportDeclarations
  * in `fileText`, placing all imports cleanly at the top of the file.
+ *
+ * If `destFile` is provided, any incoming import that resolves to `destFile`
+ * itself is dropped (prevents self-imports when moving functions).
  */
-function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []) {
+function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = [], destFile = null) {
   if(newImportNodes.length === 0 && extraNamedImports.length === 0) {
     return fileText;
   }
+
+  const destResolved = destFile ? path.resolve(destFile) : null;
 
   let shebang = "";
   let bodyText = fileText;
@@ -1068,9 +1081,17 @@ function mergeImportsAtTop(fileText, newImportNodes = [], extraNamedImports = []
     mergeEntry(parseImportDeclNode(stmt));
   }
   for(const stmt of newImportNodes) {
+    if(destResolved && stmt.source?.value) {
+      const resolved = resolveImportPath(destFile, stmt.source.value);
+      if(resolved && path.resolve(resolved) === destResolved) continue;
+    }
     mergeEntry(parseImportDeclNode(stmt));
   }
   for(const extra of extraNamedImports) {
+    if(destResolved && extra.source) {
+      const resolved = resolveImportPath(destFile, extra.source);
+      if(resolved && path.resolve(resolved) === destResolved) continue;
+    }
     const target = ensureSource(extra.source);
     for(const sym of extra.names) {
       if(!target.named.has(sym)) target.named.set(sym, sym);
@@ -1218,8 +1239,14 @@ for(const [dest, group] of byDest) {
   const chunks = [];
   const importNodes = [];
 
+  const destResolved = path.resolve(dest);
   for(const p of group) {
     for(const imp of p.deps.imports) {
+      // Drop any dependency import that points at the destination file itself
+      if(imp.source?.value) {
+        const resolved = resolveImportPath(sourceFile, imp.source.value);
+        if(resolved && path.resolve(resolved) === destResolved) continue;
+      }
       if(!importNodes.includes(imp)) importNodes.push(imp);
     }
   }
@@ -1278,8 +1305,9 @@ for(const [dest, group] of byDest) {
     updatedDest = existing.trimEnd() + separator + chunks.join("\n\n") + "\n";
   }
 
-  // Merge new imports with any existing imports and place all imports at the top
-  updatedDest = mergeImportsAtTop(updatedDest, importNodes, []);
+  // Merge new imports with any existing imports and place all imports at the top.
+  // Pass `dest` so that any self-referential import is dropped defensively.
+  updatedDest = mergeImportsAtTop(updatedDest, importNodes, [], dest);
 
   fs.writeFileSync(dest, updatedDest, "utf8");
   console.log(`Wrote ${dest}  (+${group.length} decls, +${promotedHereCount} state vars)`);
@@ -1364,7 +1392,7 @@ if(needSourceUpdate) {
       source: src,
       names: [...syms],
     }));
-    updated = mergeImportsAtTop(updated, [], extraImports);
+    updated = mergeImportsAtTop(updated, [], extraImports, sourceFile);
   }
 
   fs.writeFileSync(sourceFile, updated, "utf8");
