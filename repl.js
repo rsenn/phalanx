@@ -7170,6 +7170,12 @@ const runLineNow = async line => {
       return;
     }
 
+    /* any other / command is unknown: say so instead of sending it to the model */
+    if(prompt.startsWith('/')) {
+      const cmd = prompt.slice(1).split(/\s+/)[0];
+      return void console.log(red(`error: unknown command "/${cmd}" - type /help for available commands`));
+    }
+
     if(opts.failsafe) {
       agent.log.prompt(prompt, []);
 
