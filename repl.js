@@ -2511,9 +2511,10 @@ function subAgentDir(files, root) {
 
 /**
  * The directory the task text itself names, when `files` does not already scope the sub-agent:
- * the only directory path in the task that exists under `root` (absolute or `~/...` paths, or
- * a path with a slash - a bare word is not a directory reference). A bare `README.md` the
- * sub-agent then reads resolves inside it, not at the session root.
+ * the only directory in the task that exists under `root` (absolute or `~/...` paths, a path
+ * with a slash, or a bare word naming an existing project directory - ordinary words that are
+ * not directories are ignored). A bare `README.md` the sub-agent then reads resolves inside it,
+ * not at the session root.
  *
  *   Array   files  paths from spawn_agent - any entry wins, the task's are ignored
  *   string  task   the task text
@@ -2524,16 +2525,20 @@ function subAgentDir(files, root) {
  */
 function taskDir(files, task, root) {
   if(Array.isArray(files) && files.length) return null;
-  const dirs = new Set();
-  const re = /~\/[\w.@-]+(?:\/[\w.@-]+)*|\/[\w.@-]+(?:\/[\w.@-]+)*|[.\w@-]+(?:\/[\w.@-]+)+/g;
+  const cands = [];
+  const re = /~\/[\w.@-]+(?:\/[\w.@-]+)*|\/[\w.@-]+(?:\/[\w.@-]+)*|[\w.@-]+(?:\/[\w.@-]+)*/g;
   let m;
   while((m = re.exec(task))) {
     const p = expandHome(m[0].replace(/[.,;]$/, ''));
     if(!p || !/\w/.test(p)) continue;
     const dir = (p.startsWith('/') || root === '.' ? p : `${root.replace(/\/$/, '')}/${p}`).replace(/(.)\/+$/, '$1');
-    if(fileMode(dir) === S_IFDIR) dirs.add(dir);
+    cands.push({ dir, bare: !p.includes('/') });
   }
-  return dirs.size === 1 ? [...dirs][0] : null;
+  let found = cands.filter(c => fileMode(c.dir) === S_IFDIR);
+  /* when a path with a slash names a directory, the bare words in the task are ordinary English
+     words, not references (`src` in "Document the src/lib layout" is not a second directory) */
+  if(found.some(c => !c.bare)) found = found.filter(c => !c.bare);
+  return found.length === 1 ? found[0].dir : null;
 }
 
 async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun, askUser, abortRef, forEach, args) {
