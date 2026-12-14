@@ -47,6 +47,7 @@
  *     also prints lws's own ERR/WARN/USER lines straight to the terminal,
  *     independent of `TRAFFIC`.
  */
+
 import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
 import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from 'os';
 import { rmSync } from 'fs';
@@ -77,7 +78,7 @@ import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-col
 import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
 import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
 import { fileMode, SKIP_DIRS } from './lib/match.js';
-import { ChatREPL,PrintError } from './lib/tui/chat-repl.js';
+import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
 import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
 import { SessionLog } from './lib/session/session-log.js';
 import { SessionStore } from './lib/session/session-store.js';
@@ -92,7 +93,7 @@ import { estimateCost } from './lib/clients/pricing.js';
 import { ageText } from './lib/tui/session-browser.js';
 import { shareSpinner } from './lib/tui/shared-spinner.js';
 import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
-import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from './lib/session/usage-stats.js';
+import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs, proxyText } from './lib/session/usage-stats.js';
 import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
 import { expandHome, toRelativePath, unquote } from './lib/paths.js';
 import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
@@ -140,11 +141,10 @@ import { releaseRecovered } from './lib/gateway/skips.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
-import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId } from './lib/gateway/availability.js';
+import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
 import { modelStatusTable } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
 import { Tui } from './lib/tui/tui.js';
-import { requestsLeftOf } from './lib/gateway/availability.js';
 import { siblingsOf } from './lib/gateway/siblings.js';
 import { loadRouteQueue } from './lib/gateway/route-queue.js';
 import { namedFiles } from './lib/agent/attach-files.js';
@@ -164,9 +164,9 @@ import { enableCapabilities, queryCapabilities } from 'terminal/capabilities';
 import { keyValue, statusBar } from 'terminal/widgets';
 import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from './lib/ansi.js';
 import { keySectionTitles, keysText } from './lib/tui/keys-help.js';
-
 import { themeListLine } from './lib/tui/theme-editor.js';
 import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
+
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
 
@@ -909,43 +909,6 @@ const estimateTokens = msgs => Math.round(totalChars(msgs) / 3.5) + 1500;
 
 /* the gateway's upstream proxy: settings (dashboard), last measure(), whether one runs */
 const proxyInfo = { settings: null, probe: null, measuring: false, exits: [] };
-
-/** the /proxy report: settings, the last measurement, time to first byte per platform */
-function proxyText(stats) {
-  const p = proxyInfo.settings;
-  if(!p) return '(proxy settings need a dashboard session: /gateway login)';
-
-  const out = [
-    `proxy:     ${p.url || '(none)'} ${p.active ? 'active' : p.enabled ? 'enabled, not active' : 'off'}${p.mode && p.mode !== 'forward' ? ` (${p.mode})` : ''}`,
-    `bypassed:  ${p.bypass.length ? p.bypass.join(', ') : '(no platform, all go through it)'}`,
-  ];
-
-  if(p.keyProxies.size) out.push(`own proxy: ${[...p.keyProxies].map(([k, u]) => `${k} ${u}`).join(', ')}`);
-  if(proxyInfo.exits.length) out.push(`exit:      ${proxyInfo.exits.join(' -> ')}`);
-
-  const m = proxyInfo.probe;
-  if(m) {
-    const row = (name, t) => [name, ...(t ? [fmtMs(t.connect), fmtMs(t.tls), fmtMs(t.ttfb), fmtMs(t.total)] : ['failed', '', '', ''])];
-    out.push('', `measured ${new Date(m.at).toTimeString().slice(0, 8)} against ${m.url}:`, formatTable([['', 'connect', 'tls', 'first byte', 'total'], row('direct', m.direct), row('proxy', m.proxy)]));
-    if(m.overhead != null) out.push(`overhead:  ${signedMs(m.overhead)} to the first byte of each request (proxy connect is the hop to the proxy, the circuit shows in tls)`);
-  } else out.push('', proxyInfo.measuring ? '(measuring...)' : '(not measured yet: /proxy probe)');
-
-  /* what the requests of this session saw, per platform */
-  const groups = new Map();
-  for(const r of stats.records) if(r.platform && r.ttfbMs != null) (groups.get(r.platform) ?? groups.set(r.platform, []).get(r.platform)).push(r);
-  if(groups.size) {
-    out.push('', 'this session, time to the response headers:');
-    out.push(formatTable([['platform', 'proxied', 'requests', 'median', 'max'], ...[...groups].map(([k, rs]) => [k, proxied(p, k) ? 'yes' : 'no', rs.length, fmtMs(median(rs.map(r => r.ttfbMs))), fmtMs(Math.max(...rs.map(r => r.ttfbMs)))])]));
-  }
-
-  /* what the proxy added, from the usage of the last 7 days: the same platform proxied and direct */
-  try {
-    const cost = proxyLatency(readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - 7 * 86400e3 }));
-    if(cost.length) out.push('', 'what the proxy adds per platform (usage of the last 7 days, median time to the response headers):', formatTable([['platform', 'direct', 'proxied', 'added', 'requests'], ...cost.map(c => [c.platform, fmtMs(c.direct), fmtMs(c.proxied), signedMs(c.added), `${c.nDirect} / ${c.nProxied}`])]));
-  } catch(e) {}
-
-  return out.join('\n');
-}
 
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
