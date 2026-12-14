@@ -76,9 +76,13 @@ let commitMessageTpl = "migrate(%F): extract %N";
 let requireCleanTree = false;
 let noRollbackOnFailure = false;
 let planDependencyOrder = true;
+let showHelp = false;
+let callerBiasThresh = 3;
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
+  else if(a === "--help" || a === "-h") showHelp = true;
+  else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
   else if(a === "--top-only") includeNested = false;
   else if(a === "--nested") includeNested = true;
   else if(a.startsWith("--depth=")) {
@@ -115,6 +119,76 @@ for(const a of argv) {
   else if(a === "--no-dep-order") planDependencyOrder = false;
   else if(a === "--no-color") useColor = false;
   else if(!a.startsWith("--") && !file) file = a;
+}
+
+const HELP_TEXT = `extract-js.js — grade and plan migrations of functions/classes into lib/
+
+Usage:
+  bun tools/extract-js.js <file.js> [options]
+  bun tools/extract-js.js --help
+
+Selection & display
+  --all                     Show all migratable declarations (no curation)
+  --top-only                Only ast.body declarations
+  --nested                  Include nested declarations (default)
+  --depth=N                 Max nesting depth when scanning nested (default: 2)
+  --parent=NAME             Only nested declarations inside this parent
+  --min=N                   Minimum line span
+  --max=N                   Maximum line span
+  --grep=PATTERN            Name filter (substring or /regex/flags)
+  --kind=fn|class           Only functions or classes
+  --sort=KEY                Sort by: cost|gain|net|lines|hardness|score|name
+                            (default: cost, cheapest first)
+  --cols=N                  Override detected terminal width
+  --no-color                Disable ANSI colors
+
+Destination classification
+  --lib-dir=DIR             Library root for classification (default: lib)
+  --thresh=N                Min classification score for existing file (default: 20)
+
+Output
+  --closures                Print detailed closure & similarity cluster breakdown
+  --code                    Print source for shown entries
+  --json                    Print JSON array (includes deps, dependents, planOrder)
+  --out=FILE                Write extracted code for shown entries
+
+Migration planning
+  --plan[=PCT]              Plan migration up to PCT% of extractable lines
+                            (default: first threshold, e.g. 25)
+  --plan-out=FILE           Write generated migration script to FILE
+  --mover=PATH              Path to move-function.js in generated script
+                            (default: ./tools/move-function.js)
+  --dep-order               Order plan by intra-file dependencies first (default: on)
+  --no-dep-order            Disable dependency ordering (cost-only; may cause
+                            circular imports)
+
+Generated script behavior
+  --smoke-test=CMD          Smoke test run after each migration. Placeholders:
+                              %F source file, %N item name, %D dest path
+  --commit                  Commit after each successful migration step
+  --commit-msg=TPL          Commit message template. Placeholders:
+                              %N name, %F source, %D dest label, %P dest path,
+                              %L line range, %S span, %K cost, %G gain,
+                              %C lift summary
+                            (default: "migrate(%F): extract %N")
+  --require-clean           Abort if working tree is dirty before a step
+  --no-rollback-on-fail     Continue even if a smoke test fails
+                            (default: rollback step & abort)
+  --thresholds=25,50,75     Curation thresholds used by the table view
+
+The generated plan script accepts a "rollback" argument to revert files and
+commits made by that run.
+
+Examples:
+  bun tools/extract-js.js repl.js
+  bun tools/extract-js.js repl.js --all --sort=gain --closures
+  bun tools/extract-js.js repl.js --plan=25 --plan-out=./migration-plan.sh \\
+      --smoke-test='node --check %F' --commit --require-clean
+`;
+
+if(showHelp || argv.includes("--help") || argv.includes("-h")) {
+  console.log(HELP_TEXT);
+  process.exit(0);
 }
 
 if(!file) {
@@ -921,7 +995,66 @@ function classifyDestination(item, deps) {
     label: `+${newRel}`,
   };
 }
+// ---------------------------------------------------------------------------
+// Caller-based destination bias
+// ---------------------------------------------------------------------------
+// For an item with few callers, prefer the destination where most of its
+// callers will live. This keeps callers and callees together and reduces
+// cross-file imports (and, in the worst case, circular imports).
+//
+// Callers are looked up via callSitesByName. Each call site carries the
+// enclosing function node; we resolve that back to an enriched item to get
+// its destination. Call sites not inside a migratable function are counted
+// as "stays in source file".
+function computeCallerVotes(item, enrichedByName, enrichedByNode) {
+  const calls = callSitesByName.get(item.rawName || item.name) ?? [];
+  const votes = new Map(); // destFile -> count
+  const details = new Map(); // destFile -> Set<callerName>
+  const sourceAbs = path.resolve(file);
 
+  for(const cs of calls) {
+    const callerItem = cs.enclosingFn ? enrichedByNode.get(cs.enclosingFn) : null;
+    const dest = callerItem ? callerItem.classification.destFile : sourceAbs;
+    votes.set(dest, (votes.get(dest) || 0) + 1);
+    if(!details.has(dest)) details.set(dest, new Set());
+    details.get(dest).add(callerItem ? callerItem.name : "<top-level>");
+  }
+
+  return { votes, details, callerCount: calls.length };
+}
+
+function pickCallerDestination(item, enrichedByName, enrichedByNode) {
+  const { votes, details, callerCount } = computeCallerVotes(item, enrichedByName, enrichedByNode);
+
+  if(callerCount === 0 || callerCount > callerBiasThresh) {
+    return null; // too many callers: existing lib-fit logic wins
+  }
+
+  let bestDest = null;
+  let bestCount = 0;
+  for(const [dest, count] of votes) {
+    if(count > bestCount) {
+      bestCount = count;
+      bestDest = dest;
+    }
+  }
+
+  // Require a clear majority of callers on one destination, and never
+  // override to the source file itself (that would un-migrate the item).
+  const sourceAbs = path.resolve(file);
+  if(!bestDest || bestDest === sourceAbs) return null;
+  if(bestCount < 2) return null;
+  if(bestCount <= (votes.get(sourceAbs) || 0)) return null;
+
+  const callerNames = [...(details.get(bestDest) || [])];
+  return {
+    destFile: bestDest,
+    callerCount,
+    voteCount: bestCount,
+    totalVotes: callerCount,
+    callerNames,
+  };
+}
 // ---------------------------------------------------------------------------
 // Dependency & closure lifting analysis
 // ---------------------------------------------------------------------------
@@ -1139,6 +1272,69 @@ for(const it of migratableItems) {
 }
 
 // ---------------------------------------------------------------------------
+// Second-pass destination bias from callers
+// ---------------------------------------------------------------------------
+// Build lookups: name -> item, AST node -> item (for resolving call sites).
+const enrichedByName = new Map();
+const enrichedByNode = new Map();
+for(const it of enriched) {
+  enrichedByName.set(it.name, it);
+  if(it.rawName) enrichedByName.set(it.rawName, it);
+  enrichedByNode.set(it.node, it);
+  if(it.wrapNode) enrichedByNode.set(it.wrapNode, it);
+}
+
+// Fixpoint: iterate the caller-voting pass until destinations stop moving.
+// Bounded to a few rounds because chains (f -> g -> h) converge quickly.
+const MAX_BIAS_ROUNDS = 3;
+let biasChanges = 0;
+
+for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
+  let changed = 0;
+  for(const it of enriched) {
+    const pick = pickCallerDestination(it, enrichedByName, enrichedByNode);
+    if(!pick) continue;
+    if(pick.destFile === it.classification.destFile) continue;
+
+    // Only override when the caller vote beats the lib-fit logic, OR when
+    // the current pick is a brand-new file and the caller destination
+    // already exists in lib/ (or already has other items targeting it).
+    const currentIsNew = it.classification.isNewFile;
+    const callerIsExisting = libIndex.some(e => path.resolve(e.file) === path.resolve(pick.destFile));
+    const alreadyTargeted = enriched.some(o => o !== it && o.classification.destFile === pick.destFile);
+
+    if(!currentIsNew && !callerIsExisting && !alreadyTargeted) continue;
+
+    // Compute the display label for the new destination.
+    const relLib = (() => {
+      const normRoot = effectiveLibRoot.replace(/\/+$/, "");
+      const p = pick.destFile;
+      const rel = p.startsWith(normRoot + "/") ? p.slice(normRoot.length + 1).replace(/\.js$/, "") : p;
+      return rel;
+    })();
+    const newLabel = callerIsExisting ? `${relLib} (ex)` : `+${relLib}.js`;
+
+    it.classification = {
+      ...it.classification,
+      destFile: pick.destFile,
+      destDir: path.dirname(pick.destFile),
+      isNewFile: !callerIsExisting,
+      label: newLabel,
+      bias: {
+        reason: `caller majority (${pick.voteCount}/${pick.totalVotes})`,
+        callers: pick.callerNames,
+      },
+    };
+    it.destLabel = newLabel;
+    // Recompute cost: existing-lib destinations cost less; new files cost more.
+    it.cost = Math.max(0.5, it.cost + (callerIsExisting ? -4 : 4));
+    changed++;
+  }
+  biasChanges += changed;
+  if(changed === 0) break;
+}
+
+// ---------------------------------------------------------------------------
 // Intra-file dependency graph between migratable items
 // ---------------------------------------------------------------------------
 // Edge A -> B means "A references B" and B is still in the source file.
@@ -1266,21 +1462,23 @@ const similarityClusters = [];
     if(groupMembers.length >= 2) {
       for(const m of groupMembers) visited.add(m.name);
       const commonClosures = [...new Set(groupMembers.flatMap(m => [...m.deps.closures.keys()]))];
+      // shared-closure branch
       similarityClusters.push({
-        key: commonClosures.slice(0, 3).join("+") || it.classification.destLabel,
+        key: commonClosures.slice(0, 3).join("+") || it.destLabel, // was it.destLabel
         members: groupMembers.map(m => m.name),
         closures: commonClosures,
-        dest: it.classification.destLabel,
+        dest: it.destLabel, // was it.destLabel
         type: "shared-closure",
       });
     } else if(sameDestPeers.length >= 1) {
       const destGroup = [it, ...sameDestPeers];
       for(const m of destGroup) visited.add(m.name);
+      // shared-dest branch
       similarityClusters.push({
-        key: it.classification.destLabel,
+        key: it.destLabel, // was it.destLabel
         members: destGroup.map(m => m.name),
         closures: [],
-        dest: it.classification.destLabel,
+        dest: it.destLabel, // was it.destLabel
         type: "shared-dest",
       });
     }
@@ -1523,6 +1721,8 @@ function buildMigrationPlan(targetPercent) {
     const notes = [];
     notes.push(`cost=${it.cost.toFixed(1)}`);
     notes.push(`dest=${it.destLabel}`);
+    if(it.classification.bias) notes.push(`bias: ${it.classification.bias.reason} [${it.classification.bias.callers.slice(0, 3).join(",")}${it.classification.bias.callers.length > 3 ? "…" : ""}]`);
+
     if(it.liftsToPureFn) notes.push(`pure via arg (${it.argClosures[0]})`);
     else if(it.closureCount > 0) notes.push(`closures: ${it.liftSummary}`);
     else notes.push("no closures");
@@ -1554,8 +1754,48 @@ function buildMigrationPlan(targetPercent) {
     lines.push(`  ${args.join(" ")}`);
     if(commitEach) {
       lines.push(`  git add -- "$SRC_FILE" ${JSON.stringify(it.classification.destFile)} 2>/dev/null || git add -A`);
-      lines.push(`  commit_msg=${JSON.stringify(commitMsgDefault.replace(/%N/g, it.name).replace(/%F/g, path.basename(file)).replace(/%D/g, it.destLabel))}`);
-      lines.push(`  if git diff --cached --quiet 2>/dev/null; then warn "nothing to commit for step ${slot}"; else git commit -m "$commit_msg" >/dev/null; MADE_COMMITS=$((MADE_COMMITS+1)); fi`);
+
+      // Build the commit subject and body once, at generation time.
+      const destKind = it.classification.isNewFile ? "new" : "existing";
+      const destPath = it.classification.destFile;
+      const srcLines = `${it.startLine}-${it.endLine}`;
+      const subject = `migrate: ${it.name}  ${path.basename(file)} -> ${it.destLabel}`;
+
+      const bodyParts = [];
+      bodyParts.push(`Moved: ${it.name} (${it.span}L, cost ${it.cost.toFixed(1)}, gain ${it.gain.toFixed(2)})`);
+      bodyParts.push(`  from ${path.basename(file)}:${srcLines}`);
+      bodyParts.push(`  to   ${destPath} (${destKind})`);
+      bodyParts.push("");
+      if(it.closureCount === 0) {
+        bodyParts.push(`Lifted along: none`);
+      } else {
+        bodyParts.push(`Lifted along:`);
+        for(const [cName, cInfo] of it.deps.closures) {
+          bodyParts.push(`  - ${cName} (${cInfo.strategy}): ${cInfo.reason}`);
+        }
+      }
+      if(it.deps.imports.size > 0) {
+        bodyParts.push("");
+        bodyParts.push(`Imports touched: ${[...it.deps.imports].join(", ")}`);
+      }
+      if(it.deps.topDeps.size > 0) {
+        bodyParts.push(`Top-level deps: ${[...it.deps.topDeps].join(", ")}`);
+      }
+
+      const bodyText = bodyParts.join("\\n"); // literal backslash-n for the shell heredoc
+
+      // Write via heredoc so multi-line commit messages survive shell quoting.
+      lines.push(`  commit_msg_subject=${JSON.stringify(subject)}`);
+      lines.push(`  commit_msg_body=$(cat <<'__COMMIT_MSG_EOF__'`);
+      lines.push(bodyText);
+      lines.push(`__COMMIT_MSG_EOF__`);
+      lines.push(`  )`);
+      lines.push(`  if git diff --cached --quiet 2>/dev/null; then`);
+      lines.push(`    warn "nothing to commit for step ${slot}"`);
+      lines.push(`  else`);
+      lines.push(`    git commit -m "$commit_msg_subject" -m "$commit_msg_body" >/dev/null`);
+      lines.push(`    MADE_COMMITS=$((MADE_COMMITS+1))`);
+      lines.push(`  fi`);
     }
     lines.push(`  if ! run_smoke "$SRC_FILE" ${JSON.stringify(it.name)} ${JSON.stringify(it.classification.destFile)}; then`);
     if(noRollbackOnFailure) {
@@ -1845,7 +2085,7 @@ for(const it of shown) {
     range,
     name: it.name,
     lift: it.liftSummary,
-    dest: it.destLabel,
+    dest: it.classification.bias ? `${it.destLabel} ⚑` : it.destLabel,
   });
 
   outLine(rowColor(rowText));

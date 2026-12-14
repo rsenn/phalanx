@@ -34,7 +34,8 @@
 import fs from "fs";
 import path from "path";
 import { parse } from "../../plot-cv/lib/meriyah.js";
-import deep from "deep";
+
+const deep =process.argv0.startsWith('qjsm') ? await import('deep') : await import('../../qjs-modules/lib/deep.js');
 
 // ---------------------------------------------------------------------------
 // CLI
