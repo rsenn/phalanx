@@ -26,8 +26,15 @@
  *   --json               Print JSON array
  *   --out=FILE           Write extracted code for shown entries
  *   --plan[=PCT]         Plan migration up to PCT% of extractable lines (default: first threshold, e.g. 25)
- *   --plan-out=FILE      Write generated move-function.js script to FILE
+ *   --plan-out=FILE      Write generated migration script to FILE
  *   --mover=PATH         Path to move-function.js in generated script (default: ./tools/move-function.js)
+ *   --smoke-test=CMD     Smoke test run after each migration (supports %F, %N, %D)
+ *   --commit             Commit after each successful migration step
+ *   --commit-msg=TPL     Commit message template (supports %F, %N, %D)
+ *   --require-clean      Abort if the working tree is dirty before a step
+ *   --no-rollback-on-fail Continue even if a smoke test fails (default: rollback & abort)
+ *   --dep-order          Order plan by intra-file dependencies first (default: on)
+ *   --no-dep-order       Disable dependency ordering (cost-only)
  *   --no-color           Disable ANSI colors
  *   --thresholds=25,50,75
  */
@@ -63,6 +70,12 @@ let planOutFile = null;
 let moverScript = "./tools/move-function.js";
 let useColor = process.stdout.isTTY !== false;
 let thresholds = [25, 50, 75];
+let smokeTestCmd = null;
+let commitEach = false;
+let commitMessageTpl = "migrate(%F): extract %N";
+let requireCleanTree = false;
+let noRollbackOnFailure = false;
+let planDependencyOrder = true;
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
@@ -93,13 +106,20 @@ for(const a of argv) {
   else if(a.startsWith("--thresholds=")) thresholds = a.slice(13).split(",").map(Number).filter(Boolean);
   else if(a === "--code") showCode = true;
   else if(a === "--json") asJson = true;
+  else if(a.startsWith("--smoke-test=")) smokeTestCmd = a.slice(13);
+  else if(a === "--commit") commitEach = true;
+  else if(a.startsWith("--commit-msg=")) commitMessageTpl = a.slice(13);
+  else if(a === "--require-clean") requireCleanTree = true;
+  else if(a === "--no-rollback-on-fail") noRollbackOnFailure = true;
+  else if(a === "--dep-order") planDependencyOrder = true;
+  else if(a === "--no-dep-order") planDependencyOrder = false;
   else if(a === "--no-color") useColor = false;
   else if(!a.startsWith("--") && !file) file = a;
 }
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--no-color] [--thresholds=25,50,75]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75]",
   );
   process.exit(1);
 }
@@ -1119,6 +1139,106 @@ for(const it of migratableItems) {
 }
 
 // ---------------------------------------------------------------------------
+// Intra-file dependency graph between migratable items
+// ---------------------------------------------------------------------------
+// Edge A -> B means "A references B" and B is still in the source file.
+// To avoid circular imports, B must be migrated before A.
+const itemByName = new Map();
+const itemByRawName = new Map();
+for(const it of enriched) {
+  itemByName.set(it.name, it);
+  if(it.rawName) itemByRawName.set(it.rawName, it);
+}
+
+function directDepsOf(item) {
+  const out = new Set();
+  for(const name of item.deps.topDeps) {
+    const target = itemByRawName.get(name) ?? itemByName.get(name);
+    if(target && target !== item) out.add(target);
+  }
+  return out;
+}
+
+const depsGraph = new Map();
+for(const it of enriched) {
+  depsGraph.set(it, directDepsOf(it));
+}
+
+function findCycle(items) {
+  const WHITE = 0,
+    GRAY = 1,
+    BLACK = 2;
+  const color = new Map(items.map(i => [i, WHITE]));
+  const stack = [];
+  let cycle = null;
+
+  function dfs(u) {
+    color.set(u, GRAY);
+    stack.push(u);
+    for(const v of depsGraph.get(u) ?? []) {
+      if(!color.has(v)) continue;
+      if(color.get(v) === GRAY) {
+        const idx = stack.indexOf(v);
+        cycle = stack.slice(idx).concat([v]);
+        return true;
+      }
+      if(color.get(v) === WHITE && dfs(v)) return true;
+    }
+    stack.pop();
+    color.set(u, BLACK);
+    return false;
+  }
+
+  for(const it of items) {
+    if(color.get(it) === WHITE && dfs(it)) break;
+  }
+  return cycle;
+}
+
+function topoOrder(items) {
+  const inDeg = new Map();
+  const dependents = new Map();
+  for(const it of items) {
+    inDeg.set(it, 0);
+    dependents.set(it, new Set());
+  }
+  for(const it of items) {
+    for(const dep of depsGraph.get(it) ?? []) {
+      if(!inDeg.has(dep)) continue;
+      inDeg.set(it, inDeg.get(it) + 1);
+      dependents.get(dep).add(it);
+    }
+  }
+
+  const ready = [];
+  for(const it of items) if(inDeg.get(it) === 0) ready.push(it);
+  const sortReady = () => ready.sort((a, b) => a.cost - b.cost || b.net - a.net);
+  sortReady();
+
+  const out = [];
+  while(ready.length) {
+    const it = ready.shift();
+    out.push(it);
+    for(const dep of dependents.get(it) ?? []) {
+      inDeg.set(dep, inDeg.get(dep) - 1);
+      if(inDeg.get(dep) === 0) ready.push(dep);
+    }
+    sortReady();
+  }
+
+  const leftover = items.filter(i => !out.includes(i)).sort((a, b) => a.cost - b.cost);
+  return { order: out, leftover };
+}
+
+function dependentsOf(item) {
+  const out = [];
+  for(const [k, deps] of depsGraph) {
+    if(deps.has(item)) out.push(k);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Group similar functions by shared closure vars & shared destination
 // ---------------------------------------------------------------------------
 const closureToItems = new Map();
@@ -1229,36 +1349,168 @@ const usedOneliners = []; // { arrow, users: string[] }
 }
 
 // ---------------------------------------------------------------------------
+// Annotate each shown row with its in-plan dependency chain reference
+// ---------------------------------------------------------------------------
+const shownIndex = new Map();
+shown.forEach((it, i) => shownIndex.set(it, i + 1));
+
+for(const it of shown) {
+  const depsInPlan = [...(depsGraph.get(it) ?? [])]
+    .map(d => ({ d, idx: shownIndex.get(d) }))
+    .filter(x => x.idx != null)
+    .sort((a, b) => b.idx - a.idx);
+
+  if(depsInPlan.length === 0) {
+    it.chainRef = null;
+  } else {
+    const latest = depsInPlan[0];
+    it.chainRef = {
+      idx: latest.idx,
+      immediate: latest.idx === shownIndex.get(it) - 1,
+      all: depsInPlan.map(x => x.idx),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Migration plan generator (e.g. until 25%, cheapest first)
 // ---------------------------------------------------------------------------
 function buildMigrationPlan(targetPercent) {
   if(totalExtractable <= 0) return { items: [], coveredLines: 0, targetLines: 0, pct: 0 };
   const targetLines = (totalExtractable * targetPercent) / 100;
 
-  const ranked = [...enriched].sort((a, b) => a.cost - b.cost || b.net - a.net);
+  // 1. Order candidates so dependencies come first (unless disabled).
+  //    Ties within each "ready" layer are broken by cost/net.
+  let orderedItems;
+  let cyclicItems = [];
+  if(planDependencyOrder) {
+    const topo = topoOrder(enriched);
+    orderedItems = topo.order;
+    cyclicItems = topo.leftover;
+  } else {
+    orderedItems = [...enriched].sort((a, b) => a.cost - b.cost || b.net - a.net);
+  }
 
+  // 2. Greedy pick in that order until we hit the target line count.
+  //    Deps come first, so any dep that will be moved is already in
+  //    `selected` before its caller is considered.
   const selected = [];
+  const selectedSet = new Set();
   let coveredLines = 0;
 
-  for(const it of ranked) {
+  for(const it of orderedItems) {
     if(coveredLines >= targetLines) break;
     if(it.net <= 0) continue;
+
     const overlapsChosen = selected.some(s => (it.start >= s.start && it.end <= s.end) || (s.start >= it.start && s.end <= it.end));
     if(overlapsChosen) continue;
 
     selected.push(it);
+    selectedSet.add(it);
     coveredLines += it.span;
   }
+
+  // 3. If there were cycle members, append them at the end (cheapest first)
+  //    so the operator can see them clearly in the plan.
+  if(planDependencyOrder && cyclicItems.length > 0) {
+    for(const it of cyclicItems) {
+      if(selectedSet.has(it)) continue;
+      if(it.net <= 0) continue;
+      selected.push(it);
+      selectedSet.add(it);
+      coveredLines += it.span;
+    }
+  }
+
+  const smokeTemplate = smokeTestCmd ?? "";
+  const stepCount = selected.length;
+  const commitMsgDefault = commitMessageTpl;
 
   const lines = [
     "#!/usr/bin/env bash",
     "set -euo pipefail",
-    `# Migration plan for ${file} up to ${targetPercent}% of extractable lines (cheapest first)`,
+    "",
+    `# Migration plan for ${file} up to ${targetPercent}% of extractable lines (cheapest first, dependency-ordered)`,
     `# Target: ${Math.ceil(targetLines)} / ${totalExtractable} lines | Selected: ${selected.length} items (${coveredLines} lines, ${((100 * coveredLines) / totalExtractable).toFixed(1)}%)`,
+    `# Usage: $0 [rollback]`,
     "",
   ];
 
-  for(const it of selected) {
+  // Cycle warning at the top of the plan
+  if(planDependencyOrder) {
+    const cyc = findCycle(selected);
+    if(cyc && cyc.length) {
+      lines.push(`# WARNING: dependency cycle detected in selected items:`);
+      lines.push(`#   ${cyc.map(i => i.name).join(" -> ")}`);
+      lines.push(`# Cycle members cannot be migrated independently; expect to move them together.`);
+      lines.push("");
+    }
+  }
+
+  // ---- state dir + helpers ----
+  lines.push('SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"');
+  lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
+  lines.push('STATE_FILE="$STATE_DIR/state.env"');
+  lines.push('BACKUP_DIR="$STATE_DIR/backups"');
+  lines.push(`SRC_FILE=${JSON.stringify(file)}`);
+  lines.push("");
+  lines.push(`log()  { printf "\\033[36m[migrate]\\033[0m %s\\n" "$*"; }`);
+  lines.push(`warn() { printf "\\033[33m[migrate]\\033[0m %s\\n" "$*" >&2; }`);
+  lines.push(`fail() { printf "\\033[31m[migrate]\\033[0m %s\\n" "$*" >&2; exit 1; }`);
+  lines.push("");
+  lines.push(`init_state() {`);
+  lines.push(`  if [[ -f "$STATE_FILE" ]]; then`);
+  lines.push(`    # shellcheck disable=SC1090`);
+  lines.push(`    source "$STATE_FILE"`);
+  lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
+  lines.push(`    return 0`);
+  lines.push(`  fi`);
+  lines.push(`  mkdir -p "$BACKUP_DIR"`);
+  lines.push(`  BASE_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo none)"`);
+  lines.push(`  STEP_DONE=0`);
+  lines.push(`  MADE_COMMITS=0`);
+  lines.push(`  TOTAL_STEPS=${stepCount}`);
+  lines.push(`  printf 'BASE_COMMIT=%q\\nSTEP_DONE=%q\\nMADE_COMMITS=%q\\nTOTAL_STEPS=%q\\n' "$BASE_COMMIT" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  log "Init state: base=$BASE_COMMIT, steps=$TOTAL_STEPS"`);
+  lines.push(`}`);
+  lines.push("");
+  lines.push(`save_state() {`);
+  lines.push(`  printf 'BASE_COMMIT=%q\\nSTEP_DONE=%q\\nMADE_COMMITS=%q\\nTOTAL_STEPS=%q\\n' "$BASE_COMMIT" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`}`);
+  lines.push("");
+  lines.push(`backup_file() {`);
+  lines.push(`  local f="$1" slot="$2"`);
+  lines.push(`  local dest="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
+  lines.push(`  mkdir -p "$(dirname "$dest")"`);
+  lines.push(`  [[ -f "$f" ]] && cp -p "$f" "$dest" || true`);
+  lines.push(`}`);
+  lines.push("");
+  lines.push(`restore_backup() {`);
+  lines.push(`  local f="$1" slot="$2"`);
+  lines.push(`  local src="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
+  lines.push(`  if [[ -f "$src" ]]; then cp -p "$src" "$f"; return 0; fi`);
+  lines.push(`  return 1`);
+  lines.push(`}`);
+  lines.push("");
+  lines.push(`run_smoke() {`);
+  lines.push(`  local file="$1" name="$2" dest="$3"`);
+  lines.push(`  local cmd=${JSON.stringify(smokeTemplate)}`);
+  lines.push(`  if [[ -z "$cmd" ]]; then log "smoke: (disabled)"; return 0; fi`);
+  lines.push(`  cmd="\${cmd//%F/$file}"`);
+  lines.push(`  cmd="\${cmd//%N/$name}"`);
+  lines.push(`  cmd="\${cmd//%D/$dest}"`);
+  lines.push(`  log "smoke: $cmd"`);
+  lines.push(`  if ! eval "$cmd"; then`);
+  lines.push(`    warn "smoke test FAILED for $name"`);
+  lines.push(`    return 1`);
+  lines.push(`  fi`);
+  lines.push(`  return 0`);
+  lines.push(`}`);
+  lines.push("");
+
+  // ---- per-step code ----
+  selected.forEach((it, i) => {
+    const slot = i + 1;
     const args = ["qjsm", moverScript, JSON.stringify(file), JSON.stringify(it.name)];
     if(it.argClosures.length > 0) {
       args.push(`--lift-arg=${JSON.stringify(`${it.name}:${it.argClosures.join(",")}`)}`);
@@ -1276,13 +1528,109 @@ function buildMigrationPlan(targetPercent) {
     else notes.push("no closures");
     notes.push(`${it.span}L, gain=${it.gain.toFixed(2)}`);
 
-    lines.push(`# ${it.name} (${notes.join(" | ")})`);
+    lines.push(`# ---- step ${slot}/${stepCount}: ${it.name} (${notes.join(" | ")}) ----`);
+
+    if(planDependencyOrder) {
+      const deps = [...(depsGraph.get(it) ?? [])];
+      const moved = deps.filter(d => selectedSet.has(d)).map(d => d.name);
+      const left = deps.filter(d => !selectedSet.has(d)).map(d => d.name);
+      if(moved.length) lines.push(`#   deps (moved earlier in this plan): ${moved.join(", ")}`);
+      if(left.length) lines.push(`#   ! dep stays in source: ${left.join(", ")} (mover must keep/rewrite import)`);
+    }
+
     for(const [cName, cInfo] of it.deps.closures) {
       lines.push(`#   - ${cName}: ${cInfo.strategy} (${cInfo.reason})`);
     }
-    lines.push(args.join(" "));
+
+    lines.push(`if [[ "\${STEP_DONE:-0}" -lt ${slot} ]]; then`);
+    lines.push(`  log "Step ${slot}/${stepCount}: ${it.name} -> ${it.destLabel}"`);
+    lines.push(`  backup_file "$SRC_FILE" ${slot}`);
+    lines.push(`  backup_file ${JSON.stringify(it.classification.destFile)} ${slot} || true`);
+    if(requireCleanTree) {
+      lines.push(`  if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then`);
+      lines.push(`    fail "working tree not clean before step ${slot}; commit or stash first (or drop --require-clean)"`);
+      lines.push(`  fi`);
+    }
+    lines.push(`  ${args.join(" ")}`);
+    if(commitEach) {
+      lines.push(`  git add -- "$SRC_FILE" ${JSON.stringify(it.classification.destFile)} 2>/dev/null || git add -A`);
+      lines.push(`  commit_msg=${JSON.stringify(commitMsgDefault.replace(/%N/g, it.name).replace(/%F/g, path.basename(file)).replace(/%D/g, it.destLabel))}`);
+      lines.push(`  if git diff --cached --quiet 2>/dev/null; then warn "nothing to commit for step ${slot}"; else git commit -m "$commit_msg" >/dev/null; MADE_COMMITS=$((MADE_COMMITS+1)); fi`);
+    }
+    lines.push(`  if ! run_smoke "$SRC_FILE" ${JSON.stringify(it.name)} ${JSON.stringify(it.classification.destFile)}; then`);
+    if(noRollbackOnFailure) {
+      lines.push(`    warn "smoke failed for step ${slot} (continuing due to --no-rollback-on-fail)"`);
+    } else {
+      lines.push(`    warn "rolling back step ${slot}..."`);
+      lines.push(`    restore_backup "$SRC_FILE" ${slot} || true`);
+      lines.push(`    restore_backup ${JSON.stringify(it.classification.destFile)} ${slot} || true`);
+      if(commitEach) {
+        lines.push(`    if [[ "\${MADE_COMMITS:-0}" -gt 0 ]]; then`);
+        lines.push(`      git reset --soft HEAD~1 >/dev/null 2>&1 || true`);
+        lines.push(`      git checkout -- "$SRC_FILE" 2>/dev/null || true`);
+        lines.push(`      MADE_COMMITS=$((MADE_COMMITS-1))`);
+        lines.push(`    fi`);
+      }
+      lines.push(`    save_state`);
+      lines.push(`    fail "smoke test failed at step ${slot} (${it.name}); aborted"`);
+    }
+    lines.push(`  fi`);
+    lines.push(`  STEP_DONE=${slot}`);
+    lines.push(`  save_state`);
+    lines.push(`fi`);
     lines.push("");
+  });
+
+  // ---- rollback ----
+  lines.push(`# ---- rollback ----`);
+  lines.push(`rollback() {`);
+  lines.push(`  if [[ ! -f "$STATE_FILE" ]]; then`);
+  lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
+  lines.push(`  fi`);
+  lines.push(`  # shellcheck disable=SC1090`);
+  lines.push(`  source "$STATE_FILE"`);
+  lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
+  if(commitEach) {
+    lines.push(`  if [[ "\${MADE_COMMITS:-0}" -gt 0 ]]; then`);
+    lines.push(`    log "Resetting git history past \${MADE_COMMITS} commit(s)"`);
+    lines.push(`    git reset --hard "\${BASE_COMMIT}" >/dev/null 2>&1 || git reset --soft HEAD~\${MADE_COMMITS} >/dev/null 2>&1 || true`);
+    lines.push(`  fi`);
   }
+  lines.push(`  for((s=1; s<=\${STEP_DONE:-0}; s++)); do`);
+  lines.push(`    restore_backup "$SRC_FILE" "$s" || true`);
+  lines.push(`  done`);
+  lines.push(`  rm -f "$STATE_FILE"`);
+  lines.push(`  log "Rollback complete."`);
+  lines.push(`  if [[ -n "$(git status --porcelain 2>/dev/null || true)" ]]; then`);
+  lines.push(`    warn "working tree is dirty after rollback; review with: git status"`);
+  lines.push(`  fi`);
+  lines.push(`}`);
+  lines.push("");
+
+  // ---- arg dispatch ----
+  lines.push(`case "\${1:-}" in`);
+  lines.push(`  rollback)`);
+  lines.push(`    rollback`);
+  lines.push(`    exit 0`);
+  lines.push(`    ;;`);
+  lines.push(`  "")`);
+  lines.push(`    init_state`);
+  lines.push(`    ;;`);
+  lines.push(`  *)`);
+  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
+  lines.push(`    exit 2`);
+  lines.push(`    ;;`);
+  lines.push(`esac`);
+  lines.push("");
+  lines.push(`log "Starting migration plan (${stepCount} steps)"`);
+  lines.push("");
+  lines.push(`log "Migration complete: $STEP_DONE/${stepCount} steps, ${coveredLines} lines"`);
+  if(commitEach) {
+    lines.push(`log "Commits made: $MADE_COMMITS (rollback with: $0 rollback)"`);
+  } else {
+    lines.push(`log "Rollback with: $0 rollback"`);
+  }
+  lines.push("");
 
   return {
     items: selected,
@@ -1338,7 +1686,11 @@ if(asJson) {
           closures: [...it.deps.closures.keys()],
           topDeps: [...it.deps.topDeps],
           nestedCount: it.nestedCount,
+          dependsOn: [...(depsGraph.get(it) ?? [])].map(d => d.name),
+          dependents: dependentsOf(it).map(d => d.name),
         })),
+        planOrder: (planDependencyOrder ? topoOrder(enriched).order : [...enriched].sort((a, b) => a.cost - b.cost)).map(i => i.name),
+        cyclicItems: planDependencyOrder ? topoOrder(enriched).leftover.map(i => i.name) : [],
         usedOneLineArrows: usedOneliners.map(({ arrow, users }) => ({
           name: arrow.name,
           line: arrow.startLine,
@@ -1384,7 +1736,7 @@ if(!showAll) {
 outLine(dim("Seg: ") + cyan("S0 cheap+ex-lib") + dim(" · ") + magenta("S1 low-cost") + dim(" · ") + blue("S2 mod") + dim(" · ") + dim(slate("S3 heavy")));
 outLine("");
 
-const W_IDX = 3;
+const W_IDX = 4;
 const W_SEG = 3;
 const W_LINES = 5;
 const W_NET = 5;
@@ -1465,12 +1817,23 @@ outLine(dim("─".repeat(Math.max(1, Math.min(termCols, visibleLen(headerText)))
 
 let idx = 1;
 for(const it of shown) {
-  const color = segmentColor(it.segment);
+  const baseColor = segmentColor(it.segment);
   const range = `${it.startLine}-${it.endLine}`;
   const segLabel = `S${it.segment}`;
 
+  let idxCell;
+  let rowColor = baseColor;
+  if(it.chainRef) {
+    const glyph = it.chainRef.immediate ? "↳" : "⤷";
+    idxCell = `${glyph}${it.chainRef.idx}`;
+    rowColor = s => dim(baseColor(s));
+  } else {
+    idxCell = String(idx);
+  }
+  idx++;
+
   const rowText = formatTableRow({
-    idx: idx++,
+    idx: idxCell,
     seg: segLabel,
     lines: it.span,
     net: it.net,
@@ -1485,7 +1848,7 @@ for(const it of shown) {
     dest: it.destLabel,
   });
 
-  outLine(color(rowText));
+  outLine(rowColor(rowText));
 }
 
 if(showClosures && similarityClusters.length > 0) {
@@ -1512,14 +1875,14 @@ outLine(
 );
 
 // 1-line arrow helpers used within listed migratable functions
-if(usedOneliners.length > 0) {
+/*if(usedOneliners.length > 0) {
   outLine("");
   outLine(bold("=== 1-Line Arrow Helpers Used by Listed Functions ==="));
   for(const { arrow, users } of usedOneliners) {
     outLine(`${accent(arrow.name)} :${arrow.startLine}`);
     outLine(`  ${dim("used by:")} ${users.join(", ")}`);
   }
-}
+}*/
 
 if(showCode) {
   outLine(`\n${bold("=== CODE ===")}\n`);

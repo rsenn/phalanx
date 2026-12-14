@@ -1263,7 +1263,6 @@ for(const [dest, group] of byDest) {
   const destResolved = path.resolve(dest);
   for(const p of group) {
     for(const imp of p.deps.imports) {
-      // Drop any dependency import that points at the destination file itself
       if(imp.source?.value) {
         const resolved = resolveImportPath(sourceFile, imp.source.value);
         if(resolved && path.resolve(resolved) === destResolved) continue;
@@ -1303,31 +1302,45 @@ for(const [dest, group] of byDest) {
     }
   }
 
+  // --- moved-function chunks -------------------------------------------------
+  // If the function already carries its own leading comment, emit it as-is
+  // (no "Moved from" header). Otherwise prefix a single header line that also
+  // documents any lifted closure vars / args.
   for(const p of group) {
     if(existingNames.has(p.funcName)) {
       console.warn(`  ! ${dest} already defines ${p.funcName} — skipping`);
       continue;
     }
-    chunks.push(buildMovedFunctionSnippet(p));
-  }
 
-  const anyHasLeadingComment = group.some(p => p.comment.hasComment);
+    const snippet = buildMovedFunctionSnippet(p);
+
+    if(p.comment.hasComment) {
+      // Function has its own comment: do NOT add "Moved from" header.
+      chunks.push(snippet);
+    } else {
+      const notes = [];
+      if(p.argVars.length > 0) notes.push(`lifted to args: ${p.argVars.join(", ")}`);
+      if(p.stateVars.length > 0) notes.push(`lifted to state: ${p.stateVars.join(", ")}`);
+      const noteStr = notes.length ? ` (${notes.join("; ")})` : "";
+      const header = `// Moved from ${path.basename(sourceFile)}${noteStr}`;
+      chunks.push(`${header}\n${snippet}`);
+    }
+  }
 
   let updatedDest = existing;
   if(chunks.length > 0) {
-    let separator = "";
+    let separator;
     if(!existing) {
-      separator = anyHasLeadingComment ? "" : `// Auto-extracted from ${path.basename(sourceFile)} via move-function.js\n\n`;
-    } else if(anyHasLeadingComment) {
-      separator = "\n\n";
+      // Fresh file: if the first thing we're writing is a comment (either the
+      // function's own comment or a "Moved from" header), don't add an extra
+      // auto-extract banner.
+      separator = "";
     } else {
-      separator = `\n\n// --- Moved from ${path.basename(sourceFile)} ---\n\n`;
+      separator = "\n\n";
     }
     updatedDest = existing.trimEnd() + separator + chunks.join("\n\n") + "\n";
   }
 
-  // Merge new imports with any existing imports and place all imports at the top.
-  // Pass `dest` so that any self-referential import is dropped defensively.
   updatedDest = mergeImportsAtTop(updatedDest, importNodes, [], dest);
 
   fs.writeFileSync(dest, updatedDest, "utf8");
