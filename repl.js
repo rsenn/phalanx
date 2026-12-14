@@ -2509,6 +2509,33 @@ function subAgentDir(files, root) {
   return fileMode(dir) === S_IFDIR ? dir.replace(/(.)\/+$/, '$1') : null;
 }
 
+/**
+ * The directory the task text itself names, when `files` does not already scope the sub-agent:
+ * the only directory path in the task that exists under `root` (absolute or `~/...` paths, or
+ * a path with a slash - a bare word is not a directory reference). A bare `README.md` the
+ * sub-agent then reads resolves inside it, not at the session root.
+ *
+ *   Array   files  paths from spawn_agent - any entry wins, the task's are ignored
+ *   string  task   the task text
+ *   string  root   the session root
+ *
+ *   returns  the directory (absolute where `root` is), else null - nothing that
+ *   exists as a directory, more than one (ambiguous), or `files` was given
+ */
+function taskDir(files, task, root) {
+  if(Array.isArray(files) && files.length) return null;
+  const dirs = new Set();
+  const re = /~\/[\w.@-]+(?:\/[\w.@-]+)*|\/[\w.@-]+(?:\/[\w.@-]+)*|[.\w@-]+(?:\/[\w.@-]+)+/g;
+  let m;
+  while((m = re.exec(task))) {
+    const p = expandHome(m[0].replace(/[.,;]$/, ''));
+    if(!p || !/\w/.test(p)) continue;
+    const dir = (p.startsWith('/') || root === '.' ? p : `${root.replace(/\/$/, '')}/${p}`).replace(/(.)\/+$/, '$1');
+    if(fileMode(dir) === S_IFDIR) dirs.add(dir);
+  }
+  return dirs.size === 1 ? [...dirs][0] : null;
+}
+
 async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun, askUser, abortRef, forEach, args) {
   const { task, max_turns = 10, read_only = false } = args;
   const kind = KINDS.includes(args.kind) ? args.kind : 'other';
@@ -2595,8 +2622,9 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
   const trackedSub = subClient !== parentClient;
   if(trackedSub) activeSubClients.add(subClient);
 
-  /* one directory in `files`: the sub-agent works inside it, so its relative paths are the project's */
-  const projectDir = subAgentDir(args.files, opts.root);
+  /* one directory in `files`: the sub-agent works inside it, so its relative paths are the project's;
+     no `files` but the task names exactly one directory: the same, so its bare `README.md` resolves inside it */
+  const projectDir = subAgentDir(args.files, opts.root) ?? taskDir(args.files, task, opts.root);
 
   // Build isolated messages for sub-agent
   const systemPrompt = parentMessages[0]?.role === 'system' ? parentMessages[0].content : SYSTEM_PROMPT + systemNotes(opts.root, opts.model);
