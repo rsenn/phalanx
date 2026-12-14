@@ -149,6 +149,7 @@ import { siblingsOf } from './lib/gateway/siblings.js';
 import { loadRouteQueue } from './lib/gateway/route-queue.js';
 import { namedFiles } from './lib/agent/attach-files.js';
 import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
+import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from './lib/gateway/command-views.js';
 import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
 import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from './lib/project/resources.js';
 import { MarkdownStream } from './lib/tui/markdown.js';
@@ -1021,6 +1022,12 @@ function stepLog(title) {
 
 /* the HTTP requests in flight or just done, for the network pane (/split net) */
 const net = new NetActivity();
+
+/* running work projection: context of the routed model x prompts finished x a 20% overhead, shown against
+   the route's tightest day window; the prompt count resets when the routed model changes */
+const projFactor = 1.2;
+let projTurns = 0;      /* prompts finished while the routed model stayed */
+let projRoute = null;   /* the routed model the count belongs to */
 
 /**
  * the traffic of a local-model call the REPL does not drive itself (/brief) as verbose panels: in the TUI always
@@ -3730,7 +3737,8 @@ function completeArgs(cmd, args, word) {
     case '/mouse':
       return n === 0 ? onoff : [];
     case '/usage':
-      return n === 0 ? ['history'] : [];
+      /* which key regains quota in the next days; day is the default granularity, week a 7-day matrix, month scrolled-back */
+      return n === 0 ? ['day', 'week', 'month', 'stats', 'history'] : [];
     case '/proxy':
       if(n === 0) return ['on', 'off', 'auto', 'probe', 'exit', 'keyless'];
       return n === 1 && args[0] === 'keyless' ? ['apply', 'clear', 'fix'] : n === 1 && args[0] === 'auto' ? ['on', 'off'] : [];
@@ -3743,10 +3751,11 @@ function completeArgs(cmd, args, word) {
     case '/model':
       if(n === 0) {
         if(gatewayRef?.dashboard && !keyIdsCache.length) loadKeyData(gatewayRef).then(d => (keyIdsCache = d.keys.map(k => k.id))).catch(() => {});
-        return ['list', 'health', 'next', 'skip', 'unskip', 'key:off', ...keyIdsCache.map(id => `key:${id}`), ...completionModels()];
+        return ['when', 'list', 'health', 'next', 'skip', 'unskip', 'key:off', ...keyIdsCache.map(id => `key:${id}`), ...completionModels()];
       }
       if(n === 1 && args[0] === 'list') return ['all'];
       if(n === 1 && (args[0] === 'skip' || args[0] === 'unskip')) return completionModels();
+      if(n === 1 && args[0] === 'when') return completionModels();
       return [];
     case '/route':
       if(n === 0) return ['list', ...ROUTE_AXES.map(a => a[0]), 'auto', 'profile', 'new', ...completionModels()];
@@ -3780,7 +3789,7 @@ function completeArgs(cmd, args, word) {
       if(n === 1 && args[0] === 'off') return listSkills().map(sk => sk.name);
       return [];
     case '/gateway':
-      if(n === 0) return ['usage', 'status', 'providers', 'keys', 'forecast', 'quota', 'limits', 'limited', 'models', 'login'];
+      if(n === 0) return ['can', 'usage', 'status', 'providers', 'keys', 'forecast', 'quota', 'limits', 'limited', 'models', 'login'];
       if(n >= 1 && args[0] === 'providers') return ['sort:rating', 'sort:use'];
       if(n >= 1 && args[0] === 'keys') return ['all', 'sort:use', 'sort:requests', 'sort:quota', 'sort:ok', 'sort:status', 'sort:provider', 'sort:id'];
       if(n === 1 && ['quota', 'limits', 'limited', 'models'].includes(args[0])) return completionModels();
@@ -5691,12 +5700,6 @@ async function main() {
    The counter lives in a module‑level let so it survives across turns. */
 let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-/* running work projection: context of the routed model x prompts finished x a 20% overhead, shown against
-   the route's tightest day window; the prompt count resets when the routed model changes */
-const projFactor = 1.2;
-let projTurns = 0;      /* prompts finished while the routed model stayed */
-let projRoute = null;   /* the routed model the count belongs to */
-
 const runLineNow = async line => {
     const prompt = line.trim();
     if(!prompt) return;
@@ -6131,7 +6134,19 @@ const runLineNow = async line => {
       return void console.log(r.output.trimEnd());
     }
 
-    if(prompt === '/usage') return void console.log(agent.stats.summary());
+    if(prompt === '/usage' || prompt.startsWith('/usage ') || prompt === '-u' || prompt.startsWith('-u ')) {
+      const mode = prompt.replace(/^(\/usage|-u)\s*/, '').trim() || 'day';
+      if(mode === 'stats' || mode === 'summary') {
+        return void console.log(agent.stats.summary());
+      }
+      let keyData = null;
+      if(gatewayRef?.dashboard) {
+        try {
+          keyData = await loadKeyData(gatewayRef);
+        } catch(e) {}
+      }
+      return void console.log(formatUsageWhichKeyRegainsQuota(keyData, mode));
+    }
 
     /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
     if(prompt === '/events' || prompt.startsWith('/events ')) {
@@ -6180,7 +6195,13 @@ const runLineNow = async line => {
 
     if(prompt === '/requests' || prompt.startsWith('/requests ')) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
-    if(prompt === '/gateway' || prompt.startsWith('/gateway ')) {
+    if(prompt === '/gateway' || prompt.startsWith('/gateway ') || prompt === '-g' || prompt.startsWith('-g ')) {
+      const restCmd = prompt.replace(/^(\/gateway|-g)\s*/, '').trim();
+      if(restCmd === 'can' || restCmd === 'can-i-keep-going' || restCmd === 'check') {
+        const route = routeMeta()?.model || opts.model;
+        return void console.log(formatGatewayCanIKeepGoing(gateway, availability, route));
+      }
+
       if(!gateway?.enabled) return void console.log(note('no freellmapi gateway: the endpoint does not answer /v1/usage'));
 
       const [what = 'usage', ...rest] = prompt.slice('/gateway'.length).trim().split(/\s+/).filter(Boolean);
@@ -6205,8 +6226,13 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt === '/model' || prompt.startsWith('/model ')) {
-      let arg = prompt.slice('/model'.length).trim();
+    if(prompt === '/model' || prompt.startsWith('/model ') || prompt === '-m' || prompt.startsWith('-m ')) {
+      let arg = prompt.replace(/^(\/model|-m)\s*/, '').trim();
+
+      if(arg === 'when' || arg === 'when-does-it-come-back' || arg.startsWith('when ')) {
+        const filter = arg.startsWith('when ') ? arg.slice(5).trim() : '';
+        return void console.log(formatModelWhenDoesItComeBack(availability, filter));
+      }
 
       if(!arg) return void console.log(`${opts.provider}/${opts.model} @ ${endpoint}`);
 
