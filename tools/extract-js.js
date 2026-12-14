@@ -50,7 +50,7 @@ let asJson = false;
 let outFile = null;
 let planPct = null;
 let planOutFile = null;
-let moverScript = './move-function.js';
+let moverScript = './tools/move-function.js';
 let useColor = process.stdout.isTTY !== false;
 let thresholds = [25, 50, 75];
 
@@ -782,7 +782,7 @@ function buildMigrationPlan(targetPercent) {
   ];
 
   for (const it of selected) {
-    const args = ['bun', moverScript, JSON.stringify(file), JSON.stringify(it.name)];
+    const args = ['qjsm', moverScript, JSON.stringify(file), JSON.stringify(it.name)];
     if (it.argClosures.length > 0) {
       args.push(`--lift-arg=${JSON.stringify(`${it.name}:${it.argClosures.join(',')}`)}`);
     }
