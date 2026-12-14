@@ -4,3 +4,5 @@ gmon.out
 # session transcripts saved by hand: may hold keys and prompts
 20*-*.txt
 third_party/
+lib/.classification/
+lib/.classification-manifest.json

@@ -70,15 +70,25 @@ let noSemanticOverride = false;
 let semanticNoAnchoredOverride = false;
 let semanticStrongThresh = 0.5;
 let semanticStrongMargin = 0.15;
+let semanticAuto = false;
+let noAutoSemantic = false;
+let semanticVerboseExplicit = false;
+// ---------------------------------------------------------------------------
+// TUI flag (add near other flag parsing)
+// ---------------------------------------------------------------------------
+let tui = false;
 
 for(const a of argv) {
   if(a === "--all") showAll = true;
   else if(a === "--help" || a === "-h") showHelp = true;
+  else if(a === "--tui") tui = true;
   else if(a === "--existing") onlyExisting = true;
   else if(a === "--semantic-no-anchored-override") {
     semanticNoAnchoredOverride = true;
     semanticAllowAnchoredOverride = false;
     useSemantic = true;
+  } else if(a === "--no-semantic") {
+    noAutoSemantic = true;
   } else if(a.startsWith("--caller-bias=")) callerBiasThresh = parseInt(a.slice(14), 10);
   else if(a.startsWith("--exclude=")) excludePatterns.push(a.slice(10));
   else if(a === "--top-only") includeNested = false;
@@ -136,8 +146,10 @@ for(const a of argv) {
     semanticQjsm = a.slice(8);
     useSemantic = true;
   } else if(a === "--no-semantic-verbose") semanticVerbose = false;
-  else if(a === "--semantic-verbose") semanticVerbose = true;
-  else if(a.startsWith("--semantic-margin=")) {
+  else if(a === "--semantic-verbose") {
+    semanticVerbose = true;
+    semanticVerboseExplicit = true;
+  } else if(a.startsWith("--semantic-margin=")) {
     semanticMargin = parseFloat(a.slice(18)) || 0.1;
     useSemantic = true;
   } else if(a === "--semantic-no-override") {
@@ -186,6 +198,12 @@ Destination classification
                             (default: 3; 0 disables caller bias)
 
 Semantic destination refinement (CodeRankEmbed)
+  Auto-detection: if <lib-dir>/.coderank-index.json or
+  <project-root>/.coderank-index.json exists with valid files/dirs arrays,
+  semantic mode is enabled automatically. Pass --no-semantic to disable
+  even when an index is present.
+  --no-semantic             Disable automatic semantic detection. Explicit
+                            --semantic-* flags are also overridden by this flag.
   --semantic                Use CodeRankEmbed to refine destination fit.
                             Invokes coderank-query.js with --text-file holding
                             the function preamble comment + function body.
@@ -391,27 +409,141 @@ try {
 // Host globals & lib/ classifier
 // ---------------------------------------------------------------------------
 const HOST_GLOBALS = new Set([
-  "console", "process", "globalThis", "global", "Math", "JSON", "Object", "Array",
-  "String", "Number", "Boolean", "Symbol", "BigInt", "Date", "RegExp", "Error",
-  "TypeError", "RangeError", "SyntaxError", "ReferenceError", "Promise", "Set",
-  "Map", "WeakSet", "WeakMap", "WeakRef", "Buffer", "ArrayBuffer", "DataView",
-  "Int8Array", "Uint8Array", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array",
-  "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array", "setTimeout",
-  "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate",
-  "queueMicrotask", "structuredClone", "require", "module", "exports", "__dirname",
-  "__filename", "undefined", "NaN", "Infinity", "parseInt", "parseFloat", "isNaN",
-  "isFinite", "encodeURI", "decodeURI", "encodeURIComponent", "decodeURIComponent",
-  "eval", "Function", "Reflect", "Proxy", "Intl", "Bun", "Deno", "fetch", "Request",
-  "Response", "Headers", "URL", "URLSearchParams", "TextEncoder", "TextDecoder",
-  "AbortController", "AbortSignal", "ReadableStream", "WritableStream", "TransformStream",
-  "Blob", "File", "FormData", "atob", "btoa", "crypto", "performance", "arguments",
-  "this", "super", "util", "fs", "deep", "std",
+  "console",
+  "process",
+  "globalThis",
+  "global",
+  "Math",
+  "JSON",
+  "Object",
+  "Array",
+  "String",
+  "Number",
+  "Boolean",
+  "Symbol",
+  "BigInt",
+  "Date",
+  "RegExp",
+  "Error",
+  "TypeError",
+  "RangeError",
+  "SyntaxError",
+  "ReferenceError",
+  "Promise",
+  "Set",
+  "Map",
+  "WeakSet",
+  "WeakMap",
+  "WeakRef",
+  "Buffer",
+  "ArrayBuffer",
+  "DataView",
+  "Int8Array",
+  "Uint8Array",
+  "Int16Array",
+  "Uint16Array",
+  "Int32Array",
+  "Uint32Array",
+  "Float32Array",
+  "Float64Array",
+  "BigInt64Array",
+  "BigUint64Array",
+  "setTimeout",
+  "clearTimeout",
+  "setInterval",
+  "clearInterval",
+  "setImmediate",
+  "clearImmediate",
+  "queueMicrotask",
+  "structuredClone",
+  "require",
+  "module",
+  "exports",
+  "__dirname",
+  "__filename",
+  "undefined",
+  "NaN",
+  "Infinity",
+  "parseInt",
+  "parseFloat",
+  "isNaN",
+  "isFinite",
+  "encodeURI",
+  "decodeURI",
+  "encodeURIComponent",
+  "decodeURIComponent",
+  "eval",
+  "Function",
+  "Reflect",
+  "Proxy",
+  "Intl",
+  "Bun",
+  "Deno",
+  "fetch",
+  "Request",
+  "Response",
+  "Headers",
+  "URL",
+  "URLSearchParams",
+  "TextEncoder",
+  "TextDecoder",
+  "AbortController",
+  "AbortSignal",
+  "ReadableStream",
+  "WritableStream",
+  "TransformStream",
+  "Blob",
+  "File",
+  "FormData",
+  "atob",
+  "btoa",
+  "crypto",
+  "performance",
+  "arguments",
+  "this",
+  "super",
+  "util",
+  "fs",
+  "deep",
+  "std",
 ]);
 
 const STOPWORDS = new Set([
-  "get", "set", "run", "do", "make", "new", "is", "has", "to", "from", "of", "the",
-  "and", "for", "with", "into", "out", "on", "in", "by", "js", "id", "data", "value",
-  "node", "item", "items", "list", "map", "obj", "object", "array", "str", "fn", "func",
+  "get",
+  "set",
+  "run",
+  "do",
+  "make",
+  "new",
+  "is",
+  "has",
+  "to",
+  "from",
+  "of",
+  "the",
+  "and",
+  "for",
+  "with",
+  "into",
+  "out",
+  "on",
+  "in",
+  "by",
+  "js",
+  "id",
+  "data",
+  "value",
+  "node",
+  "item",
+  "items",
+  "list",
+  "map",
+  "obj",
+  "object",
+  "array",
+  "str",
+  "fn",
+  "func",
 ]);
 
 function tokenize(str) {
@@ -438,18 +570,66 @@ function toKebab(name) {
 // then merge same-dir proposals sharing a stem token into one broader file.
 // ---------------------------------------------------------------------------
 const ROLE_SUFFIXES = [
-  "-gui", "-ui", "-view", "-pane", "-widget", "-control", "-ctl",
-  "-helper", "-helpers", "-util", "-utils",
-  "-manager", "-mgr", "-controller", "-handler", "-hook", "-hooks",
-  "-tool", "-tools", "-row", "-rows", "-item", "-items", "-list", "-entry", "-entries",
+  "-gui",
+  "-ui",
+  "-view",
+  "-pane",
+  "-widget",
+  "-control",
+  "-ctl",
+  "-helper",
+  "-helpers",
+  "-util",
+  "-utils",
+  "-manager",
+  "-mgr",
+  "-controller",
+  "-handler",
+  "-hook",
+  "-hooks",
+  "-tool",
+  "-tools",
+  "-row",
+  "-rows",
+  "-item",
+  "-items",
+  "-list",
+  "-entry",
+  "-entries",
 ];
 
 const ACTION_PREFIXES = [
-  "render", "draw", "show", "display", "format", "parse",
-  "build", "make", "create", "compute", "calculate",
-  "handle", "process", "update", "refresh", "load", "save",
-  "get", "set", "find", "read", "write", "open", "close",
-  "init", "start", "stop", "run", "exec", "apply", "check",
+  "render",
+  "draw",
+  "show",
+  "display",
+  "format",
+  "parse",
+  "build",
+  "make",
+  "create",
+  "compute",
+  "calculate",
+  "handle",
+  "process",
+  "update",
+  "refresh",
+  "load",
+  "save",
+  "get",
+  "set",
+  "find",
+  "read",
+  "write",
+  "open",
+  "close",
+  "init",
+  "start",
+  "stop",
+  "run",
+  "exec",
+  "apply",
+  "check",
 ];
 
 const ACTION_SUFFIXES = ["Now", "All", "Safe", "Checked", "Fast", "Simple", "Lite", "Default"];
@@ -601,7 +781,28 @@ function resolveLibRoot() {
   return libRoot;
 }
 
+function findAutoSemanticIndex(libRoot, projectFile) {
+  const candidates = [
+    path.join(libRoot, ".coderank-index.json"),
+    path.join(path.dirname(path.resolve(projectFile)), "lib", ".coderank-index.json"),
+    path.join(path.dirname(path.resolve(projectFile)), ".coderank-index.json"),
+  ];
+  for(const p of candidates) {
+    try {
+      if(!fs.existsSync(p)) continue;
+      const j = JSON.parse(fs.readFileSync(p, "utf8"));
+      if(j && (Array.isArray(j.files) || Array.isArray(j.dirs))) return p;
+    } catch {}
+  }
+  return null;
+}
+
 const effectiveLibRoot = resolveLibRoot();
+// Determine if semantic mode should be auto-enabled
+const semanticIndexPath = findAutoSemanticIndex(effectiveLibRoot, file);
+if(!noAutoSemantic && !useSemantic) {
+  semanticAuto = !!semanticIndexPath;
+}
 const libFiles = walkJs(effectiveLibRoot);
 const libIndex = libFiles.map(lf => {
   const normRoot = effectiveLibRoot.replace(/\/+$/, "");
@@ -623,10 +824,33 @@ const libIndex = libFiles.map(lf => {
 });
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const explicitSemantic = useSemantic;
+// --no-semantic disables all semantic use, even with explicit flags (opt-out wins)
+if(noAutoSemantic) {
+  useSemantic = false;
+  semanticAuto = false;
+}
+if(!useSemantic && semanticAuto && semanticIndexPath) {
+  useSemantic = true;
+  semanticIndex = semanticIndexPath;
+}
 if(useSemantic) {
   if(!semanticIndex) semanticIndex = path.resolve(effectiveLibRoot, ".coderank-index.json");
   if(!semanticScript) semanticScript = path.resolve(scriptDir, "../../qjs-ort/examples/coderank-query.js");
   if(!semanticModel) semanticModel = path.resolve(scriptDir, "../../qjs-ort/models/sirasagi62--code-rank-embed-onnx");
+}
+if(useSemantic) {
+  const semMode = semanticAuto ? "auto" : "explicit";
+  const semMissing = !fs.existsSync(semanticIndex) || !fs.existsSync(semanticScript) || !fs.existsSync(semanticModel);
+  if(semanticAuto && semMissing) {
+    process.stderr.write("extract-js: semantic index found but model/query missing; continuing without semantic refinement\n");
+    useSemantic = false;
+    semanticAuto = false;
+  } else if(semanticVerbose) {
+    process.stderr.write(`[sem] index=${semanticIndex} auto=${semanticAuto ? "yes" : "no"} mode=${semMode}\n`);
+  }
+} else if(!noAutoSemantic && !explicitSemantic && !semanticIndexPath && semanticVerboseExplicit) {
+  process.stderr.write("[sem] no .coderank-index.json found; staying static-only\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -1178,15 +1402,9 @@ function applySemanticClassification(item) {
     !semanticNoAnchoredOverride;
 
   // Standard override
-  const notHardAnchored = semanticNoAnchoredOverride ? false : (!hardAnchored || (semanticAllowAnchoredOverride && isCatchall));
+  const notHardAnchored = semanticNoAnchoredOverride ? false : !hardAnchored || (semanticAllowAnchoredOverride && isCatchall);
   const standardOverride =
-    !noSemanticOverride &&
-    !staticIsNew &&
-    notHardAnchored &&
-    (!currentHit || currentSim < semanticThresh) &&
-    topHit &&
-    topHit.sim >= semanticThresh &&
-    topHit.sim >= currentSim + semanticMargin;
+    !noSemanticOverride && !staticIsNew && notHardAnchored && (!currentHit || currentSim < semanticThresh) && topHit && topHit.sim >= semanticThresh && topHit.sim >= currentSim + semanticMargin;
 
   const canOverride = strongSemanticOverride || standardOverride;
   const overrideKind = strongSemanticOverride ? "strong" : standardOverride ? "standard" : "none";
@@ -1208,10 +1426,7 @@ function applySemanticClassification(item) {
     const targetAbs = path.join(normRoot, targetRel + ".js");
 
     if(fs.existsSync(targetAbs)) {
-      logSemantic(
-        `override ${item.name} [${overrideKind}]: ${currentRel} -> ${targetRel}` +
-          ` (top ${topHit.sim.toFixed(4)} vs current ${currentSim.toFixed(4)})`,
-      );
+      logSemantic(`override ${item.name} [${overrideKind}]: ${currentRel} -> ${targetRel}` + ` (top ${topHit.sim.toFixed(4)} vs current ${currentSim.toFixed(4)})`);
       item.classification = {
         ...item.classification,
         destFile: targetAbs,
@@ -1793,7 +2008,9 @@ const depsGraph = new Map();
 for(const it of enriched) depsGraph.set(it, directDepsOf(it));
 
 function findCycle(items) {
-  const WHITE = 0, GRAY = 1, BLACK = 2;
+  const WHITE = 0,
+    GRAY = 1,
+    BLACK = 2;
   const color = new Map(items.map(i => [i, WHITE]));
   const stack = [];
   let cycle = null;
@@ -2387,7 +2604,7 @@ function renderPlanSummary(plan) {
 // ---------------------------------------------------------------------------
 // JSON output
 // ---------------------------------------------------------------------------
-if(asJson) {
+if(asJson && !tui) {
   console.log(
     JSON.stringify(
       {
@@ -2441,6 +2658,8 @@ if(asJson) {
           line: arrow.startLine,
           usedBy: users,
         })),
+        semanticMode: noAutoSemantic ? "disabled" : useSemantic ? (semanticAuto ? "auto" : "explicit") : "static",
+        semanticIndex: useSemantic ? semanticIndex : null,
       },
       null,
       2,
@@ -2451,9 +2670,599 @@ if(asJson) {
 }
 
 // ---------------------------------------------------------------------------
+// TUI: interactive source browser
+// ---------------------------------------------------------------------------
+async function runTui() {
+  // ---- Terminal setup -----------------------------------------------------
+  const stdin = process.stdin;
+  const stdout = process.stdout;
+
+  if(!stdin.isTTY || !stdout.isTTY) {
+    console.error("--tui requires an interactive terminal (TTY)");
+    process.exit(1);
+  }
+
+  const ENTER_ALT = "\x1b[?1049h";
+  const LEAVE_ALT = "\x1b[?1049l";
+  const HIDE_CUR = "\x1b[?25l";
+  const SHOW_CUR = "\x1b[?25h";
+  const ENABLE_MOUSE = "\x1b[?1000h\x1b[?1006h";
+  const DISABLE_MOUSE = "\x1b[?1006l\x1b[?1000l";
+  const CLEAR = "\x1b[2J\x1b[H";
+
+  stdout.write(ENTER_ALT + HIDE_CUR + ENABLE_MOUSE + CLEAR);
+
+  // Restore terminal on any exit path
+  let restored = false;
+  const restore = () => {
+    if(restored) return;
+    restored = true;
+    try {
+      stdout.write(DISABLE_MOUSE + SHOW_CUR + LEAVE_ALT);
+    } catch {}
+    try {
+      stdin.setRawMode(false);
+    } catch {}
+    stdin.pause();
+  };
+  process.on("exit", restore);
+  process.on("SIGINT", () => {
+    restore();
+    process.exit(0);
+  });
+  process.on("SIGTERM", () => {
+    restore();
+    process.exit(0);
+  });
+
+  stdin.setRawMode(true);
+  stdin.resume();
+
+  // ---- State --------------------------------------------------------------
+  const state = {
+    cursor: 0, // index into navigableItems
+    scrollTop: 0, // source line at top of viewport
+    selected: new Set(), // multi-selected items
+    popover: null, // null | "closures" | "globals" | "imports" | "deps"
+    popoverItem: null, // item the popover describes
+    focus: "source", // "source" | "popover"
+    popoverScroll: 0,
+    message: "", // transient status line
+    messageUntil: 0,
+    jumpStack: [], // back-navigation stack
+  };
+
+  // ---- Dimensions ---------------------------------------------------------
+  const dims = () => ({
+    cols: stdout.columns || 80,
+    rows: stdout.rows || 24,
+  });
+
+  // Layout: header (2) + main viewport + footer (2) + status (1)
+  const HEADER_ROWS = 2;
+  const FOOTER_ROWS = 2;
+  const STATUS_ROWS = 1;
+  const viewportRows = () => Math.max(4, dims().rows - HEADER_ROWS - FOOTER_ROWS - STATUS_ROWS);
+
+  // ---- Navigable items ----------------------------------------------------
+  // Each item is a migratable declaration (function/class/method) with
+  // start/end offsets. Sort by start offset for natural source order.
+  const navigableItems = [...allItems].filter(it => it.kind === "fn" || it.kind === "class").sort((a, b) => a.start - b.start);
+
+  // Map offset -> item for "click to select" and "call-site jump"
+  function itemAtOffset(offset) {
+    // innermost containing item
+    let best = null;
+    for(const it of navigableItems) {
+      if(offset >= it.start && offset < it.end) {
+        if(!best || it.end - it.start < best.end - best.start) best = it;
+      }
+    }
+    return best;
+  }
+
+  function itemAtLine(line) {
+    const offset = lineToOffset(line);
+    return itemAtOffset(offset);
+  }
+
+  // Precompute line starts for fast line<->offset
+  const lineStarts = [0];
+  for(let i = 0; i < source.length; i++) {
+    if(source[i] === "\n") lineStarts.push(i + 1);
+  }
+  const totalLines = lineStarts.length;
+
+  function offsetToLine(offset) {
+    // binary search
+    let lo = 0,
+      hi = lineStarts.length - 1;
+    while(lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if(lineStarts[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1; // 1-based
+  }
+
+  function lineToOffset(line) {
+    const idx = Math.max(0, Math.min(lineStarts.length - 1, line - 1));
+    return lineStarts[idx];
+  }
+
+  function sourceLine(line) {
+    const start = lineStarts[line - 1] ?? source.length;
+    const end = line < lineStarts.length ? lineStarts[line] - 1 : source.length;
+    return source.slice(start, Math.max(start, end));
+  }
+
+  // ---- Visual helpers -----------------------------------------------------
+  const ANSI_RE = /\x1b\[[0-9;]*m/g;
+  const visLen = s => [...s.replace(ANSI_RE, "")].length;
+
+  function padTo(s, w) {
+    const len = visLen(s);
+    if(len >= w) return truncTo(s, w);
+    return s + " ".repeat(w - len);
+  }
+
+  function truncTo(s, w) {
+    if(w <= 0) return "";
+    if(visLen(s) <= w) return s;
+    // strip ANSI-aware truncation
+    let out = "",
+      vis = 0,
+      i = 0;
+    while(i < s.length && vis < w - 1) {
+      if(s[i] === "\x1b") {
+        const m = s.slice(i).match(/^\x1b\[[0-9;]*m/);
+        if(m) {
+          out += m[0];
+          i += m[0].length;
+          continue;
+        }
+      }
+      out += s[i];
+      i++;
+      vis++;
+    }
+    return out + "\x1b[0m…";
+  }
+
+  const C = {
+    reset: "\x1b[0m",
+    bold: "\x1b[1m",
+    dim: "\x1b[2m",
+    rev: "\x1b[7m",
+    cyan: "\x1b[36m",
+    magenta: "\x1b[35m",
+    blue: "\x1b[94m",
+    yellow: "\x1b[93m",
+    red: "\x1b[31m",
+    green: "\x1b[32m",
+    bgSel: "\x1b[48;5;236m",
+    bgCursor: "\x1b[48;5;24m",
+    bgPop: "\x1b[48;5;235m",
+  };
+
+  // ---- Renderer -----------------------------------------------------------
+  let renderScheduled = false;
+  function scheduleRender() {
+    if(renderScheduled) return;
+    renderScheduled = true;
+    setImmediate(() => {
+      renderScheduled = false;
+      render();
+    });
+  }
+
+  function render() {
+    const { cols, rows } = dims();
+    const vRows = viewportRows();
+    const out = [];
+
+    out.push("\x1b[H"); // home
+
+    // ---- Header (2 rows) ----
+    const curItem = navigableItems[state.cursor];
+    const selCount = state.selected.size;
+    const title = ` extract-js TUI  ${path.basename(file)}  `;
+    const info = ` ${navigableItems.length} decls  ${selCount} selected  cursor: ${curItem ? curItem.name : "-"} `;
+    out.push(C.bold + C.cyan + padTo(title, cols) + C.reset);
+    out.push(C.dim + padTo(info, cols) + C.reset);
+
+    // ---- Main area: source (left) + optional popover (right) ----
+    const popW = state.popover ? Math.min(44, Math.floor(cols * 0.42)) : 0;
+    const srcW = cols - popW;
+
+    // Clamp scroll
+    state.scrollTop = Math.max(0, Math.min(state.scrollTop, totalLines - 1));
+
+    // Build source viewport lines
+    const cursorItemStartLine = curItem ? curItem.startLine : 1;
+    const cursorItemEndLine = curItem ? curItem.endLine : 1;
+
+    for(let r = 0; r < vRows; r++) {
+      const lineNo = state.scrollTop + r + 1;
+      let text = "";
+      if(lineNo <= totalLines) {
+        const raw = sourceLine(lineNo);
+        const item = itemAtLine(lineNo);
+
+        // gutter: line number + selection marker
+        const isSel = item && state.selected.has(item);
+        const isCur = item && item === curItem;
+        const gutter = `${String(lineNo).padStart(5)} ${isSel ? "●" : isCur ? "▶" : " "} `;
+
+        // color the line by enclosing item state
+        let body;
+        if(item && isCur) {
+          body = C.bgCursor + raw + C.reset;
+        } else if(item && isSel) {
+          body = C.bgSel + raw + C.reset;
+        } else {
+          body = raw;
+        }
+        // Expand tabs
+        body = body.replace(/\t/g, "  ");
+        text = C.dim + gutter + C.reset + body;
+      } else {
+        text = C.dim + "~" + C.reset;
+      }
+
+      // Clamp to source width, pad, then append popover column
+      let rowStr = padTo(truncTo(text, srcW), srcW);
+
+      if(state.popover && r < vRows) {
+        const popLine = renderPopoverLine(r, popW - 1);
+        rowStr += C.bgPop + padTo(popLine, popW) + C.reset;
+      }
+      out.push(rowStr);
+    }
+
+    // ---- Footer (2 rows): selection + key hints ----
+    const selNames = [...state.selected]
+      .map(i => i.name)
+      .slice(0, 6)
+      .join(", ");
+    const selLine = selCount ? ` selected: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}` : " selection: (none — Space to toggle)";
+    out.push(C.yellow + padTo(selLine, cols) + C.reset);
+
+    const hint = state.focus === "popover" ? " ↑↓/PgUp/PgDn scroll popover · Esc close · Tab back to source " : " ↑↓ move · Space select · Enter jump-to-call · p popovers · Tab popover · q quit ";
+    out.push(C.dim + padTo(hint, cols) + C.reset);
+
+    // ---- Status row ----
+    const now = Date.now();
+    const msg = now < state.messageUntil ? state.message : "";
+    out.push(C.green + padTo(" " + msg, cols) + C.reset);
+
+    stdout.write(out.join(""));
+  }
+
+  // Render one line of the popover pane (r is 0-based row in viewport)
+  function renderPopoverLine(r, width) {
+    if(!state.popoverItem) return "";
+    const it = state.popoverItem;
+    const deps = it.deps;
+
+    // Build a list of lines for the current popover
+    let lines = [];
+    if(state.popover === "closures") {
+      lines.push(C.bold + `Closures (${deps.closures.size})` + C.reset);
+      for(const [name, info] of deps.closures) {
+        lines.push(`  ${C.cyan}${name}${C.reset} ${C.dim}-> ${info.strategy}${C.reset}`);
+        lines.push(`    ${C.dim}${info.reason}${C.reset}`);
+      }
+    } else if(state.popover === "globals") {
+      lines.push(C.bold + `Globals (${deps.globals.size})` + C.reset);
+      for(const g of deps.globals) lines.push(`  ${g}`);
+    } else if(state.popover === "imports") {
+      lines.push(C.bold + `Imports (${deps.imports.size})` + C.reset);
+      for(const i of deps.imports) lines.push(`  ${i}`);
+      lines.push(C.bold + `Top deps (${deps.topDeps.size})` + C.reset);
+      for(const t of deps.topDeps) lines.push(`  ${t}`);
+    } else if(state.popover === "deps") {
+      lines.push(C.bold + `Depends on` + C.reset);
+      for(const d of depsGraph.get(it) ?? []) lines.push(`  ${C.cyan}${d.name}${C.reset}`);
+      lines.push(C.bold + `Dependents` + C.reset);
+      for(const d of dependentsOf(it)) lines.push(`  ${C.cyan}${d.name}${C.reset}`);
+    }
+
+    const idx = state.popoverScroll + r;
+    if(idx < 0 || idx >= lines.length) return "";
+    return truncTo(lines[idx], width);
+  }
+
+  // ---- Actions ------------------------------------------------------------
+  function flash(msg) {
+    state.message = msg;
+    state.messageUntil = Date.now() + 2500;
+    scheduleRender();
+  }
+
+  function moveCursor(delta) {
+    if(navigableItems.length === 0) return;
+    state.cursor = Math.max(0, Math.min(navigableItems.length - 1, state.cursor + delta));
+    const it = navigableItems[state.cursor];
+    ensureVisible(it);
+    if(state.popover) state.popoverItem = it;
+    scheduleRender();
+  }
+
+  function ensureVisible(it) {
+    const vRows = viewportRows();
+    const line = it.startLine;
+    if(line < state.scrollTop + 1) state.scrollTop = Math.max(0, line - 1);
+    else if(line > state.scrollTop + vRows) state.scrollTop = Math.max(0, line - vRows + 1);
+  }
+
+  function toggleSelect() {
+    const it = navigableItems[state.cursor];
+    if(!it) return;
+    if(state.selected.has(it)) state.selected.delete(it);
+    else state.selected.add(it);
+    flash(state.selected.has(it) ? `selected ${it.name}` : `deselected ${it.name}`);
+  }
+
+  function jumpToItem(item, push = true) {
+    if(!item) return;
+    const idx = navigableItems.indexOf(item);
+    if(idx >= 0) {
+      if(push) state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
+      state.cursor = idx;
+      state.scrollTop = Math.max(0, item.startLine - 1);
+      state.popoverItem = item;
+      scheduleRender();
+    }
+  }
+
+  // Jump to the call site of the current item's first caller, or cycle callers
+  function jumpToCaller() {
+    const it = navigableItems[state.cursor];
+    if(!it) return;
+    const calls = callSitesByName.get(it.rawName || it.name) ?? [];
+    if(calls.length === 0) {
+      flash(`no call sites for ${it.name}`);
+      return;
+    }
+    // cycle through call sites
+    state._callIdx = ((state._callIdx ?? -1) + 1) % calls.length;
+    const cs = calls[state._callIdx];
+    const line = offsetToLine(cs.callNode.start);
+    state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
+    state.scrollTop = Math.max(0, line - 3);
+    const enclosing = cs.enclosingFn ? itemAtOffset(cs.enclosingFn.start) : null;
+    if(enclosing) state.cursor = navigableItems.indexOf(enclosing);
+    flash(`call site ${state._callIdx + 1}/${calls.length} at line ${line}`);
+    scheduleRender();
+  }
+
+  function jumpBack() {
+    const prev = state.jumpStack.pop();
+    if(!prev) return;
+    state.cursor = prev.cursor;
+    state.scrollTop = prev.scrollTop;
+    scheduleRender();
+  }
+
+  function openPopover(kind) {
+    const it = navigableItems[state.cursor];
+    if(!it) return;
+    if(state.popover === kind && state.popoverItem === it) {
+      state.popover = null;
+      state.popoverItem = null;
+      state.focus = "source";
+    } else {
+      state.popover = kind;
+      state.popoverItem = it;
+      state.popoverScroll = 0;
+      state.focus = "popover";
+    }
+    scheduleRender();
+  }
+
+  function closePopover() {
+    state.popover = null;
+    state.popoverItem = null;
+    state.focus = "source";
+    scheduleRender();
+  }
+
+  // ---- Input handling -----------------------------------------------------
+  function handleKey(buf) {
+    const s = buf.toString("utf8");
+
+    // Mouse SGR: \x1b[<b;x;yM or m
+    if(s.startsWith("\x1b[<")) {
+      const m = s.match(/^\x1b\[<(\d+);(\d+);(\d+)([Mm])/);
+      if(m) {
+        const btn = parseInt(m[1], 10);
+        const col = parseInt(m[2], 10) - 1;
+        const row = parseInt(m[3], 10) - 1;
+        handleMouse(btn, col, row, m[4] === "M");
+        return;
+      }
+    }
+
+    // Escape sequences
+    if(s === "\x1b[A" || s === "\x1bOA") {
+      if(state.focus === "popover") {
+        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
+        scheduleRender();
+      } else moveCursor(-1);
+      return;
+    }
+    if(s === "\x1b[B" || s === "\x1bOB") {
+      if(state.focus === "popover") {
+        state.popoverScroll++;
+        scheduleRender();
+      } else moveCursor(1);
+      return;
+    }
+    if(s === "\x1b[5~") {
+      state.scrollTop = Math.max(0, state.scrollTop - viewportRows());
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[6~") {
+      state.scrollTop = Math.min(totalLines - 1, state.scrollTop + viewportRows());
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[H" || s === "\x1b[1~") {
+      state.scrollTop = 0;
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[F" || s === "\x1b[4~") {
+      state.scrollTop = Math.max(0, totalLines - viewportRows());
+      scheduleRender();
+      return;
+    }
+
+    // Single chars
+    switch (s) {
+      case "\x03": // Ctrl-C
+      case "q":
+        restore();
+        process.exit(0);
+        break;
+      case " ": // Space: toggle select
+        if(state.focus === "source") toggleSelect();
+        break;
+      case "\r": // Enter: jump to call site
+        if(state.focus === "source") jumpToCaller();
+        break;
+      case "\t": // Tab: toggle popover focus
+        if(state.popover) state.focus = state.focus === "source" ? "popover" : "source";
+        scheduleRender();
+        break;
+      case "\x1b": // Esc: close popover
+        if(state.popover) closePopover();
+        break;
+      case "c":
+        openPopover("closures");
+        break;
+      case "g":
+        openPopover("globals");
+        break;
+      case "i":
+        openPopover("imports");
+        break;
+      case "d":
+        openPopover("deps");
+        break;
+      case "b":
+        jumpBack();
+        break;
+      case "j":
+        moveCursor(1);
+        break;
+      case "k":
+        moveCursor(-1);
+        break;
+      case "s": // select all in current item's range
+        if(navigableItems[state.cursor]) {
+          state.selected.add(navigableItems[state.cursor]);
+          flash(`selected ${navigableItems[state.cursor].name}`);
+        }
+        break;
+    }
+    scheduleRender();
+  }
+
+  function handleMouse(btn, col, row, press) {
+    if(!press) return;
+    // Only handle left click (btn 0) and wheel (64/65)
+    if(btn === 64) {
+      state.scrollTop = Math.max(0, state.scrollTop - 3);
+      scheduleRender();
+      return;
+    }
+    if(btn === 65) {
+      state.scrollTop = Math.min(totalLines - 1, state.scrollTop + 3);
+      scheduleRender();
+      return;
+    }
+    if(btn !== 0) return;
+
+    // Row in source viewport?
+    const mainRow = row - HEADER_ROWS;
+    if(mainRow < 0 || mainRow >= viewportRows()) return;
+    const lineNo = state.scrollTop + mainRow + 1;
+    const item = itemAtLine(lineNo);
+    if(item) {
+      const idx = navigableItems.indexOf(item);
+      if(idx >= 0) {
+        state.cursor = idx;
+        state.popoverItem = item;
+        if(state.popover) {
+          /* keep popover synced */
+        }
+        scheduleRender();
+      }
+    }
+  }
+
+  // Buffer raw input chunks (escape sequences may arrive split)
+  let inputBuf = "";
+  stdin.on("data", chunk => {
+    inputBuf += chunk.toString("utf8");
+    // Process complete sequences
+    while(inputBuf.length > 0) {
+      // Try to extract one key/sequence
+      let len = 1;
+      if(inputBuf[0] === "\x1b") {
+        if(inputBuf.length === 1) break; // wait for more
+        if(inputBuf[1] === "[") {
+          // CSI: find final byte @-~
+          let i = 2;
+          while(i < inputBuf.length && !(inputBuf.charCodeAt(i) >= 0x40 && inputBuf.charCodeAt(i) <= 0x7e)) i++;
+          if(i >= inputBuf.length) break; // wait
+          len = i + 1;
+        } else if(inputBuf[1] === "O") {
+          len = Math.min(3, inputBuf.length);
+          if(len < 3) break;
+        } else {
+          len = 2;
+        }
+      }
+      const seq = inputBuf.slice(0, len);
+      inputBuf = inputBuf.slice(len);
+      handleKey(Buffer.from(seq, "utf8"));
+    }
+  });
+
+  // ---- Resize handling ----------------------------------------------------
+  stdout.on("resize", () => scheduleRender());
+
+  // ---- Initial render -----------------------------------------------------
+  if(navigableItems.length > 0) {
+    state.cursor = 0;
+    state.scrollTop = Math.max(0, navigableItems[0].startLine - 1);
+  }
+  render();
+
+  // Keep alive
+  await new Promise(() => {});
+}
+
+// ---------------------------------------------------------------------------
+// TUI mode: interactive browser (runs instead of table/plan/json/out)
+// ---------------------------------------------------------------------------
+
+if(tui) {
+  await runTui().catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------------------
 // Plan output
 // ---------------------------------------------------------------------------
-if(planPct !== null) {
+if(planPct !== null && !tui) {
   const plan = buildMigrationPlan(planPct);
 
   if(!asJson) {

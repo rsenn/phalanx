@@ -1259,7 +1259,7 @@ function workLines(width, kv) {
   {
     const rm = routeMeta();
     if(rm?.model && rm.model === projRoute) {
-      const ctx = modelInfo(rm.model).ctx;
+      const ctx = modelInfo(rm.model, gatewayRef).ctx;
       if(ctx && projTurns > 0) {
         const projected = Math.round(ctx * projTurns * projFactor);
         const win = requestWindow();
@@ -1429,7 +1429,7 @@ function leftCell(id, now = Date.now()) {
   if(e?.blocked) return fgHex(ERROR, `⏸ ${kindsText(e)}${e.until != null ? `, back in ${fmtAgo(Math.max(0, e.until - now))}` : ''}`);
   if(e?.until != null) return fgHex(WARN, `◔ cooling, ${fmtAgo(Math.max(0, e.until - now))}`);
 
-  const i = modelInfo(id);
+  const i = modelInfo(id, gatewayRef);
   if(i.budget > 0) {
     const left = Math.max(0, 1 - i.used / i.budget);
     return fgHex(left > 0.3 ? OK : left > 0.1 ? WARN : ERROR, `${fgHex(WARN, `${Math.round(left * 100)}%`)}${'\x1b[38;2;' + (left > 0.3 ? '74;222;128' : left > 0.1 ? '251;191;36' : '248;113;113') + 'm'} tokens left (${fmtNum(Math.max(0, i.budget - i.used))})`);
@@ -3402,7 +3402,7 @@ const infoIndex = new WeakMap();
 
 function ratingInputs(id) {
   const e = availability?.byModel.get(id);
-  const i = modelInfo(id);
+  const i = modelInfo(id, gatewayRef);
   return {
     intelligence: e?.intelligence ?? null,
     tier: modelStrength(id).tier,
@@ -3835,7 +3835,7 @@ async function showModelList(remote, known, provider, showAll = false) {
 
   /* what is left of the monthly token budget, in percent; null when the gateway knows no cap */
   const leftPct = m => {
-    const i = modelInfo(m.name);
+    const i = modelInfo(m.name, gatewayRef);
     return i?.budget > 0 ? Math.max(0, Math.round(100 * (1 - (i.used ?? 0) / i.budget))) : null;
   };
   const capCache = loadModalities();
@@ -4746,7 +4746,7 @@ async function main() {
         bar => [
           ['rate', 'model', 'route', 'probe', 'context', 'month tokens'].map(h => `\x1b[1m${h}\x1b[0m`),
           ...ids.map(id => {
-            const i = modelInfo(id);
+            const i = modelInfo(id, gatewayRef);
             const e = availability?.byModel.get(id);
             return [ratingCell(rateOf(id)), id, (e?.platforms ?? []).join(',') || '-', probeBrief(exploration, id), i.ctx ? fmtNum(i.ctx) : '-', i.budget > 0 ? pctCell(i.used / i.budget, bar) : '-'];
           }),
@@ -4823,7 +4823,7 @@ async function main() {
    */
   const deepFor = ids => {
     const top = new Set(sortByRating(ids).slice(0, 30));
-    return id => (top.has(id) ? deepBudget(modelInfo(id).ctx) : 0);
+    return id => (top.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
   };
 
   const makeExploreClient = id => {
@@ -6271,7 +6271,7 @@ const runLineNow = async line => {
         const tools = {};
         for(const m of gateway?.modelsCached() ?? []) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
         const all = new Set(ready);
-        const deep = id => (!tier0 && all.has(id) ? deepBudget(modelInfo(id).ctx) : 0);
+        const deep = id => (!tier0 && all.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
         console.log(card('🧹', `sweep: ${bold(String(ready.length))} model${ready.length === 1 ? '' : 's'} matching ${arg.slice(7).trim()}`, [...ready.slice(0, 12).map(id => `${fgHex(strengthColor(tierOf(id)), id)} ${ratingCell(rateOf(id))}`), ...(ready.length > 12 ? [dim(`… ${ready.length - 12} more`)] : []), ...(skipped ? [`${fgHex(SPENT, `${skipped} skipped`)} ${dim('limited or without a key')}`] : []), dim('both tiers, ratings updated, 2 at a time')], ACCENT));
         emit('explore', `sweep of ${ready.length} models matching ${arg.slice(7).trim()}`);
 
