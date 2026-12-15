@@ -1,5 +1,17 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/loop-budget.js, tests/test-loop-budget.js: new. Rounds are
+	  classified (newInfo, repeat, noTool, readLimitRedirect); the round
+	  cap extends by 12 up to 48 while a run makes progress; loop waste is
+	  three rounds of repeats or no tool call; a 120-line read refusal is
+	  neither waste nor a stale round.
+	* repl.js (runToolLoop, runLine), lib/agent/loop-control.js (stopLine),
+	  lib/agent/direct-edit.js: the loop uses the budget (note `round limit
+	  extended to N`), the turn waste event says `waste: N consecutive
+	  turns with no new information` and no longer counts every turn;
+	  --max-rounds, sub-agents and direct edit tasks keep their cap.
+	* doc/ARCHITECTURE.md: the round budget and loop waste rules.
+
 	* lib/session/scratchpad.js: new module for per-session scratch directory
 	  under /tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/ with
 	  helpers scratchBaseDir, encodeProjectRoot, sanitizeSessionId, scratchDir,

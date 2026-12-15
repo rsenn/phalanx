@@ -107,6 +107,7 @@ import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
 import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
 import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from './lib/agent/loop-budget.js';
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from './lib/gateway/exploration.js';
@@ -381,7 +382,10 @@ function parseArgs(argv) {
       opts.think = v !== undefined && THINK_VALUES.includes(v) ? (v === "on" || v === "true" ? true : v === "off" || v === "false" ? false : v) : true;
     } else if(arg === "--num-ctx") opts.numCtx = +argv[++i];
     else if(arg === "--temperature") opts.temperature = +argv[++i];
-    else if(arg === "--max-rounds") opts.maxRounds = +argv[++i];
+    else if(arg === "--max-rounds") {
+      opts.maxRounds = +argv[++i];
+      opts.maxRoundsExplicit = true; /* honored as given, no auto-extension (loop-budget.js) */
+    }
     else if(arg === "--request-reserve") opts.requestReserve = +argv[++i];
     else if(arg === "--no-wait-on-limit") opts.waitOnLimit = false;
     else if(arg === "--no-sibling-fallback") opts.siblingFallback = false;
@@ -879,6 +883,8 @@ const AUTO_SKIPS = 8;
 /* Esc three times (lib/tui/chat-repl.js): the whole turn stops. Every loop of the turn looks at this and ends; it is
    cleared when a turn starts and when it ends (doc/ARCHITECTURE.md, "Interrupting") */
 let stopRequested = false;
+/* round kinds of the tool loop that ran last (loop-budget.js): the turn's waste is judged from them */
+let turnRounds = [];
 let stopKeys = "Esc ×3 or Ctrl-C ×2"; /* what ended the loop, for the closing line */
 
 /** throws the interrupt that ends a stopped turn (the turn says "stopped", not an error) */
@@ -2836,6 +2842,7 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
     ...opts,
     root: projectDir ?? opts.root,
     maxRounds: max_turns,
+    autoExtend: false,
     agentId: args.agentId,
     /* a small model drowns in a long result: list_directory is cut at 100 lines, run_command at 50 */
     lineCaps: SUB_LINE_CAPS,
@@ -2975,6 +2982,12 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   const spawnable = tools.some(t => t.name === "spawn_agent");
 
   let boundedInterceptor = null;
+  /* the round cap follows progress unless the user fixed it (lib/agent/loop-budget.js) */
+  let maxRounds = opts.maxRounds;
+  const roundKinds = [];
+  let editRounds = 0;
+  const extendable = opts.autoExtend !== false && !opts.maxRoundsExplicit;
+  if(!opts.agentId) turnRounds = roundKinds;
   for(let round = 0; ; round++) {
     checkStop();
     if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error("interrupted"), { stopped: true });
@@ -2982,8 +2995,15 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     /* a takeover candidate is being assessed (considerTakeover): the running model pauses at this step */
     await takeoverHook?.hold(messages);
     const stalled = progress.stalled(opts.maxStale ?? profileNow()?.maxStale ?? DEFAULT_MAX_STALE);
-    const final = round >= opts.maxRounds - 1 + graceUsed || repeatRounds >= MAX_REPEAT_ROUNDS || stalled;
-    const stopText = stopLine({ round, maxRounds: opts.maxRounds, repeatRounds, maxRepeat: MAX_REPEAT_ROUNDS, staleRounds: progress.staleRounds, stalled });
+    const wasted = isLoopWaste({ recent: roundKinds });
+    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && repeatRounds < MAX_REPEAT_ROUNDS && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, recent: roundKinds, edits: editRounds }) : 0;
+    if(extended) {
+      maxRounds = extended;
+      if(!opts.quiet) console.log(note(extendNote(extended, roundKinds, editRounds)));
+      emit("loop", extendNote(extended, roundKinds, editRounds), "info");
+    }
+    const final = round >= maxRounds - 1 + graceUsed || repeatRounds >= MAX_REPEAT_ROUNDS || stalled || wasted;
+    const stopText = stopLine({ round, maxRounds, wasted, repeatRounds, maxRepeat: MAX_REPEAT_ROUNDS, staleRounds: progress.staleRounds, stalled });
     if(stopText && !stopNoted) {
       stopNoted = true;
       if(!opts.quiet) console.log(note(stopText));
@@ -3318,7 +3338,8 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         if(!opts.quiet) console.log(note("read_file overlaps an earlier read - counted as a repeat"));
       }
 
-      progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered || overlapBlocked });
+      /* the 120-line refusal is guidance: it adds no stale lines (loop-budget.js) */
+      if(!isReadLimitRefusal(output)) progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered || overlapBlocked });
       gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
       messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
     }
@@ -3353,7 +3374,11 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       if(!opts.quiet) console.log(note(hint.replace("[harness] ", "nudge: ")));
     }
 
-    progress.endRound();
+    const stale = progress.endRound();
+    const outputs = messages.slice(-result.toolCalls.length).map(m => m.content);
+    const wrote = result.toolCalls.some((tc, i) => WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(outputs[i] ?? ""));
+    if(wrote) editRounds++;
+    roundKinds.push(classifyRound({ calls: result.toolCalls, outputs, repeats, wrote, stale }));
     repeatRounds = repeats === result.toolCalls.length ? repeatRounds + 1 : 0;
   }
 }
@@ -6008,6 +6033,7 @@ async function main() {
       opts.temperature = state.temperature ?? opts.temperature;
       opts.numCtx = state.numCtx ?? opts.numCtx;
       opts.maxRounds = state.maxRounds ?? opts.maxRounds;
+      if(state.maxRounds != null && state.maxRounds !== DEFAULT_MAX_ROUNDS) opts.maxRoundsExplicit = true;
       opts.stream = state.stream ?? opts.stream;
       opts.think = state.think ?? opts.think;
       opts.noSystem = state.noSystem ?? opts.noSystem;
@@ -6444,17 +6470,15 @@ async function main() {
         }
         /* waste detection: the turn either made progress (file written / reply sent / tool completed)
            or did not.  we count consecutive steps without progress and warn at thresholds. */
-        if(stopRequested) {
-          /* the turn completed without a new stop being requested – it either finished normally
-             or timed out; reset the counter since the loop gave us a proper break. */
+        /* waste is a turn that only repeated calls or did nothing; new information, an edit or a plain answer resets it */
+        if(stopRequested || !isLoopWaste({ recent: turnRounds, limit: 1 }) || turnRounds.some(k => k === "newInfo")) {
           wasteSteps = 0;
         } else {
-          /* no stop was requested mid‑turn – count this as a step without explicit progress.
-             the counter is capped at 20 to avoid overflow. */
           wasteSteps = Math.min(wasteSteps + 1, 20);
-          if(wasteSteps >= 3) emit("loop", `waste: ${wasteSteps} consecutive turns without progress`, "warn");
+          if(wasteSteps >= 3) emit("loop", wasteLine(wasteSteps), "warn");
           if(wasteSteps >= 15) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
         }
+        turnRounds = [];
         stopRequested = false;
       }
       persistState();

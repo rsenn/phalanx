@@ -479,6 +479,15 @@ rule here first.
   brings new lines), a read of the whole file is only an exact repeat, and `grep` and
   `list_directory` have no fuzzy rule: a reworded pattern or a subdirectory can bring new lines and
   nobody saw those loop yet.
+- *The round cap follows progress* (`lib/agent/loop-budget.js`, `tests/test-loop-budget.js`). Every round is
+  `newInfo` (new call with a new result, an edit, a test run), `repeat`, `noTool` or `readLimitRedirect` (a
+  read refused by the 120-line limit; skipped, a working `sed` after it is judged by itself). At the cap
+  (soft 12 for a `continue`, else the default 40) a productive run is extended by 12 up to a hard cap of 48,
+  with `round limit extended to N (progress: ...)`; an explicit `--max-rounds` (or a changed `maxRounds`
+  setting), a sub-agent and a direct edit task keep their cap. Loop waste is repeats only: three rounds in a row
+  of `repeat` or `noTool` stop the loop, and a turn counts for the `loop waste` event only when it ended in
+  that way without new information (`waste: N consecutive turns with no new information (repeated or failed
+  calls)`).
 - *Every stop by the harness says why.* One line, printed before the request that ends the loop
   and emitted as a `loop` event (`warn`): `stopped: <why> - tools withdrawn, the model answers from
   what it has; say "continue" to go on`, with `, or raise --max-rounds` after the round limit.

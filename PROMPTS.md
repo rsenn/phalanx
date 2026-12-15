@@ -1245,3 +1245,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > yes, check --lift-helper and add the shared export step
 
 > make ./tools/extract-js.js in --tui mode a fully-fledged migration planner... it will show for each function/class what would be needed to be migrated along, the user will see (in the sidepane) what needs to be migrated along, and he can decide what is lifted to an argument or migrated instead... migration of state that the candidate depends on may have a different destination than the migratee itself... selection will be ordered and be made into a migration plan of clear order..  functions which depend on other functions that would also be migrated can only be selected if their dependencies are migrated before them..
+
+## 2026-12-15 22:40 - Roman
+
+> do the tasks from @improve-40-loop-control-budgets.tmp
