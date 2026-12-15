@@ -60,6 +60,12 @@ let maxBlockers = Infinity;
 let destMapFile = null; /* null: tools/dest-map.json next to this script if present */
 let noDestMap = false;
 let checkMap = false;
+let semanticMode = "combine"; /* combine: static + semantic scores; legacy: semantic only overrides */
+let semanticWeight = 0.5; /* share of the static score in the combined score */
+let semanticFull = 0.6; /* similarity that counts as a full match */
+let newFileFloor = 0.45; /* combined score a new file must beat */
+let plainCard = false;
+let includeDuplicates = false;
 let layerCycles = false; /* off by default: lib/ has cycles already (session <-> tui) */
 let existingMargin = 0.6; /* best existing file at >= margin * thresh beats a new file */
 const CATCHALL_FILES = new Set(["look", "util", "utils", "helpers", "misc", "common"]);
@@ -116,6 +122,12 @@ for(const a of argv) {
   else if(a.startsWith("--dest-map=")) destMapFile = a.slice(11);
   else if(a === "--no-dest-map") noDestMap = true;
   else if(a === "--check-map") checkMap = true;
+  else if(a.startsWith("--semantic-mode=")) semanticMode = a.slice(16);
+  else if(a.startsWith("--semantic-weight=")) semanticWeight = Number(a.slice(18));
+  else if(a.startsWith("--semantic-full=")) semanticFull = Number(a.slice(16));
+  else if(a.startsWith("--new-file-floor=")) newFileFloor = Number(a.slice(17));
+  else if(a === "--plain-card") plainCard = true;
+  else if(a === "--include-duplicates") includeDuplicates = true;
   else if(a === "--layer-cycles") layerCycles = true;
   else if(a.startsWith("--existing-margin=")) existingMargin = Number(a.slice(18));
   else if(a.startsWith("--max-blockers=")) maxBlockers = Number(a.slice(15));
@@ -201,6 +213,12 @@ Selection & display
   --layer-cycles            Also refuse a destination dir that would close an import cycle
   --explain                 Per item: everything its migration needs (imports to copy, decls that
                             move along, shared decls, call-site edits, collisions, layer)
+  --semantic-mode=M         combine (default: static + semantic score) or legacy (semantic only overrides)
+  --semantic-weight=F       share of the static score in the combined score (default 0.5)
+  --semantic-full=F         similarity counted as a full match (default 0.6)
+  --new-file-floor=F        combined score an existing file must beat to replace a new one (0.45)
+  --plain-card              Query with the function text only (no header with calls/imports/callers)
+  --include-duplicates      Keep items in the plan whose name is already exported from lib/
   --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
@@ -783,24 +801,28 @@ function extractExportsAndImports(libFile) {
       ranges: true,
     });
   } catch {
-    return { names: [], imports: [], banner };
+    return { names: [], exported: [], imports: [], banner, idents: new Set() };
   }
 
   const names = new Set();
+  const exported = new Set();
   const imports = new Set();
+  const idents = new Set(); /* identifiers and regex words used anywhere in the file */
   walkAst(libAst.body, n => {
     if(!n || typeof n !== "object") return;
+    if(n.type === "Identifier" && n.name.length >= 4) idents.add(n.name);
+    if(n.type === "Literal" && n.regex?.pattern) for(const t of tokenize(n.regex.pattern)) if(t.length >= 4) idents.add(`re:${t}`);
     if(n.type === "ImportDeclaration" && n.source?.value) imports.add(n.source.value);
     if(n.type === "CallExpression" && n.callee?.name === "require" && typeof n.arguments?.[0]?.value === "string") imports.add(n.arguments[0].value);
     if(n.type === "ExportNamedDeclaration" && n.declaration) {
       const d = n.declaration;
-      if(d.id?.name) names.add(d.id.name);
-      for(const dec of d.declarations || []) if(dec.id?.type === "Identifier") names.add(dec.id.name);
+      if(d.id?.name) (names.add(d.id.name), exported.add(d.id.name));
+      for(const dec of d.declarations || []) if(dec.id?.type === "Identifier") (names.add(dec.id.name), exported.add(dec.id.name));
     }
-    if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) names.add(n.declaration.id.name);
+    if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) (names.add(n.declaration.id.name), exported.add(n.declaration.id.name));
     if(n.type === "FunctionDeclaration" && n.id?.name) names.add(n.id.name);
   });
-  return { names: [...names], imports: [...imports], banner };
+  return { names: [...names], exported: [...exported], imports: [...imports], banner, idents };
 }
 
 function resolveLibRoot() {
@@ -837,20 +859,32 @@ const libIndex = libFiles.map(lf => {
   const rel = lf.startsWith(normRoot + "/") ? lf.slice(normRoot.length + 1).replace(/\.js$/, "") : lf.replace(/^lib\//, "").replace(/\.js$/, "");
   const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
   const base = rel.split("/").pop();
-  const { names, imports, banner } = extractExportsAndImports(lf);
+  const { names, exported, imports, banner, idents } = extractExportsAndImports(lf);
   return {
     file: lf,
     rel,
     dir,
     base,
     names,
+    exported,
     imports,
     dirTokens: new Set(tokenize(dir.split("/").join(" "))),
     fileTokens: new Set(tokenize(base)),
     exportTokens: new Set(names.flatMap(tokenize)),
     bannerTokens: new Set(tokenize(banner)),
+    idents,
+    importIds: new Set(imports.map(sp => (sp.startsWith(".") ? path.resolve(path.dirname(lf), sp).replace(/\.js$/, "") : sp))),
   };
 });
+
+/* document frequencies: a word or import shared by few files says more */
+const identDf = new Map();
+const importDf = new Map();
+for(const e of libIndex) {
+  for(const t of e.idents) identDf.set(t, (identDf.get(t) || 0) + 1);
+  for(const t of e.importIds) importDf.set(t, (importDf.get(t) || 0) + 1);
+}
+const rarity = (df, n) => (df && df <= Math.max(3, n * 0.15) ? Math.log(n / df) : 0);
 
 /* banner words that most files share (the, file, function...) say nothing */
 {
@@ -1415,10 +1449,43 @@ function extractPreambleComment(startOffset) {
   return collected.join("\n");
 }
 
+/* doc-comment header for the query: what the function calls, reads, imports and who calls it */
+function semanticHeader(item) {
+  const own = item.rawName || item.name;
+  const calls = new Set();
+  const reads = new Set();
+  walkAst(item.node, (n, parent, key) => {
+    if(n.type === "CallExpression") {
+      const c = n.callee;
+      const nm = c?.type === "Identifier" ? c.name : c?.type === "MemberExpression" && !c.computed ? c.property?.name : null;
+      if(nm && nm !== own) calls.add(nm);
+    }
+    if(n.type === "MemberExpression" && !n.computed && n.property?.name && key !== "callee" && n.object?.type === "Identifier") reads.add(`${n.object.name}.${n.property.name}`);
+  });
+  const imps = [...item.deps.imports].map(nm => {
+    const sp = importOriginByLocal.get(nm);
+    return sp ? `${nm} (${sp.replace(/^.*\//, "")})` : nm;
+  });
+  const callers = [];
+  for(const cs of callSitesByName.get(own) ?? []) {
+    const ci = cs.enclosingFn ? enrichedByNode.get(cs.enclosingFn) : null;
+    if(!ci || ci === item) continue;
+    const dest = ci.classification?.isNewFile ? "" : ` -> ${path.relative(effectiveLibRoot, ci.classification?.destFile ?? "").replace(/\.js$/, "")}`;
+    if(!callers.some(x => x.startsWith(ci.name))) callers.push(`${ci.name}${dest}`);
+  }
+  const lines = [`${item.kind} ${own}`];
+  if(calls.size) lines.push(`calls: ${[...calls].slice(0, 12).join(", ")}`);
+  if(reads.size) lines.push(`reads: ${[...reads].slice(0, 12).join(", ")}`);
+  if(imps.length) lines.push(`uses: ${imps.slice(0, 10).join(", ")}`);
+  if(item.deps.globals.size) lines.push(`globals: ${[...item.deps.globals].slice(0, 8).join(", ")}`);
+  if(callers.length) lines.push(`called from: ${callers.slice(0, 6).join(", ")}`);
+  return `/*\n${lines.map(l => ` * ${l}`).join("\n")}\n */`;
+}
+
 function extractFunctionCard(item) {
   const preamble = extractPreambleComment(item.start);
   const body = source.slice(item.start, item.end);
-  return [preamble, body].filter(Boolean).join("\n");
+  return [plainCard ? "" : semanticHeader(item), preamble, body].filter(Boolean).join("\n");
 }
 
 function querySemanticAsync(item) {
@@ -1471,8 +1538,15 @@ function querySemanticAsync(item) {
       }
       const rows = [];
       for(const line of out.split("\n")) {
-        const m = line.match(/^\s*([0-9.]+)\s+\[(file|dir)\]\s+(.+)$/);
-        if(m) rows.push({ sim: parseFloat(m[1]), kind: m[2], path: m[3].trim() });
+        const m = line.match(/^\s*([0-9.]+)\s+\[(file|dir|export)\]\s+(.+)$/);
+        if(!m) continue;
+        const row = { sim: parseFloat(m[1]), kind: m[2], path: m[3].trim() };
+        if(row.kind === "export") {
+          const [fp, nm] = row.path.split("#");
+          row.path = fp;
+          row.name = nm;
+        }
+        rows.push(row);
       }
       const result = rows.length ? rows : null;
       semanticCache.set(cacheKey, result);
@@ -1481,8 +1555,58 @@ function querySemanticAsync(item) {
   });
 }
 
+/* static score and semantic similarity (file and best export) weighed together */
+function applyCombined(item, rows) {
+  const normRoot = effectiveLibRoot.replace(/\/+$/, "");
+  const relOf = f => (f.startsWith(normRoot + "/") ? f.slice(normRoot.length + 1) : f).replace(/\.js$/, "");
+  const cur = item.classification;
+  const curRel = relOf(cur.destFile);
+  const clamp = v => Math.max(0, Math.min(1, v));
+
+  const sim = new Map();
+  const viaExport = new Map();
+  for(const r of rows) {
+    if(r.kind === "dir") continue;
+    const rel = r.path.replace(/\.js$/, "");
+    if(r.sim > (sim.get(rel) ?? 0)) {
+      sim.set(rel, r.sim);
+      if(r.kind === "export") viaExport.set(rel, r.name);
+      else viaExport.delete(rel);
+    }
+  }
+  const stat = new Map((cur.ranked ?? []).map(e => [e.rel, e.score]));
+
+  const cands = new Map();
+  for(const rel of new Set([...sim.keys(), ...stat.keys()])) {
+    const sc = stat.get(rel) ?? 0;
+    if(sc < 0) continue; /* layer violation */
+    const combined = semanticWeight * clamp(sc / 60) + (1 - semanticWeight) * clamp((sim.get(rel) ?? 0) / semanticFull);
+    cands.set(rel, { rel, combined, sc, sim: sim.get(rel) ?? 0 });
+  }
+  const curScore = cur.isNewFile ? newFileFloor : (cands.get(curRel)?.combined ?? 0);
+  const best = [...cands.values()].sort((a, b) => b.combined - a.combined)[0];
+  const targetAbs = best ? path.join(normRoot, best.rel + ".js") : null;
+  const better = best && best.rel !== curRel && best.combined > curScore + 0.05 && fs.existsSync(targetAbs);
+
+  logSemantic(`combine ${item.name}: static=${curRel}${cur.isNewFile ? " (new)" : ""} ${curScore.toFixed(2)}, best=${best?.rel} ${best?.combined.toFixed(2)} (static ${best?.sc}, sim ${best?.sim.toFixed(2)}${viaExport.get(best?.rel) ? `, export ${viaExport.get(best.rel)}` : ""}) ${better ? "OVERRIDE" : "keep"}`);
+  if(better) {
+    item.classification = {
+      ...cur,
+      destFile: targetAbs,
+      destDir: path.dirname(targetAbs),
+      isNewFile: false,
+      label: `${best.rel} (sem)`,
+      semantic: { sim: best.sim, combined: best.combined, overriddenFrom: curRel, kind: "combined", via: viaExport.get(best.rel), top: rows.slice(0, 3) },
+    };
+    item.destLabel = item.classification.label;
+  } else {
+    item.classification = { ...cur, semantic: { sim: cands.get(curRel)?.sim ?? 0, combined: curScore, top: rows.slice(0, 3) } };
+  }
+}
+
 function applySemanticRows(item, rows) {
   if(item.classification?.pinned) return;
+  if(semanticMode === "combine") return applyCombined(item, rows);
   const staticDest = item.classification.destFile;
   const staticIsNew = item.classification.isNewFile;
   const staticReasons = item.classification.reasons || [];
@@ -1710,7 +1834,17 @@ function layerViolation(entry, itemDirs) {
 /* ---------------------------------------------------------------------------
    Classification into lib/
    --------------------------------------------------------------------------- */
+let lastRanked = [];
 function classifyDestination(item, deps) {
+  const c = classifyDestinationInner(item, deps);
+  const own = item.rawName || item.name;
+  c.ranked = lastRanked;
+  c.dupExport = libIndex.filter(e => e.exported.includes(own)).map(e => e.rel);
+  c.privateCopy = libIndex.filter(e => !e.exported.includes(own) && e.names.includes(own)).map(e => e.rel);
+  return c;
+}
+
+function classifyDestinationInner(item, deps) {
   const fnTokens = new Set(tokenize(item.name));
   walkAst(item.node, n => {
     if(!n || typeof n !== "object") return;
@@ -1732,6 +1866,16 @@ function classifyDestination(item, deps) {
   }
 
   const itemDirs = importedLibDirs(deps.imports);
+  const itemIdents = new Set();
+  walkAst(item.node, n => {
+    if(n?.type === "Identifier" && n.name.length >= 4) itemIdents.add(n.name);
+    if(n?.type === "Literal" && n.regex?.pattern) for(const t of tokenize(n.regex.pattern)) if(t.length >= 4) itemIdents.add(`re:${t}`);
+  });
+  const itemImportIds = new Set();
+  for(const nm of deps.imports) {
+    const sp = importOriginByLocal.get(nm);
+    if(sp) itemImportIds.add(sp.startsWith(".") ? path.resolve(path.dirname(file), sp).replace(/\.js$/, "") : sp);
+  }
   /* an import many functions use (loadFile, runCommand) anchors weakly */
   const anchorWeight = spec => (importPopularity(spec) > 0.08 ? 0.4 : 1);
 
@@ -1756,9 +1900,11 @@ function classifyDestination(item, deps) {
     .map(entry => {
       let score = 0;
       const reasons = [];
-      if(entry.names.includes(item.rawName || item.name)) {
+      if(entry.exported.includes(item.rawName || item.name)) {
         score += 100;
         reasons.push("exact export");
+      } else if(entry.names.includes(item.rawName || item.name)) {
+        reasons.push("private copy");
       }
       for(const [impRel, spec] of fnImports) {
         const inDir = entry.dir && (impRel === entry.dir || impRel.startsWith(entry.dir + "/") || entry.dir.endsWith(impRel));
@@ -1792,6 +1938,33 @@ function classifyDestination(item, deps) {
         score += Math.min(5, bannerHits.length) * 2;
         reasons.push(`banner:${bannerHits.slice(0, 5).join(",")}`);
       }
+      /* cohesion: words and regexes the file's code already uses */
+      let cohesion = 0;
+      const shared = [];
+      for(const t of itemIdents) {
+        const r = rarity(identDf.get(t), libIndex.length);
+        if(r > 0 && entry.idents.has(t)) {
+          cohesion += r;
+          shared.push(t);
+        }
+      }
+      if(cohesion > 0) {
+        score += Math.min(40, Math.round((cohesion * 1.5) / Math.max(1, Math.sqrt(entry.idents.size / 60))));
+        reasons.push(`cohesion:${shared.slice(0, 4).join(",")}`);
+      }
+      /* the file already imports what the function needs */
+      let impFit = 0;
+      const impShared = [];
+      for(const id of itemImportIds) {
+        if(entry.importIds.has(id)) {
+          impFit += rarity(importDf.get(id), libIndex.length) + 0.5;
+          impShared.push(path.basename(id));
+        }
+      }
+      if(impFit > 0) {
+        score += Math.min(18, Math.round(impFit * 3));
+        reasons.push(`imports:${impShared.join(",")}`);
+      }
       const bad = layerViolation(entry, itemDirs);
       if(bad) {
         score = -1000;
@@ -1800,6 +1973,7 @@ function classifyDestination(item, deps) {
       return { ...entry, score, reasons };
     })
     .sort((a, b) => b.score - a.score);
+  lastRanked = scored.slice(0, 15).map(e => ({ rel: e.rel, score: e.score }));
 
   let best = null;
   if(importAnchoredEntries.length) {
@@ -2562,6 +2736,7 @@ function buildMigrationPlan(targetPercent) {
     if(it.hasNestedMigratableChildren) return false;
     if(it.isEntrypoint || it.name === "main" || it.rawName === "main") return false;
     if(it.blockers > maxBlockers) return false;
+    if(it.classification.dupExport?.length && !includeDuplicates) return false; /* the name is exported from lib/ already: dedupe by hand */
     if(onlyExisting) {
       if(it.classification.isNewFile) return false;
       if((it.classification.score ?? 0) < classThresh) return false;
@@ -3211,10 +3386,10 @@ function explainItem(it) {
   const sites = (callSitesByName.get(own) ?? []).filter(cs => cs.callNode.start < it.start || cs.callNode.end > it.end);
   const importLine = path.relative(path.dirname(path.resolve(file)), destFile).replace(/\.js$/, "");
   const entry = libIndex.find(e => path.resolve(e.file) === path.resolve(destFile));
-  const otherExport = libIndex.filter(e => e !== entry && e.names.includes(own)).map(e => e.rel);
+  const otherExport = libIndex.filter(e => e !== entry && e.exported.includes(own)).map(e => e.rel);
   const layer = entry ? layerViolation(entry, importedLibDirs(importNames)) : "";
 
-  return { it, own, destFile, inDest, refs: Math.max(sites.length, (refCountByName.get(own) ?? 0) - 0), needFirst: [...needFirst], pulled: [...pulled], shared, bySpec, sites, importLine: `./${importLine}.js`, sameExport: !!entry?.names.includes(own), otherExport, layer };
+  return { it, own, destFile, inDest, refs: Math.max(sites.length, (refCountByName.get(own) ?? 0) - 0), needFirst: [...needFirst], pulled: [...pulled], shared, bySpec, sites, importLine: `./${importLine}.js`, sameExport: !!entry?.exported.includes(own), otherExport, privateCopy: it.classification.privateCopy ?? [], layer };
 }
 
 function renderExplain() {
@@ -3226,7 +3401,8 @@ function renderExplain() {
     outLine("");
     outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, ${file}:${it.startLine})`)}  ->  ${dest}${it.classification.isNewFile ? dim(" [new file]") : ""}`);
     if(x.sameExport) outLine(`    ! ${dest} already exports ${x.own}: dedupe, do not append`);
-    if(x.otherExport.length) outLine(`    ! also exported by ${x.otherExport.join(", ")}`);
+    if(x.otherExport.length) outLine(`    ! also exported by ${x.otherExport.join(", ")}: not in the plan (--include-duplicates)`);
+    if(x.privateCopy.length) outLine(`    ! a private function of the same name is in ${x.privateCopy.join(", ")}: same helper? dedupe`);
     if(x.layer) outLine(`    ! layer: ${x.layer}`);
     if(x.needFirst.length) outLine(`    migrate first:  ${x.needFirst.map(o => `${o.name} -> ${o.destLabel}`).join(", ")}  (then import it in ${dest})`);
     const sharedNames = new Set(x.shared.flatMap(sh => sh.names));

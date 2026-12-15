@@ -1,5 +1,21 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (applyCombined, semanticHeader, classifyDestination):
+	  The semantic query starts with a header (calls, reads, uses, called
+	  from); static and semantic scores are weighed together
+	  (--semantic-mode=combine|legacy, --semantic-weight, --semantic-full,
+	  --new-file-floor, --plain-card); [export] rows of a v2 index count
+	  for their file. A name already exported from lib/ keeps an item out
+	  of the plan (--include-duplicates); a same-named private function is
+	  reported. "exact export" counts only for real exports.
+
+	* tools/extract-js.js (classifyDestination, extractExportsAndImports):
+	  A lib file scores higher when its code already uses the rare
+	  identifiers and regex words of the function (cohesion, scaled down
+	  for big files) and when it already imports what the function needs
+	  (imports, rarer imports count more). --check-map: 14 of 30 picks
+	  match tools/dest-map.json without semantic search, up from 11.
+
 	* tools/extract-js.js (renderExplain, explainItem): --explain lists,
 	  per item, what its migration needs: functions to migrate first,
 	  declarations that move along or are shared with other code, imports
