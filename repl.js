@@ -3143,7 +3143,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           if(cached) {
             console.log(note(`repeated ${tc.name} call - returned cached result from earlier identical call; same args produce same result`));
           } else {
-            console.log(note(`repeated ${tc.name} call - skipped: identical to a prior attempt this turn. Check current file lines with read_file/sed/grep first, then adjust old_string/new_string or use insert_above instead. If a pre-write check blocked it, the error above explains why.`));
+            console.log(note(`repeated ${tc.name} call - skipped: identical to a prior attempt this turn or blocked by a pre-write check. Actionable next steps: check current file lines with read_file/sed/grep within line limits, adjust old_string/new_string or use insert_above instead, or summarize what is known.`));
           }
         }
         log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
