@@ -476,6 +476,7 @@ function walkJs(dir, out = []) {
 // ---------------------------------------------------------------------------
 function collectPatternNames(pat, out = new Set()) {
   if(!pat || typeof pat !== "object") return out;
+  if(pat.type === "Identifier") out.add(pat.name); /* plain identifier is its own pattern */
   deep.forEach(pat, v => {
     if(v && v.type === "Identifier") out.add(v.name);
   });
@@ -803,6 +804,7 @@ vlog(`registered ${allDecls.size} declaration(s): ${[...allDecls.keys()].slice(0
 
 const callSitesByName = new Map();
 const refsByName = new Map(); /* name -> [{start,end}] reference-position idents, original source offsets */
+const writeOffsetsByName = new Map(); /* name -> [offset] binding reassignments, original offsets */
 const fileWrites = new Set();
 {
   const fnStack = [];
@@ -818,7 +820,21 @@ const fileWrites = new Set();
     if(node.type === "Identifier" && isReferencePosition(node, parent, key)) {
       if(!refsByName.has(node.name)) refsByName.set(node.name, []);
       refsByName.get(node.name).push({ start: node.start, end: node.end });
-      if(isWritePosition(node, parent, key)) fileWrites.add(node.name);
+      if(isWritePosition(node, parent, key)) {
+        fileWrites.add(node.name);
+        if(!writeOffsetsByName.has(node.name)) writeOffsetsByName.set(node.name, []);
+        writeOffsetsByName.get(node.name).push(node.start);
+      }
+    }
+    /* destructuring / for-target writes are patterns, not bare idents.
+       Property writes (left is a MemberExpression) are NOT binding writes.
+       Bare-ident targets were already recorded in the Identifier branch. */
+    if((node.type === "AssignmentExpression" || node.type === "ForInStatement" || node.type === "ForOfStatement") &&
+       (node.left.type === "ObjectPattern" || node.left.type === "ArrayPattern")) {
+      for(const n of collectPatternNames(node.left)) {
+        if(!writeOffsetsByName.has(n)) writeOffsetsByName.set(n, []);
+        writeOffsetsByName.get(n).push(node.start);
+      }
     }
 
     if(node.type === "CallExpression") {
@@ -1510,7 +1526,7 @@ if(dryRun) {
     console.log(`\n--- ${p.funcName} → ${p.destination} ---\n`);
     const parts = [];
     for(const imp of p.deps.imports) parts.push(source.slice(imp.start, imp.end));
-    for(const d of p.deps.decls) parts.push(source.slice(d.start, d.end));
+    for(const d of p.deps.decls) parts.push(makeExportedDeclaration(source.slice(d.start, d.end)));
     for(const vName of p.stateVars) {
       const info = p.closure.get(vName);
       if(info?.declNode) parts.push(makeExportedDeclaration(source.slice(info.declNode.start, info.declNode.end)));
@@ -1532,6 +1548,7 @@ for(const p of plans) {
 }
 
 const statePromotions = new Map(); // varName -> { destFile, declNode }
+const depPromotions = new Map(); /* name -> { destFile, declNode } */
 const sharedStateChunks = [];
 
 for(const [dest, group] of byDest) {
@@ -1569,10 +1586,16 @@ const destResolved = path.resolve(dest);
 
   for(const p of group) {
     for(const d of p.deps.decls) {
+      /* planned moves into this dest are emitted as function snippets, not deps */
+      if(group.some(q => q.decl.wrapNode === d || q.decl.node === d)) continue;
       const dComment = extractLeadingComment(source, d.start);
       const rawCode = source.slice(d.start, d.end);
-      const code = dComment.hasComment ? `${dComment.text}\n${rawCode}` : rawCode;
-      if(!existing.includes(rawCode) && !chunks.includes(code)) chunks.push(code);
+      const exportCode = makeExportedDeclaration(rawCode);
+      const code = dComment.hasComment ? `${dComment.text}\n${exportCode}` : exportCode;
+      if(!existing.includes(rawCode) && !existing.includes(exportCode) && !chunks.includes(code)) chunks.push(code);
+      for(const b of getTopLevelBoundNames(d)) {
+        if(!depPromotions.has(b)) depPromotions.set(b, { destFile: dest, declNode: d });
+      }
     }
   }
 
@@ -1703,6 +1726,30 @@ for(const p of plans) {
   }
 }
 
+const removedRanges = edits.filter(e => e.text === "" && e.end > e.start);
+const inRemoved = off => removedRanges.some(e => off >= e.start && off < e.end);
+const depRemovals = new Map(); /* name -> destFile */
+if(doMove) {
+  for(const [name, info] of depPromotions) {
+    const writes = writeOffsetsByName.get(name) ?? [];
+    if(writes.some(off => !inRemoved(off))) {
+      console.warn(`  ! dep ${name} is reassigned in ${sourceFile}; keeping it in source (dest copy may diverge)`);
+      vlog(`  dep ${name}: kept in source (surviving write)`);
+      continue;
+    }
+    if(!seenNodes.has(info.declNode)) {
+      seenNodes.add(info.declNode);
+      const dComment = extractLeadingComment(source, info.declNode.start);
+      const start = dComment.hasComment ? dComment.start : info.declNode.start;
+      let end = info.declNode.end;
+      while(end < source.length && (source[end] === "\n" || source[end] === "\r")) end++;
+      edits.push({ start, end, text: "" });
+      vlog(`  remove top dep ${name} (chars ${start}–${end})`);
+    }
+    depRemovals.set(name, info.destFile);
+  }
+}
+
 const needSourceUpdate = edits.length > 0 || statePromotions.size > 0;
 
 if(needSourceUpdate) {
@@ -1718,11 +1765,13 @@ if(needSourceUpdate) {
   for(const [vName, info] of statePromotions) {
     addImport(info.destFile, vName);
   }
+  for(const [name, destFile] of depRemovals) {
+    const refs = refsByName.get(name) ?? [];
+    if(refs.some(r => !inRemoved(r.start))) addImport(destFile, name);
+  }
   if(doMove) {
     /* Import iff the name is still referenced in the surviving source.
        Removal ranges use ORIGINAL source offsets, same as refsByName. */
-    const removedRanges = edits.filter(e => e.text === "" && e.end > e.start);
-    const inRemoved = off => removedRanges.some(e => off >= e.start && off < e.end);
     for(const p of movedFuncsInSource) {
       const refs = refsByName.get(p.funcName) ?? [];
       const stillUsed = refs.some(r => !inRemoved(r.start));
