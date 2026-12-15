@@ -48,126 +48,127 @@
  *     independent of `TRAFFIC`.
  */
 
-import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from "std";
-import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from "os";
-import { rmSync } from "fs";
-import { OllamaClient } from "./lib/clients/ollama-client.js";
-import { GeminiClient } from "./lib/clients/gemini-client.js";
-import { OpenAIClient, PROVIDERS, resolveProvider } from "./lib/clients/openai-client.js";
-import { Failover, failoverNote, skipNote } from "./lib/failover/failover.js";
-import { ProviderFallback, classify, isGone } from "./lib/clients/provider-fallback.js";
-import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from "./lib/failover/handoff.js";
-import { buildBrief, briefSize, lastBrief, storeBrief } from "./lib/project/project-brief.js";
-import { exploreProject } from "./lib/project/explore.js";
-import { briefFrom } from "./lib/project/brief-from.js";
-import { Estimator, barLine } from "./lib/tui/fluent-progress.js";
-import { startBridge, pickModel } from "./lib/gateway/bridge-process.js";
-import { attachLimits, extractFileRefs, formatFileBlocks, formatFileRefs, SOURCE_EXT } from "./lib/project/file-refs.js";
-import { saveAllBlocks } from "./lib/project/file-blocks.js";
-import { ShellUi } from "./lib/tui/shell-ui.js";
-import { startShellUi } from "./lib/tui/shell-ui-server.js";
-import { astDetail, harnessAvailable } from "./lib/agent/shell-ast.js";
-import { directEdit } from "./lib/agent/direct-edit.js";
-import { elideOldTurns, elideToBudget } from "./lib/agent/context-trim.js";
-import { AttachStore } from "./lib/attach/attachments.js";
-import { readClipboardImage, readAttachmentFile } from "./lib/attach/clipboard.js";
-import { modalityOf, loadModalities, capabilitiesOf } from "./lib/gateway/modalities.js";
-import { Transcript } from "./lib/session/transcript.js";
-import { replayChunks, renderExport } from "./lib/session/replay.js";
-import { agentColor, agentConsole, agentLines, AGENT_INK } from "./lib/agent-colors.js";
-import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from "./lib/agent/tool-requests.js";
-import { looksLikeBindingPrompt, bindingContext } from "./lib/project/binding-context.js";
-import { fileMode, SKIP_DIRS } from "./lib/match.js";
-import { ChatREPL, PrintError } from "./lib/tui/chat-repl.js";
-import { ControlSocket, controlDir, listSessions } from "./lib/agent/control-socket.js";
-import { SessionLog } from "./lib/session/session-log.js";
-import { SessionStore } from "./lib/session/session-store.js";
-import { Agent } from "./lib/agent/agent.js";
-import { runCommand } from "./lib/run-command.js";
-import { collectIngestFiles, ingestPrompt, foldNotes } from "./lib/agent/ingest.js";
-import { isInterrupt, cooldownLeft } from "./lib/failover/retry-gate.js";
-import { readingPrompt, parseReading, buildTriageHandoff } from "./lib/triage-handoff.js";
-import { extractTextToolCalls } from "./lib/clients/text-tool-calls.js";
-import { formatUsage } from "./lib/session/usage.js";
-import { estimateCost } from "./lib/clients/pricing.js";
-import { ageText } from "./lib/tui/session-browser.js";
-import { shareSpinner } from "./lib/tui/shared-spinner.js";
-import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from "./lib/session/session-env.js";
-import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from "./lib/session/usage-stats.js";
-import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from "./lib/agent/modes.js";
-import { expandHome, toRelativePath, unquote } from "./lib/paths.js";
-import { Gateway, FREELLM_URL } from "./lib/gateway/freellm.js";
-import { pickNext, probeModel, isTransient } from "./lib/failover/standby.js";
-import { shouldAskAgain, withContinuation } from "./lib/failover/continuation.js";
-import { diagnose } from "./lib/agent/diagnose.js";
-import { modelHeadroom, platformShares } from "./lib/gateway/headroom.js";
-import { editRejection, isCommentOnly, repeatsChange, asksForChange } from "./lib/agent/edit-check.js";
-import { contextPaneLines } from "./lib/tui/context-pane.js";
-import { quotaPaneLines } from "./lib/tui/quota-pane.js";
-import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
-import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
-import { deepBudget } from "./lib/gateway/probe-context.js";
-import { proxyLatency } from "./lib/session/usage-baseline.js";
-import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
-import { funnyName } from "./lib/session/session-name.js";
-import { NetActivity } from "./lib/tui/net-activity.js";
-import { traceChat } from "./lib/clients/trace-chat.js";
-import { betterReason, stepText } from "./lib/failover/takeover.js";
-import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from "./lib/gateway/key-models.js";
-import { externalIp } from "./lib/gateway/ip-check.js";
-import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from "./lib/events.js";
-import { startLagWatch, timed } from "./lib/lag.js";
-import { memoTtl } from "./lib/memo.js";
-import { contextUsage, renderContextUsage } from "./lib/tui/context-usage.js";
-import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from "./lib/tui/context-view.js";
-import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from "./lib/session/persist.js";
-import { hopLine, hopStyle } from "./lib/failover/hop-line.js";
-import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from "./lib/tui/transcript-text.js";
-import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from "./lib/gateway/rating.js";
-import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress, } from "./lib/gateway/ip-fix.js";
-import { ipGroups, ipChangePanel, ipChangeParts } from "./lib/tui/ip-pane.js";
-import { netPaneLines, netCards, annotateRates, kindOf } from "./lib/tui/net-pane.js";
-import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from "./lib/config.js";
-import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings, } from "./lib/session/session-cache.js";
-import { findPeers, askPeer, peerAnswer } from "./lib/agent/peer.js";
-import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from "./lib/agent/skills.js";
-import { aboutRows as aboutRowsOf } from "./lib/session/about-rows.js";
-import { DelegateLocks } from "./lib/agent/delegate-locks.js";
-import { checkNote } from "./lib/agent/delegate-check.js";
-import { BackgroundAgents } from "./lib/agent/background-agents.js";
-import { Delegates, KINDS, DELEGATE_NOTES, DELEGATE_REQUIRED, discoverGateway, memoryLines, plainModel } from "./lib/agent/delegates.js";
-import { gatewayReport, reportText } from "./lib/gateway/gateway-report.js";
-import { releaseRecovered } from "./lib/gateway/skips.js";
-import { routingHealth } from "./lib/gateway/routing-health.js";
-import { repairTurn } from "./lib/failover/turn-repair.js";
-import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from "./lib/failover/fallback-trail.js";
-import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf, } from "./lib/gateway/availability.js";
-import { modelStatusTable } from "./lib/gateway/model-status.js";
-import { recordLatency } from "./lib/gateway/latency.js";
-import { Tui, listWidth } from "./lib/tui/tui.js";
-import { siblingsOf } from "./lib/gateway/siblings.js";
-import { loadRouteQueue } from "./lib/gateway/route-queue.js";
-import { namedFiles } from "./lib/agent/attach-files.js";
-import { paceWindows, recentRate, spanShort } from "./lib/gateway/pace.js";
-import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from "./lib/gateway/command-views.js";
-import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from "./lib/gateway/proxy-probe.js";
-import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from "./lib/project/resources.js";
-import { MarkdownStream } from "./lib/tui/markdown.js";
-import { replyTrimmer, callHider } from "./lib/reply-trim.js";
-import { isHarnessError } from "./lib/agent/harness-error.js";
-import { done as doneQuip, slotQuip } from "./lib/tui/quips.js";
-import { setDisplayRoot, relPaths, paintMarks } from "./lib/rel-path.js";
-import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from "./lib/tui/rawcolor.js";
-import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath, } from "./lib/look.js";
-import { stripAnsi } from "terminal";
-import { enableCapabilities, queryCapabilities } from "terminal/capabilities";
-import { keyValue, statusBar } from "terminal/widgets";
-import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from "./lib/ansi.js";
-import { keySectionTitles, keysText } from "./lib/tui/keys-help.js";
-import { themeListLine } from "./lib/tui/theme-editor.js";
-import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE, } from "./lib/palette.js";
-import { wrapTask } from "./lib/tui/rewrap.js";
+import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
+import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from 'os';
+import { rmSync } from 'fs';
+import { OllamaClient, ollamaModels } from './lib/clients/ollama-client.js';
+import { GeminiClient } from './lib/clients/gemini-client.js';
+import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-client.js';
+import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
+import { ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
+import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from './lib/failover/handoff.js';
+import { buildBrief, briefSize, lastBrief, storeBrief } from './lib/project/project-brief.js';
+import { exploreProject } from './lib/project/explore.js';
+import { briefFrom } from './lib/project/brief-from.js';
+import { Estimator, barLine } from './lib/tui/fluent-progress.js';
+import { startBridge, pickModel } from './lib/gateway/bridge-process.js';
+import { attachLimits, extractFileRefs, formatFileBlocks, formatFileRefs, SOURCE_EXT, attachFiles } from './lib/project/file-refs.js';
+import { saveAllBlocks, applyFileBlocks } from './lib/project/file-blocks.js';
+import { ShellUi } from './lib/tui/shell-ui.js';
+import { startShellUi } from './lib/tui/shell-ui-server.js';
+import { astDetail, harnessAvailable } from './lib/agent/shell-ast.js';
+import { directEdit } from './lib/agent/direct-edit.js';
+import { elideOldTurns, elideToBudget } from './lib/agent/context-trim.js';
+import { AttachStore } from './lib/attach/attachments.js';
+import { readClipboardImage, readAttachmentFile } from './lib/attach/clipboard.js';
+import { modalityOf, loadModalities, capabilitiesOf } from './lib/gateway/modalities.js';
+import { Transcript } from './lib/session/transcript.js';
+import { replayChunks, renderExport } from './lib/session/replay.js';
+import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
+import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
+import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
+import { fileMode, SKIP_DIRS } from './lib/match.js';
+import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
+import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
+import { SessionLog } from './lib/session/session-log.js';
+import { SessionStore } from './lib/session/session-store.js';
+import { Agent } from './lib/agent/agent.js';
+import { runCommand } from './lib/run-command.js';
+import { collectIngestFiles, ingestPrompt, foldNotes } from './lib/agent/ingest.js';
+import { isInterrupt, cooldownLeft } from './lib/failover/retry-gate.js';
+import { readingPrompt, parseReading, buildTriageHandoff } from './lib/triage-handoff.js';
+import { extractTextToolCalls } from './lib/clients/text-tool-calls.js';
+import { formatUsage } from './lib/session/usage.js';
+import { estimateCost } from './lib/clients/pricing.js';
+import { ageText } from './lib/tui/session-browser.js';
+import { shareSpinner } from './lib/tui/shared-spinner.js';
+import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
+import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from './lib/session/usage-stats.js';
+import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
+import { expandHome, toRelativePath, unquote } from './lib/paths.js';
+import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
+import { pickNext, probeModel, isTransient } from './lib/failover/standby.js';
+import { shouldAskAgain, withContinuation } from './lib/failover/continuation.js';
+import { diagnose } from './lib/agent/diagnose.js';
+import { modelHeadroom, platformShares } from './lib/gateway/headroom.js';
+import { editRejection, isCommentOnly, repeatsChange, asksForChange } from './lib/agent/edit-check.js';
+import { contextPaneLines } from './lib/tui/context-pane.js';
+import { quotaPaneLines } from './lib/tui/quota-pane.js';
+import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
+import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { deepBudget } from './lib/gateway/probe-context.js';
+import { proxyLatency } from './lib/session/usage-baseline.js';
+import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from './lib/gateway/exploration.js';
+import { funnyName } from './lib/session/session-name.js';
+import { NetActivity } from './lib/tui/net-activity.js';
+import { traceChat } from './lib/clients/trace-chat.js';
+import { betterReason, stepText } from './lib/failover/takeover.js';
+import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from './lib/gateway/key-models.js';
+import { externalIp } from './lib/gateway/ip-check.js';
+import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
+import { startLagWatch, timed } from './lib/lag.js';
+import { memoTtl } from './lib/memo.js';
+import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
+import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
+import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from './lib/session/persist.js';
+import { hopLine, hopStyle } from './lib/failover/hop-line.js';
+import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
+import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
+import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
+import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
+import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pane.js';
+import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from './lib/config.js';
+import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings } from './lib/session/session-cache.js';
+import { findPeers, askPeer, peerAnswer } from './lib/agent/peer.js';
+import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from './lib/agent/skills.js';
+import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
+import { DelegateLocks } from './lib/agent/delegate-locks.js';
+import { checkNote } from './lib/agent/delegate-check.js';
+import { BackgroundAgents } from './lib/agent/background-agents.js';
+import { Delegates, KINDS, DELEGATE_NOTES, discoverGateway, memoryLines, plainModel } from './lib/agent/delegates.js';
+import { gatewayReport, reportText } from './lib/gateway/gateway-report.js';
+import { releaseRecovered } from './lib/gateway/skips.js';
+import { routingHealth } from './lib/gateway/routing-health.js';
+import { repairTurn } from './lib/failover/turn-repair.js';
+import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
+import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
+import { modelStatusTable } from './lib/gateway/model-status.js';
+import { recordLatency } from './lib/gateway/latency.js';
+import { Tui, listWidth } from './lib/tui/tui.js';
+import { siblingsOf } from './lib/gateway/siblings.js';
+import { loadRouteQueue } from './lib/gateway/route-queue.js';
+import { namedFiles } from './lib/agent/attach-files.js';
+import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
+import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from './lib/gateway/command-views.js';
+import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
+import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from './lib/project/resources.js';
+import { MarkdownStream } from './lib/tui/markdown.js';
+import { replyTrimmer, callHider } from './lib/reply-trim.js';
+import { isHarnessError } from './lib/agent/harness-error.js';
+import { done as doneQuip, slotQuip } from './lib/tui/quips.js';
+import { setDisplayRoot, relPaths, paintMarks } from './lib/rel-path.js';
+import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from './lib/tui/rawcolor.js';
+import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath } from './lib/look.js';
+import { stripAnsi } from 'terminal';
+import { enableCapabilities, queryCapabilities } from 'terminal/capabilities';
+import { keyValue, statusBar } from 'terminal/widgets';
+import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from './lib/ansi.js';
+import { keySectionTitles, keysText } from './lib/tui/keys-help.js';
+import { themeListLine } from './lib/tui/theme-editor.js';
+import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
+import { wrapTask } from './lib/tui/rewrap.js';
+import { localOllamaModels } from './lib/session/local-ollama-models.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -652,37 +653,6 @@ function isQuickJsProject(root) {
     if(text && /quickjs|qjsm?\b/i.test(text)) return true;
   }
   return false;
-}
-
-/** `window`: the model's context window in tokens, the attachments are limited to a share of it (attachLimits) */
-function attachFiles(prompt, root, fileExchange, window) {
-  const { files, skipped, large, broad, missing } = extractFileRefs(prompt, root, attachLimits(window));
-  const few = (list, n = 6) => (list.length > n ? [...list.slice(0, n), `... ${list.length - n} more`] : list).join(", ");
-
-  if(skipped.length) console.log(note(`skipped, binary or unreadable: ${few(skipped)}`, "skip"));
-  if(broad.length) console.log(note(`too broad, nothing attached: ${broad.map(b => `${b.pattern} (${b.count} files)`).join(", ")}`, "skip"));
-  if(large.length) console.log(note(`not attached, the model reads them on demand: ${few(large.map(f => `${f.path} (${Math.round(f.size / 1024)}k)`))}`, "skip"));
-  if(missing.length) console.log(note(`explicit @ file not found: ${few(missing)}`, "skip"));
-  if(!files.length && !large.length && !broad.length && !missing.length) return { text: prompt, attached: [] };
-
-  const attached = files.map(f => f.path);
-
-  if(attached.length) {
-    console.log(note(`attached: ${attached.join(", ")}`, "attach"));
-    fileExchange.recordSent(attached);
-  }
-
-  return { text: [prompt, files.length ? formatFileBlocks(files, root) : "", formatFileRefs(large, broad)].filter(Boolean).join("\n\n"), attached };
-}
-
-/** @returns {string[]} paths actually written (named "File:" blocks and auto-named anonymous ones alike) */
-async function applyFileBlocks(reply, root, sentFiles, fileExchange) {
-  const { written, rejected } = await saveAllBlocks(reply, { root, sentFiles, fileExchange });
-
-  for(const path of written) console.log(green(`modified: ${path}`));
-  for(const path of rejected) console.log(red(`refused to write (unsafe path): ${path}`));
-
-  return written;
 }
 
 /* Unicode "quadrant" block glyphs (U+2596/2598/259D/2597 - each literally
@@ -2413,7 +2383,7 @@ const formatSystemPrompt = root => SYSTEM_PROMPT.replace("[INSERT_ROOT_HERE]", r
 const isDefaultSystem = (m, root) =>
   m?.role === "system" &&
   m.content.startsWith(formatSystemPrompt(root)) &&
-  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, DELEGATE_REQUIRED, ...PROFILE_NOTES, `\n\n${RUNTIME_NUDGE}`, RUNTIME_NUDGE]
+  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, ...PROFILE_NOTES, `\n\n${RUNTIME_NUDGE}`, RUNTIME_NUDGE]
     .reduce((rest, n) => rest.replace(n, ""), m.content.slice(formatSystemPrompt(root).length).split(SKILL_NOTES_HEAD)[0])
     .trim();
 
@@ -2424,13 +2394,13 @@ const isDefaultSystem = (m, root) =>
  */
 const withDelegateNote = (text, model) => {
   const on = delegateNotesOn && delegates.enabled;
-  const bare = [DELEGATE_REQUIRED, DELEGATE_NOTES, ...PROFILE_NOTES].reduce((t, n) => t.replace(n, ""), String(text ?? ""));
+  const bare = [DELEGATE_NOTES, ...PROFILE_NOTES].reduce((t, n) => t.replace(n, ""), String(text ?? ""));
 
   return on ? `${bare.trimEnd()}${delegateNote()}${profileFor(model)?.notes ?? ""}` : bare;
 };
 
-/** the delegation note: the permission, plus the rule when a delegate was set by hand */
-const delegateNote = () => DELEGATE_NOTES + (delegates.data.added.length ? DELEGATE_REQUIRED : "");
+/** the delegation note: the permission (optional) */
+const delegateNote = () => DELEGATE_NOTES;
 
 /** the memory's key of a model: the provider keeps a gateway's name apart from an Ollama one */
 const delegateKey = (opts, id) => `${opts.label ?? opts.provider}:${id}`;
@@ -3660,27 +3630,6 @@ const TIPS = [
   "Shift-Tab cycles the modes plan, auto, manual, edits. Ctrl-O shows everything the model gets and says.",
   "/help lists the commands, /keys the keyboard shortcuts, /about shows this panel again.",
 ];
-
-/** @returns {string[]|null} names `ollama list` shows, null if it cannot be run */
-function ollamaModels() {
-  const pipe = popen("ollama list", "r");
-  if(!pipe) return null;
-
-  const out = pipe.readAsString();
-  pipe.close();
-  return out
-    .split("\n")
-    .slice(1)
-    .map(l => l.split(/\s+/)[0])
-    .filter(Boolean);
-}
-
-/** the models `ollama list` shows, for Tab completion: asked again after 30 s, not at every Tab */
-let localModelsCache = { at: 0, names: [] };
-function localOllamaModels() {
-  if(Date.now() - localModelsCache.at > 30000) localModelsCache = { at: Date.now(), names: ollamaModels() ?? [] };
-  return localModelsCache.names;
-}
 
 /* Pattern-cycling state for /model: the last glob used, the model names it
    matched (in /model list order), and which one is selected, so repeating

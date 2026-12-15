@@ -1212,15 +1212,17 @@ through `chatRound*`, `runToolLoop`, failover (`providerHook.announce`).
 (`findPeers` on the same root, `askPeer`), used by `spawnAgent` and `/delegate`.
 `--worker` makes a session a delegate target.
 
-### Forced delegation (2026-12-09)
+### Optional delegation (2026-12-15)
 
 Decision: the primary stays on its own provider (agnes through the gateway); local Ollama models
-are its workers. `DELEGATE_NOTES` only says "you can". While delegation is on and at least one
-delegate was set by hand (`/delegate add MODEL`, `delegates.data.added`), `DELEGATE_REQUIRED` is
-appended too: docs, summaries, build wiring and repetitive edits MUST go to `spawn_agent` (model
-left empty), the primary only checks and splices the result. It is the same note for every set
-(constant, so `isDefaultSystem` can strip it); it is a prompt rule, the harness does not refuse
-a primary that does the job itself. `/delegate add|remove` refresh the system prompt, as `on|off` do.
+are its workers. `DELEGATE_NOTES` says "you can" and explicitly states "Delegation is optional:
+you may always read, edit, and run commands directly." The `DELEGATE_REQUIRED` constant and the
+mandatory rule ("docs MUST go to spawn_agent") have been removed. Delegation is now always optional;
+models may invoke `spawn_agent` when helpful but are never forced to. The `withDelegateNote` function
+adds the delegation note once after a custom `/system` text (idempotent: never duplicates). The
+read-only streak nudge in `createReadStreak` encourages direct action ("answer from what you have, or
+make the needed edit/run the check now") instead of pushing `spawn_agent`. `/delegate add|remove`
+refresh the system prompt, as `on|off` do.
 
 ### Web slash popup (2026-12-11)
 

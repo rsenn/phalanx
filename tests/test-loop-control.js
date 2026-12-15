@@ -175,7 +175,7 @@ console.log('test-loop-control: ok');
   st = createReadStreak();
   st.round([rd('a')]); st.round([rd('b')]);
   ok('a write resets', st.round([{ name: 'edit_file', args: {} }]) === null && st.round([rd('c')]) === null && st.round([rd('d')]) === null);
-  ok('analysis: answer or spawn_agent', /spawn_agent with the files named/.test(st.round([rd('e')], { spawn: true })));
+  ok('analysis: answer or make the change', /answer from what you have, or make the needed edit\/run the check now/.test(st.round([rd('e')])));
   st = createReadStreak();
   st.round([rd('a')]); st.round([rd('b')]);
   ok('analysis without spawn_agent', !/spawn_agent/.test(st.round([rd('c')])));

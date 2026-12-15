@@ -1,5 +1,5 @@
 /* test-delegates.js: the delegate memory ranks by what worked, learns from runs and votes, keeps itself on disk */
-import { Delegates, DELEGATE_NOTES, DELEGATE_REQUIRED, discoverGateway } from '../lib/agent/delegates.js';
+import { Delegates, DELEGATE_NOTES, discoverGateway } from '../lib/agent/delegates.js';
 import { peerAnswer } from '../lib/agent/peer.js';
 import { getenv } from 'std';
 import { remove } from 'os';
@@ -9,7 +9,7 @@ const check = (what, ok) => {
   if(!ok) throw new Error(`test-delegates: ${what}`);
 };
 
-check('the required note is a rule that names spawn_agent', /spawn_agent/.test(DELEGATE_REQUIRED) && /required/.test(DELEGATE_REQUIRED) && !DELEGATE_NOTES.includes(DELEGATE_REQUIRED));
+check('the optional note mentions spawn_agent as an option', /spawn_agent/.test(DELEGATE_NOTES) && /optional/.test(DELEGATE_NOTES));
 
 const path = `/tmp/test-delegates-${Date.now()}.json`;
 

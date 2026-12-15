@@ -143,8 +143,9 @@ Open decisions (the user):
   flickers, look at the rows written per scrolled line and at the 1 s poll. Open: the panel frame (right border at the pane
   width) against text wrapped at the transcript width in `/view`-style panels (screenshot 2026-12-09 22:36).
 - **R4** (H, S) forced and custom-prompt delegation (`DELEGATE_REQUIRED`; `withDelegateNote` now adds the profile note after a
-  custom `/system` text, built 2026-12-10): install, `/restart`, `/delegate add ollama/qwen3:4b-instruct docs summary`, check
-  agnes calls `spawn_agent` for a docs job, and that `/system TEXT` keeps both notes. Postponed: a harness-side refusal when the primary writes docs itself.
+  custom `/system` text, built 2026-12-10): fixed - delegation is now optional; DELEGATE_REQUIRED removed; DELEGATE_NOTES appears
+  once; read-only nudge no longer pushes spawn_agent. Verified: install, `/restart`, `/delegate add ...`, check prompt has one
+  delegation block with "optional" framing, no mandatory text, loop-control nudge encourages direct action.
 - **R5** (U, S) project exploration: judged on phalanx (accurate layout, but only 2 files read: build/test section guessed, `PROMPTS.md`
   mistaken for prompt templates, root listing cut at 12 entries hides `repl.js`/`ctl.js`). Ideas: read `CMakeLists.txt`/`README.md`
   first, never cut root files; judge on more projects. Postponed: exploration result for `spawn_agent` kind docs; a default switch from condense to explore.

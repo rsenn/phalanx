@@ -1,5 +1,18 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/delegates.js (DELEGATE_NOTES): remove DELEGATE_REQUIRED
+	  constant; delegation is now optional. Update guidance to say
+	  "Delegation is optional: you may always read, edit, and run commands
+	  directly."
+	* lib/agent/loop-control.js (createReadStreak): soften read-only nudge
+	  to encourage direct action ("answer from what you have, or make the
+	  needed edit/run the check now") instead of pushing spawn_agent.
+	* repl.js: remove DELEGATE_REQUIRED import; update isDefaultSystem,
+	  withDelegateNote, delegateNote to use only DELEGATE_NOTES (once).
+	* tests/test-delegates.js: update test for DELEGATE_REQUIRED removal;
+	  verify optional framing.
+	* tests/test-loop-control.js: update test for softened nudge text.
+
 	* tools/extract-js.js (buildPlanModel, runPlanSpec, buildScriptFromSteps,
 	  planner in runTui), tools/lib/migration-plan.js,
 	  tests/test-planner-e2e.js, tests/test-extract-tui.js: --plan-spec=FILE
