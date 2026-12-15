@@ -29,6 +29,15 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 In progress (a detour from the one above it; postponed parts are named):
 
+- **Triage follow-ups, 2026-12-15** (from the 24 h triage run; task order):
+  (1) DONE: read tools (READ_ONLY) withdrawn after a 2nd hinted read-only streak, after the 1st for few-turns or
+  bounded tasks: `createReadStreak` `withdrawn()` / `hold` / `eager` in `lib/agent/loop-control.js`, `offered` tools in
+  `repl.js`; still to do: tests in `tests/test-loop-control.js`, ChangeLog, reinstall.
+  (S) shish session tasked (message sent 2026-12-15 20:05) with every recorded gap and bug: `grep --exclude-dir/--exclude`
+  first, `-a`, `pgrep -a`, `tar -f`, `ls --time-style`, `env --default-signal`, the SIGPIPE noise (326 of 344 records,
+  `pipe-1` in its FIX.md), 5 parse errors (`<(...)`, multi-line `for`, leading `#` lines). Waiting for its report; then
+  S1 here (wrap with `env --default-signal=PIPE`, `lib/run-command.js`) and drop the `grep --exclude-dir` fallback if any.
+  Postponed (not asked): X5-X9 below, from the same report; the matching defects are in `BUGS`.
 - **UX rework: quota first, one way to ask** (started 2026-12-13, collecting only, `doc/UX-REWORK.md`; nothing built):
   (1) spinner during `ask_user`: fixed 2026-12-13, install and check,
   (2) merge the overlapping `/gateway`, `/model`, `/usage` views by use-case, (3) quota, rate limit and token use always
@@ -176,6 +185,24 @@ Open decisions (the user):
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
 - **X4** `usage.jsonl` has no `kind` for sub-agent rows: add `label: sub-agent` and the delegate kind.
+- **X5** (M, H) digest for elided tool results: `(output elided ... run the tool again if needed)` becomes a line with file, range
+  and what was found (symbols, match count, first match), so the model does not repeat the search. Files: `lib/agent/context-trim.js`,
+  `repl.js` (`elideToBudget`). Bug: `elided-reads-restart-the-search`. Check: a turn like nemotron#1 with fewer overlapping reads.
+- **X6** (M, H/G) per-model circuit breaker in the route: a model with a 429/5xx rate over 20% of its last 20 requests, or a median
+  over 30 s, drops back for a window and the status pane says why. Candidates in 24 h: glm-5.3-flash, Qwen3.8-27B, the gemini-flash
+  variants. Files: `lib/failover/failover.js`, `lib/gateway/route-queue.js`, `lib/gateway/latency.js`. Bugs:
+  `provider-error-rate-not-routed-around`, `slow-models-stay-in-the-route`. Size the windows from `usage.jsonl` first.
+- **X7** (S, H) one failover event per cause and window ("every key of electronhub ran out: 31 models skipped") instead of one per
+  model; the 10 s "exit change failed" line once per outage. Files: `lib/failover/skips.js`, `lib/events.js`. Bug: `failover-event-flood`.
+- **X8** (M, H) the loop stalls: cache `paneLines` and `getFilteredModels` per frame, fetch `/api/models` with an ETag or as a diff
+  instead of parsing 894k chars per poll, and fill `sections` of a `stall` row with the timed sections that ran. Files: `repl.js`,
+  `lib/lag.js`, `lib/clients/openai-client.js`. Bug: `ui-stalls-in-pane-and-model-lists`.
+- **X9** (S, H) an `improve-*.tmp` style task that names its target files and line ranges: attach those slices to the first round
+  (like `@file`), so the model does not spend its first dozen rounds finding them. Files: `lib/agent/attach-files.js`,
+  `lib/agent/loop-control.js` (`composeBoundedTask`). Check: rounds to the 1st change on the next two such tasks.
+- **X10** (S, U/H) re-measure after a few days: `qjsm tools/triage.js --all --since 2026-12-16` against `--build 10a055a`; the 24 h
+  numbers of 2026-12-15 mix builds from before the stop-gate, overlap and read-withdrawal fixes (`By build` section lists them).
+  Closes `read-only-spiral-never-edits` if the failure rate of the new builds is lower.
 
 ## S. shish
 

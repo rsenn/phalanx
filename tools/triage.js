@@ -198,6 +198,8 @@ function toolKinds(m) {
 const turns = [];
 let nSessions = 0;
 let nTurnsAll = 0;
+let nSkippedSince = 0;
+let nSkippedBuild = 0;
 
 for(const cache of opt.caches) {
   const usageBy = new Map();
@@ -313,8 +315,10 @@ for(const cache of opt.caches) {
         const to = s.prompts[hit + 1]?.at ?? Infinity;
         t.rows = rows.filter(r => r.at >= from && r.at < to);
         t.from = from;
+        /* a turn that ended in yield_control finished by itself: an interrupted request in its window is not a Ctrl-C */
+        t.yielded = ms[b - 1]?.role === "tool" && ms[b - 1]?.name === "yield_control";
         for(const r of t.rows)
-          if(r.error === "interrupted") t.marks.push({ i: Math.min(b - 1, a + t.rounds * 2), kind: "interrupted", note: `usage log ${new Date(r.at).toISOString()} (position approximate)` });
+          if(r.error === "interrupted" && !t.yielded) t.marks.push({ i: Math.min(b - 1, a + t.rounds * 2), kind: "interrupted", note: `usage log ${new Date(r.at).toISOString()} (position approximate)` });
       }
 
       t.tokens = t.rows.reduce(
@@ -338,8 +342,8 @@ for(const cache of opt.caches) {
       t.model = t.rows.at(-1)?.routedVia ?? t.rows.at(-1)?.model ?? state.model ?? "?";
 
       t.build = t.rows.findLast(r => r.build)?.build;
-      if(opt.since && (t.from ?? 0) < opt.since) return;
-      if(opt.build && !(t.build ?? "").startsWith(opt.build)) return;
+      if(opt.since && (t.from ?? 0) < opt.since) return void nSkippedSince++;
+      if(opt.build && !(t.build ?? "").startsWith(opt.build)) return void nSkippedBuild++;
 
       /* regexes: only the turnarounds with a matching call, and of those only the failures of a matching call */
       if(opt.re) {
@@ -543,6 +547,18 @@ const FRAME = {
   },
 }[opt.target];
 
+/** `, N older than --since and M of other builds not read` (empty without filters), so a short report is not read as a quiet day */
+function skippedNote() {
+  const parts = [];
+  if(nSkippedSince) parts.push(`${nSkippedSince} before --since`);
+  if(nSkippedBuild) parts.push(`${nSkippedBuild} of other builds`);
+  return parts.length ? ` (${parts.join(", ")} left out)` : "";
+}
+
+function scopeLine() {
+  return `${nSessions} sessions, ${nTurnsAll} turnarounds read${skippedNote()}, ${inScope.length} in scope`;
+}
+
 function build() {
   const caches = opt.caches.map(shortHome).join(", ");
   const parts = [
@@ -550,19 +566,22 @@ function build() {
     FRAME.ask,
     "",
     FRAME.head("Scope"),
-    `${opt.re ? `regex ${opt.patterns.join(" | ")}${opt.ignoreCase ? " (ignore case)" : ""}: turnarounds with a matching call, failures of matching calls only\n` : ""}caches: ${caches}\n${nSessions} sessions, ${nTurnsAll} turnarounds read, ${inScope.length} in scope (${groups.join(", ") || "none"}${opt.all ? " + other" : ""}); failed = interrupt, nudge, stop gate, error, no-op edit, duplicate/overlapping call, >${READ_STREAK} read-only rounds, output >4KB`,
+    `${opt.re ? `regex ${opt.patterns.join(" | ")}${opt.ignoreCase ? " (ignore case)" : ""}: turnarounds with a matching call, failures of matching calls only\n` : ""}caches: ${caches}\n${nSessions} sessions, ${nTurnsAll} turnarounds read${skippedNote()}, ${inScope.length} in scope (${groups.join(", ") || "none"}${opt.all ? " + other" : ""}); failed = interrupt, nudge, stop gate, error, no-op edit, duplicate/overlapping call, >${READ_STREAK} read-only rounds, output >4KB`,
     "",
   ];
   const room = () => opt.maxChars - parts.join("\n").length - FRAME.close.length - 100;
 
   const byBuild = new Map();
   for(const t of inScope) {
-    const e = byBuild.get(t.build ?? "unknown") ?? { n: 0, bad: 0 };
+    const e = byBuild.get(t.build ?? "unknown") ?? { n: 0, bad: 0, first: t.from ?? Infinity };
     e.n++;
+    e.first = Math.min(e.first, t.from ?? Infinity);
     if(t.bad) e.bad++;
     byBuild.set(t.build ?? "unknown", e);
   }
-  if(byBuild.size > 1 || opt.build || opt.since) parts.push(FRAME.head("By build"), [...byBuild].map(([b, e]) => `${b}: ${e.n} turnarounds, ${e.bad} failed`).join("\n"), "");
+  /* oldest build first, so the rate reads as before -> after the fixes */
+  const buildLine = ([b, e]) => `${b}: ${e.n} turnarounds, ${e.bad} failed (${Math.round((100 * e.bad) / e.n)}%), first ${e.first < Infinity ? new Date(e.first).toISOString().slice(0, 16) : "?"}`;
+  if(byBuild.size > 1 || opt.build || opt.since) parts.push(FRAME.head("By build"), [...byBuild].sort((x, y) => x[1].first - y[1].first).map(buildLine).join("\n"), "");
 
   if(editFilter || opt.sort !== "score") {
     parts.push(FRAME.head(`Sessions by edits (${sessionList.length})`));
@@ -648,7 +667,7 @@ function jsonReport() {
   }
 
   return {
-    scope: `${nSessions} sessions, ${nTurnsAll} turnarounds read, ${inScope.length} in scope`,
+    scope: scopeLine(),
     table: inScope.length ? table() : "",
     sessions: sessionList.map(e => ({ session: e.s.key, name: e.s.state.name ?? null, edits: e.edits, turns: e.turns, failed: e.failed })),
     incidents: out,

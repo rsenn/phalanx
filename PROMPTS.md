@@ -1173,3 +1173,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-15 19:16 - roman
 
 > close the partly-done and open items
+
+## 2026-12-15 19:30 - roman
+
+> do a tools/triage.js run of incidents and other interesting things within the last 24hr ... from it, detect problems and suggest possible improvements to the harness
+
+## 2026-12-15 19:42 - roman
+
+> implement 1 and 3
+
+## 2026-12-15 20:05 - roman
+
+> all gaps+bugs in shish need to be addressed, incl. the --exclude-dir.... talk to the shish session to task it clearing the gaps and fixing bugs
+
+## 2026-12-15 20:25 - roman
+
+> back to the 8 problems and 8 improvements... please record them in BUGS and TODO.md

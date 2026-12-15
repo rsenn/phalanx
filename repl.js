@@ -106,7 +106,7 @@ import { contextPaneLines } from "./lib/tui/context-pane.js";
 import { quotaPaneLines } from "./lib/tui/quota-pane.js";
 import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
 import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
 import { deepBudget } from "./lib/gateway/probe-context.js";
 import { proxyLatency } from "./lib/session/usage-baseline.js";
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
@@ -3029,7 +3029,9 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     elideToBudget(messages, ctxWindowNow ?? opts.numCtx);
     if(messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length > elidedReadsBefore) coverage.clear();
     if(final && messages.at(-1)?.content !== WITHDRAWN_NOTE) messages.push({ role: "user", content: WITHDRAWN_NOTE });
-    const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools });
+    /* a change task that only read for two hinted streaks gets no read tools until it edits or runs something (loop-control.js, createReadStreak) */
+    const offered = streak.withdrawn() ? tools.filter(t => !READ_ONLY.has(t.name)) : tools;
+    const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools: offered });
     shellLeft = result.reasoning || result.content || "";
 
     /* models that write the call as text (qwen2.5-coder) - see lib/clients/text-tool-calls.js */
@@ -3352,7 +3354,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       if(!opts.quiet) console.log(note(`the last request sent ${fmtNum(statsRef.last().usage.prompt)} prompt tokens: /compact shrinks the conversation`));
     }
 
-    const hint = streak.round(result.toolCalls, { change: opts.mode === "plan" || wantsChange(request ?? ""), spawn: tools.some(t => t.name === "spawn_agent") });
+    const hint = streak.round(result.toolCalls, { change: opts.mode === "plan" || wantsChange(request ?? ""), spawn: tools.some(t => t.name === "spawn_agent"), hold: opts.mode !== "plan" && wantsChange(request ?? ""), eager: FEW_TURNS.test(request ?? "") || !!(opts.bounded ?? profileNow()?.bounded) });
     if(hint && !final && nudges < (profileNow()?.maxNudges ?? MAX_NUDGES)) {
       nudges++;
       const last = messages.at(-1);

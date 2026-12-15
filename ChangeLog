@@ -1,5 +1,25 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS, TODO.md (X5-X10): The problems of the 24 h triage run are
+	  defects in BUGS (read-only spiral, elided reads, provider error rate,
+	  slow models, event flood, UI stalls, shish gaps, prompt cost); the
+	  improvements are tasks X5-X9, X10 re-measures, and the shish session
+	  is tasked with its half.
+
+	* lib/agent/loop-control.js (createReadStreak, FEW_TURNS, READ_ONLY),
+	  repl.js (runToolLoop): A change task that keeps only reading loses
+	  the read tools after the second hint, after the first one when the
+	  user asked for few turns or bounded mode is on; an edit or a command
+	  gives them back.
+
+	* tools/triage.js (skippedNote, byBuild): A turn that ends in
+	  yield_control is no longer called interrupted; the scope line says
+	  how many turns --since or --build left out; builds are listed oldest
+	  first with their failure rate.
+
+	* tests/test-triage-yield.js, tests/test-loop-control.js: New tests for
+	  the above.
+
 	* lib/agent/loop-control.js (createBoundedInterceptor): A read of a
 	  file under tests/ no longer uses the 120-line read budget, and an
 	  edit gives the budget back, so a model can look at a failing test

@@ -1,5 +1,5 @@
 /* test-loop-control.js: when the nudge fires and when the tool loop stops for lack of news */
-import { CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
+import { FEW_TURNS, READ_ONLY, CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
 import { createInterrupt } from '../lib/tui/press-counter.js';
 
 const check = (what, ok) => {
@@ -277,4 +277,40 @@ console.log('test-loop-control: ok');
   ] }];
   ok('scratchFiles finds root scratch writes only', JSON.stringify(scratchFiles(turn)) === JSON.stringify(['test_loop_control.mjs', 'x.tmp']));
   console.log('test-loop-control (scratch, conclusion, status): ok');
+}
+
+{
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
+  const read = [{ name: 'read_file', args: { path: 'a.js' } }];
+  const edit = [{ name: 'edit_file', args: { path: 'a.js' } }];
+  const opts = { change: true, hold: true };
+
+  /* a change task: hint at 2 read-only rounds, the reads are withdrawn after the second hint */
+  let st = createReadStreak({ limit: 3 });
+  st.round(read, opts);
+  ok('1st hint at 2 rounds', /changed nothing/.test(st.round(read, opts)));
+  ok('reads still offered after the 1st hint', st.withdrawn() === false);
+  st.round(read, opts);
+  const second = st.round(read, opts);
+  ok('2nd hint says the reads are withdrawn', /withdrawn for the next round/.test(second));
+  ok('withdrawn() is true', st.withdrawn() === true);
+  st.round(edit, opts);
+  ok('an edit gives the reads back', st.withdrawn() === false);
+
+  /* eager (few turns, bounded): the first hint already withdraws */
+  st = createReadStreak({ limit: 3 });
+  st.round(read, { ...opts, eager: true });
+  ok('eager: 1st hint withdraws', /withdrawn/.test(st.round(read, { ...opts, eager: true })) && st.withdrawn());
+
+  /* not a change task, or plan mode (hold false): never withdrawn */
+  st = createReadStreak({ limit: 3 });
+  for(let i = 0; i < 8; i++) st.round(read, { change: true, hold: false, eager: true });
+  ok('plan mode / read-only task keeps its reads', st.withdrawn() === false);
+  st = createReadStreak({ limit: 3 });
+  for(let i = 0; i < 8; i++) st.round(read, { change: false, hold: true, eager: true });
+  ok('an analysis keeps its reads', st.withdrawn() === false);
+
+  ok('READ_ONLY is the three read tools', ['read_file', 'grep', 'list_directory'].every(n => READ_ONLY.has(n)) && READ_ONLY.size === 3);
+  ok('FEW_TURNS matches the usual wording', FEW_TURNS.test('try to get to the file edits in as few turns as possible') && FEW_TURNS.test('do it in two rounds') && !FEW_TURNS.test('fix the turns counter'));
+  console.log('test-loop-control (read withdrawal): ok');
 }

@@ -29,3 +29,41 @@
 - grep-broken-pipe-in-run-command (lib/run-command.js, shish): a run_command whose script has a pipeline ending in a reader that exits early prints "grep: write error: Broken pipe" at `<string>:1:293` into the tool result (seen in a physical-modelling session, 2026-12-10, in the request body shown by the net pane); a child that gets SIGPIPE normally dies silently, so the children probably start with SIGPIPE ignored (inherited from qjsm or set by shish), and grep reports EPIPE instead. the model reads the line as a failure of its command.
 
     note: not reproduced yet; check `grep -c x bigfile | head -1` through run_command, and the signal mask / disposition of a child (`grep SigIgn /proc/PID/status`: bit 13 is SIGPIPE) started by qjsm and by shish
+
+- read-only-spiral-never-edits (lib/agent/loop-control.js:createReadStreak, repl.js:runToolLoop): a change task ("get to the file edits in as few turns as possible") ran 43 rounds of grep and read_file and never changed a file (agnes-2.5-flash, 2026-12-15 10:45, 757k prompt tokens, ended by Ctrl-C); the hint at the 3rd read-only round is only text appended to a tool result
+
+    qjsm tools/triage.js --all --since 2026-12-14T19:00   (turn agnes#1, task improve-31-scratch-file-hygiene.tmp)
+
+    note: 2026-12-15 the read tools are withdrawn after the 2nd hint (1st for few-turns/bounded tasks); check on the next real turn that the model edits instead of asking in prose, then close this
+
+- elided-reads-restart-the-search (lib/agent/context-trim.js, repl.js): a tool result elided to save context leaves only "(output elided ... run the tool again if needed)", so the model repeats the same grep/read_file (nemotron-3-ultra turn: 7 overlapping reads, first change at round 24 of 34)
+
+    qjsm tools/triage.js --all --since 2026-12-14T19:00   (turn nemotron-3-ultra#1)
+
+- provider-error-rate-not-routed-around (lib/failover/failover.js, lib/gateway/route-queue.js): in 24 h 90 requests ended 429 and 66 ended 502 (gemini-3.8-flash 11x 502, gemma-4-26b-a4b 8x 429, gemini-3.5-flash 5x 502 and 4x 429, nemotron-3-ultra 4x 429, nemotron-3.5-bolt-e4b 4x 503); a model with a high error rate stays in the route and costs a failed round each time
+
+    python3 over ~/.cache/phalanx/usage.jsonl: count `status` != 200 per `model` for the last 24 h
+
+- slow-models-stay-in-the-route (lib/gateway/latency.js, lib/gateway/route-queue.js): 58 requests of 24 h took over 60 s (Qwen3.8-27B 19x, z-ai/glm-5.3-flash 17x with a median of 65 s, gemini-3.8-flash 6x); `auto` and nemotron-3-ultra were skipped for "no response after Ns (no first token)" 6 times; the route does not weigh median latency
+
+    python3 over ~/.cache/phalanx/usage.jsonl: `ms` and `ttfbMs` per `model`, last 24 h
+
+- failover-event-flood (lib/failover/skips.js, lib/events.js): 217 failover warnings in 24 h, most of them the same cause once per model ("every key of electronhub ran out" for dozens of gemma, mistral and huggingface variants); the log and the status pane show the symptom per model, not the cause once. Also 14x "automatic exit change failed while reading the keys from the gateway: OpenAI: no response after 10s"
+
+    python3 over ~/.cache/phalanx/events.jsonl: group `text` with digits removed, last 24 h
+
+- ui-stalls-in-pane-and-model-lists (repl.js:paneLines, getFilteredModels, likelyModels, lib/clients/openai-client.js:fetchJSON): 1857 loop stalls in 24 h (median 321 ms, p95 1.2 s, max 10.3 s), 1189 of them in phase waiting; the slow timed sections are paneLines (259), getFilteredModels (81), likelyModels (49) and JSON.parse of /api/models (33, 894k chars); `sections` is empty for most stalls, so the cause is not named
+
+    python3 over ~/.cache/phalanx/lag.jsonl: kind stall and slow, last 24 h
+
+    note: extends loadavailability-stalls-the-loop above (same JSON.parse cost, now /api/models)
+
+- shish-gaps-and-sigpipe-noise (lib/run-command.js, ../shish): 344 records in shish-gaps.jsonl, 326 of them "X: write error: Broken pipe" before `| head`; missing options grep --exclude-dir/--exclude and -a, pgrep -a, tar -f, ls --time-style, env --default-signal; 5 parse errors (`<(...)`, multi-line `for`, leading `#` lines) of commands that /bin/sh accepts
+
+    python3 over ~/.cache/phalanx/shish-gaps.jsonl: count by kind, builtin, option
+
+    note: 2026-12-15 the shish session was tasked with all of them (grep-broken-pipe-in-run-command above is the same cause); harness half is TODO S1
+
+- prompt-cost-of-long-turns (repl.js:runToolLoop, lib/agent/context-trim.js): 41M prompt tokens in 24 h at 71% cached, 23.7M of them nemotron-3-ultra (1039 requests); the 34-round nemotron turn averaged 21k prompt tokens per request, the 43-round agnes turn 17k at only 34% cached
+
+    python3 over ~/.cache/phalanx/usage.jsonl: sum `usage.prompt` and `usage.cached` per `model`, last 24 h
