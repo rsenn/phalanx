@@ -1253,3 +1253,23 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-15 23:30 - Roman
 
 > phalanx is not working anymore [screenshot: after /restart force, the shell prompt returns at once and phalanx exits] fix it
+
+## 2026-12-15 23:50 - Roman
+
+> investigate everything thats needed for @improve-42-queue-send-now.tmp and rewrite improve-42-queue-send-now.tmp  , it should have a clear implementation plan with source files that need to be changed and exact line positions
+
+## 2026-12-16 00:05 - Roman
+
+> investigate everything thats needed for improve-44-fix-file-attachment.tmp and rewrite it, it should have a clear implementation plan with source files that need to be changed and exact line positions
+
+## 2026-12-16 00:25 - Roman
+
+> look at all improve-*.tmp prompts, those which are already in, you delete.... you may use ~/.cache/phalanx/sessions/phalanx/session.log to grep if the files were prompted already and if the edits are in....  then list me the remaining prompts and whether they are only partially done or not done at all
+
+## 2026-12-16 00:45 - Roman
+
+> go through the remaining prompts, investigate to make them more goal-directed,  with direct edit/implementation pointers for the model... bounded and guided tasks a weaker model can achieve...   update the prompt files...
+
+## 2026-12-16 01:20 - Roman
+
+> update CLAUDE.md with new requirements for project structure: [rule: new functionality belongs in lib/; repl.js stays a thin entry (~1000 lines / <= 50 KB target); migrate functions you touch with tools/extract-js.js / tools/move-function.js; comments describe the current layout; keep tools/dest-map.json updated; no catch-all files] (full text pasted, section "## repl.js size & structure" plus a pointer at the top of CLAUDE.md)

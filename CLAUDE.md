@@ -10,6 +10,9 @@ Code does not load it from here (this repository moved out of `qjs-lws/examples/
 What follows is what is added for phalanx; where the two differ, this file wins. The qjs-lws parts of that file
 (Response, GitHub Pages, its own ChangeLog) do not concern this repository.
 
+See `## repl.js size & structure`: new logic goes to `lib/`, `repl.js` stays thin; use `tools/extract-js.js` /
+`tools/move-function.js` for migrations; update `tools/dest-map.json` with reviewed destinations.
+
 phalanx keeps its own `ChangeLog`, `BUGS` and `TODO.md` in this directory (the root ones do not take its changes),
 and its design in `doc/ARCHITECTURE.md`, the plan in `doc/PLAN.md`.
 
@@ -48,6 +51,26 @@ comments you are not otherwise touching stay as they are (Surgical Changes), and
 - A function, class or object that other files use gets a header block at its declaration, in JS terms: `Name: what it
   is`, then the usage as a fenced example, then arguments and result as columns, then what it throws. See
   `applyProviderBlocks` in `lib/gateway/provider-blocks.js` for the size to aim for.
+
+## repl.js size & structure
+
+Goal: `repl.js` stays a thin entry/harness around `lib/`: target about 1000 lines and at most 50 KB (today 9000+ lines,
+450 KB; see `TODO.md`). All implementation logic and behaviour belongs in `lib/`, by area: `lib/tui/`, `lib/session/`,
+`lib/agent/`, `lib/gateway/`, `lib/failover/`, `lib/project/`, `lib/attach/`, `lib/clients/`, `lib/*.js`.
+
+- New functionality goes into `lib/`, never into `repl.js`. `repl.js` holds boot and entry wiring and calls into `lib/`.
+  If it needs something, import it from `lib/` or add it to the right `lib/` module first. A small helper that only
+  `repl.js` wiring uses still goes to `lib/` (a boot or init module); `repl.js` does not grow.
+- Do not add helpers, constants or closures to `repl.js`.
+- When you edit a function that still lives in `repl.js` and is not strictly boot/wiring, migrate it to `lib/` as part
+  of the change (or at least do not grow it in place). Use `bun tools/extract-js.js ...` to plan and
+  `bun tools/move-function.js ...` to move; keep `tools/dest-map.json` updated with the reviewed destinations.
+- Behaviour stays the same: the smoke tests and the existing tests pass after each move; shared state is exported and
+  imported back (or wrapped in setters) as the planner decides.
+- Comments in `repl.js` describe the current layout for an LLM reader (which area owns what in `lib/`, what remains in
+  `repl.js`), in the present tense. No "moved from/to" history (that is the ChangeLog).
+- New code in `lib/` is findable by name and purpose: no catch-all files (`look.js`, `util.js`, `helpers.js`), and no
+  one-function-per-file sprawl where one cohesive module says the purpose better.
 
 ## Track detours in TODO.md
 
