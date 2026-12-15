@@ -3308,12 +3308,16 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
       if(tc.name === "read_file") coverage.add(tc.args ?? {}, output);
 
-      if(covered) {
+      // Detect overlap-blocked read (already in conversation) and count as repeat
+      const overlapBlocked = tc.name === "read_file" &&
+        /unchanged, and already in this conversation/.test(String(output ?? ""));
+
+      if(covered || overlapBlocked) {
         repeats++;
         if(!opts.quiet) console.log(note("read_file overlaps an earlier read - counted as a repeat"));
       }
 
-      progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered });
+      progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered || overlapBlocked });
       gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
       messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
     }
