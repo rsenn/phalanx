@@ -1,9 +1,9 @@
 /* test-loop-control.js: when the nudge fires and when the tool loop stops for lack of news */
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
+import { CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
 import { createInterrupt } from '../lib/tui/press-counter.js';
 
 const check = (what, ok) => {
-  if(!ok) throw new Error(`test-loop-control: ${what}`);
+  if(!ok) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); }
 };
 
 for(const q of ['how do I update the config?', 'Why does fix() return null?', 'what does rename do', 'is it safe to delete the cache?', 'should I add a test?'])
@@ -117,11 +117,11 @@ g = createStopGate(3);
 for(const i of [1, 2]) g.result('run_command', 'error: Do not run interactive commands.');
 check('Error: with a capital E counts too', g.result('run_command', 'Error: Do not run interactive commands.') === 'run_command');
 
-check('the gate message', stopGateText('write_file') === 'STOP GATE TRIGGERED: You have failed write_file 3 times in a row. The turn has been halted to save tokens. Review the last error or ask the user for help.');
+check('the gate message', stopGateText('write_file').startsWith('STOP GATE TRIGGERED: You have failed write_file 3 times in a row. The turn has been halted to save tokens. Review the last error') && /re-read the target file/.test(stopGateText('write_file')) && /ask the user for help\.$/.test(stopGateText('write_file')));
 
 /* isFailure: pre-write rejections and repeated-call skips are NOT failures */
 const ifail = (name, out) => {
-  const g = createStopGate(3);
+  const g = createStopGate(2);
   g.result(name, out);
   return g.result(name, out); // second call, to see if first tripped
 };
@@ -156,7 +156,7 @@ console.log('test-loop-control: ok');
 
 {
   /* a verb inside a description is not an order (the screenshot request that nudged a read-only analysis) */
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('"which implement it" is a description', !wantsChange('collect the concept ideas in all projects and note the source files which implement it'));
   ok('a list item that starts with a verb is an order', wantsChange('Task: tidy up.\n1. Add a header to lib/x.js'));
   ok('"can you add", "please fix", "to add" are orders', wantsChange('can you add a header') && wantsChange('please fix the crash') && wantsChange('I need you to add a test'));
@@ -165,7 +165,7 @@ console.log('test-loop-control: ok');
 }
 
 {
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   const rd = path => ({ name: 'read_file', args: { path } });
   let st = createReadStreak();
   ok('2 read rounds: no hint', st.round([rd('a')]) === null && st.round([{ name: 'grep', args: {} }]) === null);
@@ -185,7 +185,7 @@ console.log('test-loop-control: ok');
 {
   const { nearEntries, looksLikeTranscript } = await import('../lib/agent/tool-requests.js');
   const { backoffSecs } = await import('../lib/tui/transcript-text.js');
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('near: case', nearEntries('readme.md', ['README.md', 'src']).join() === 'README.md');
   ok('near: stem', nearEntries('DSP', ['DSP.txt', 'x.c']).join() === 'DSP.txt');
   ok('near: none', nearEntries('readme.list', ['src', 'lib']).length === 0);
@@ -199,12 +199,12 @@ console.log('test-loop-control: ok');
 }
 
 {
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('bare continue forms', ['continue', 'Continue.', 'go on!', ' carry on ', 'keep going', 'proceed'].every(isBareContinue));
 }
 
 {
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('not bare', !['continue with the tests', 'continue the edit in a.js', '', undefined].some(isBareContinue));
   const W = new Set(['edit_file', 'write_file']);
   const call = (name, path) => ({ role: 'assistant', content: '', toolCalls: [{ name, args: { path } }] });
@@ -221,45 +221,60 @@ console.log('test-loop-control: ok');
 /* overlap-blocked read_file counting as repeat */
 {
   const { createCoverage, createProgress, createReadStreak, createStopGate } = await import('../lib/agent/loop-control.js');
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
 
-  const coverage = createCoverage();
-  const progress = createProgress({ limit: 4 });
-  const gate = createStopGate(3);
-  const streak = createReadStreak({ limit: 3 });
-
-  // Simulate overlap-blocked output
   const overlapOutput = '(lines 100-120 of 316 of lib/project/file-refs.js: unchanged, and already in this conversation in the result of your earlier read_file (message 5) - use that text, do not read it again) Unread lines: 121-316.';
+  const unreadOutput = '(lines 121-240 of 316)\nnew content here\nmore new content\neven more';
 
-  // First overlap-blocked call - should be counted as repeat
-  gate.result('read_file', overlapOutput);
-  progress.result(overlapOutput, { repeat: true });
+  /* repl.js marks an overlap-blocked read_file as a repeat: rounds made of it are stale, 3 of them stall the turn */
+  const progress = createProgress({ limit: 3 });
+  const round = (out, repeat) => { progress.result(out, { repeat }); return progress.endRound(); };
 
-  // Second overlap-blocked call
-  gate.result('read_file', overlapOutput);
-  progress.result(overlapOutput, { repeat: true });
-
-  // Third overlap-blocked call - should trip the gate
-  const tripped = gate.result('read_file', overlapOutput);
-  ok('stop gate trips after 3 overlap-blocked reads', tripped === 'read_file');
-
-  // Reading unread range should not be flagged as overlap-blocked
-  const unreadOutput = '(lines 121-240 of 316)\nnew content here';
-  const g2 = createStopGate(3);
-  g2.result('read_file', unreadOutput);
-  progress.result(unreadOutput, { repeat: false });
-  ok('reading unread range does not trip gate', g2.result('read_file', unreadOutput) === null);
-
-  // Test read streak: overlap-blocked reads count toward streak
-  const s2 = createReadStreak({ limit: 3 });
-  s2.round([{ name: 'read_file', args: { path: 'a.js', start: 100, end: 120 } }], overlapOutput);
-  s2.round([{ name: 'read_file', args: { path: 'a.js', start: 75, end: 100 } }], overlapOutput);
-  ok('read streak increments on overlap-blocked', s2.round([{ name: 'read_file', args: { path: 'a.js', start: 30, end: 75 } }], overlapOutput)?.includes('read_file'));
+  ok('1st overlap-blocked round is stale', round(overlapOutput, true) === true);
+  ok('2nd overlap-blocked round is stale', round(overlapOutput + ' ', true) === true);
+  ok('reading the unread range is progress', round(unreadOutput, false) === false);
+  ok('progress resets the stale count', progress.staleRounds === 0);
+  round(overlapOutput + '1', true);
+  round(overlapOutput + '2', true);
+  round(overlapOutput + '3', true);
+  ok('3 stale rounds in a row stall the turn', progress.stalled(3) === true);
 }
 
 {
-  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('callSig is key-order stable', callSig({ name: 'grep', args: { path: 'a', pattern: 'b' } }) === callSig({ name: 'grep', args: { pattern: 'b', path: 'a' } }));
   ok('callSig differs on different args', callSig({ name: 'grep', args: { path: 'a' } }) !== callSig({ name: 'grep', args: { path: 'b' } }));
   ok('callSig handles missing args', typeof callSig({ name: 'read_file' }) === 'string');
+}
+
+{
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
+  const base = { request: 'fix the bug in a.js', reply: 'here is the fix', nudges: 0, max: 3, wrote: false, final: false, mode: 'build' };
+
+  ok('prose reply is nudged', shouldNudge(base) === true);
+  ok('"already in place" is a conclusion, no nudge', shouldNudge({ ...base, reply: 'The fix is already in place.' }) === false);
+  ok('"no changes needed" is a conclusion', CONCLUDED.test('No changes needed here'));
+  ok('"nothing to change" is a conclusion', shouldNudge({ ...base, reply: 'There is nothing to change.' }) === false);
+
+  const msgs = [
+    { role: 'assistant', toolCalls: [{ name: 'edit_file', args: { path: 'a.js' } }] },
+    { role: 'tool', name: 'edit_file', content: 'edited a.js' },
+    { role: 'assistant', toolCalls: [{ name: 'edit_file', args: { path: 'b.js' } }] },
+    { role: 'tool', name: 'edit_file', content: 'error: old_string not found' },
+  ];
+  const w = new Set(['edit_file']);
+  ok('continueStatus reports a rejected last write', /last write was REJECTED/.test(continueStatus(msgs, w)));
+  ok('continueStatus reports an applied last write', /last write was applied/.test(continueStatus(msgs.slice(0, 2), w)));
+
+  ok('WITHDRAWN_NOTE tells plain text', /plain text/.test(WITHDRAWN_NOTE) && /withdrawn/.test(WITHDRAWN_NOTE));
+
+  const turn = [{ role: 'assistant', toolCalls: [
+    { name: 'write_file', args: { path: 'test_loop_control.mjs' } },
+    { name: 'write_file', args: { path: './x.tmp' } },
+    { name: 'write_file', args: { path: 'tests/test-new.js' } },
+    { name: 'write_file', args: { path: 'lib/test_a.js' } },
+    { name: 'edit_file', args: { path: 'test_b.mjs' } },
+  ] }];
+  ok('scratchFiles finds root scratch writes only', JSON.stringify(scratchFiles(turn)) === JSON.stringify(['test_loop_control.mjs', 'x.tmp']));
+  console.log('test-loop-control (scratch, conclusion, status): ok');
 }

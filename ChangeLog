@@ -1,5 +1,36 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/loop-control.js (createBoundedInterceptor): A read of a
+	  file under tests/ no longer uses the 120-line read budget, and an
+	  edit gives the budget back, so a model can look at a failing test
+	  after changing code.
+
+	* lib/agent/loop-control.js (shouldNudge, CONCLUDED): A reply that says
+	  the change is already in place, or that nothing needs changing, is
+	  no longer nudged back to work.
+
+	* lib/agent/loop-control.js (WITHDRAWN_NOTE), repl.js (runToolLoop):
+	  The tools-withdrawn round starts with a note that no tool can run
+	  and the answer must be plain text.
+
+	* lib/agent/loop-control.js (continueStatus): The status line of a bare
+	  `continue` says whether the last write was applied or rejected.
+
+	* lib/agent/loop-control.js (scratchFiles), repl.js: A turn that wrote
+	  test_*.js, *.tmp or *.scratch.* into the project root says so at
+	  its end (nothing is deleted).
+
+	* lib/agent/loop-control.js (isFailure): The edit-check rejections for
+	  too long an insert, comment-only tasks and a wrong item are
+	  guidance, not stop-gate failures.
+
+	* tests/test-bounded-task.js, tests/test-loop-control.js, tests/test-
+	  run-command.js: A failed check now prints FAIL and exits 1; before,
+	  a throw after a top-level await ended qjsm with exit 0 and no
+	  output, so these tests had been failing unseen. Stale assertions
+	  (stop gate text, ifail limit, overlap-blocked reads) fixed, new
+	  ones for the above and for the cd .. hint.
+
 	* lib/palette.js, lib/tui/rawcolor.js, lib/tui/markdown.js (rename-raw): The raw palette is the only one with an independent entry list; the border role was renamed to key so the names are the same for the raw palette and the theme palettes. tools/rename-raw-palette.js: a one-shot script to migrate an existing raw palette. New helper for the status pane's key block - given the pool rest of candidate models {modelKey: {used, month}}, returns {model, pct} for the candidate with the lowest month pct (most headroom, the likely next pick), null when no candidate has a month cap. Called from statusPane's key block; the display label corrected from (N% rpd) to (N% month) since pct is month usage.
 
 	* repl.js (tightestLimitModel): New helper for the status pane's key block - given the pool rest of candidate models {modelKey: {used, month}}, returns {model, pct} for the candidate with the lowest month pct (most headroom, the likely next pick), null when no candidate has a month cap. Called from statusPane's key block; the display label corrected from (N% rpd) to (N% month) since pct is month usage.

@@ -106,7 +106,7 @@ import { contextPaneLines } from "./lib/tui/context-pane.js";
 import { quotaPaneLines } from "./lib/tui/quota-pane.js";
 import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
 import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
 import { deepBudget } from "./lib/gateway/probe-context.js";
 import { proxyLatency } from "./lib/session/usage-baseline.js";
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
@@ -3028,6 +3028,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     const elidedReadsBefore = messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length;
     elideToBudget(messages, ctxWindowNow ?? opts.numCtx);
     if(messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length > elidedReadsBefore) coverage.clear();
+    if(final && messages.at(-1)?.content !== WITHDRAWN_NOTE) messages.push({ role: "user", content: WITHDRAWN_NOTE });
     const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools });
     shellLeft = result.reasoning || result.content || "";
 
@@ -8326,6 +8327,8 @@ async function main() {
 
     const written = await applyFileBlocks(reply, opts.root, agent.sentFiles, agent.fileExchange);
     agent.log.modified(written);
+    const scratch = scratchFiles(agent.messages.slice(Math.max(0, agent.messages.indexOf(turnMsg))));
+    if(scratch.length) console.log(note(`scratch file${scratch.length === 1 ? "" : "s"} left in the project root: ${scratch.join(", ")} (delete ${scratch.length === 1 ? "it" : "them"} unless wanted)`, "warn"));
     saveSession();
     if(split.mode === "git") await refreshGit();
   };

@@ -38,3 +38,14 @@ eq('description updated', toolRequestsSrc.includes('Commands ALWAYS start at the
 
 if(fails) throw new Error(`${fails} failed`);
 console.log('ok');
+
+/* cd .. out of the project root: the failure carries the hint */
+{
+  const { executeTool } = await import('../lib/agent/tool-requests.js');
+  const out = await executeTool('run_command', { command: 'cd .. && cat no-such-file-xyz' }, '/tmp', async () => true);
+  eq('cd .. failure gets the hint', /HINT: run_command already starts in the project root/.test(out), true);
+  const fine = await executeTool('run_command', { command: 'echo fine' }, '/tmp', async () => true);
+  eq('plain command has no hint', /HINT/.test(fine), false);
+}
+if(fails) process.exit(1);
+console.log('test-run-command: cd hint ok');

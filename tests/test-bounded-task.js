@@ -1,8 +1,12 @@
 import fs from 'fs';
 import { composeBoundedTask, RUNTIME_NUDGE, createBoundedInterceptor } from '../lib/agent/loop-control.js';
 
+/* a throw after a top-level await is swallowed by qjsm (exit 0, no output), so fail loudly */
 const check = (what, ok) => {
-  if(!ok) throw new Error(`test-bounded-task: ${what}`);
+  if(!ok) {
+    console.log(`FAIL test-bounded-task: ${what}`);
+    process.exit(1);
+  }
 };
 
 // 1. composeBoundedTask contains all 5 section headers + all 6 rule strings
@@ -35,7 +39,7 @@ for(const rule of [
 
 // 2. Runtime nudge + repl.js systemNotes wiring
 check('RUNTIME_NUDGE enforces qjsm only', RUNTIME_NUDGE.includes('qjsm only (never node, never bun)') && RUNTIME_NUDGE.includes('No package.json'));
-const replSrc = fs.readFileSync(new URL('../repl.js', import.meta.url), 'utf8');
+const replSrc = fs.readFileSync(new URL('../repl.js', import.meta.url).pathname, 'utf8');
 check('repl.js appends RUNTIME_NUDGE in systemNotes', replSrc.includes('RUNTIME_NUDGE') && replSrc.includes('createBoundedInterceptor'));
 
 // 3. tool-requests.js schema check (direct import under qjsm; pure-JS fallback if lws.so isn't built)
@@ -46,7 +50,7 @@ try {
   check('tool-requests.js requires start and end', rf.parameters.required.includes('start') && rf.parameters.required.includes('end'));
 } catch(err) {
   if(/lws\.so|Cannot find module/i.test(String(err))) {
-    const trSrc = fs.readFileSync(trUrl, 'utf8');
+    const trSrc = fs.readFileSync(trUrl.pathname, 'utf8');
     check('tool-requests.js requires start and end', trSrc.includes("required: ['path', 'start', 'end']"));
   } else {
     throw err;
@@ -56,10 +60,10 @@ try {
 // 4. Interceptor refuses unbounded read_file, caps >120 lines, normalizes cmd -> command
 const intercept = createBoundedInterceptor();
 const unbounded = intercept({ name: 'read_file', args: { path: 'repl.js' } }, 0);
-check('refuses unbounded read_file', unbounded.allow === false && unbounded.nudge.includes('stop reading -> edit_file'));
+check('refuses unbounded read_file', unbounded.allow === false && unbounded.nudge.includes('Read limit reached'));
 
 const overCap = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 200 } }, 0);
-check('refuses >120 line read_file', overCap.allow === false && overCap.nudge.includes('stop reading -> edit_file'));
+check('refuses >120 line read_file', overCap.allow === false && overCap.nudge.includes('read limit reached'));
 
 const boundedRead = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 60 } }, 0);
 check('allows <=120 line read_file', boundedRead.allow === true);
@@ -73,5 +77,13 @@ check('/tmp guard fires on bare /tmp path', badTmp.allow === false);
 
 const okRepo = intercept({ name: 'run_command', args: { command: 'bun "$REPO/tests/test-bounded-task.js"' } }, 2);
 check('/tmp guard allows $REPO command', okRepo.allow === true);
+
+// 6. a test file is always readable, and an edit gives the read budget back
+const i2 = createBoundedInterceptor();
+i2({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 120 } }, 0);
+check('budget used up', i2({ name: 'read_file', args: { path: 'repl.js', start: 200, end: 210 } }, 0).allow === false);
+check('tests/ file exempt from budget', i2({ name: 'read_file', args: { path: 'tests/test-x.js', start: 1, end: 100 } }, 0).allow === true);
+i2({ name: 'edit_file', args: { path: 'repl.js' } }, 1);
+check('edit resets the read budget', i2({ name: 'read_file', args: { path: 'repl.js', start: 200, end: 210 } }, 2).allow === true);
 
 console.log('test-bounded-task: ok');
