@@ -56,6 +56,9 @@ let callerBiasThresh = 3;
 let excludePatterns = [];
 let onlyExisting = false;
 let maxBlockers = Infinity;
+let destMapFile = null; /* null: tools/dest-map.json next to this script if present */
+let noDestMap = false;
+let existingMargin = 0.6; /* best existing file at >= margin * thresh beats a new file */
 const CATCHALL_FILES = new Set(["look", "util", "utils", "helpers", "misc", "common"]);
 let semanticAllowAnchoredOverride = true;
 
@@ -107,6 +110,9 @@ for(const a of argv) {
   else if(a.startsWith("--grep=")) grep = a.slice(7);
   else if(a.startsWith("--kind=")) kind = a.slice(7);
   else if(a.startsWith("--sort=")) sortBy = a.slice(7);
+  else if(a.startsWith("--dest-map=")) destMapFile = a.slice(11);
+  else if(a === "--no-dest-map") noDestMap = true;
+  else if(a.startsWith("--existing-margin=")) existingMargin = Number(a.slice(18));
   else if(a.startsWith("--max-blockers=")) maxBlockers = Number(a.slice(15));
   else if(a.startsWith("--cols=")) colsOverride = parseInt(a.slice(7), 10);
   else if(a.startsWith("--lib-dir=")) libRoot = a.slice(10);
@@ -184,6 +190,10 @@ Selection & display
   --max=N                   Maximum line span
   --grep=PATTERN            Name filter (substring or /regex/flags)
   --kind=fn|class           Only functions or classes
+  --dest-map=FILE           Pinned destinations {"fn": "lib/x.js"} (default tools/dest-map.json)
+  --no-dest-map             Ignore the destination map
+  --existing-margin=F       Take the best existing file when its score is >= F * thresh
+                            instead of a new file (default 0.6; 1 = off)
   --max-blockers=N          Plan only items needing at most N decls of this file (0 = free)
   --sort=KEY                Sort by: free (default; fewest local deps first)|cost|gain|net|lines|hardness|score|name
                             (default: cost, cheapest first)
@@ -1057,8 +1067,10 @@ function declInfo(node, className = null) {
     const raw = left?.type === "Identifier" ? left.name : left?.type === "MemberExpression" && left.property?.name ? left.property.name : null;
     if(!raw) return null;
     const fnName = className ? `${className}.${raw}` : raw;
+    /* `control.onPing = fn` assigns a property: nothing to move (X.prototype.m is fine) */
+    const memberAssign = left?.type === "MemberExpression" && left.object?.property?.name !== "prototype";
     if(right?.type === "FunctionExpression" || right?.type === "ArrowFunctionExpression") {
-      return { name: fnName, rawName: raw, className, kind: "fn", node: right, wrapNode: node, async: !!right.async, generator: !!right.generator };
+      return { name: fnName, rawName: raw, className, kind: "fn", node: right, wrapNode: node, async: !!right.async, generator: !!right.generator, memberAssign };
     }
     if(right?.type === "ClassExpression") {
       return { name: fnName, rawName: raw, className, kind: "class", node: right, wrapNode: node };
@@ -1175,7 +1187,7 @@ function isMainLocalUnownedArrow(it) {
   return !usedByMainFn;
 }
 
-const migratableItems = allItems.filter(it => !it.isOneLineArrow);
+const migratableItems = allItems.filter(it => !it.isOneLineArrow && !it.memberAssign);
 
 /* ---------------------------------------------------------------------------
    Top-level bound names + import tracking + call-site index
@@ -1449,6 +1461,7 @@ function querySemanticAsync(item) {
 }
 
 function applySemanticRows(item, rows) {
+  if(item.classification?.pinned) return;
   const staticDest = item.classification.destFile;
   const staticIsNew = item.classification.isNewFile;
   const staticReasons = item.classification.reasons || [];
@@ -1704,6 +1717,18 @@ function classifyDestination(item, deps) {
       isNewFile: false,
       score: best.score,
       reasons: best.reasons,
+      label: `${best.rel || best.file} (ex)`,
+    };
+  }
+
+  /* an existing file that nearly fits beats a new file */
+  if(best && !importAnchoredEntries.length && best.score >= classThresh * existingMargin) {
+    return {
+      destFile: best.file,
+      destDir: best.dir || ".",
+      isNewFile: false,
+      score: best.score,
+      reasons: [...(best.reasons ?? []), "prefer-existing"],
       label: `${best.rel || best.file} (ex)`,
     };
   }
@@ -2134,6 +2159,38 @@ if(useSemantic) {
     for(const it of enriched) await applySemanticClassification(it);
   }
 }
+
+/* pinned destinations: ground truth, applied after every other pass */
+const destMap = (() => {
+  if(noDestMap) return {};
+  const f = destMapFile ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "dest-map.json");
+  if(!fs.existsSync(f)) {
+    if(destMapFile) {
+      console.error(`dest-map: not found: ${f}`);
+      process.exit(1);
+    }
+    return {};
+  }
+  return JSON.parse(fs.readFileSync(f, "utf8"));
+})();
+
+function applyDestMap(it) {
+  const rel = destMap[it.rawName || it.name] ?? destMap[it.name];
+  if(!rel) return;
+  const abs = path.resolve(rel);
+  const entry = libIndex.find(e => path.resolve(e.file) === abs);
+  const libRel = path.relative(effectiveLibRoot, abs).replace(/\.js$/, "");
+  it.classification = {
+    ...it.classification,
+    destFile: abs,
+    destDir: path.dirname(abs),
+    isNewFile: !entry && !fs.existsSync(abs),
+    label: entry || fs.existsSync(abs) ? `${libRel} (ex)` : `+${libRel}.js`,
+    pinned: true,
+  };
+  it.destLabel = it.classification.label;
+}
+for(const it of enriched) applyDestMap(it);
 
 reconcileNewFileTargets(enriched);
 

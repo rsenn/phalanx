@@ -1,5 +1,13 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (applyDestMap, classifyDestination, declInfo),
+	  tools/dest-map.json, tests/test-extract-dest.js: Destinations in
+	  tools/dest-map.json are pinned and win over every other pass
+	  (--dest-map, --no-dest-map). A best existing file scoring at least
+	  0.6 of --thresh now beats a new file (--existing-margin). A member
+	  assignment such as `ctl.onPing = fn` is no longer listed as
+	  migratable.
+
 	* tools/extract-js.js (comparator, topoOrder, buildMigrationPlan): The
 	  default sort is now "free": items that need no other declaration of
 	  the file come first (imports are fine), then by cost; --sort=cost
