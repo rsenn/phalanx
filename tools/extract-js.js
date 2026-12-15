@@ -3517,7 +3517,7 @@ async function runTui() {
     const targetName = it.rawName || it.name;
     const destPath = it.classification?.destFile;
     const spec = destPath ? `${targetName}:${destPath}` : targetName;
-    const args = [moverScript, file, spec, "--move"];
+    const args = [moverScript, file, spec, "--move", "--verbose"];
 
     if(it.argClosures?.length) {
       args.push(`--lift-arg=${targetName}:${it.argClosures.join(",")}`);
@@ -3526,10 +3526,12 @@ async function runTui() {
       args.push(`--lift-state=${targetName}:${it.stateClosures.join(",")}`);
     }
 
-    return spawnSync(semanticQjsm, args, {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    /* Foreground handoff: tear down TUI, clear, run mover, exit with its status. */
+    restore();
+    stdout.write(CLEAR);
+    const res = spawnSync(semanticQjsm, args, { stdio: "inherit" });
+    if(res.error) console.error(`extract-js: failed to launch ${semanticQjsm} ${moverScript}: ${res.error.message}`);
+    process.exit(res.error ? 1 : (res.status ?? 1));
   }
 
   function confirmDestPopover() {
@@ -3549,19 +3551,7 @@ async function runTui() {
     };
     dp.item.destLabel = choice.label;
     state.destPopover = null;
-
-    const res = runMoveForItem(dp.item);
-
-    if(res.error || res.status !== 0) {
-      const detail = (res.stderr || res.stdout || res.error?.message || `exit ${res.status ?? 1}`).trim().split("\n")[0];
-      flash(`move failed (${dp.item.name}): ${detail}`);
-      scheduleRender();
-      return;
-    }
-
-    state.selected.delete(dp.item);
-    flash(`${dp.item.name} -> ${choice.label} (moved)`);
-    scheduleRender();
+    runMoveForItem(dp.item); /* never returns: foreground mover, then process.exit */
   }
 
   /* ---- Actions ------------------------------------------------------------ */

@@ -93,7 +93,7 @@ import { estimateCost } from './lib/clients/pricing.js';
 import { ageText } from './lib/tui/session-browser.js';
 import { shareSpinner } from './lib/tui/shared-spinner.js';
 import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
-import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs, proxyText } from './lib/session/usage-stats.js';
+import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from './lib/session/usage-stats.js';
 import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
 import { expandHome, toRelativePath, unquote } from './lib/paths.js';
 import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
@@ -900,6 +900,44 @@ const estimateTokens = msgs => Math.round(totalChars(msgs) / 3.5) + 1500;
 /* the gateway's upstream proxy: settings (dashboard), last measure(), whether one runs */
 const proxyInfo = { settings: null, probe: null, measuring: false, exits: [] };
 
+
+/** the /proxy report: settings, the last measurement, time to first byte per platform */
+export function proxyText(stats) {
+  const p = proxyInfo.settings;
+  if(!p) return '(proxy settings need a dashboard session: /gateway login)';
+
+  const out = [
+    `proxy:     ${p.url || '(none)'} ${p.active ? 'active' : p.enabled ? 'enabled, not active' : 'off'}${p.mode && p.mode !== 'forward' ? ` (${p.mode})` : ''}`,
+    `bypassed:  ${p.bypass.length ? p.bypass.join(', ') : '(no platform, all go through it)'}`,
+  ];
+
+  if(p.keyProxies.size) out.push(`own proxy: ${[...p.keyProxies].map(([k, u]) => `${k} ${u}`).join(', ')}`);
+  if(proxyInfo.exits.length) out.push(`exit:      ${proxyInfo.exits.join(' -> ')}`);
+
+  const m = proxyInfo.probe;
+  if(m) {
+    const row = (name, t) => [name, ...(t ? [fmtMs(t.connect), fmtMs(t.tls), fmtMs(t.ttfb), fmtMs(t.total)] : ['failed', '', '', ''])];
+    out.push('', `measured ${new Date(m.at).toTimeString().slice(0, 8)} against ${m.url}:`, formatTable([['', 'connect', 'tls', 'first byte', 'total'], row('direct', m.direct), row('proxy', m.proxy)]));
+    if(m.overhead != null) out.push(`overhead:  ${signedMs(m.overhead)} to the first byte of each request (proxy connect is the hop to the proxy, the circuit shows in tls)`);
+  } else out.push('', proxyInfo.measuring ? '(measuring...)' : '(not measured yet: /proxy probe)');
+
+  /* what the requests of this session saw, per platform */
+  const groups = new Map();
+  for(const r of stats.records) if(r.platform && r.ttfbMs != null) (groups.get(r.platform) ?? groups.set(r.platform, []).get(r.platform)).push(r);
+  if(groups.size) {
+    out.push('', 'this session, time to the response headers:');
+    out.push(formatTable([['platform', 'proxied', 'requests', 'median', 'max'], ...[...groups].map(([k, rs]) => [k, proxied(p, k) ? 'yes' : 'no', rs.length, fmtMs(median(rs.map(r => r.ttfbMs))), fmtMs(Math.max(...rs.map(r => r.ttfbMs)))])]));
+  }
+
+  /* what the proxy added, from the usage of the last 7 days: the same platform proxied and direct */
+  try {
+    const cost = proxyLatency(readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - 7 * 86400e3 }));
+    if(cost.length) out.push('', 'what the proxy adds per platform (usage of the last 7 days, median time to the response headers):', formatTable([['platform', 'direct', 'proxied', 'added', 'requests'], ...cost.map(c => [c.platform, fmtMs(c.direct), fmtMs(c.proxied), signedMs(c.added), `${c.nDirect} / ${c.nProxied}`])]));
+  } catch(e) {}
+
+  return out.join('\n');
+}
+
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 /** 520 -> '+520ms', -90 -> '-90ms' */
@@ -910,6 +948,7 @@ const changes = [];
 
 /* the right-hand pane (/split): mode diff, git, status or net, and what it shows */
 const split = { mode: null, git: '', sockets: [], timer: null };
+
 
 /**
  * the log of a long local-model job (/brief): one pane titled `title`, a line per step (a file condensed, an explore
@@ -1051,31 +1090,6 @@ function watchNet(client, label) {
     };
   } else net.wrap(client, label);
   return client;
-}
-
-/**
- * how a connection of the network pane leaves: a socket to the SOCKS proxy itself is socks; a request the gateway serves
- * through a platform goes the way the gateway's proxy settings send that platform (a key's own proxy, else the global
- * one unless bypassed); a connection to the gateway without a request says what its platforms do in general; anything
- * else (a local model, the browser) is direct. null when the proxy settings are not known (no dashboard session).
- */
-function netRoute(sock, rec) {
-  const st = proxyInfo.settings;
-  const socksPort = /:(\d+)\/?$/.exec(st?.url ?? '')?.[1] ?? '9050';
-  const peerPort = /:(\d+)$/.exec(sock?.peer ?? '')?.[1];
-  if(peerPort && /^socks/.test(st?.url ?? 'socks') && peerPort === socksPort) return 'socks';
-
-  const platform = rec?.meta?.platform ?? rec?.meta?.routedVia?.split('/')[0];
-  if(st && platform) {
-    const p = proxied(st, platform);
-    if(p != null) return p ? 'socks' : 'direct';
-  }
-
-  const url = rec?.meta?.url ?? '';
-  const gatewayPort = /:(\d+)/.exec(gatewayRef?.origin ?? '')?.[1];
-  if(!(peerPort && peerPort === gatewayPort) && !(url && gatewayPort && url.includes(`:${gatewayPort}`))) return 'direct';
-  if(!st) return null;
-  return st.active || st.keyProxies.size ? (st.active && !st.bypass.length && !st.keyProxies.size ? 'socks' : 'mixed') : 'direct';
 }
 
 /** lines of the pane, width cells wide (Tui clips them) */
@@ -3255,19 +3269,6 @@ let modelCycle = null;
 const skippedModels = new Map();
 const SKIP_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
-/* Model strength tiers for sorting (strongest to weakest).
-   Based on common model naming patterns - can be extended. */
-const MODEL_STRENGTH_PATTERNS = [
-  { pattern: /opus|gpt-4[o0]|claude-3-5-sonnet|gemini-1\.5-pro|gemini-2\.0/, tier: 0, label: 'Opus/GPT-4o+' },
-  { pattern: /sonnet|gpt-4-turbo|claude-3-sonnet|gemini-1\.5-flash/, tier: 1, label: 'Sonnet/GPT-4T' },
-  { pattern: /haiku|gpt-3\.5|gemini-1\.0|qwen-max|llama-3-70b/, tier: 2, label: 'Haiku/GPT-3.5' },
-  { pattern: /qwen2\.5-72b|llama-3-8b|mistral-large|command-r\+/, tier: 3, label: '72B/Large' },
-  { pattern: /qwen2\.5-32b|codestral|phi-3|gemma-2-27b/, tier: 4, label: '32B/Medium' },
-  { pattern: /qwen2\.5-14b|llama-3\.1-8b|gemma-2-9b|phi-3-mini/, tier: 5, label: '14B/Small' },
-  { pattern: /qwen2\.5-7b|llama-3\.2-3b|gemma-2-2b|smollm/, tier: 6, label: '7B/Tiny' },
-  { pattern: /qwen2\.5-3b|llama-3\.2-1b|gemma-1\.1-2b/, tier: 7, label: '3B/Micro' },
-  { pattern: /qwen2\.5-1\.5b|llama-3\.2-0\.5b|gemma-1\.1-1b/, tier: 8, label: '1.5B/Nano' },
-];
 
 /** the strength tier of a model id as /model list has it: the gateway's intelligence score when it has one, else the name */
 /**
