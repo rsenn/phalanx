@@ -1,5 +1,5 @@
 /* test-loop-control.js: when the nudge fires and when the tool loop stops for lack of news */
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
 import { createInterrupt } from '../lib/tui/press-counter.js';
 
 const check = (what, ok) => {
@@ -119,6 +119,25 @@ check('Error: with a capital E counts too', g.result('run_command', 'Error: Do n
 
 check('the gate message', stopGateText('write_file') === 'STOP GATE TRIGGERED: You have failed write_file 3 times in a row. The turn has been halted to save tokens. Review the last error or ask the user for help.');
 
+/* isFailure: pre-write rejections and repeated-call skips are NOT failures */
+const ifail = (name, out) => {
+  const g = createStopGate(3);
+  g.result(name, out);
+  return g.result(name, out); // second call, to see if first tripped
+};
+check('isFailure: pre-write edit rejection (for_each nudge) is NOT a failure', !ifail('edit_file', 'error: this request repeats over many things - list every item and call for_each once'));
+check('isFailure: pre-write edit rejection (insert too long) is NOT a failure', !ifail('insert_above', 'error: the text is 50 lines, more than 40 - insert only what the task asks for'));
+check('isFailure: pre-write edit rejection (comment only) is NOT a failure', !ifail('insert_above', 'error: this task only adds comments, but the text has a line that is not a comment'));
+check('isFailure: read limit reached is NOT a failure', !ifail('read_file', 'error: read limit reached'));
+check('isFailure: just edited this file is NOT a failure', !ifail('edit_file', 'error: you just edited this file'));
+check('isFailure: cached result is NOT a failure', !ifail('grep', '(cached result from earlier grep call): pattern found'));
+check('isFailure: repeated call skip is NOT a failure', !ifail('edit_file', 'error: you already made this exact edit_file call (2x) - repeating it will not change the result'));
+check('isFailure: actual error IS a failure', ifail('edit_file', 'error: old_string not found') === 'edit_file');
+check('isFailure: actual error (capital E) IS a failure', ifail('run_command', 'Error: command failed') === 'run_command');
+check('isFailure: shell not found (127) IS a failure', ifail('run_command', '(exit 127, timed out)') === 'run_command');
+check('isFailure: shell timed out IS a failure', ifail('run_command', '(exit 0, timed out)') === 'run_command');
+check('isFailure: grep exit 1 (no match) is NOT a failure', !ifail('run_command', '(exit 1)'));
+
 /* Ctrl-C while a request runs: 1st aborts, 2nd within 2 s stops everything */
 const c2 = createInterrupt(2000);
 check('1st Ctrl-C aborts', c2.press(1000) === 'abort');
@@ -188,4 +207,11 @@ console.log('test-loop-control: ok');
   const many = Array.from({ length: 7 }, (_, i) => call('write_file', `f${i}`));
   ok('status: at most 5 files, then "and N more"', /changed f0, f1, f2, f3, f4 and 2 more;/.test(continueStatus(many, W)));
   ok('constants', CONTINUE_ROUNDS === 12 && COMPACT_HINT_TOKENS === 90000);
+}
+
+{
+  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+  ok('callSig is key-order stable', callSig({ name: 'grep', args: { path: 'a', pattern: 'b' } }) === callSig({ name: 'grep', args: { pattern: 'b', path: 'a' } }));
+  ok('callSig differs on different args', callSig({ name: 'grep', args: { path: 'a' } }) !== callSig({ name: 'grep', args: { path: 'b' } }));
+  ok('callSig handles missing args', typeof callSig({ name: 'read_file' }) === 'string');
 }

@@ -106,7 +106,7 @@ import { contextPaneLines } from "./lib/tui/context-pane.js";
 import { quotaPaneLines } from "./lib/tui/quota-pane.js";
 import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
 import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
 import { deepBudget } from "./lib/gateway/probe-context.js";
 import { proxyLatency } from "./lib/session/usage-baseline.js";
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
@@ -655,13 +655,14 @@ function isQuickJsProject(root) {
 
 /** `window`: the model's context window in tokens, the attachments are limited to a share of it (attachLimits) */
 function attachFiles(prompt, root, fileExchange, window) {
-  const { files, skipped, large, broad } = extractFileRefs(prompt, root, attachLimits(window));
+  const { files, skipped, large, broad, missing } = extractFileRefs(prompt, root, attachLimits(window));
   const few = (list, n = 6) => (list.length > n ? [...list.slice(0, n), `... ${list.length - n} more`] : list).join(", ");
 
   if(skipped.length) console.log(note(`skipped, binary or unreadable: ${few(skipped)}`, "skip"));
   if(broad.length) console.log(note(`too broad, nothing attached: ${broad.map(b => `${b.pattern} (${b.count} files)`).join(", ")}`, "skip"));
   if(large.length) console.log(note(`not attached, the model reads them on demand: ${few(large.map(f => `${f.path} (${Math.round(f.size / 1024)}k)`))}`, "skip"));
-  if(!files.length && !large.length && !broad.length) return { text: prompt, attached: [] };
+  if(missing.length) console.log(note(`explicit @ file not found: ${few(missing)}`, "skip"));
+  if(!files.length && !large.length && !broad.length && !missing.length) return { text: prompt, attached: [] };
 
   const attached = files.map(f => f.path);
 
@@ -3128,7 +3129,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         continue;
       }
 
-      const sig = tc.name + JSON.stringify(tc.args);
+      const sig = callSig(tc);
       const seen = seenCalls.get(sig) ?? 0;
       seenCalls.set(sig, seen + 1);
 
@@ -3138,7 +3139,13 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         const output = cached
           ? `(cached result from earlier ${tc.name} call): ${cached.output}`
           : `error: you already made this exact ${tc.name} call (${seen}x) - repeating it will not change the result. Try a different approach (different arguments, read_file to re-check the current contents first) or stop and explain what is blocking you.`;
-        if(!opts.quiet) console.log(note(`repeated ${tc.name} call - ${cached ? "returned cached result" : "skipped"}`));
+        if(!opts.quiet) {
+          if(cached) {
+            console.log(note(`repeated ${tc.name} call - returned cached result from earlier identical call; same args produce same result`));
+          } else {
+            console.log(note(`repeated ${tc.name} call - skipped: identical to a prior attempt this turn. Check current file lines with read_file/sed/grep first, then adjust old_string/new_string or use insert_above instead. If a pre-write check blocked it, the error above explains why.`));
+          }
+        }
         log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
         progress.result(output, { repeat: true });
         gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
