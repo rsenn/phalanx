@@ -27,30 +27,34 @@ for f in $(find "$DIR/lib" -name '*.js' | sort); do
 done
 
 # 1b. the colouring of the verbose view only adds colour
-OUT=$(cd "$DIR" && qjsm tests/test-rawcolor.js 2>&1) || { echo "FAIL rawcolor: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && sh tests/run-test.sh tests/test-rawcolor.js 2>&1) || { echo "FAIL rawcolor: $OUT"; FAILED=1; }
 
 # 1d. the delegate memory ranks and learns
-OUT=$(cd "$DIR" && qjsm tests/test-delegates.js 2>&1) || { echo "FAIL delegates: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && sh tests/run-test.sh tests/test-delegates.js 2>&1) || { echo "FAIL delegates: $OUT"; FAILED=1; }
 
 # 1e. skills are found in both directories
-OUT=$(cd "$DIR" && qjsm tests/test-skills.js 2>&1) || { echo "FAIL skills: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && sh tests/run-test.sh tests/test-skills.js 2>&1) || { echo "FAIL skills: $OUT"; FAILED=1; }
 
 # 1c. the gateway limits are worked out right (fake gateway)
-OUT=$(cd "$DIR" && qjsm tests/test-availability.js 2>&1) || { echo "FAIL availability: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && sh tests/run-test.sh tests/test-availability.js 2>&1) || { echo "FAIL availability: $OUT"; FAILED=1; }
 
 # 1d. --provider aliases resolve to the right env variables
-OUT=$(cd "$DIR" && timeout 30 qjsm tests/test-provider-alias.js 2>&1) || { echo "FAIL provider-alias: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && timeout 30 sh tests/run-test.sh tests/test-provider-alias.js 2>&1) || { echo "FAIL provider-alias: $OUT"; FAILED=1; }
 
 # 1e. /quota reads the rate-limit headers right
-OUT=$(cd "$DIR" && timeout 30 qjsm tests/test-quota.js 2>&1) || { echo "FAIL quota: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && timeout 30 sh tests/run-test.sh tests/test-quota.js 2>&1) || { echo "FAIL quota: $OUT"; FAILED=1; }
 
 # 1f. cost estimates from the price table
-OUT=$(cd "$DIR" && timeout 30 qjsm tests/test-pricing.js 2>&1) || { echo "FAIL pricing: $OUT"; FAILED=1; }
-OUT=$(cd "$DIR" && timeout 30 qjsm tests/test-own-sockets.js 2>&1) || { echo "FAIL own-sockets: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && timeout 30 sh tests/run-test.sh tests/test-pricing.js 2>&1) || { echo "FAIL pricing: $OUT"; FAILED=1; }
+OUT=$(cd "$DIR" && timeout 30 sh tests/run-test.sh tests/test-own-sockets.js 2>&1) || { echo "FAIL own-sockets: $OUT"; FAILED=1; }
 
 # 1g. the session files: atomic session.json, keys, saved settings, listing and pruning
 for T in session-store session-cache session-browser empty-reply session-env quota-panel shared-spinner press-counter keys-help menu tui-overlay menu-open; do
-  OUT=$(cd "$DIR" && timeout 30 qjsm tests/test-$T.js 2>&1) || { echo "FAIL $T: $OUT"; FAILED=1; }
+  case $T in
+    # these open a terminal: run them on a pty (a rejection after a top-level await is not reported there)
+    session-browser|tui-overlay|menu-open) OUT=$(cd "$DIR" && timeout 30 script -qec "qjsm tests/test-$T.js" /dev/null 2>&1) || { echo "FAIL $T: $OUT"; FAILED=1; } ;;
+    *) OUT=$(cd "$DIR" && timeout 30 sh tests/run-test.sh tests/test-$T.js 2>&1) || { echo "FAIL $T: $OUT"; FAILED=1; } ;;
+  esac
 done
 
 # 2. the REPL starts and runs commands

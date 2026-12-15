@@ -1,5 +1,30 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (buildPlanModel, runPlanSpec, buildScriptFromSteps,
+	  planner in runTui), tools/lib/migration-plan.js,
+	  tests/test-planner-e2e.js, tests/test-extract-tui.js: --plan-spec=FILE
+	  turns a JSON plan (ordered steps, one fate per top-level declaration,
+	  closure choices) into the mover script, with errors for a function
+	  whose dependency is not migrated first; --model-out writes what the
+	  planner knows. In --tui the side panes "needs" and "plan" show what
+	  the function under the cursor needs (functions first, top-level
+	  declarations, closure variables) and the ordered plan; Space adds or
+	  removes (a function with an unmigrated dependency is refused, Alt-a
+	  adds it with its dependencies), in "needs" a makes a declaration an
+	  argument, m sends it to its own destination, s/h/a pick the closure
+	  strategy; in "plan" [ ] reorder within the dependency rules, x
+	  removes with the steps that need it, Alt-w / Alt-g write and run the
+	  script. The plan is kept in .migration-plan.json.
+
+	* tests/test-delegates.js, lib/gateway/availability.js
+	  (loadBridgeAvailability), tests/run-test.sh, smoke.sh: test-delegates
+	  used check() before its const (the test never ran its checks); the
+	  bridge availability passed an undefined `providers` to
+	  applyProviderBlocks (now prov?.providers), which test-availability.js
+	  found once it ran. tests/run-test.sh exits 1 when a module rejects
+	  after a top-level await (plain qjsm exits 0); smoke.sh uses it, and
+	  runs the three terminal tests on a pty.
+
 	* tools/lib/source.js, tools/lib/graph.js, tools/move-function.js,
 	  tools/extract-js.js: Moved with move-function.js itself:
 	  makeExportedDeclaration, toRelativeImport, resolveImportPath and

@@ -52,13 +52,19 @@ Names, not offsets: `repl.js` changes after every step. `resolve()` returns the 
 
 ## TUI (extract-js.js --tui)
 
-- "needs" pane: for the function under the cursor, what its migration needs and the decision per item.
-- "plan" pane: the ordered steps; keys add (with dependencies), remove (with dependents), move up/down
-  within the gating rules, set a declaration's fate, write the spec and the script.
-- The plan is kept in `.migration-plan.json` so a quit does not lose it.
+Side panes `needs` and `plan` (Tab cycles source -> needs -> plan; Esc goes back).
+
+| Where | Keys |
+|---|---|
+| source list | Space add / remove the function · Alt-a add it with its unmigrated dependencies · Enter its destination · Alt-w write · Alt-g run (press twice) · Alt-r run just this one now |
+| needs | up/down rows · a argument · m move to... (destination popover) · r default · for closure variables a / s / h = argument / state / helper |
+| plan | up/down steps · [ ] move a step (refused when a dependency forbids it) · x remove (with the steps that need it) · Enter destination · j jump to it · w write · g run |
+
+The plan is kept in `.migration-plan.json` (spec) and written as `.migration-plan.sh` (script; `sh ... rollback` undoes).
+A function whose dependency is not migrated first is refused with the name of what is missing.
 
 ## Test
 
-`tests/test-migration-plan.js` (core), `tests/test-move-function.js` (mover), `tests/test-extract-dest.js`.
-End to end: a fixture with one dependency lifted to an argument, one state moved elsewhere and one helper;
-generate the script from a spec, run it on a copy, compare the program's output.
+`tests/test-migration-plan.js` (core), `tests/test-move-function.js` (mover), `tests/test-extract-dest.js`,
+`tests/test-planner-e2e.js` (a fixture with a dependency lifted to an argument, a state moved elsewhere and a helper:
+spec -> script -> run -> same output), `tests/test-extract-tui.js` (the TUI on a pty).

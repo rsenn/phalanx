@@ -4,12 +4,14 @@ import { peerAnswer } from '../lib/agent/peer.js';
 import { getenv } from 'std';
 import { remove } from 'os';
 
-check('the required note is a rule that names spawn_agent', /spawn_agent/.test(DELEGATE_REQUIRED) && /required/.test(DELEGATE_REQUIRED) && !DELEGATE_NOTES.includes(DELEGATE_REQUIRED));
 
-const path = `/tmp/test-delegates-${Date.now()}.json`;
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-delegates: ${what}`);
 };
+
+check('the required note is a rule that names spawn_agent', /spawn_agent/.test(DELEGATE_REQUIRED) && /required/.test(DELEGATE_REQUIRED) && !DELEGATE_NOTES.includes(DELEGATE_REQUIRED));
+
+const path = `/tmp/test-delegates-${Date.now()}.json`;
 
 const d = new Delegates(path);
 const ids = ['a', 'b', 'c'];

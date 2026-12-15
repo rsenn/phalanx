@@ -32,11 +32,13 @@ In progress (a detour from the one above it; postponed parts are named):
 - **repl.js -> lib/ migration tooling, 2026-12-15** (`tools/extract-js.js`, `tools/move-function.js`, `doc/MIGRATION-PLANNER.md`):
   (1) DONE, uncommitted: `--lift-helper`, setter for shared `let` (`setX()`), refusal of `++`/`+=` writers
       (`tools/move-function.js`, `tests/test-move-function.js`); commit and push when the user says so.
-  (2) WAITING: coderank v2 index (per-export vectors) is being rebuilt into `lib/.coderank-index.json` (started 20:30,
-      about 8 min; log `scratchpad/reindex.log`; v1 copy in `scratchpad/coderank-index-v1.json`). Then measure
+  (2) RUNNING: coderank v2 index is built (870 exports); the measurement runs (`scratchpad/v2-combine.txt`, `v2-legacy.txt`);
+      v1 copy in `scratchpad/coderank-index-v1.json`. Compare
       `bun tools/extract-js.js repl.js --semantic --semantic-mode=combine --check-map` against 14/30 (lexical only) and
       10/30 (v1 semantic); tune `--semantic-weight`; keep what scores higher. Not started: the measurement.
-  (3) IN PROGRESS: migration planner in `extract-js.js --tui` (design in `doc/MIGRATION-PLANNER.md`). Order of work:
+  (3) IN PROGRESS: migration planner in `extract-js.js --tui` (design in `doc/MIGRATION-PLANNER.md`). Done: a., b., c. (core, `--plan-spec`,
+      `--model-out`, `tests/test-planner-e2e.js`; TUI panes `needs` and `plan`, `tests/test-extract-tui.js`). Open: d. docs/README, the
+      TUI check on `repl.js` itself, groups (mutual recursion) in the TUI. Order of work:
       a. mover can do every choice the planner offers: top-level dep lifted to an argument, state moved to its own
          destination (a `let`/`const` as the migratee, `--dep-dest`), tests in `tests/test-move-function.js`;
       b. planner core (pure): decisions per dependency, gating, ordering, `--plan-spec=FILE` JSON in/out, script emitter
