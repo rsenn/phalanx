@@ -1,5 +1,12 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/source.js, tools/lib/graph.js, tools/move-function.js,
+	  tools/extract-js.js: Moved with move-function.js itself:
+	  makeExportedDeclaration, toRelativeImport, resolveImportPath and
+	  extractLeadingComment (with isSectionDividerComment) to
+	  tools/lib/source.js; findCycle and topoOrder to tools/lib/graph.js,
+	  with depsGraph lifted to a parameter (--lift-arg).
+
 	* tools/lib/{ast,words,parse,lib-index,script,migration-plan}.js,
 	  tools/extract-js.js, tools/move-function.js: Code both tools shared
 	  (AST walkers, name tokenizing, the lib/ index, the migration shell

@@ -37,14 +37,14 @@
  *   --verbose, -v         Log progress to stderr
  */
 
-import crypto from "crypto";
-import fs from "fs";
-import path from "path";
-import { parse } from "./lib/parse.js";
-import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, getTopLevelBoundNames, GLOBALS } from "./lib/ast.js";
-import { tokenize } from "./lib/words.js";
-import { walkJs, extractExportsAndImports } from "./lib/lib-index.js";
-
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { parse } from './lib/parse.js';
+import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, getTopLevelBoundNames, GLOBALS } from './lib/ast.js';
+import { tokenize } from './lib/words.js';
+import { walkJs, extractExportsAndImports } from './lib/lib-index.js';
+import { makeExportedDeclaration, toRelativeImport, resolveImportPath, extractLeadingComment } from './lib/source.js';
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -363,85 +363,11 @@ vlogExit();
 // ---------------------------------------------------------------------------
 // Leading comment extraction for declarations
 // ---------------------------------------------------------------------------
-function isSectionDividerComment(lineText) {
-  const trimmed = lineText.trim();
-  // Ignore pure divider bars like // ----- or // ===== or // --- Section ---
-  return /^\/\/\s*[-=]{3,}/.test(trimmed);
-}
-
 /**
  * Find the start offset (and text) of any leading comment attached to `nodeStart`.
  * Handles JSDoc / multi-line `/* ... * /` comments and contiguous `// ...` lines
  * immediately above the declaration (with at most 0 blank lines between).
  */
-function extractLeadingComment(text, nodeStart) {
-  // Find start of the line where nodeStart resides
-  const lineStart = text.lastIndexOf("\n", nodeStart - 1) + 1;
-  const indentPrefix = text.slice(lineStart, nodeStart);
-  if(indentPrefix.trim().length > 0) {
-    // Another token precedes nodeStart on the same line
-    return { start: nodeStart, text: "", hasComment: false };
-  }
-
-  let cursor = lineStart;
-  let commentStart = lineStart;
-  let foundAny = false;
-
-  while(cursor > 0) {
-    const prevLineEnd = cursor - 1; // points to '\n'
-    const prevLineStart = text.lastIndexOf("\n", prevLineEnd - 1) + 1;
-    const rawLine = text.slice(prevLineStart, prevLineEnd);
-    const trimmed = rawLine.trim();
-
-    if(trimmed === "") {
-      break;
-    }
-
-    if(trimmed.startsWith("//")) {
-      if(isSectionDividerComment(trimmed)) break;
-      commentStart = prevLineStart;
-      cursor = prevLineStart;
-      foundAny = true;
-      continue;
-    }
-
-    if(trimmed.endsWith("*/")) {
-      const openIdx = text.lastIndexOf("/*", prevLineEnd);
-      if(openIdx < 0) break;
-      const openLineStart = text.lastIndexOf("\n", openIdx - 1) + 1;
-      const beforeOpen = text.slice(openLineStart, openIdx);
-      if(beforeOpen.trim().length > 0) break;
-      commentStart = openLineStart;
-      cursor = openLineStart;
-      foundAny = true;
-      // Only attach one block comment directly above the declaration
-      break;
-    }
-
-    break;
-  }
-
-  if(!foundAny) {
-    return { start: nodeStart, text: "", hasComment: false };
-  }
-
-  const rawBlock = text.slice(commentStart, lineStart);
-  // Dedent common leading whitespace so nested function comments align cleanly at module level
-  const rawLines = rawBlock.split("\n");
-  const nonEmpty = rawLines.filter(l => l.trim().length > 0);
-  const minIndent = nonEmpty.reduce((min, l) => {
-    const m = l.match(/^[ \t]*/)[0].length;
-    return Math.min(min, m);
-  }, Infinity);
-  const dedented = Number.isFinite(minIndent) && minIndent > 0 ? rawLines.map(l => l.slice(Math.min(minIndent, l.length))).join("\n") : rawBlock;
-
-  return {
-    start: commentStart,
-    text: dedented.trimEnd(),
-    hasComment: dedented.trim().length > 0,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Index all declarations + call sites + file writes
 // ---------------------------------------------------------------------------
@@ -898,15 +824,6 @@ function appendParamsToFnText(fnCode, fnNode, extraParams) {
   return fnCode.slice(0, closeParenIdx) + insertion + fnCode.slice(closeParenIdx);
 }
 
-function makeExportedDeclaration(code) {
-  if(/^\s*export\s/.test(code)) return code;
-  const out = code.trimEnd();
-  if(/^\s*(?:async\s+)?(?:function|class)\b/.test(out)) return "export " + out;
-  const semi = out.endsWith(";") ? out : out + ";";
-  if(/^\s*(const|let|var)\b/.test(semi)) return "export " + semi;
-  return semi;
-}
-
 function buildMovedFunctionSnippet(plan) {
   if(plan.decl.kind === "state") return "";
   const argVars = plan.argVars;
@@ -991,13 +908,6 @@ function rewriteImportNodeForDest(stmt, fromFile, toFile) {
   return stmt;
 }
 
-function toRelativeImport(fromFile, toFile) {
-  let rel = path.relative(path.dirname(fromFile), toFile);
-  rel = rel.replace(/\\/g, "/");
-  if(!rel.startsWith(".")) rel = "./" + rel;
-  return rel;
-}
-
 // ---------------------------------------------------------------------------
 // Top-of-file import parsing & merging
 // ---------------------------------------------------------------------------
@@ -1037,14 +947,6 @@ function parseImportDeclNode(stmt) {
     }
   }
   return entry;
-}
-
-/**
- * Resolve an import specifier to an absolute path relative to the importing file.
- */
-function resolveImportPath(fromFile, spec) {
-  if(!spec || !spec.startsWith(".")) return null;
-  return path.resolve(path.dirname(fromFile), spec);
 }
 
 /**

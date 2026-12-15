@@ -10,16 +10,17 @@
  *   bun tools/extract-js.js <file.js> [options]
  */
 
-import fs from "fs";
-import path from "path";
-import os from "os";
-import { execSync, spawn, spawnSync } from "child_process";
-import { fileURLToPath } from "url";
-import { parse } from "./lib/parse.js";
-import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, GLOBALS } from "./lib/ast.js";
-import { tokenize, toKebab } from "./lib/words.js";
-import { walkJs, extractExportsAndImports } from "./lib/lib-index.js";
-import { scriptPrologue, scriptStepBlock } from "./lib/script.js";
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { execSync, spawn, spawnSync } from 'child_process';
+import { fileURLToPath } from 'url';
+import { parse } from './lib/parse.js';
+import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, GLOBALS } from './lib/ast.js';
+import { tokenize, toKebab } from './lib/words.js';
+import { walkJs, extractExportsAndImports } from './lib/lib-index.js';
+import { scriptPrologue, scriptStepBlock } from './lib/script.js';
+import { findCycle, topoOrder } from './lib/graph.js';
 
 let scheduleRenderTui = null; /* set by runTui() */
 
@@ -2221,70 +2222,6 @@ function directDepsOf(item) {
 const depsGraph = new Map();
 for(const it of enriched) depsGraph.set(it, directDepsOf(it));
 
-function findCycle(items) {
-  const WHITE = 0,
-    GRAY = 1,
-    BLACK = 2;
-  const color = new Map(items.map(i => [i, WHITE]));
-  const stack = [];
-  let cycle = null;
-
-  function dfs(u) {
-    color.set(u, GRAY);
-    stack.push(u);
-    for(const v of depsGraph.get(u) ?? []) {
-      if(!color.has(v)) continue;
-      if(color.get(v) === GRAY) {
-        const idx = stack.indexOf(v);
-        cycle = stack.slice(idx).concat([v]);
-        return true;
-      }
-      if(color.get(v) === WHITE && dfs(v)) return true;
-    }
-    stack.pop();
-    color.set(u, BLACK);
-    return false;
-  }
-
-  for(const it of items) if(color.get(it) === WHITE && dfs(it)) break;
-  return cycle;
-}
-
-function topoOrder(items) {
-  const inDeg = new Map();
-  const dependents = new Map();
-  for(const it of items) {
-    inDeg.set(it, 0);
-    dependents.set(it, new Set());
-  }
-  for(const it of items) {
-    for(const dep of depsGraph.get(it) ?? []) {
-      if(!inDeg.has(dep)) continue;
-      inDeg.set(it, inDeg.get(it) + 1);
-      dependents.get(dep).add(it);
-    }
-  }
-
-  const ready = [];
-  for(const it of items) if(inDeg.get(it) === 0) ready.push(it);
-  const sortReady = () => ready.sort((a, b) => a.blockers - b.blockers || a.cost - b.cost || b.net - a.net);
-  sortReady();
-
-  const out = [];
-  while(ready.length) {
-    const it = ready.shift();
-    out.push(it);
-    for(const dep of dependents.get(it) ?? []) {
-      inDeg.set(dep, inDeg.get(dep) - 1);
-      if(inDeg.get(dep) === 0) ready.push(dep);
-    }
-    sortReady();
-  }
-
-  const leftover = items.filter(i => !out.includes(i)).sort((a, b) => a.cost - b.cost);
-  return { order: out, leftover };
-}
-
 function dependentsOf(item) {
   const out = [];
   for(const [k, deps] of depsGraph) if(deps.has(item)) out.push(k);
@@ -2456,7 +2393,7 @@ function buildMigrationPlan(targetPercent) {
   let orderedItems;
   let cyclicItems = [];
   if(planDependencyOrder) {
-    const topo = topoOrder(eligible);
+    const topo = topoOrder(eligible, depsGraph);
     orderedItems = topo.order;
     cyclicItems = topo.leftover;
   } else {
@@ -2508,7 +2445,7 @@ function buildMigrationPlan(targetPercent) {
   ];
 
   if(planDependencyOrder) {
-    const cyc = findCycle(selected);
+    const cyc = findCycle(selected, depsGraph);
     if(cyc && cyc.length) {
       lines.push(`# WARNING: dependency cycle detected in selected items:`);
       lines.push(`#   ${cyc.map(i => i.name).join(" -> ")}`);
@@ -2685,7 +2622,7 @@ function renderPlanSummary(plan) {
   });
 
   if(planDependencyOrder) {
-    const cyc = findCycle(plan.items);
+    const cyc = findCycle(plan.items, depsGraph);
     if(cyc && cyc.length) {
       outLine(accent(`WARNING: dependency cycle in selected items: ${cyc.map(i => i.name).join(" -> ")}`));
       outLine(dim("Cycle members cannot be migrated independently; move them together."));
@@ -2744,8 +2681,8 @@ if(asJson && !tui) {
           dependsOn: [...(depsGraph.get(it) ?? [])].map(d => d.name),
           dependents: dependentsOf(it).map(d => d.name),
         })),
-        planOrder: (planDependencyOrder ? topoOrder(enriched).order : [...enriched].sort((a, b) => a.cost - b.cost)).map(i => i.name),
-        cyclicItems: planDependencyOrder ? topoOrder(enriched).leftover.map(i => i.name) : [],
+        planOrder: (planDependencyOrder ? topoOrder(enriched, depsGraph).order : [...enriched].sort((a, b) => a.cost - b.cost)).map(i => i.name),
+        cyclicItems: planDependencyOrder ? topoOrder(enriched, depsGraph).leftover.map(i => i.name) : [],
         usedOneLineArrows: usedOneliners.map(({ arrow, users }) => ({
           name: arrow.name,
           line: arrow.startLine,
