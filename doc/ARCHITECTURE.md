@@ -1328,6 +1328,7 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `~/.cache/phalanx/logs/` | `session-cache.js` `debugLogPath` | `-x` debug logs |
 | `$XDG_RUNTIME_DIR/phalanx/` | `ControlSocket` | sockets and info |
 | `/tmp/phalanx-restart-<pid>.json`, `$TMPDIR/phalanx-resume-*.json(.bak)` | restart (§19) | restart request, resumed state |
+| `/tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/` | `lib/session/scratchpad.js` `ensureScratchDir` | per-session throwaway files (scripts, probes, generated media); never deleted on `/restart`, left on clean exit for inspection |
 
 ### Tool-call view of /context and /log (decided 2026-12-04)
 
@@ -1404,6 +1405,19 @@ wants first). `/context show|save|copy` and `/context tools` are as before. Inst
 - **Listing and cleanup.** `/sessions` (and `--sessions` on the command line) list the saved sessions, newest first:
   key, age, messages, model, project, title. `/sessions prune [DAYS]` / `--prune-sessions DAYS` delete the ones not
   touched for DAYS (default 30) except live ones. Nothing is deleted without being asked.
+- **Per-session scratchpad (decided 2026-12-15).** Each session creates a dedicated scratch directory under
+  `/tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/` (`lib/session/scratchpad.js`). The `<encoded-root>` is the
+  session's project root with `/` and unsafe chars replaced by `-` and a leading `-` preserved (e.g. `/home/user/proj` →
+  `-home-user-proj`). The `<session-id>` is the session's cache key (from `lib/session/session-cache.js` `sessionKey`), made
+  filesystem-safe. This directory is created lazily on first access or at session start; a failing create (e.g. unwritable
+  `/tmp`) is logged but does not crash the session. The bounded tool interceptor (`lib/agent/loop-control.js`) permits paths
+  **only inside this scratchpad** when a bare `/tmp` path is used; all other `/tmp` paths are rejected with an error
+  pointing to the session's scratchpad or `$REPO`. Paths escaping via `..` or symlinks are resolved and rejected
+  (`isInScratch`). The concrete scratchpad path is emitted once in the system prompt as a lowercase rule:
+  `scratch files (throwaway scripts, probes, generated media) go in <scratchDir> — never the project root and never bare /tmp.`
+  This note is inserted idempotently across `/system TEXT`, `/delegate add`, and session restarts, and is ignored by
+  `isDefaultSystem`. On `/restart` the scratchpad is **preserved** (the session id is stable). On clean exit
+  (`/exit`, `/quit`, `repl.exit()`) the scratchpad is **left in place for inspection**; it is never auto-deleted.
 
 ### Spend on direct providers (decided 2026-11-26)
 

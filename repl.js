@@ -130,6 +130,7 @@ import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
 import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pane.js';
 import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from './lib/config.js';
 import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings } from './lib/session/session-cache.js';
+import { scratchDir, ensureScratchDir, isInScratch } from './lib/session/scratchpad.js';
 import { findPeers, askPeer, peerAnswer } from './lib/agent/peer.js';
 import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from './lib/agent/skills.js';
 import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
@@ -2365,12 +2366,18 @@ const SESSION_T0 = Date.now();
 let lastDelegate = null; /* { id, kind } of the newest delegated run, for /delegate good|bad */
 let delegateCache = { at: 0, ids: [] };
 
+/** per-session scratchpad note: inserted once into the system prompt */
+const SCRATCH_NOTE = scratchPadDir
+  ? `\nscratch files (throwaway scripts, probes, generated media) go in ${scratchPadDir} — never the project root and never bare /tmp.`
+  : '';
+
 const systemNotes = (root, model) =>
   (isQuickJsProject(root) ? QJS_NOTES : "") +
   (editsHarness(root) ? SELF_NOTES() : "") +
   (delegateNotesOn && delegates.enabled ? delegateNote() : "") +
   (profileFor(model)?.notes ?? "") +
   (skillNotesOn ? skillNotes() : "") +
+  SCRATCH_NOTE +
   `\n\n${RUNTIME_NUDGE}`;
 
 /** Replace [INSERT_ROOT_HERE] placeholder with actual root in SYSTEM_PROMPT */
@@ -2383,7 +2390,7 @@ const formatSystemPrompt = root => SYSTEM_PROMPT.replace("[INSERT_ROOT_HERE]", r
 const isDefaultSystem = (m, root) =>
   m?.role === "system" &&
   m.content.startsWith(formatSystemPrompt(root)) &&
-  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, ...PROFILE_NOTES, `\n\n${RUNTIME_NUDGE}`, RUNTIME_NUDGE]
+  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, ...PROFILE_NOTES, SCRATCH_NOTE, `\n\n${RUNTIME_NUDGE}`, RUNTIME_NUDGE]
     .reduce((rest, n) => rest.replace(n, ""), m.content.slice(formatSystemPrompt(root).length).split(SKILL_NOTES_HEAD)[0])
     .trim();
 
@@ -2394,9 +2401,9 @@ const isDefaultSystem = (m, root) =>
  */
 const withDelegateNote = (text, model) => {
   const on = delegateNotesOn && delegates.enabled;
-  const bare = [DELEGATE_NOTES, ...PROFILE_NOTES].reduce((t, n) => t.replace(n, ""), String(text ?? ""));
+  const bare = [DELEGATE_NOTES, ...PROFILE_NOTES, SCRATCH_NOTE].reduce((t, n) => t.replace(n, ""), String(text ?? ""));
 
-  return on ? `${bare.trimEnd()}${delegateNote()}${profileFor(model)?.notes ?? ""}` : bare;
+  return on ? `${bare.trimEnd()}${delegateNote()}${profileFor(model)?.notes ?? ""}${SCRATCH_NOTE}` : bare;
 };
 
 /** the delegation note: the permission (optional) */
@@ -3232,7 +3239,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           if(tc.name === "for_each") usedForEach = true;
           if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
           const boundedOn = opts.bounded ?? !!profileNow()?.bounded;
-          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor();
+          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ scratchDir: scratchPadDir });
           const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
           output = ic.allow
             ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId })
@@ -4476,6 +4483,12 @@ async function main() {
   const cacheKey = sessionKey({ ...opts, name: givenName });
   const savedState = loadSessionState(cacheKey);
   const restored = applySettings(opts, savedState.settings, opts.given).filter(k => k !== "verbose" && k !== "paneFrac"); /* verbose is the UI's: below, paneFrac is applied when the TUI starts */
+
+  /* per-session scratchpad under /tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad */
+  const launchRoot = realRoot(opts.root);
+  const sessionId = cacheKey;
+  const scratchPadDir = scratchDir({ root: launchRoot, sessionId });
+  await ensureScratchDir({ root: launchRoot, sessionId });
 
   /* the environment the provider needs: what the shell lacks comes from the session's record (a set variable wins) */
   const envNames = relevantEnv(opts);

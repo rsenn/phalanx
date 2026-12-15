@@ -1,5 +1,25 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/scratchpad.js: new module for per-session scratch directory
+	  under /tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/ with
+	  helpers scratchBaseDir, encodeProjectRoot, sanitizeSessionId, scratchDir,
+	  ensureScratchDir, isInScratch.
+	* lib/agent/loop-control.js (createBoundedInterceptor): accept optional
+	  scratchDir; permit /tmp paths only inside the active session's
+	  scratchpad; reject escapes via .. or symlinks; amend error message to
+	  point to the session scratchpad or $REPO.
+	* repl.js: import scratchDir, ensureScratchDir from lib/session/scratchpad.js;
+	  create scratchpad at session start using session cache key; pass
+	  scratchPadDir to createBoundedInterceptor; emit SCRATCH_NOTE once in
+	  system prompt (idempotent across /system, /delegate add, restart);
+	  update isDefaultSystem and withDelegateNote to strip/ignore SCRATCH_NOTE.
+	* tests/test-scratchpad.js: unit tests for encodeProjectRoot, scratchDir,
+	  isInScratch (direct, nested, sibling rejection, /tmp/other rejection,
+	  .. escape, symlink escape), guard allow/reject, prompt idempotency.
+	* doc/ARCHITECTURE.md: add scratchpad to Persistence table; document
+	  lifecycle (preserved on /restart, left on clean exit for inspection),
+	  guard exception, and system prompt hint.
+
 	* lib/agent/delegates.js (DELEGATE_NOTES): remove DELEGATE_REQUIRED
 	  constant; delegation is now optional. Update guidance to say
 	  "Delegation is optional: you may always read, edit, and run commands
