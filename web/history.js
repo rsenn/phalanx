@@ -1,18 +1,30 @@
 /* history: the saved conversation of a session (the session cache, lib/session/session-cache.js), for the web console.
  * Pure file reading, so tests can import it (tests/test-web-history.js). */
-import fs from 'fs';
+import fs from "fs";
 
-export const HISTORY_KEEP = 200;   // messages sent on attach; the page says how many are older
-export const LOG_KEEP = 400;       // panel and note lines of transcript.jsonl (lib/session/transcript.js)
-export const TEXT_MAX = 20000;     // characters of one message or log text sent, the rest is cut
-export const FRAME_MAX = 1500000;  // bytes of the history frame; the ws transport drops a frame over 2 MiB, and every one after it
-const cacheDirs = () => ['phalanx', 'ollama-repl'].map(n => `${process.env.XDG_CACHE_HOME || `${process.env.HOME}/.cache`}/${n}`);
-const readJson = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+export const HISTORY_KEEP = 200; // messages sent on attach; the page says how many are older
+export const LOG_KEEP = 400; // panel and note lines of transcript.jsonl (lib/session/transcript.js)
+export const TEXT_MAX = 20000; // characters of one message or log text sent, the rest is cut
+export const FRAME_MAX = 1500000; // bytes of the history frame; the ws transport drops a frame over 2 MiB, and every one after it
+const cacheDirs = () => ["phalanx", "ollama-repl"].map(n => `${process.env.XDG_CACHE_HOME || `${process.env.HOME}/.cache`}/${n}`);
+const readJson = file => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+};
 
-const real = p => { try { return fs.realpathSync(p); } catch { return p; } };
+const real = p => {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return p;
+  }
+};
 
 /* a session.json with a conversation in it (a fresh session holds only its system message) */
-const hasChat = d => readJson(`${d}/session.json`)?.messages?.some(m => m.role != 'system');
+const hasChat = d => readJson(`${d}/session.json`)?.messages?.some(m => m.role != "system");
 
 /*
  * the cache directory of a session: the one named like it (--name), else the project's own (key <basename>-<hash>,
@@ -20,19 +32,27 @@ const hasChat = d => readJson(`${d}/session.json`)?.messages?.some(m => m.role !
  * directory of that name.
  */
 export function historyDir(info) {
-  const key = String(info.name).replace(/[^\w.@+-]/g, '_');   // sessionKey({ name })
-  const named = cacheDirs().map(c => `${c}/sessions/${key}`).find(hasChat);
+  const key = String(info.name).replace(/[^\w.@+-]/g, "_"); // sessionKey({ name })
+  const named = cacheDirs()
+    .map(c => `${c}/sessions/${key}`)
+    .find(hasChat);
   if(named) return named;
 
-  const dir = info.root && info.cwd && !info.root.startsWith('/') ? `${info.cwd}/${info.root}` : info.root ?? info.cwd ?? '';   // root is often '.'
-  const root = dir ? real(dir) : '';
-  const base = root.replace(/\/+$/, '').split('/').pop().replace(/[^\w.@+-]/g, '_');
-  if(!root || !base) return '';
+  const dir = info.root && info.cwd && !info.root.startsWith("/") ? `${info.cwd}/${info.root}` : (info.root ?? info.cwd ?? ""); // root is often '.'
+  const root = dir ? real(dir) : "";
+  const base = root
+    .replace(/\/+$/, "")
+    .split("/")
+    .pop()
+    .replace(/[^\w.@+-]/g, "_");
+  if(!root || !base) return "";
 
   const found = [];
   for(const c of cacheDirs()) {
     let names = [];
-    try { names = fs.readdirSync(`${c}/sessions`); } catch {}
+    try {
+      names = fs.readdirSync(`${c}/sessions`);
+    } catch {}
     for(const n of names) {
       const d = `${c}/sessions/${n}`;
       if(!n.startsWith(`${base}-`) || !hasChat(d)) continue;
@@ -41,20 +61,26 @@ export function historyDir(info) {
     }
   }
 
-  return found.sort((a, b) => b.at - a.at)[0]?.d ?? '';
+  return found.sort((a, b) => b.at - a.at)[0]?.d ?? "";
 }
 
 /* the TUI log besides the conversation (panels, notes, reasoning): the last LOG_KEEP lines of transcript.jsonl, a later line with the same id replaces the earlier one */
 export function loadLog(d) {
-  let text = '';
-  try { text = fs.readFileSync(`${d}/transcript.jsonl`, 'utf8'); } catch { return []; }
+  let text = "";
+  try {
+    text = fs.readFileSync(`${d}/transcript.jsonl`, "utf8");
+  } catch {
+    return [];
+  }
 
   const byId = new Map();
   const out = [];
   const evs = [];
 
-  for(const line of text.split('\n').slice(-LOG_KEEP * 3)) {
-    try { evs.push(JSON.parse(line)); } catch {}
+  for(const line of text.split("\n").slice(-LOG_KEEP * 3)) {
+    try {
+      evs.push(JSON.parse(line));
+    } catch {}
   }
 
   /* `n` only grows while the conversation does: a fall to under half of the one before (/clear, /reset, compaction)
@@ -75,8 +101,8 @@ export function loadLog(d) {
 }
 
 /* `s` cut to TEXT_MAX characters, with a note of what was left out */
-const clip = s => (typeof s == 'string' && s.length > TEXT_MAX ? `${s.slice(0, TEXT_MAX)}\n… ${s.length - TEXT_MAX} more characters not shown` : s);
-const clipContent = c => (Array.isArray(c) ? c.map(p => (typeof p?.text == 'string' ? { ...p, text: clip(p.text) } : p)) : clip(c));
+const clip = s => (typeof s == "string" && s.length > TEXT_MAX ? `${s.slice(0, TEXT_MAX)}\n… ${s.length - TEXT_MAX} more characters not shown` : s);
+const clipContent = c => (Array.isArray(c) ? c.map(p => (typeof p?.text == "string" ? { ...p, text: clip(p.text) } : p)) : clip(c));
 
 /*
  * `h` made to fit one websocket frame: long texts cut, then the oldest log lines and messages dropped until
@@ -84,7 +110,7 @@ const clipContent = c => (Array.isArray(c) ? c.map(p => (typeof p?.text == 'stri
  */
 export function fitFrame(h) {
   h.data = h.data.map(m => ({ ...m, content: clipContent(m.content) }));
-  h.log = h.log.map(e => (typeof e.text == 'string' ? { ...e, text: clip(e.text) } : e));
+  h.log = h.log.map(e => (typeof e.text == "string" ? { ...e, text: clip(e.text) } : e));
 
   while(JSON.stringify(h).length > FRAME_MAX && (h.log.length || h.data.length > 1)) {
     if(h.log.length > 20) h.log = h.log.slice(Math.ceil(h.log.length / 4));

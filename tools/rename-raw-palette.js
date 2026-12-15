@@ -15,45 +15,52 @@
  * the *_SGR locals in lib/tui/markdown.js and lib/tui/rawcolor.js rename with their base; word-boundary
  * replacements in the order below (longest first, so TEAL_SGR is not touched by TEAL).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from "node:fs";
 
-const FILES = ['lib/palette.js', 'lib/tui/markdown.js', 'lib/tui/rawcolor.js', 'tests/test-markdown.js', 'tests/test-rawcolor.js'];
+const FILES = ["lib/palette.js", "lib/tui/markdown.js", "lib/tui/rawcolor.js", "tests/test-markdown.js", "tests/test-rawcolor.js"];
 
 /* order matters: the *_SGR locals first, the base names second */
 const RULES = [
-  ['TEAL_SGR', 'RAW_KEY_SGR'], ['LIME_SGR', 'RAW_STRING_SGR'], ['AMBER_SGR', 'HIGHLIGHT_SGR'],
-  ['VIOLET_SGR', 'RAW_LITERAL_SGR'], ['GREEN_SGR', 'DIFF_ADD_SGR'], ['RED_SGR', 'DIFF_DEL_SGR'],
-  ['RAW_NUMBER_SGR', 'HIGHLIGHT_SGR'],
-  ['TEAL', 'RAW_KEY'], ['LIME', 'RAW_STRING'], ['AMBER', 'HIGHLIGHT'], ['VIOLET', 'RAW_LITERAL'],
-  ['RAW_NUMBER', 'HIGHLIGHT'],
-  ['GREEN', 'DIFF_ADD'], ['RED', 'DIFF_DEL'],
+  ["TEAL_SGR", "RAW_KEY_SGR"],
+  ["LIME_SGR", "RAW_STRING_SGR"],
+  ["AMBER_SGR", "HIGHLIGHT_SGR"],
+  ["VIOLET_SGR", "RAW_LITERAL_SGR"],
+  ["GREEN_SGR", "DIFF_ADD_SGR"],
+  ["RED_SGR", "DIFF_DEL_SGR"],
+  ["RAW_NUMBER_SGR", "HIGHLIGHT_SGR"],
+  ["TEAL", "RAW_KEY"],
+  ["LIME", "RAW_STRING"],
+  ["AMBER", "HIGHLIGHT"],
+  ["VIOLET", "RAW_LITERAL"],
+  ["RAW_NUMBER", "HIGHLIGHT"],
+  ["GREEN", "DIFF_ADD"],
+  ["RED", "DIFF_DEL"],
 ];
 
 let total = 0;
 for(const file of FILES) {
-  let text = readFileSync(file, 'utf8');
+  let text = readFileSync(file, "utf8");
   let n = 0;
   for(const [oldName, newName] of RULES) {
-    const re = new RegExp(`\\b${oldName}\\b`, 'g');
+    const re = new RegExp(`\\b${oldName}\\b`, "g");
     n += text.match(re)?.length ?? 0;
     text = text.replace(re, newName);
   }
   if(n) writeFileSync(file, text);
-  console.log(`${file}: ${n} replacement${n === 1 ? '' : 's'}`);
+  console.log(`${file}: ${n} replacement${n === 1 ? "" : "s"}`);
   total += n;
 }
 
 /* the palette's raw-group comment still names the hues; it now names the roles */
 {
-  const text = readFileSync('lib/palette.js', 'utf8');
+  const text = readFileSync("lib/palette.js", "utf8");
   const oldComment = "raw content: teal keys, lime strings, amber numbers, violet literals, green and red diff lines";
-  const newComment = 'raw content: keys, strings, numbers, literals; diff add and del lines';
-  if(text.includes(oldComment)) writeFileSync('lib/palette.js', text.replace(oldComment, newComment));
+  const newComment = "raw content: keys, strings, numbers, literals; diff add and del lines";
+  if(text.includes(oldComment)) writeFileSync("lib/palette.js", text.replace(oldComment, newComment));
 }
 
-const leftovers = FILES.map(f => [...readFileSync(f, 'utf8').matchAll(/\b(?:TEAL|LIME|AMBER|VIOLET|GREEN|RED|RAW_NUMBER)\b/g)])
-  .flatMap((m, i) => m.map(x => `${FILES[i]}:${x.index}`));
+const leftovers = FILES.map(f => [...readFileSync(f, "utf8").matchAll(/\b(?:TEAL|LIME|AMBER|VIOLET|GREEN|RED|RAW_NUMBER)\b/g)]).flatMap((m, i) => m.map(x => `${FILES[i]}:${x.index}`));
 if(leftovers.length) {
-  console.log(`leftover occurrences:\n${leftovers.join('\n')}`);
+  console.log(`leftover occurrences:\n${leftovers.join("\n")}`);
   process.exitCode = 1;
 } else console.log(`done: ${total} replacements in ${FILES.length} files, no leftovers`);

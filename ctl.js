@@ -35,11 +35,11 @@
  * (nothing to wait for, or a send that did not finish),
  * 1 error.
  */
-import { exit, err as stderr, out as stdout } from 'std';
-import { TextDecoder } from 'textcode';
-import { setReadHandler, setTimeout, sleep } from 'os';
-import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from 'sockets';
-import { listSessions, unixAddr } from './lib/agent/control-socket.js';
+import { exit, err as stderr, out as stdout } from "std";
+import { TextDecoder } from "textcode";
+import { setReadHandler, setTimeout, sleep } from "os";
+import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from "sockets";
+import { listSessions, unixAddr } from "./lib/agent/control-socket.js";
 
 function fail(msg, code = 1) {
   stderr.puts(`phalanx-ctl: ${msg}\n`);
@@ -47,28 +47,33 @@ function fail(msg, code = 1) {
 }
 
 const args = scriptArgs.slice(1);
-let session, timeout = 600, json = false;
+let session,
+  timeout = 600,
+  json = false;
 const rest = [];
 
 for(let i = 0; i < args.length; i++) {
-  if(args[i] === '-s') session = args[++i];
-  else if(args[i] === '-t') timeout = +args[++i];
-  else if(args[i] === '--json') json = true;
+  if(args[i] === "-s") session = args[++i];
+  else if(args[i] === "-t") timeout = +args[++i];
+  else if(args[i] === "--json") json = true;
   else rest.push(args[i]);
 }
 
 let [cmd, ...words] = rest;
-if(cmd === 'cancel') [cmd, words] = ['steer', ['stop']]; /* the steering control word: cancels, is not sent to the model */
+if(cmd === "cancel") [cmd, words] = ["steer", ["stop"]]; /* the steering control word: cancels, is not sent to the model */
 
-if(cmd === 'list') {
+if(cmd === "list") {
   for(const s of listSessions()) stdout.puts(`${s.name}\t${s.pid}\t${s.provider}/${s.model}\t${s.root}\t${s.sock}\n`);
   exit(0);
 }
 
-if(!['send', 'steer', 'watch', 'monitor', 'restart', 'asks', 'reply', 'ping'].includes(cmd)) fail('usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] ping [PAYLOAD] | [-s SESSION] asks | [-s SESSION] reply ID ANSWER');
+if(!["send", "steer", "watch", "monitor", "restart", "asks", "reply", "ping"].includes(cmd))
+  fail(
+    "usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] ping [PAYLOAD] | [-s SESSION] asks | [-s SESSION] reply ID ANSWER",
+  );
 
 const match = s => (session ? s.name === session || String(s.pid) === session || s.sock === session || s.model.includes(session) : true);
-const sessionLabel = session ? `session "${session}"` : 'an phalanx --listen session';
+const sessionLabel = session ? `session "${session}"` : "an phalanx --listen session";
 
 /* Nobody listening yet: wait for the user to start one (never started from
    here - it needs their terminal). The message goes to stderr so it shows
@@ -90,15 +95,15 @@ if(found.length > 1 && session) {
   if(exact.length === 1) found = exact;
 }
 
-if(found.length !== 1) fail(`${found.length} sessions match, pick one with -s NAME:\n${found.map(s => `  ${s.name}\t${s.pid} ${s.model} ${s.root}`).join('\n')}`);
+if(found.length !== 1) fail(`${found.length} sessions match, pick one with -s NAME:\n${found.map(s => `  ${s.name}\t${s.pid} ${s.model} ${s.root}`).join("\n")}`);
 
-const line = cmd === 'restart' ? '/restart' : words.join(' ');
-if((cmd === 'send' || cmd === 'steer') && !line.trim()) fail(`${cmd}: nothing to send`);
-const wire = cmd === 'steer' ? `\x18\x13${line.replaceAll('\n', ' ')}` : line.replaceAll('\n', ' ');
-if(cmd === 'reply' && words.length < 2) fail('reply: usage reply PROMPTID ANSWER');
+const line = cmd === "restart" ? "/restart" : words.join(" ");
+if((cmd === "send" || cmd === "steer") && !line.trim()) fail(`${cmd}: nothing to send`);
+const wire = cmd === "steer" ? `\x18\x13${line.replaceAll("\n", " ")}` : line.replaceAll("\n", " ");
+if(cmd === "reply" && words.length < 2) fail("reply: usage reply PROMPTID ANSWER");
 /* the payload: JSON when it parses, else the words as one string */
 const pingPayload = () => {
-  const text = words.join(' ');
+  const text = words.join(" ");
 
   try {
     return JSON.parse(text);
@@ -106,7 +111,7 @@ const pingPayload = () => {
     return text;
   }
 };
-const sends = cmd === 'send' || cmd === 'steer' || cmd === 'restart';
+const sends = cmd === "send" || cmd === "steer" || cmd === "restart";
 const oldSession = found[0];
 
 const sock = new Socket(AF_UNIX, SOCK_STREAM);
@@ -116,85 +121,90 @@ try {
   fail(`cannot connect to ${found[0].sock}: ${e.message}`);
 }
 
-let sent = false, accepted = false, asked = false, buf = '';
+let sent = false,
+  accepted = false,
+  asked = false,
+  buf = "";
 const dec = new TextDecoder();
 
 /* monitor: a marker line whenever the kind of activity changes, the text follows as it streams */
-let lastPhase = '';
+let lastPhase = "";
 function showActivity(ev) {
-  const tag = { request: '>> request', reasoning: '-- reasoning', answer: '-- answer', toolcall: '-- tool call', toolresult: '-- tool result', idle: '-- idle' }[ev.phase] ?? `-- ${ev.phase}`;
-  const streamed = ev.phase === 'reasoning' || ev.phase === 'answer';
+  const tag = { request: ">> request", reasoning: "-- reasoning", answer: "-- answer", toolcall: "-- tool call", toolresult: "-- tool result", idle: "-- idle" }[ev.phase] ?? `-- ${ev.phase}`;
+  const streamed = ev.phase === "reasoning" || ev.phase === "answer";
 
-  if(ev.phase !== lastPhase || !streamed) stdout.puts(`${lastPhase && lastPhase !== ev.phase ? '\n' : ''}${tag}${ev.model ? ` ${ev.model}, ${ev.messages} messages` : ''}${ev.name ? ` ${ev.name}` : ''}${streamed ? '\n' : ''}`);
+  if(ev.phase !== lastPhase || !streamed)
+    stdout.puts(`${lastPhase && lastPhase !== ev.phase ? "\n" : ""}${tag}${ev.model ? ` ${ev.model}, ${ev.messages} messages` : ""}${ev.name ? ` ${ev.name}` : ""}${streamed ? "\n" : ""}`);
   if(streamed) stdout.puts(ev.text);
-  else if(ev.phase === 'toolcall') stdout.puts(` ${JSON.stringify(ev.args ?? {}).slice(0, 300)}\n`);
-  else if(ev.phase === 'toolresult') stdout.puts(`\n${ev.text.split('\n').slice(0, 12).join('\n')}\n`);
-  else stdout.puts('\n');
+  else if(ev.phase === "toolcall") stdout.puts(` ${JSON.stringify(ev.args ?? {}).slice(0, 300)}\n`);
+  else if(ev.phase === "toolresult") stdout.puts(`\n${ev.text.split("\n").slice(0, 12).join("\n")}\n`);
+  else stdout.puts("\n");
 
   lastPhase = ev.phase;
   stdout.flush();
 }
 
 const handle = ev => {
-  if(json) stdout.puts(JSON.stringify(ev) + '\n');
+  if(json) stdout.puts(JSON.stringify(ev) + "\n");
 
-  switch(ev.type) {
-    case 'hello':
+  switch (ev.type) {
+    case "hello":
       if(sends) {
-        sock.send(wire + '\n');
+        sock.send(wire + "\n");
         sent = true;
       }
-      if(cmd === 'ping') sock.send(JSON.stringify({ type: 'ping', payload: pingPayload() }) + '\n');
-      if(cmd === 'reply') {
-        const [promptId, ...a] = words, text = a.join(' ');
-        sock.send(`${JSON.stringify({ type: 'ask_reply', promptId, choice: /^\d+$/.test(text) ? +text : undefined, text, by: 'ctl' })}\n`);
+      if(cmd === "ping") sock.send(JSON.stringify({ type: "ping", payload: pingPayload() }) + "\n");
+      if(cmd === "reply") {
+        const [promptId, ...a] = words,
+          text = a.join(" ");
+        sock.send(`${JSON.stringify({ type: "ask_reply", promptId, choice: /^\d+$/.test(text) ? +text : undefined, text, by: "ctl" })}\n`);
       }
-      if(cmd === 'asks')
+      if(cmd === "asks")
         setTimeout(() => {
-          if(!asked && !json) stdout.puts('(no open prompts)\n');
+          if(!asked && !json) stdout.puts("(no open prompts)\n");
           stdout.flush();
           exit(0);
         }, 300);
       break;
-    case 'ask_open':
+    case "ask_open":
       asked = true;
-      if(!json && (cmd === 'asks' || cmd === 'watch' || cmd === 'monitor')) stdout.puts(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(' | ')}\n`);
+      if(!json && (cmd === "asks" || cmd === "watch" || cmd === "monitor")) stdout.puts(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(" | ")}\n`);
       break;
-    case 'ask_resolved':
-      if(!json && (cmd === 'watch' || cmd === 'monitor' || cmd === 'reply')) stdout.puts(`> ${ev.promptId} answered by ${ev.by}: ${ev.choice ?? ev.text}\n`);
-      if(cmd === 'reply' && ev.promptId === words[0]) exit(0);
+    case "ask_resolved":
+      if(!json && (cmd === "watch" || cmd === "monitor" || cmd === "reply")) stdout.puts(`> ${ev.promptId} answered by ${ev.by}: ${ev.choice ?? ev.text}\n`);
+      if(cmd === "reply" && ev.promptId === words[0]) exit(0);
       break;
-    case 'ask_error':
-      if(cmd === 'reply') fail(`${ev.promptId}: ${ev.error}`);
+    case "ask_error":
+      if(cmd === "reply") fail(`${ev.promptId}: ${ev.error}`);
       break;
-    case 'ping_ack':
+    case "ping_ack":
       if(!json) stdout.puts(`ping acknowledged ${JSON.stringify(ev.payload)}\n`);
       stdout.flush();
       exit(ev.ok ? 0 : 1);
       break;
-    case 'accepted':
+    case "accepted":
       accepted = true;
       break;
-    case 'output':
-      if(!json && cmd !== 'monitor') stdout.puts(ev.text);
+    case "output":
+      if(!json && cmd !== "monitor") stdout.puts(ev.text);
       break;
-    case 'activity':
-      if(!json && cmd === 'monitor') showActivity(ev);
+    case "activity":
+      if(!json && cmd === "monitor") showActivity(ev);
       break;
-    case 'waiting':
-      if((cmd === 'send' || cmd === 'steer') && accepted) {
+    case "waiting":
+      if((cmd === "send" || cmd === "steer") && accepted) {
         stdout.flush();
         stderr.puts(`\nphalanx-ctl: session waits for the user at the terminal (${ev.kind}): ${ev.text}\n`);
         exit(3);
       }
       break;
-    case 'ready':
+    case "ready":
       /* a restart that happened closes the connection, it does not get here */
-      if(cmd === 'restart' && accepted) {
+      if(cmd === "restart" && accepted) {
         stdout.flush();
-        fail('the session did not restart (output above)');
+        fail("the session did not restart (output above)");
       }
-      if((cmd === 'send' || cmd === 'steer') && accepted) {
+      if((cmd === "send" || cmd === "steer") && accepted) {
         stdout.flush();
         exit(0);
       }
@@ -225,24 +235,24 @@ setReadHandler(sock.fd, () => {
 
   if(n === 0) {
     stdout.flush();
-    if(cmd === 'restart' && accepted) waitRestarted();
-    fail('session closed the connection', cmd === 'watch' ? 0 : 1);
+    if(cmd === "restart" && accepted) waitRestarted();
+    fail("session closed the connection", cmd === "watch" ? 0 : 1);
   }
   if(n < 0) return;
 
   buf += dec.decode(new Uint8Array(chunk, 0, n), { stream: true });
 
   let nl;
-  while((nl = buf.indexOf('\n')) !== -1) {
+  while((nl = buf.indexOf("\n")) !== -1) {
     const l = buf.slice(0, nl);
     buf = buf.slice(nl + 1);
     if(l) handle(JSON.parse(l));
   }
 });
 
-if(sends || cmd === 'reply' || cmd === 'ping' || (cmd === 'monitor' && timeout < 600))
+if(sends || cmd === "reply" || cmd === "ping" || (cmd === "monitor" && timeout < 600))
   setTimeout(() => {
     stdout.flush();
-    if(cmd === 'monitor') exit(0);
+    if(cmd === "monitor") exit(0);
     fail(`timeout after ${timeout}s (the session keeps working)`, 124);
   }, timeout * 1000);

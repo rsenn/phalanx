@@ -6,14 +6,14 @@
  * choose which one is shown, the others keep filling in the background.
  */
 const DEMO = {
-  harness: 'confirm',
-  ast: [{ type: 'pipeline', children: [{ type: 'command', argv: ['rm', '-rf', '/'] }] }],
-  blocked: [{ command: 'rm -rf /', reason: 'root filesystem destruction' }],
-  script: 'echo hello; :',
+  harness: "confirm",
+  ast: [{ type: "pipeline", children: [{ type: "command", argv: ["rm", "-rf", "/"] }] }],
+  blocked: [{ command: "rm -rf /", reason: "root filesystem destruction" }],
+  script: "echo hello; :",
 };
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-const RS = '\x1e';
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const RS = "\x1e";
 const ANSI = /\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07|\r/g;
 
 /* ANSI escape sequence to HTML span converter */
@@ -25,53 +25,55 @@ function formatAnsi(text) {
 
   // Standard colors 30-37 (foreground)
   const fgColors = [
-    '#000000', // 30 black
-    '#cd3131', // 31 red
-    '#0dbc0d', // 32 green
-    '#e5e510', // 33 yellow
-    '#2472c8', // 34 blue
-    '#bc3fbc', // 35 magenta
-    '#11a8cd', // 36 cyan
-    '#e5e5e5', // 37 white
+    "#000000", // 30 black
+    "#cd3131", // 31 red
+    "#0dbc0d", // 32 green
+    "#e5e510", // 33 yellow
+    "#2472c8", // 34 blue
+    "#bc3fbc", // 35 magenta
+    "#11a8cd", // 36 cyan
+    "#e5e5e5", // 37 white
   ];
-  for (let i = 0; i < 8; i++) {
-    out = out.replace(new RegExp(`\\x1b\\[${30 + i}m`, 'g'), `<span style="color: ${fgColors[i]}">`);
+  for(let i = 0; i < 8; i++) {
+    out = out.replace(new RegExp(`\\x1b\\[${30 + i}m`, "g"), `<span style="color: ${fgColors[i]}">`);
   }
 
   // Bright colors 90-97 (foreground)
   const brightFgColors = [
-    '#666666', // 90 bright black (gray)
-    '#f14c4c', // 91 bright red
-    '#23d18b', // 92 bright green
-    '#f5f543', // 93 bright yellow
-    '#3b8eea', // 94 bright blue
-    '#d670d6', // 95 bright magenta
-    '#29b8db', // 96 bright cyan
-    '#ffffff', // 97 bright white
+    "#666666", // 90 bright black (gray)
+    "#f14c4c", // 91 bright red
+    "#23d18b", // 92 bright green
+    "#f5f543", // 93 bright yellow
+    "#3b8eea", // 94 bright blue
+    "#d670d6", // 95 bright magenta
+    "#29b8db", // 96 bright cyan
+    "#ffffff", // 97 bright white
   ];
-  for (let i = 0; i < 8; i++) {
-    out = out.replace(new RegExp(`\\x1b\\[${90 + i}m`, 'g'), `<span style="color: ${brightFgColors[i]}">`);
+  for(let i = 0; i < 8; i++) {
+    out = out.replace(new RegExp(`\\x1b\\[${90 + i}m`, "g"), `<span style="color: ${brightFgColors[i]}">`);
   }
 
   // Bold: \x1b[1m
   out = out.replace(/\x1b\[1m/g, '<span style="font-weight: bold">');
 
   // Reset: \x1b[0m - close all spans
-  out = out.replace(/\x1b\[0m/g, '</span>');
+  out = out.replace(/\x1b\[0m/g, "</span>");
 
   return out;
 }
 
 let ws = null;
 let reconnectTimer = null;
-let sessions = [];          // last sessions_list
-let shown = null;           // id of the displayed session
+let sessions = []; // last sessions_list
+let shown = null; // id of the displayed session
 /* the page's own verbose switch (Ctrl-O in the TUI is the session's, the two are independent); kept in this browser */
 let webVerbose = false;
-try { webVerbose = localStorage.getItem('phalanx-web-verbose') == '1'; } catch {}
-document.body.classList.toggle('web-verbose', webVerbose);
+try {
+  webVerbose = localStorage.getItem("phalanx-web-verbose") == "1";
+} catch {}
+document.body.classList.toggle("web-verbose", webVerbose);
 
-const views = new Map();    // id -> { transcript, raw, cur, pending, verbose, block, busy, attn, insp, net, quota }
+const views = new Map(); // id -> { transcript, raw, cur, pending, verbose, block, busy, attn, insp, net, quota }
 
 /* ---- per-session view state ---- */
 
@@ -79,13 +81,29 @@ function view(id) {
   let v = views.get(id);
 
   if(!v) {
-    const raw = document.createElement('div');
-    const transcript = document.createElement('div');
+    const raw = document.createElement("div");
+    const transcript = document.createElement("div");
     raw.hidden = true;
     transcript.hidden = true;
-    $('term').appendChild(raw);
-    $('transcript').appendChild(transcript);
-    v = { id, transcript, raw, cur: null, pending: '', verbose: webVerbose, panels: new Map(), block: null, busy: false, attn: false, insp: {}, net: null, quota: null, load: null, q: Promise.resolve() };
+    $("term").appendChild(raw);
+    $("transcript").appendChild(transcript);
+    v = {
+      id,
+      transcript,
+      raw,
+      cur: null,
+      pending: "",
+      verbose: webVerbose,
+      panels: new Map(),
+      block: null,
+      busy: false,
+      attn: false,
+      insp: {},
+      net: null,
+      quota: null,
+      load: null,
+      q: Promise.resolve(),
+    };
     views.set(id, v);
   }
 
@@ -130,17 +148,17 @@ const nextFrame = () => new Promise(r => setTimeout(r, 0));
 
 function paintLoad(v) {
   const on = !!v?.load;
-  const bar = $('loadbar');
+  const bar = $("loadbar");
 
   bar.hidden = !on;
-  $('viewtabs').classList.toggle('loading', on);
-  $('inputbar').classList.toggle('loading', on);
-  $('input').disabled = on;
+  $("viewtabs").classList.toggle("loading", on);
+  $("inputbar").classList.toggle("loading", on);
+  $("input").disabled = on;
   if(!on) return;
 
-  bar.querySelector('i').style.width = `${v.load.pct}%`;
-  bar.querySelector('span').textContent = `${v.load.label ? `${v.load.label}\u2026 ` : ''}${Math.floor(v.load.pct)}%`;
-  bar.setAttribute('aria-valuenow', String(Math.floor(v.load.pct)));
+  bar.querySelector("i").style.width = `${v.load.pct}%`;
+  bar.querySelector("span").textContent = `${v.load.label ? `${v.load.label}\u2026 ` : ""}${Math.floor(v.load.pct)}%`;
+  bar.setAttribute("aria-valuenow", String(Math.floor(v.load.pct)));
 }
 
 /* progress of session `v` to `pct`; 100 ends it. Never goes backwards; a load without an end unlocks after 30 s */
@@ -149,7 +167,7 @@ function setLoad(v, pct, label) {
     clearTimeout(v.loadTimer);
     v.load = null;
   } else {
-    v.load = { pct: Math.max(pct, v.load?.pct ?? 0), label: label ?? v.load?.label ?? '' };
+    v.load = { pct: Math.max(pct, v.load?.pct ?? 0), label: label ?? v.load?.label ?? "" };
     clearTimeout(v.loadTimer);
     v.loadTimer = setTimeout(() => setLoad(v, 100), 30000);
   }
@@ -158,59 +176,74 @@ function setLoad(v, pct, label) {
 }
 
 /* the page follows new output only while the reader is at the bottom (data-away on #middle) */
-$('middle').addEventListener('scroll', e => {
+$("middle").addEventListener("scroll", e => {
   const m = e.currentTarget;
-  if(m.scrollHeight - m.scrollTop - m.clientHeight > 24) m.dataset.away = '1'; else delete m.dataset.away;
+  if(m.scrollHeight - m.scrollTop - m.clientHeight > 24) m.dataset.away = "1";
+  else delete m.dataset.away;
 });
 
 /* transcript scrolls and follows its newest line; scrolling up holds it */
-$('transcript').addEventListener('scroll', () => {
-  const c = $('transcript');
-  if(c.scrollHeight - c.scrollTop - c.clientHeight > 24) c.dataset.away = '1'; else delete c.dataset.away;
+$("transcript").addEventListener("scroll", () => {
+  const c = $("transcript");
+  if(c.scrollHeight - c.scrollTop - c.clientHeight > 24) c.dataset.away = "1";
+  else delete c.dataset.away;
 });
 
 /* while the log scrolls (a swipe, a fling) the panes inside it ignore touches, so a pane passing under the finger does not
    grab the gesture; 250 ms after the last scroll event they react again. scroll() below is the page's own autoscroll
    and does not count */
-let selfScrollAt = 0, scrollRest;
+let selfScrollAt = 0,
+  scrollRest;
 /* the page itself never scrolls (the panes do): whatever moved it (a selection, focus, a long line) is put back */
-document.addEventListener('scroll', e => {
-  const t = e.target;
+document.addEventListener(
+  "scroll",
+  e => {
+    const t = e.target;
 
-  if(t === document) { if(window.scrollX || window.scrollY) window.scrollTo(0, 0); }
-  else if(t.scrollLeft && (t.classList?.contains('pane') || ['transcript', 'middle', 'term', 'grid'].includes(t.id))) t.scrollLeft = 0;
-}, true);
-document.addEventListener('scroll', e => {
-  if(!['transcript', 'middle', 'term'].includes(e.target.id) || Date.now() - selfScrollAt < 60) return;
-  document.body.classList.add('scrolling');
-  clearTimeout(scrollRest);
-  scrollRest = setTimeout(() => document.body.classList.remove('scrolling'), 250);
-}, true);
+    if(t === document) {
+      if(window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    } else if(t.scrollLeft && (t.classList?.contains("pane") || ["transcript", "middle", "term", "grid"].includes(t.id))) t.scrollLeft = 0;
+  },
+  true,
+);
+document.addEventListener(
+  "scroll",
+  e => {
+    if(!["transcript", "middle", "term"].includes(e.target.id) || Date.now() - selfScrollAt < 60) return;
+    document.body.classList.add("scrolling");
+    clearTimeout(scrollRest);
+    scrollRest = setTimeout(() => document.body.classList.remove("scrolling"), 250);
+  },
+  true,
+);
 
 function scroll() {
   selfScrollAt = Date.now();
-  const c = $('transcript');
+  const c = $("transcript");
   if(!c.dataset.away) c.scrollTop = c.scrollHeight;
 
-  const m = $('middle');
+  const m = $("middle");
   if(!m.dataset.away) m.scrollTop = m.scrollHeight;
-  $('term').scrollTop = $('term').scrollHeight;
+  $("term").scrollTop = $("term").scrollHeight;
 }
 
 /* ---- spinner and quips (lib/tui/quips.js, the same lines as the TUI) ---- */
 
-const SPIN_FRAMES = ['\u2598', '\u259d', '\u2597', '\u2596'];
-const SPIN_PHASE = { request: 'waiting', reasoning: 'reasoning', answer: 'streaming', toolcall: 'tool', toolresult: 'thinking' };
+const SPIN_FRAMES = ["\u2598", "\u259d", "\u2597", "\u2596"];
+const SPIN_PHASE = { request: "waiting", reasoning: "reasoning", answer: "streaming", toolcall: "tool", toolresult: "thinking" };
 /* the net records' phases are quip phases already, except this one */
-const JOB_PHASE = { 'tool-call': 'tool', idle: 'thinking' };
-let quips = null;   // the module of lib/tui/quips.js, null until loaded (the spinner then shows plain "working")
+const JOB_PHASE = { "tool-call": "tool", idle: "thinking" };
+let quips = null; // the module of lib/tui/quips.js, null until loaded (the spinner then shows plain "working")
 
-import('./quips.js').then(m => { quips = m; }, () => {});
+import("./quips.js").then( m => { quips = m;
+  },
+  () => {},
+);
 
 /* one 120 ms ticker draws the shown session's spinner: frame, a quip that holds for 4 s per phase, elapsed seconds */
 function spin() {
   const v = views.get(shown);
-  const el = $('spinner');
+  const el = $("spinner");
 
   /* a turn, else a request of local-model work (/brief, exploration) from the network pane's records */
   const job = v?.busy && v.t0 ? null : v?.netReq?.find(r => !r.done);
@@ -221,7 +254,7 @@ function spin() {
   const elapsed = Date.now() - (job ? job.t0 : v.t0);
   v.nextQuip ??= quips?.slotQuip();
 
-  el.textContent = `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.((job ? JOB_PHASE[job.phase] ?? job.phase : SPIN_PHASE[v.phase]) ?? 'thinking', elapsed) ?? 'working'}\u2026${job ? ` ${job.label}` : ''} ${(elapsed / 1000).toFixed(0)}s`;
+  el.textContent = `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.((job ? (JOB_PHASE[job.phase] ?? job.phase) : SPIN_PHASE[v.phase]) ?? "thinking", elapsed) ?? "working"}\u2026${job ? ` ${job.label}` : ""} ${(elapsed / 1000).toFixed(0)}s`;
 }
 
 setInterval(spin, 120);
@@ -238,7 +271,10 @@ function stream(v, text) {
   term(v, text);
 
   if(!v.mirror || (!v.out && !text.trim())) return;
-  if(!v.out) { v.out = mon(v, 'answer', ''); v.outRaw = ''; }
+  if(!v.out) {
+    v.out = mon(v, "answer", "");
+    v.outRaw = "";
+  }
   v.outRaw += text;
   v.out.innerHTML = answerHtml(v.outRaw);
   if(isShown(v)) scroll();
@@ -252,17 +288,17 @@ function feed(v, chunk) {
     const at = v.pending.indexOf(RS);
 
     if(at == -1) {
-      stream(v, v.pending.replace(ANSI, ''));
-      v.pending = '';
+      stream(v, v.pending.replace(ANSI, ""));
+      v.pending = "";
       return;
     }
 
-    stream(v, v.pending.slice(0, at).replace(ANSI, ''));
+    stream(v, v.pending.slice(0, at).replace(ANSI, ""));
 
-    const nl = v.pending.indexOf('\n', at);
+    const nl = v.pending.indexOf("\n", at);
 
     if(nl == -1) {
-      v.pending = v.pending.slice(at);   // wait for the rest of the line
+      v.pending = v.pending.slice(at); // wait for the rest of the line
       return;
     }
 
@@ -271,7 +307,7 @@ function feed(v, chunk) {
 
     try {
       const p = JSON.parse(body);
-      if(p.harness == 'confirm') block(v, p);
+      if(p.harness == "confirm") block(v, p);
       else term(v, `[payload ${p.harness}]\n`);
     } catch {
       term(v, `[bad payload] ${body}\n`);
@@ -281,71 +317,103 @@ function feed(v, chunk) {
 
 /* unicode art (box drawing, block elements, braille) gets a fixed-width font of its own, per paragraph: the paragraph
    is wrapped in sentinels, ansiHtml and artHtml turn them into <span class="art"> */
-const ART_ON = '\uE000', ART_OFF = '\uE001';
+const ART_ON = "\uE000",
+  ART_OFF = "\uE001";
 const ART = /[\u2500-\u259F\u2800-\u28FF]/g;
 const isArt = t => (t.match(ART) ?? []).length >= 3;
-const markArt = text => String(text).split(/(\n[ \t]*\n)/).map(p => isArt(p) ? `${ART_ON}${p}${ART_OFF}` : p).join('');
-const artHtml = html => html.replace(/\uE000/g, '<span class="art">').replace(/\uE001/g, '</span>');
+const markArt = text =>
+  String(text)
+    .split(/(\n[ \t]*\n)/)
+    .map(p => (isArt(p) ? `${ART_ON}${p}${ART_OFF}` : p))
+    .join("");
+const artHtml = html => html.replace(/\uE000/g, '<span class="art">').replace(/\uE001/g, "</span>");
 
 /* ---- monitor: activity events as coloured blocks (the TUI's palette) ---- */
 
 /* `code` spans and numbers in escaped text */
 const inline = (s, md = false) => {
-  let h = esc(s).replace(/`([^`\n]+)`/g, '<span class="code">$1</span>').replace(/(^|\n)(\d+\.)(?=\s)/g, '$1<span class="num">$2</span>');
+  let h = esc(s)
+    .replace(/`([^`\n]+)`/g, '<span class="code">$1</span>')
+    .replace(/(^|\n)(\d+\.)(?=\s)/g, '$1<span class="num">$2</span>');
 
   /* a model answer: **bold** and "# heading" lines as the TUI draws them */
-  if(md) h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)#{1,6} ([^\n]+)/g, '$1<span class="hd">$2</span>');
+  if(md) h = h.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/(^|\n)#{1,6} ([^\n]+)/g, '$1<span class="hd">$2</span>');
   return h;
 };
 
 /* a fenced line: quoted strings green, a whole-line # comment dim */
-const codeLine = l => /^\s*#/.test(l) ? `<span class="cmt">${esc(l)}</span>` : esc(l).replace(/("[^"\n]*"|'[^'\n]*')/g, '<span class="str">$1</span>');
+const codeLine = l => (/^\s*#/.test(l) ? `<span class="cmt">${esc(l)}</span>` : esc(l).replace(/("[^"\n]*"|'[^'\n]*')/g, '<span class="str">$1</span>'));
 
 /* text with ```lang fences: prose through inline(), a fence as a bordered block (an open one while streaming) */
 function hl(text, md = false) {
-  let out = '', prose = [], code = null;
+  let out = "",
+    prose = [],
+    code = null;
 
-  const flush = () => { if(prose.length) out += artHtml(inline(markArt(prose.join('\n')), md)); prose = []; };
+  const flush = () => {
+    if(prose.length) out += artHtml(inline(markArt(prose.join("\n")), md));
+    prose = [];
+  };
 
-  for(const l of text.split('\n')) {
+  for(const l of text.split("\n")) {
     const f = /^\s*```(\S*)\s*$/.exec(l);
 
     if(code) {
-      if(f) { out += `<div class="fence"><span class="label">${esc(code.lang || 'code')}</span><pre${isArt(code.lines.join('\n')) ? ' class="art"' : ''}>${code.lines.map(codeLine).join('\n')}</pre></div>`; code = null; } else code.lines.push(l);
-    } else if(f) { flush(); code = { lang: f[1], lines: [] }; } else prose.push(l);
+      if(f) {
+        out += `<div class="fence"><span class="label">${esc(code.lang || "code")}</span><pre${isArt(code.lines.join("\n")) ? ' class="art"' : ""}>${code.lines.map(codeLine).join("\n")}</pre></div>`;
+        code = null;
+      } else code.lines.push(l);
+    } else if(f) {
+      flush();
+      code = { lang: f[1], lines: [] };
+    } else prose.push(l);
   }
 
   flush();
-  if(code) out += `<div class="fence open"><span class="label">${esc(code.lang || 'code')}</span><pre${isArt(code.lines.join('\n')) ? ' class="art"' : ''}>${code.lines.map(codeLine).join('\n')}</pre></div>`;
+  if(code)
+    out += `<div class="fence open"><span class="label">${esc(code.lang || "code")}</span><pre${isArt(code.lines.join("\n")) ? ' class="art"' : ""}>${code.lines.map(codeLine).join("\n")}</pre></div>`;
   return out;
 }
 
 /* copies the text of a block (not the copy button) to the clipboard; works without a secure context too */
 function copyBlock(btn) {
   const d = btn.parentNode;
-  const text = [...d.childNodes].filter(n => n !== btn).map(n => n.innerText ?? n.textContent).join('');
-  const ok = () => { btn.classList.add('done'); setTimeout(() => btn.classList.remove('done'), 1200); };
+  const text = [...d.childNodes]
+    .filter(n => n !== btn)
+    .map(n => n.innerText ?? n.textContent)
+    .join("");
+  const ok = () => {
+    btn.classList.add("done");
+    setTimeout(() => btn.classList.remove("done"), 1200);
+  };
 
   if(navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(ok, () => {});
-  const t = document.createElement('textarea');
+  const t = document.createElement("textarea");
 
   t.value = text;
   document.body.appendChild(t);
   t.select();
-  try { document.execCommand('copy'); ok(); } catch(e) {}
+  try {
+    document.execCommand("copy");
+    ok();
+  } catch(e) {}
   t.remove();
 }
 
-document.addEventListener('click', e => { if(e.target.classList?.contains('cp')) copyBlock(e.target); });
+document.addEventListener("click", e => {
+  if(e.target.classList?.contains("cp")) copyBlock(e.target);
+});
 
 /* "openrouter/qwen/qwen3-27b" -> "qwen3-27b": the model alone, no provider or path */
 function shortModel(m) {
-  return String(m ?? '').split('/').pop();
+  return String(m ?? "")
+    .split("/")
+    .pop();
 }
 
 /* a note of the TUI log in the TUI's colours (older log lines have none and stay plain) */
 function noteHtml(text) {
-  const t = String(text ?? '');
+  const t = String(text ?? "");
 
   return /\x1b\[/.test(t) ? ansiHtml(t) : plainNoteHtml(t);
 }
@@ -357,27 +425,28 @@ const modelTiers = new Map();
    after each slash. A model name (hyphenated with a digit, or name:tag) is one word in its strength colour; digits
    inside a word are not numbers */
 function plainNoteHtml(t) {
-  const re = /(~?\/[\w.@%+-]+(?:\/[\w.@%+-]+)*|\b[\w-]+(?:\.[\w-]+)*\.(?:txt|json|js|mjs|md|c|h|cpp|cmake|sh|yaml|yml)\b)|([A-Za-z][\w.]*(?:-[\w.]+)+(?::[\w.-]+)?|[A-Za-z][\w.]*:\d+(?:\.\d+)?b[\w-]*)|((?<![\w.-])~?\d[\d.,]*(?:k|M|ms|s|%)?(?![\w-]))|^([a-z][\w -]{0,24}?):/g;
+  const re =
+    /(~?\/[\w.@%+-]+(?:\/[\w.@%+-]+)*|\b[\w-]+(?:\.[\w-]+)*\.(?:txt|json|js|mjs|md|c|h|cpp|cmake|sh|yaml|yml)\b)|([A-Za-z][\w.]*(?:-[\w.]+)+(?::[\w.-]+)?|[A-Za-z][\w.]*:\d+(?:\.\d+)?b[\w-]*)|((?<![\w.-])~?\d[\d.,]*(?:k|M|ms|s|%)?(?![\w-]))|^([a-z][\w -]{0,24}?):/g;
 
   return esc(t).replace(re, (m, path, model, num, key) => {
-    if(path) return `<span class="n-path">${path.replace(/\//g, '/<wbr>')}</span>`;
+    if(path) return `<span class="n-path">${path.replace(/\//g, "/<wbr>")}</span>`;
     if(model) {
       if(!/\d/.test(model)) return m;
-      const tier = modelTiers.get(model) ?? modelTiers.get(model.split(':')[0]);
+      const tier = modelTiers.get(model) ?? modelTiers.get(model.split(":")[0]);
 
-      return `<span class="n-model"${tier == null ? '' : ` style="color:${strengthHex(tier)}"`}>${model}</span>`;
+      return `<span class="n-model"${tier == null ? "" : ` style="color:${strengthHex(tier)}"`}>${model}</span>`;
     }
     return num ? `<span class="n-num">${num}</span>` : `<span class="n-key">${key}</span>:`;
   });
 }
 
 function mon(v, cls, html) {
-  v.out = null;   // a new block ends the growing stream block
-  const d = document.createElement('div');
-  d.className = 'transcript-entry ' + cls;
-  d.setAttribute('data-label', cls.split(' ')[0]);
+  v.out = null; // a new block ends the growing stream block
+  const d = document.createElement("div");
+  d.className = "transcript-entry " + cls;
+  d.setAttribute("data-label", cls.split(" ")[0]);
   d.innerHTML = html;
-  if(!/\b(tool|idle|timing)\b/.test(cls)) d.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
+  if(!/\b(tool|idle|timing)\b/.test(cls)) d.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
   v.transcript.appendChild(d);
   if(isShown(v)) scroll();
   return d;
@@ -386,61 +455,74 @@ function mon(v, cls, html) {
 /* grep-style result "file:12:text" -> {file, text}: one file gives the pane title and rows "12:text"; several
    files give a header row per run of lines; null when a line does not have the shape */
 function grepResult(text) {
-  const lines = String(text ?? '').split('\n').filter(l => l != '');
+  const lines = String(text ?? "")
+    .split("\n")
+    .filter(l => l != "");
   const rows = lines.map(l => /^([^\s:][^:]*):(\d+):(.*)$/.exec(l));
 
   if(!rows.length || rows.some(r => !r)) return null;
 
   const files = [...new Set(rows.map(r => r[1]))];
 
-  if(files.length == 1) return { file: files[0], text: rows.map(r => `${r[2]}:${r[3]}`).join('\n') };
+  if(files.length == 1) return { file: files[0], text: rows.map(r => `${r[2]}:${r[3]}`).join("\n") };
 
-  let last = '';
-  return { file: null, text: rows.map(r => (r[1] == last ? '' : `${(last = r[1])}\n`) + `${r[2]}:${r[3]}`).join('\n') };
+  let last = "";
+  return { file: null, text: rows.map(r => (r[1] == last ? "" : `${(last = r[1])}\n`) + `${r[2]}:${r[3]}`).join("\n") };
 }
 
 /* a tool result as a block: a grep result gets its file as the pane title and only line numbers inside */
 function monResult(v, prefix, text, ansi) {
   const g = ansi ? null : grepResult(text);
-  const n = String(text ?? '').replace(/\n+$/, '').split('\n').length;
-  const sum = `<div class="rsum"><span class="rg">\u23bf</span> <span class="n-num">${n}</span> line${n == 1 ? '' : 's'}, <span class="n-num">${String(text ?? '').length}</span> chars</div>`;   // Verbose off: this line only, as in the TUI
-  const d = mon(v, 'result', `${sum}<div class="hs">${prefix}${resultText(v, g ? g.text : text, ansi)}</div>`);
+  const n = String(text ?? "")
+    .replace(/\n+$/, "")
+    .split("\n").length;
+  const sum = `<div class="rsum"><span class="rg">\u23bf</span> <span class="n-num">${n}</span> line${n == 1 ? "" : "s"}, <span class="n-num">${String(text ?? "").length}</span> chars</div>`; // Verbose off: this line only, as in the TUI
+  const d = mon(v, "result", `${sum}<div class="hs">${prefix}${resultText(v, g ? g.text : text, ansi)}</div>`);
 
-  if(g?.file) d.setAttribute('data-label', g.file);
+  if(g?.file) d.setAttribute("data-label", g.file);
   return d;
 }
 
 /* a tool result in both sizes; CSS shows the short one (3 lines and a count) or the long one (12 lines), so the
    Verbose switch works on what is already printed */
 function resultText(v, text, ansi) {
-  const lines = (text ?? '').split('\n');
-  const fmt = (n, note) => (ansi ? ansiHtml(ansi.split('\n').slice(0, n).join('\n')) : artHtml(esc(markArt(lines.slice(0, n).join('\n'))).replace(/\b\d+\b/g, '<span class="num">$&</span>'))) + note;
-  const more = lines.length > 3 ? `\n\u2026 ${lines.length - 3} more lines (Verbose shows them)` : '';
+  const lines = (text ?? "").split("\n");
+  const fmt = (n, note) => (ansi ? ansiHtml(ansi.split("\n").slice(0, n).join("\n")) : artHtml(esc(markArt(lines.slice(0, n).join("\n"))).replace(/\b\d+\b/g, '<span class="num">$&</span>'))) + note;
+  const more = lines.length > 3 ? `\n\u2026 ${lines.length - 3} more lines (Verbose shows them)` : "";
 
-  return lines.length <= 3 ? fmt(3, '') : `<span class="vshort">${fmt(3, more)}</span><span class="vlong">${fmt(12, '')}</span>`;
+  return lines.length <= 3 ? fmt(3, "") : `<span class="vshort">${fmt(3, more)}</span><span class="vlong">${fmt(12, "")}</span>`;
 }
 
-const WRITE_TOOLS = new Set(['edit_file', 'insert_above', 'write_file']);
+const WRITE_TOOLS = new Set(["edit_file", "insert_above", "write_file"]);
 
 /* what a write tool changes, as [sign, line] rows: edit_file -> old lines '-', new lines '+' */
 function diffRows(name, a = {}) {
-  const rows = (t, sign) => String(t ?? '').split('\n').map(l => [sign, l]);
+  const rows = (t, sign) =>
+    String(t ?? "")
+      .split("\n")
+      .map(l => [sign, l]);
 
-  if(name == 'edit_file') return [...rows(a.old_string, '-'), ...rows(a.new_string, '+')];
-  if(name == 'insert_above') return [[' ', `above: ${a.anchor ?? '?'}`], ...rows(a.text, '+')];
-  return rows(a.content, '+');
+  if(name == "edit_file") return [...rows(a.old_string, "-"), ...rows(a.new_string, "+")];
+  if(name == "insert_above") return [[" ", `above: ${a.anchor ?? "?"}`], ...rows(a.text, "+")];
+  return rows(a.content, "+");
 }
 
 /* a write tool call as a bordered card with a red/green diff; toolresult closes it with the check or cross */
 function writeCard(v, ev) {
   const rows = diffRows(ev.name, ev.args);
-  const cls = { '-': 'del', '+': 'add', ' ': 'ctx' };
-  const part = n => rows.slice(0, n).map(([s, l]) => `<div class="${cls[s]}">${s} ${esc(l)}</div>`).join('');
-  const body = rows.length <= 20 ? part(20)
-    : `<span class="vshort">${part(20)}<div class="idle">\u2026 ${rows.length - 20} more lines (Verbose shows them)</div></span>` +
-      `<span class="vlong">${part(200)}${rows.length > 200 ? `<div class="idle">\u2026 ${rows.length - 200} more lines</div>` : ''}</span>`;
+  const cls = { "-": "del", "+": "add", " ": "ctx" };
+  const part = n =>
+    rows
+      .slice(0, n)
+      .map(([s, l]) => `<div class="${cls[s]}">${s} ${esc(l)}</div>`)
+      .join("");
+  const body =
+    rows.length <= 20
+      ? part(20)
+      : `<span class="vshort">${part(20)}<div class="idle">\u2026 ${rows.length - 20} more lines (Verbose shows them)</div></span>` +
+        `<span class="vlong">${part(200)}${rows.length > 200 ? `<div class="idle">\u2026 ${rows.length - 200} more lines</div>` : ""}</span>`;
 
-  return { name: ev.name, el: mon(v, 'card', `<span class="label"><b>\u2026</b> ${esc(ev.name)} ${esc(ev.args?.path ?? '')}</span>${body}`) };
+  return { name: ev.name, el: mon(v, "card", `<span class="label"><b>\u2026</b> ${esc(ev.name)} ${esc(ev.args?.path ?? "")}</span>${body}`) };
 }
 
 /* the text of a panel: the table stays as it is (fixed font, scrolls sideways); the text under its last row, such as a
@@ -448,13 +530,20 @@ function writeCard(v, ev) {
    split into one entry per line */
 function panelBody(body) {
   const one = t => (/\x1b\[/.test(t) ? ansiHtml(t) : hl(t));
-  const strip = l => l.replace(/\x1b\[[0-9;]*m/g, '');
-  const lines = body.split('\n');
+  const strip = l => l.replace(/\x1b\[[0-9;]*m/g, "");
+  const lines = body.split("\n");
   const gap = l => /\S {2,}\S/.test(strip(l));
-  const gaps = lines.map((l, i) => gap(l) ? i : -1).filter(i => i >= 0);
+  const gaps = lines.map((l, i) => (gap(l) ? i : -1)).filter(i => i >= 0);
   const last = gaps[gaps.length - 1];
-  const foot = gaps.length < 2 ? [] : lines.slice(last + 1).map(strip).map(l => l.trim()).filter(Boolean);
-  const text = foot.join(' ');
+  const foot =
+    gaps.length < 2
+      ? []
+      : lines
+          .slice(last + 1)
+          .map(strip)
+          .map(l => l.trim())
+          .filter(Boolean);
+  const text = foot.join(" ");
 
   if(text.length <= 40) return one(body);
 
@@ -462,40 +551,45 @@ function panelBody(body) {
   const parts = [];
   let dot = false;
 
-  for(const x of text.split(' \u00b7 ')) {
-    if(x === '') { dot = true; continue; }
-    parts.push((dot ? '\u00b7 ' : '') + x);
+  for(const x of text.split(" \u00b7 ")) {
+    if(x === "") {
+      dot = true;
+      continue;
+    }
+    parts.push((dot ? "\u00b7 " : "") + x);
     dot = false;
   }
   const entries = parts.length >= 3 ? parts : [text];
-  const sym = { '\u2714': 'ok', '\u25cc': 'wait' };
+  const sym = { "\u2714": "ok", "\u25cc": "wait" };
   const row = e => `<div>${esc(e).replace(/^(\S)(?= )/, (m, c) => (sym[c] ? `<span class="lg-${sym[c]}">${c}</span>` : m))}</div>`;
   /* the entries that start with a symbol are the legend (tinted box); the rest are hints under it */
   const nleg = entries.findIndex(e => !/^[\u2714\u25cc\u00b7] /.test(e));
   const key = nleg < 0 ? entries.length : nleg;
-  const box = key ? `<span class="legend-box">${entries.slice(0, key).map(row).join('')}</span>` : '';
+  const box = key ? `<span class="legend-box">${entries.slice(0, key).map(row).join("")}</span>` : "";
 
-  return `${one(lines.slice(0, last + 1).join('\n'))}\n<span class="prose">${box}${entries.slice(key).map(row).join('')}</span>`;
+  return `${one(lines.slice(0, last + 1).join("\n"))}\n<span class="prose">${box}${entries.slice(key).map(row).join("")}</span>`;
 }
 
 /* a panel of the TUI as a card: title, then its text; a live panel (ev.id) is redrawn where it stands; a verbose-only
    one is hidden by CSS until Verbose is on, so the switch works backwards too */
 function panelBlock(v, ev) {
-  const lines = String(ev.text ?? '').replace(/\n+$/, '').split('\n');
-  const body = lines.slice(0, 400).join('\n') + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : '');
-  const plainTitle = String(ev.title ?? '').replace(/\x1b\[[0-9;]*m/g, '');
-  const plain = /^\s*\/(model|restart|route)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3);   // /model, or a short local result such as /route: coloured wrapped text, no box
+  const lines = String(ev.text ?? "")
+    .replace(/\n+$/, "")
+    .split("\n");
+  const body = lines.slice(0, 400).join("\n") + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : "");
+  const plainTitle = String(ev.title ?? "").replace(/\x1b\[[0-9;]*m/g, "");
+  const plain = /^\s*\/(model|restart|route)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3); // /model, or a short local result such as /route: coloured wrapped text, no box
   const think = /^\W*reasoning/i.test(plainTitle);
-  const html = `<span class="label">${ansiHtml(ev.title ?? '')}</span><div class="hs${plain ? ' wrap' : /^\W*reasoning/i.test(plainTitle) ? ' rwrap' : ''}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
+  const html = `<span class="label">${ansiHtml(ev.title ?? "")}</span><div class="hs${plain ? " wrap" : /^\W*reasoning/i.test(plainTitle) ? " rwrap" : ""}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
 
   if(el) {
     el.innerHTML = html;
-    el.classList.toggle('plain', plain);
-    el.classList.toggle('think', think);
-    el.insertAdjacentHTML('beforeend', '<button class="cp" title="copy this block">\u29c9</button>');
+    el.classList.toggle("plain", plain);
+    el.classList.toggle("think", think);
+    el.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
   } else {
-    el = mon(v, `tpanel${plain ? ' plain' : ''}${think ? ' think' : ''}${ev.vonly ? ' vonly' : ''}`, html);
+    el = mon(v, `tpanel${plain ? " plain" : ""}${think ? " think" : ""}${ev.vonly ? " vonly" : ""}`, html);
     if(ev.id) v.panels.set(ev.id, el);
   }
   if(isShown(v)) scroll();
@@ -503,7 +597,7 @@ function panelBlock(v, ev) {
 
 /* the input line's placeholder: the suggested next prompt of the shown session, else the plain hint */
 function paintSuggest(v) {
-  $('input').placeholder = v?.suggest || 'message or command';
+  $("input").placeholder = v?.suggest || "message or command";
 }
 
 /* the slash commands the harness runs at once while the model works (INSTANT in repl.js); a line matching one is not
@@ -511,7 +605,13 @@ function paintSuggest(v) {
 let instantRes = [];
 
 function setInstant(list) {
-  instantRes = (list ?? []).flatMap(src => { try { return [new RegExp(src)]; } catch { return []; } });
+  instantRes = (list ?? []).flatMap(src => {
+    try {
+      return [new RegExp(src)];
+    } catch {
+      return [];
+    }
+  });
 }
 
 const isInstant = line => instantRes.some(re => re.test(line.trim()));
@@ -521,52 +621,63 @@ const isInstant = line => instantRes.some(re => re.test(line.trim()));
 function paintSend(v) {
   const busy = !!v?.busy;
 
-  const text = !!$('input').value.trim();
+  const text = !!$("input").value.trim();
 
-  $('send').textContent = busy ? 'Queue' : 'Send';
-  $('send').disabled = !v;
-  $('send').hidden = !text;
-  $('stop').hidden = !busy || text;
+  $("send").textContent = busy ? "Queue" : "Send";
+  $("send").disabled = !v;
+  $("send").hidden = !text;
+  $("stop").hidden = !busy || text;
 }
 
 function activity(v, ev) {
   const { phase } = ev;
   /* the prompt a yield_control proposes: put into the input when it is empty, else its grey placeholder and Tab takes it */
-  if(phase == 'suggest') {
-    v.suggest = String(ev.text ?? '');
+  if(phase == "suggest") {
+    v.suggest = String(ev.text ?? "");
     /* the input is still empty: the prompt goes into it, to send or edit */
-    if(isShown(v) && !$('input').value && v.suggest) { $('input').value = v.suggest; v.suggest = ''; }
+    if(isShown(v) && !$("input").value && v.suggest) {
+      $("input").value = v.suggest;
+      v.suggest = "";
+    }
     if(isShown(v)) paintSuggest(v);
     return;
   }
-  if(phase != 'idle' && !v.busy && v.suggest) { v.suggest = ''; if(isShown(v)) paintSuggest(v); }   // a new turn drops it
+  if(phase != "idle" && !v.busy && v.suggest) {
+    v.suggest = "";
+    if(isShown(v)) paintSuggest(v);
+  } // a new turn drops it
 
-  const aside = phase == 'panel' || phase == 'note';   // printed by the TUI, not a step of the model
+  const aside = phase == "panel" || phase == "note"; // printed by the TUI, not a step of the model
 
   /* a redraw of a live panel (same id) is not a new block: the answer keeps streaming into its pane */
-  if(aside) { if(!(ev.id && v.panels.has(ev.id))) v.cur = null; return phase == 'panel' ? panelBlock(v, ev) : mon(v, 'tnote', noteHtml(ev.text)); }
+  if(aside) {
+    if(!(ev.id && v.panels.has(ev.id))) v.cur = null;
+    return phase == "panel" ? panelBlock(v, ev) : mon(v, "tnote", noteHtml(ev.text));
+  }
 
-  v.busy = phase != 'idle';
+  v.busy = phase != "idle";
   v.phase = phase;
   if(isShown(v)) paintSend(v);
-  if(v.busy && !v.t0) { v.t0 = Date.now(); v.reqs = 0; }   // attached mid-turn: time from the first event seen
+  if(v.busy && !v.t0) {
+    v.t0 = Date.now();
+    v.reqs = 0;
+  } // attached mid-turn: time from the first event seen
   renderSessions();
 
-  if(phase == 'reasoning' || phase == 'answer') {
+  if(phase == "reasoning" || phase == "answer") {
     /* a stream that opens with nothing (a turn that only calls tools) makes no empty pane */
-    if(v.cur?.phase != phase && !/\S/.test(ev.text ?? '')) return;
+    if(v.cur?.phase != phase && !/\S/.test(ev.text ?? "")) return;
     if(v.cur?.phase != phase) {
       /* the title names the model when it differs from the last one named: "answer \u00b7 qwen3-27b" */
-      const sfx = v.model && v.model != v.titled ? ` \u00b7 ${shortModel(v.model)}` : '';
+      const sfx = v.model && v.model != v.titled ? ` \u00b7 ${shortModel(v.model)}` : "";
 
       if(sfx) v.titled = v.model;
-      v.cur = { phase, sfx, raw: '', el: mon(v, phase == 'reasoning' ? 'box' : 'answer', '') };
+      v.cur = { phase, sfx, raw: "", el: mon(v, phase == "reasoning" ? "box" : "answer", "") };
       v.cur.el.dataset.sfx = sfx;
     }
-    v.cur.raw += ev.text ?? '';
+    v.cur.raw += ev.text ?? "";
     /* as in the TUI: reasoning in a box titled with the model; an answer without a box, led by the gradient mark */
-    v.cur.el.innerHTML = phase == 'reasoning' ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>${hl(v.cur.raw.trim())}`
-      : answerHtml(v.cur.raw);
+    v.cur.el.innerHTML = phase == "reasoning" ? `<span class="label">reasoning${esc(v.cur.sfx)}</span>${hl(v.cur.raw.trim())}` : answerHtml(v.cur.raw);
     if(isShown(v)) scroll();
     return;
   }
@@ -574,83 +685,105 @@ function activity(v, ev) {
   v.cur = null;
 
   switch (phase) {
-    case 'request':
-      if(!v.t0) { v.t0 = Date.now(); v.reqs = 0; }
+    case "request":
+      if(!v.t0) {
+        v.t0 = Date.now();
+        v.reqs = 0;
+      }
       v.reqs++;
       v.model = ev.model;
       /* as the TUI's request panel title ("\u2192 model \u00b7 N messages"), a dim note, only with Verbose on */
-      mon(v, 'tnote vonly', `<span class="n-key">\u2192</span> <span class="n-model">${esc(shortModel(ev.model))}</span> \u00b7 <span class="n-num">${ev.messages ?? '?'}</span> messages`);
+      mon(v, "tnote vonly", `<span class="n-key">\u2192</span> <span class="n-model">${esc(shortModel(ev.model))}</span> \u00b7 <span class="n-num">${ev.messages ?? "?"}</span> messages`);
       break;
-    case 'toolcall': {
-      if(WRITE_TOOLS.has(ev.name)) { v.card = writeCard(v, ev); break; }
+    case "toolcall": {
+      if(WRITE_TOOLS.has(ev.name)) {
+        v.card = writeCard(v, ev);
+        break;
+      }
 
-      const args = Object.entries(ev.args ?? {}).map(([k, x]) => `${k}=${typeof x == 'string' ? x : JSON.stringify(x)}`).join(' ');
+      const args = Object.entries(ev.args ?? {})
+        .map(([k, x]) => `${k}=${typeof x == "string" ? x : JSON.stringify(x)}`)
+        .join(" ");
       const targs = args.length <= 240 ? esc(args) : `<span class="vshort">${esc(args.slice(0, 240))}</span><span class="vlong">${esc(args.slice(0, 600))}</span>`;
 
-      mon(v, 'tool', `<span class="dot">●</span> <span class="tname" style="color:var(--r-tool-${esc(ev.name)}, var(--r-accent, #2dd4bf))">${esc(ev.name)}</span> <span class="targs">${targs}</span>`);
+      mon(v, "tool", `<span class="dot">●</span> <span class="tname" style="color:var(--r-tool-${esc(ev.name)}, var(--r-accent, #2dd4bf))">${esc(ev.name)}</span> <span class="targs">${targs}</span>`);
       break;
     }
-    case 'toolresult': {
+    case "toolresult": {
       const c = v.card?.name == ev.name ? v.card : null;
 
-      if(!c) { monResult(v, '└ ', ev.text, ev.ansi); break; }
+      if(!c) {
+        monResult(v, "└ ", ev.text, ev.ansi);
+        break;
+      }
 
-      const failed = /^(error|\(declined)/.test(ev.text ?? '');
+      const failed = /^(error|\(declined)/.test(ev.text ?? "");
 
       v.card = null;
-      c.el.classList.add(failed ? 'err' : 'done');
-      c.el.querySelector('.label b').textContent = failed ? '\u2718' : '\u2714';
-      if(failed) c.el.insertAdjacentHTML('beforeend', `<div class="del">${esc((ev.text ?? '').split('\n')[0])}</div>`);
+      c.el.classList.add(failed ? "err" : "done");
+      c.el.querySelector(".label b").textContent = failed ? "\u2718" : "\u2714";
+      if(failed) c.el.insertAdjacentHTML("beforeend", `<div class="del">${esc((ev.text ?? "").split("\n")[0])}</div>`);
       break;
     }
-    case 'idle':
+    case "idle":
       if(v.t0) {
         const secs = ((Date.now() - v.t0) / 1000).toFixed(1);
-        const seen = v.reqs ? ` - <span class="model">${esc(shortModel(v.model))}</span>, <span class="tok">${v.reqs}</span> request${v.reqs == 1 ? '' : 's'}` : '';
-        mon(v, 'timing', `${quips ? esc(quips.done(secs)) : `done in <span class="t">${secs}s</span>`}${seen}`);
+        const seen = v.reqs ? ` - <span class="model">${esc(shortModel(v.model))}</span>, <span class="tok">${v.reqs}</span> request${v.reqs == 1 ? "" : "s"}` : "";
+        mon(v, "timing", `${quips ? esc(quips.done(secs)) : `done in <span class="t">${secs}s</span>`}${seen}`);
         v.t0 = null;
         v.nextQuip = null;
-      } else mon(v, 'idle', '— idle');
+      } else mon(v, "idle", "— idle");
       break;
-    default: mon(v, 'idle', esc(`-- ${phase}`));
+    default:
+      mon(v, "idle", esc(`-- ${phase}`));
   }
 }
 
 /* ---- asks: the session's approvals and questions (ask_open), answered here, in the TUI or by phalanx-ctl ---- */
 
 /* the lines of a diff or command, coloured by their first character */
-const detailHtml = text => text.split('\n').map(l => `<div class="${l[0] == '-' ? 'del' : l[0] == '+' ? 'add' : 'ctx'}">${esc(l)}</div>`).join('');
+const detailHtml = text =>
+  text
+    .split("\n")
+    .map(l => `<div class="${l[0] == "-" ? "del" : l[0] == "+" ? "add" : "ctx"}">${esc(l)}</div>`)
+    .join("");
 
 function askOpen(v, ev) {
   v.asks ??= new Map();
-  if(v.asks.has(ev.promptId)) return;   // sent again on re-attach
+  if(v.asks.has(ev.promptId)) return; // sent again on re-attach
 
-  const el = mon(v, 'ask', `<span class="label">? ${esc(ev.kind)}</span>` +
-    (ev.message ? `<div class="msg">${esc(ev.message)}</div>` : '') +
-    `<div class="q">${esc(ev.title)}</div>` +
-    (ev.detail ? `<div class="detail">${detailHtml(ev.detail)}</div>` : '') +
-    '<div class="opts"></div><div class="res"></div>');
-  const opts = el.querySelector('.opts');
+  const el = mon(
+    v,
+    "ask",
+    `<span class="label">? ${esc(ev.kind)}</span>` +
+      (ev.message ? `<div class="msg">${esc(ev.message)}</div>` : "") +
+      `<div class="q">${esc(ev.title)}</div>` +
+      (ev.detail ? `<div class="detail">${detailHtml(ev.detail)}</div>` : "") +
+      '<div class="opts"></div><div class="res"></div>',
+  );
+  const opts = el.querySelector(".opts");
   const reply = body => {
-    for(const b of el.querySelectorAll('button, input')) b.disabled = true;
-    el.querySelector('.res').textContent = 'sent, waiting for the session...';
-    sendMsg({ type: 'ask_reply', session_id: v.id, promptId: ev.promptId, ...body });
+    for(const b of el.querySelectorAll("button, input")) b.disabled = true;
+    el.querySelector(".res").textContent = "sent, waiting for the session...";
+    sendMsg({ type: "ask_reply", session_id: v.id, promptId: ev.promptId, ...body });
   };
 
-  if(ev.kind == 'ask') {
-    const input = document.createElement('input');
-    const send = document.createElement('button');
+  if(ev.kind == "ask") {
+    const input = document.createElement("input");
+    const send = document.createElement("button");
 
-    input.placeholder = 'answer';
-    send.textContent = 'Answer';
+    input.placeholder = "answer";
+    send.textContent = "Answer";
     send.onclick = () => reply({ text: input.value });
-    input.onkeydown = e => { if(e.key == 'Enter') send.click(); };
+    input.onkeydown = e => {
+      if(e.key == "Enter") send.click();
+    };
     opts.append(input, send);
   } else
     ev.options.forEach((o, i) => {
-      const b = document.createElement('button');
+      const b = document.createElement("button");
       b.textContent = o;
-      b.className = i == ev.options.length - 1 ? 'no' : i == 0 ? 'yes' : '';
+      b.className = i == ev.options.length - 1 ? "no" : i == 0 ? "yes" : "";
       b.onclick = () => reply({ choice: i });
       opts.append(b);
     });
@@ -658,7 +791,8 @@ function askOpen(v, ev) {
   v.asks.set(ev.promptId, { el, ev });
   v.attn = !isShown(v);
   term(v, `? ${ev.title} (answer in the Monitor view, the TUI or phalanx-ctl)\n`);
-  if(isShown(v)) setView('monitor'); else renderSessions();
+  if(isShown(v)) setView("monitor");
+  else renderSessions();
   scroll();
 }
 
@@ -669,13 +803,13 @@ function askResolved(v, ev) {
 
   const what = ev.choice != null ? a.ev.options[ev.choice] : ev.text;
 
-  for(const b of a.el.querySelectorAll('button, input')) b.disabled = true;
-  a.el.classList.add('done');
-  a.el.querySelector('.res').textContent = `answered by ${ev.by}: ${what ?? ''}${ev.note ? ` (${ev.note})` : ''}`;
-  term(v, `> ${what ?? ''} (${ev.by})\n`);
+  for(const b of a.el.querySelectorAll("button, input")) b.disabled = true;
+  a.el.classList.add("done");
+  a.el.querySelector(".res").textContent = `answered by ${ev.by}: ${what ?? ""}${ev.note ? ` (${ev.note})` : ""}`;
+  term(v, `> ${what ?? ""} (${ev.by})\n`);
 
   /* the same approval also came as the \x1e AST modal: close that one too */
-  if(a.ev.title == 'Allow execution?' && v.block) {
+  if(a.ev.title == "Allow execution?" && v.block) {
     v.block = null;
     if(isShown(v)) hideBlock();
   }
@@ -685,60 +819,82 @@ function askError(v, ev) {
   const a = v.asks?.get(ev.promptId);
 
   if(!a) return;
-  a.el.querySelector('.res').textContent = `refused: ${ev.error}`;
-  if(ev.error != 'not pending') for(const b of a.el.querySelectorAll('button, input')) b.disabled = false;
+  a.el.querySelector(".res").textContent = `refused: ${ev.error}`;
+  if(ev.error != "not pending") for(const b of a.el.querySelectorAll("button, input")) b.disabled = false;
 }
 
 /* the socket is gone: what is still open cannot be answered from here */
 function staleAsks() {
   for(const v of views.values())
     for(const { el } of v.asks?.values() ?? [])
-      if(!el.classList.contains('done')) {
-        el.classList.add('done');
-        for(const b of el.querySelectorAll('button, input')) b.disabled = true;
-        el.querySelector('.res').textContent = 'connection lost';
+      if(!el.classList.contains("done")) {
+        el.classList.add("done");
+        for(const b of el.querySelectorAll("button, input")) b.disabled = true;
+        el.querySelector(".res").textContent = "connection lost";
       }
 }
 
 function sessionEvent(v, ev) {
   switch (ev.type) {
-    case 'hello': v.caps = ev.caps ?? []; askModels(v); break;
-    case 'ask_open': askOpen(v, ev); break;
-    case 'ask_resolved': askResolved(v, ev); break;
-    case 'ask_error': askError(v, ev); break;
-    case 'ping_ack': mon(v, 'tnote', noteHtml(`ping delivered: ${JSON.stringify(ev.payload) ?? ''}`)); break;
-    case 'activity': activity(v, ev); break;
-    case 'waiting':
+    case "hello":
+      v.caps = ev.caps ?? [];
+      askModels(v);
+      break;
+    case "ask_open":
+      askOpen(v, ev);
+      break;
+    case "ask_resolved":
+      askResolved(v, ev);
+      break;
+    case "ask_error":
+      askError(v, ev);
+      break;
+    case "ping_ack":
+      mon(v, "tnote", noteHtml(`ping delivered: ${JSON.stringify(ev.payload) ?? ""}`));
+      break;
+    case "activity":
+      activity(v, ev);
+      break;
+    case "waiting":
       v.attn = !isShown(v);
-      mon(v, 'waiting', `waiting for you at the terminal (${esc(ev.kind)}): ${esc(ev.text)}`);
+      mon(v, "waiting", `waiting for you at the terminal (${esc(ev.kind)}): ${esc(ev.text)}`);
       renderSessions();
       break;
-    case 'bg': {
+    case "bg": {
       /* a background event of the harness (key, proxy exit, failover, quota ...): one line, coloured by its level */
-      const col = { good: '#4ade80', warn: '#fbbf24', bad: '#f87171' }[ev.level];
-      mon(v, `tnote${ev.always ? '' : ' vonly'}`, `<span style="${col ? `color:${col}` : 'opacity:.7'}">${esc(ev.kind)}  ${esc(ev.text)}</span>`);
+      const col = { good: "#4ade80", warn: "#fbbf24", bad: "#f87171" }[ev.level];
+      mon(v, `tnote${ev.always ? "" : " vonly"}`, `<span style="${col ? `color:${col}` : "opacity:.7"}">${esc(ev.kind)}  ${esc(ev.text)}</span>`);
       break;
     }
-    case 'ready': v.cur = null; v.busy = false; if(isShown(v)) paintSend(v); renderSessions(); break;
+    case "ready":
+      v.cur = null;
+      v.busy = false;
+      if(isShown(v)) paintSend(v);
+      renderSessions();
+      break;
   }
 }
 
 /* ---- history: the saved conversation (session cache), shown before the live events ---- */
 
-const textOf = c => typeof c == 'string' ? c : Array.isArray(c) ? c.map(p => p?.text ?? '').join('') : String(c ?? '');
-const argsText = (args, max) => Object.entries(args ?? {}).map(([k, x]) => `${k}=${typeof x == 'string' ? x : JSON.stringify(x)}`).join(' ').slice(0, max);
+const textOf = c => (typeof c == "string" ? c : Array.isArray(c) ? c.map(p => p?.text ?? "").join("") : String(c ?? ""));
+const argsText = (args, max) =>
+  Object.entries(args ?? {})
+    .map(([k, x]) => `${k}=${typeof x == "string" ? x : JSON.stringify(x)}`)
+    .join(" ")
+    .slice(0, max);
 
 /* a long saved prompt shows its first lines and a count */
 function clip(text, max = 8) {
-  const lines = text.split('\n');
-  return lines.length > max ? `${lines.slice(0, max).join('\n')}\n\u2026 ${lines.length - max} more lines` : text;
+  const lines = text.split("\n");
+  return lines.length > max ? `${lines.slice(0, max).join("\n")}\n\u2026 ${lines.length - max} more lines` : text;
 }
 
 /* a long saved text shows its first lines open and the rest folded in */
 function fold(text, max = 8) {
-  const lines = text.split('\n');
+  const lines = text.split("\n");
   if(lines.length <= max) return esc(text);
-  return `${esc(lines.slice(0, max).join('\n'))}<details><summary>\u2026 ${lines.length - max} more lines</summary>${esc(lines.slice(max).join('\n'))}</details>`;
+  return `${esc(lines.slice(0, max).join("\n"))}<details><summary>\u2026 ${lines.length - max} more lines</summary>${esc(lines.slice(max).join("\n"))}</details>`;
 }
 
 /* a prompt as the TUI draws it: a teal "\u276f", then the text in bold bright white (`html` is already escaped) */
@@ -752,73 +908,85 @@ const answerHtml = text => `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u26
 async function history(v, h) {
   const log = [...(h.log ?? [])].sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.at ?? 0) - (b.at ?? 0));
   let li = 0;
-  const saved = new Set(h.data.filter(m => m.role == 'user').map(m => textOf(m.content).trim()));
+  const saved = new Set(h.data.filter(m => m.role == "user").map(m => textOf(m.content).trim()));
 
   const upto = n => {
     while(li < log.length && (log[li].n ?? 0) <= n) {
       const e = log[li++];
       /* a prompt typed on the TUI: skipped when the history holds it as a user message, else (turn still running) shown */
-      if(e.note && /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) && saved.has(e.text.replace(/\x1b\[[\d;]*m/g, '').slice(2).trim())) continue;
-      if(e.note) mon(v, 'tnote', noteHtml(e.text));
+      if(
+        e.note &&
+        /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) &&
+        saved.has(
+          e.text
+            .replace(/\x1b\[[\d;]*m/g, "")
+            .slice(2)
+            .trim(),
+        )
+      )
+        continue;
+      if(e.note) mon(v, "tnote", noteHtml(e.text));
       else panelBlock(v, { ...e, id: undefined });
     }
   };
 
   if(h.total > h.data.length) {
-    mon(v, 'idle', `\u2026 ${h.total - h.data.length} earlier messages not shown`);
+    mon(v, "idle", `\u2026 ${h.total - h.data.length} earlier messages not shown`);
     term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
   }
 
   for(const [k, m] of h.data.entries()) {
     if(k && k % 25 == 0) {
-      setLoad(v, 40 + (55 * k) / h.data.length);   // a frame between chunks, so the bar paints
+      setLoad(v, 40 + (55 * k) / h.data.length); // a frame between chunks, so the bar paints
       await nextFrame();
     }
 
     const text = textOf(m.content);
 
     upto(m.i ?? 0);
-    if(m.role == 'system') {
-      mon(v, 'tsystem', `<span class="label">system</span>${fold(text, 4)}`);
+    if(m.role == "system") {
+      mon(v, "tsystem", `<span class="label">system</span>${fold(text, 4)}`);
       term(v, `[system] ${text}\n`);
-    } else if(m.role == 'user') {
-      mon(v, 'uprompt', promptHtml(fold(text)));
+    } else if(m.role == "user") {
+      mon(v, "uprompt", promptHtml(fold(text)));
       term(v, `> ${text}\n`);
-    } else if(m.role == 'assistant') {
+    } else if(m.role == "assistant") {
       if(text) {
-        mon(v, 'answer', answerHtml(text));
+        mon(v, "answer", answerHtml(text));
         term(v, `${text}\n`);
       }
 
       for(const tc of m.toolCalls ?? []) {
-        mon(v, 'tool', `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`);
+        mon(v, "tool", `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`);
         term(v, `* ${tc.name} ${argsText(tc.args, 240)}\n`);
       }
-    } else if(m.role == 'tool') {
-      monResult(v, '\u2514 ', text);
-      term(v, `  ${text.split('\n').slice(0, 3).join('\n  ')}\n`);
+    } else if(m.role == "tool") {
+      monResult(v, "\u2514 ", text);
+      term(v, `  ${text.split("\n").slice(0, 3).join("\n  ")}\n`);
     }
   }
 
   upto(Infinity);
   /* prompts sent from here that the saved history does not hold yet (a turn still running) */
   v.sent = (v.sent ?? []).filter(t => !saved.has(t));
-  for(const t of v.sent) mon(v, 'uprompt queued', promptHtml(esc(t)));
-  mon(v, 'idle', '\u2014 saved history above, live below');
-  term(v, '--- live ---\n');
+  for(const t of v.sent) mon(v, "uprompt queued", promptHtml(esc(t)));
+  mon(v, "idle", "\u2014 saved history above, live below");
+  term(v, "--- live ---\n");
 }
 
 /* ---- verbose: this page's own switch; the TUI's /verbose does not move it, and verbose-only panels are always sent ---- */
 
 function paintVerbose() {
-  $('verbose').classList.toggle('on', webVerbose);
-  $('verbose').textContent = `Verbose ${webVerbose ? 'on' : 'off'}`;
+  $("verbose").classList.toggle("on", webVerbose);
+  $("verbose").textContent = `Verbose ${webVerbose ? "on" : "off"}`;
 }
 
 function toggleVerbose() {
   webVerbose = !webVerbose;
-  try { localStorage.setItem('phalanx-web-verbose', webVerbose ? '1' : '0'); } catch {}
-  document.body.classList.toggle('web-verbose', webVerbose);
+  try {
+    localStorage.setItem("phalanx-web-verbose", webVerbose ? "1" : "0");
+  } catch {}
+  document.body.classList.toggle("web-verbose", webVerbose);
   for(const v of views.values()) v.verbose = webVerbose;
   paintVerbose();
 }
@@ -829,7 +997,7 @@ function block(v, p) {
   v.block = p;
   v.attn = !isShown(v);
   term(v, `$ harness ${p.harness}: ${(p.blocked ?? []).length} command(s) blocked, awaiting approval\n`);
-  mon(v, 'waiting', `harness ${esc(p.harness)}: ${(p.blocked ?? []).length} command(s) blocked, awaiting approval`);
+  mon(v, "waiting", `harness ${esc(p.harness)}: ${(p.blocked ?? []).length} command(s) blocked, awaiting approval`);
   if(isShown(v)) showBlock(p);
   else renderSessions();
 }
@@ -838,21 +1006,19 @@ function showBlock(p) {
   const blocked = p.blocked ?? [];
   let out = esc(JSON.stringify(p, null, 2));
 
-  for(const b of blocked)
-    out = out.replace(esc(JSON.stringify(b.command)).replace(/^"|"$/g, ''), m => `<span class="rm">${m}</span>`);
+  for(const b of blocked) out = out.replace(esc(JSON.stringify(b.command)).replace(/^"|"$/g, ""), m => `<span class="rm">${m}</span>`);
   out = out.replace(/("rm",\s*"-rf",\s*"\/")/, '<span class="rm">$1</span>');
-  $('json').innerHTML = out;
+  $("json").innerHTML = out;
 
-  $('diff').innerHTML = blocked.map(b => `<div class="rm">- ${esc(b.command)}</div>`).join('') +
-    `<div class="ok">+ ${esc(p.script ?? '')}</div>`;
-  $('reason').textContent = blocked.map(b => `${b.command}: ${b.reason}`).join('; ');
-  $('modal').hidden = false;
-  $('middle').classList.add('paused');
+  $("diff").innerHTML = blocked.map(b => `<div class="rm">- ${esc(b.command)}</div>`).join("") + `<div class="ok">+ ${esc(p.script ?? "")}</div>`;
+  $("reason").textContent = blocked.map(b => `${b.command}: ${b.reason}`).join("; ");
+  $("modal").hidden = false;
+  $("middle").classList.add("paused");
 }
 
 function hideBlock() {
-  $('modal').hidden = true;
-  $('middle').classList.remove('paused');
+  $("modal").hidden = true;
+  $("middle").classList.remove("paused");
 }
 
 function decide(approved) {
@@ -861,8 +1027,8 @@ function decide(approved) {
   hideBlock();
   if(!v) return;
   v.block = null;
-  term(v, approved ? '> approved\n' : '> denied\n');
-  sendMsg({ type: 'input', session_id: v.id, data: approved ? 'y\n' : 'n\n' });
+  term(v, approved ? "> approved\n" : "> denied\n");
+  sendMsg({ type: "input", session_id: v.id, data: approved ? "y\n" : "n\n" });
 }
 
 /* ---- left pane and select: sessions ---- */
@@ -877,44 +1043,57 @@ const paint = (el, html) => {
 };
 
 function renderSessions() {
-  paint($('sessions'), sessions.map(s => {
-    const v = views.get(s.id);
-    const cls = [s.id == shown ? 'active' : '', v?.busy || v?.netReq?.some(r => !r.done) ? 'busy' : '', v?.attn ? 'attn' : ''].join(' ');
-    return `<li data-id="${esc(s.id)}" class="${cls}"><span class="dot ok"></span>${esc(s.name)}${s.model ? ` <span class="muted">${esc(s.model)}</span>` : ''}${s.mock ? ' <span class="muted">(mock)</span>' : ''}${v?.attn ? ' !' : ''}</li>`;
-  }).join(''));
+  paint(
+    $("sessions"),
+    sessions
+      .map(s => {
+        const v = views.get(s.id);
+        const cls = [s.id == shown ? "active" : "", v?.busy || v?.netReq?.some(r => !r.done) ? "busy" : "", v?.attn ? "attn" : ""].join(" ");
+        return `<li data-id="${esc(s.id)}" class="${cls}"><span class="dot ok"></span>${esc(s.name)}${s.model ? ` <span class="muted">${esc(s.model)}</span>` : ""}${s.mock ? ' <span class="muted">(mock)</span>' : ""}${v?.attn ? " !" : ""}</li>`;
+      })
+      .join(""),
+  );
 
-  $('spbtn').textContent = (sessions.find(s => s.id == shown)?.name ?? 'sessions') + ' \u25be';
+  $("spbtn").textContent = (sessions.find(s => s.id == shown)?.name ?? "sessions") + " \u25be";
   paintPick();
 }
 
 /* the session chooser: a dropdown under the button, filtered by what is typed in its search box */
 function paintPick() {
-  const q = $('spq').value.trim().toLowerCase();
-  const list = sessions.filter(s => !q || `${s.name} ${s.model ?? ''}`.toLowerCase().includes(q));
+  const q = $("spq").value.trim().toLowerCase();
+  const list = sessions.filter(s => !q || `${s.name} ${s.model ?? ""}`.toLowerCase().includes(q));
 
-  paint($('splist'), list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ''}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ''}</li>`).join('') || '<li class="none">no match</li>');
+  paint(
+    $("splist"),
+    list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}</li>`).join("") ||
+      '<li class="none">no match</li>',
+  );
 }
 
 function openPick(open) {
-  const pop = $('sppop');
+  const pop = $("sppop");
 
   pop.hidden = !open;
   if(!open) return;
 
   /* fixed, so no scrolling ancestor clips it; hangs from the button's lower left edge */
-  const r = $('spbtn').getBoundingClientRect();
+  const r = $("spbtn").getBoundingClientRect();
 
   pop.style.left = `${r.left}px`;
   pop.style.top = `${r.bottom + 2}px`;
   pop.style.minWidth = `${r.width}px`;
-  $('spq').value = '';
+  $("spq").value = "";
   paintPick();
-  $('spq').focus();
+  $("spq").focus();
 }
 
 /* the session shown before the reload (kept per browser) */
 function savedSession() {
-  try { return localStorage.getItem('phalanx.session'); } catch(e) { return null; }
+  try {
+    return localStorage.getItem("phalanx.session");
+  } catch(e) {
+    return null;
+  }
 }
 
 /* show session `id`: its buffers, its pending block, its verbose state */
@@ -924,17 +1103,19 @@ function select(id) {
   shown = id;
   v.attn = false;
   paintSend(v);
-  try { localStorage.setItem('phalanx.session', String(id)); } catch(e) {}
+  try {
+    localStorage.setItem("phalanx.session", String(id));
+  } catch(e) {}
 
   for(const x of views.values()) {
     x.raw.hidden = x !== v;
     x.transcript.hidden = x !== v;
   }
 
-  if(!v.attached && id != 'demo') {
+  if(!v.attached && id != "demo") {
     v.attached = true;
-    setLoad(v, 5, 'loading');
-    sendMsg({ type: 'attach', session_id: id });
+    setLoad(v, 5, "loading");
+    sendMsg({ type: "attach", session_id: id });
   }
 
   paintLoad(v);
@@ -945,8 +1126,9 @@ function select(id) {
   renderInspect(v);
   paintQuota(v);
   renderRouting();
-  setView(sessions.find(s => s.id == id)?.mock ? 'raw' : 'monitor');
-  if(v.block) showBlock(v.block); else hideBlock();
+  setView(sessions.find(s => s.id == id)?.mock ? "raw" : "monitor");
+  if(v.block) showBlock(v.block);
+  else hideBlock();
   paintVerbose();
   paintSuggest(v);
   renderSessions();
@@ -955,13 +1137,13 @@ function select(id) {
 
 /* ---- right pane: the inspector tabs, state per session (v.insp), see doc/ARCHITECTURE.md "Web inspector" ---- */
 
-const RTABS = ['diff', 'git', 'status', 'net', 'quota', 'context', 'ast'];
-let rtab = 'status';
+const RTABS = ["diff", "git", "status", "net", "quota", "context", "ast"];
+let rtab = "status";
 
 function showRtab(name) {
   rtab = name;
-  for(const b of document.querySelectorAll('#rtabs button')) b.classList.toggle('on', b.dataset.rtab == name);
-  for(const k of RTABS) $('rv-' + k).classList.toggle('on', k == name);
+  for(const b of document.querySelectorAll("#rtabs button")) b.classList.toggle("on", b.dataset.rtab == name);
+  for(const k of RTABS) $("rv-" + k).classList.toggle("on", k == name);
 }
 
 /* a diff line, plain ('+x', '-x') or numbered ('  12 + x', '   3 - x', '   5   x'): + green, - red, the line number
@@ -970,64 +1152,79 @@ const dl = line => {
   const m = /^(\s*\d+|\s{2,}) ([+-]) ?/.exec(line);
 
   if(m) {
-    const c = m[2] == '+' ? 'add' : 'del';
+    const c = m[2] == "+" ? "add" : "del";
     return `<span class="${c}"><span class="ln">${esc(m[1])}</span>${esc(line.slice(m[1].length))}</span>`;
   }
 
   const n = /^( {2,}\d+ )( {2}.*)$/.exec(line);
   if(n) return `<span class="ln">${esc(n[1])}</span>${esc(n[2])}`;
 
-  const c = /^\+(?!\+\+)/.test(line) ? 'add' : /^-(?!--)/.test(line) ? 'del' : /^(@@|diff |index |\+\+\+ |--- )/.test(line) ? 'h' : '';
+  const c = /^\+(?!\+\+)/.test(line) ? "add" : /^-(?!--)/.test(line) ? "del" : /^(@@|diff |index |\+\+\+ |--- )/.test(line) ? "h" : "";
   return c ? `<span class="${c}">${esc(line)}</span>` : esc(line);
 };
-const diffHtml = text => String(text).split('\n').map(dl).join('\n');
-const fmtK = n => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n ?? 0);
+const diffHtml = text => String(text).split("\n").map(dl).join("\n");
+const fmtK = n => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n ?? 0));
 
 function renderOverview(v) {
   const o = v.insp.overview ?? {};
-  $('gitdiff').innerHTML = o.gitStat ? esc(o.gitStat).replace(/(\d+) insertions?\(\+\)/, '<span class="add">$&</span>').replace(/(\d+) deletions?\(-\)/, '<span class="del">$&</span>') : '-';
-  $('sockcount').textContent = v.net ? `${v.net.length} open` : '-';
-  $('vfsroot').textContent = `vfs ${o.root ?? '-'}`;
+  $("gitdiff").innerHTML = o.gitStat
+    ? esc(o.gitStat)
+        .replace(/(\d+) insertions?\(\+\)/, '<span class="add">$&</span>')
+        .replace(/(\d+) deletions?\(-\)/, '<span class="del">$&</span>')
+    : "-";
+  $("sockcount").textContent = v.net ? `${v.net.length} open` : "-";
+  $("vfsroot").textContent = `vfs ${o.root ?? "-"}`;
 }
 
 function renderDiff(v) {
   const d = v.insp.diff ?? [];
-  $('rdiff').innerHTML = d.length ? d.map(c => `<b>${esc(c.title)}</b> <span class="muted">${c.at ? new Date(c.at).toLocaleTimeString() : ''}</span>\n${diffHtml(c.text)}`).join('\n\n') : '<span class="empty">(no file changed yet in this session)</span>';
+  $("rdiff").innerHTML = d.length
+    ? d.map(c => `<b>${esc(c.title)}</b> <span class="muted">${c.at ? new Date(c.at).toLocaleTimeString() : ""}</span>\n${diffHtml(c.text)}`).join("\n\n")
+    : '<span class="empty">(no file changed yet in this session)</span>';
 }
 
 function renderGit(v) {
   const g = v.insp.git;
-  $('rgit').innerHTML = g ? diffHtml(g) : '<span class="empty">(no changes)</span>';
+  $("rgit").innerHTML = g ? diffHtml(g) : '<span class="empty">(no changes)</span>';
 }
 
 /* text with SGR colours (the TUI's status pane) as HTML: bold, dim, 16 colours, 24-bit foreground and background */
-const BASIC = ['#000', '#e06c75', '#98c379', '#e5c07b', '#61afef', '#c678dd', '#56b6c2', '#ddd'];
+const BASIC = ["#000", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd", "#56b6c2", "#ddd"];
 /* xterm 256-colour index as a CSS colour */
 function xterm(n) {
   if(n < 8) return BASIC[n];
   if(n < 16) return BASIC[n - 8];
-  if(n >= 232) { const g = 8 + (n - 232) * 10; return `rgb(${g},${g},${g})`; }
+  if(n >= 232) {
+    const g = 8 + (n - 232) * 10;
+    return `rgb(${g},${g},${g})`;
+  }
 
-  const k = i => (i ? 55 + i * 40 : 0), m = n - 16;
+  const k = i => (i ? 55 + i * 40 : 0),
+    m = n - 16;
 
   return `rgb(${k(Math.floor(m / 36))},${k(Math.floor(m / 6) % 6)},${k(m % 6)})`;
 }
 
 function ansiHtml(text) {
-  let out = '', st = {}, open = false;
-  const css = () => [st.fg && `color:${st.fg}`, st.bg && `background:${st.bg}`, st.bold && 'font-weight:700', st.dim && 'opacity:.6'].filter(Boolean).join(';');
+  let out = "",
+    st = {},
+    open = false;
+  const css = () => [st.fg && `color:${st.fg}`, st.bg && `background:${st.bg}`, st.bold && "font-weight:700", st.dim && "opacity:.6"].filter(Boolean).join(";");
 
   for(const part of markArt(text).split(/(\x1b\[[0-9;]*[A-Za-z]|[\uE000\uE001])/)) {
     if(part == ART_ON || part == ART_OFF) {
-      out += (open ? '</span>' : '') + (part == ART_ON ? '<span class="art">' : '</span>') + (open ? `<span style="${css()}">` : '');
+      out += (open ? "</span>" : "") + (part == ART_ON ? '<span class="art">' : "</span>") + (open ? `<span style="${css()}">` : "");
       continue;
     }
 
     const m = /^\x1b\[([0-9;]*)([A-Za-z])$/.exec(part);
-    if(!m) { out += esc(part); continue; }
-    if(m[2] != 'm') continue;
+    if(!m) {
+      out += esc(part);
+      continue;
+    }
+    if(m[2] != "m") continue;
 
-    const c = m[1] === '' ? [0] : m[1].split(';').map(Number);
+    const c = m[1] === "" ? [0] : m[1].split(";").map(Number);
     for(let i = 0; i < c.length; i++) {
       const n = c[i];
       if(n == 0) st = {};
@@ -1039,88 +1236,122 @@ function ansiHtml(text) {
       else if(n == 39) st.fg = null;
       else if(n == 49) st.bg = null;
       else if(n == 38 || n == 48) {
-        if(c[i + 1] == 2) { st[n == 38 ? 'fg' : 'bg'] = `rgb(${c[i + 2]},${c[i + 3]},${c[i + 4]})`; i += 4; }
-        else if(c[i + 1] == 5) { st[n == 38 ? 'fg' : 'bg'] = xterm(c[i + 2]); i += 2; }
+        if(c[i + 1] == 2) {
+          st[n == 38 ? "fg" : "bg"] = `rgb(${c[i + 2]},${c[i + 3]},${c[i + 4]})`;
+          i += 4;
+        } else if(c[i + 1] == 5) {
+          st[n == 38 ? "fg" : "bg"] = xterm(c[i + 2]);
+          i += 2;
+        }
       }
     }
-    out += open ? '</span>' : '';
+    out += open ? "</span>" : "";
     open = !!css();
     if(open) out += `<span style="${css()}">`;
   }
 
-  return out + (open ? '</span>' : '');
+  return out + (open ? "</span>" : "");
 }
 
 function renderStatus(v) {
-  $('rstatus').innerHTML = (v.insp.status ?? []).map(ansiHtml).join('\n') || '(no data yet)';
+  $("rstatus").innerHTML = (v.insp.status ?? []).map(ansiHtml).join("\n") || "(no data yet)";
 }
 
 /* the gateway quota: the month budget and the models used today, a meter per window */
 function renderQuota(v) {
   const q = v.insp.quota;
-  if(!q) return void ($('rquota').innerHTML = '<div class="empty">(no gateway quota: needs a gateway with a dashboard session)</div>');
+  if(!q) return void ($("rquota").innerHTML = '<div class="empty">(no gateway quota: needs a gateway with a dashboard session)</div>');
 
-  const pct = (u, l) => l > 0 ? Math.round(100 * u / l) : null;
+  const pct = (u, l) => (l > 0 ? Math.round((100 * u) / l) : null);
   /* one window as "label  42% 3.1k/10k" with a meter; null when the model has no such limit */
   const win = (label, w) => {
-    if(!w) return '';
+    if(!w) return "";
 
     const p = pct(w.used, w.limit);
     const txt = p == null ? fmtK(w.used) : `${fmtK(w.used)} / ${fmtK(w.limit)}`;
 
-    return `<div class="qwin"><span class="ql">${label}</span><span class="bar"><i class="${p >= 90 ? 'hot' : ''}" style="width:${Math.min(100, p ?? 0)}%"></i></span><span class="n">${p == null ? '' : p + '% \u00b7 '}${txt}</span></div>`;
+    return `<div class="qwin"><span class="ql">${label}</span><span class="bar"><i class="${p >= 90 ? "hot" : ""}" style="width:${Math.min(100, p ?? 0)}%"></i></span><span class="n">${p == null ? "" : p + "% \u00b7 "}${txt}</span></div>`;
   };
   /* the fullest first: what runs out first is on top; the tightest window next to the name */
-  const tight = r => [['month', r.month], ['tok/min', r.tpm], ['req/min', r.rpm], ['req/day', r.rpd]].filter(([, w]) => w?.limit > 0).map(([n, w]) => ({ n, p: Math.round(100 * w.used / w.limit) })).sort((a, b) => b.p - a.p)[0];
-  const cards = [...q.rows].sort((a, b) => (tight(b)?.p ?? -1) - (tight(a)?.p ?? -1)).map(r => {
-    const body = win('month', r.month) + win('tok/min', r.tpm) + win('req/min', r.rpm) + win('req/day', r.rpd);
-    const t = tight(r);
+  const tight = r =>
+    [
+      ["month", r.month],
+      ["tok/min", r.tpm],
+      ["req/min", r.rpm],
+      ["req/day", r.rpd],
+    ]
+      .filter(([, w]) => w?.limit > 0)
+      .map(([n, w]) => ({ n, p: Math.round((100 * w.used) / w.limit) }))
+      .sort((a, b) => b.p - a.p)[0];
+  const cards = [...q.rows]
+    .sort((a, b) => (tight(b)?.p ?? -1) - (tight(a)?.p ?? -1))
+    .map(r => {
+      const body = win("month", r.month) + win("tok/min", r.tpm) + win("req/min", r.rpm) + win("req/day", r.rpd);
+      const t = tight(r);
 
-    return `<div class="qcard"><div class="qname">${esc(r.id)}${t ? ` <span style="color:${usedHex(t.p)}">(${Math.min(t.p, 100)}% ${t.n})</span>` : ''}</div>${body || '<div class="muted">no limits</div>'}</div>`;
-  }).join('');
-  const t = q.total ? `<div class="qtotal">${win('month', { used: q.total.used, limit: q.total.budget })}<div class="muted">budgeted tokens used</div></div>` : '';
+      return `<div class="qcard"><div class="qname">${esc(r.id)}${t ? ` <span style="color:${usedHex(t.p)}">(${Math.min(t.p, 100)}% ${t.n})</span>` : ""}</div>${body || '<div class="muted">no limits</div>'}</div>`;
+    })
+    .join("");
+  const t = q.total ? `<div class="qtotal">${win("month", { used: q.total.used, limit: q.total.budget })}<div class="muted">budgeted tokens used</div></div>` : "";
 
   /* the routing queue: where the next request goes and who comes after, with how full each is */
-  const queue = (q.queue ?? []).length ? `<div class="qcard"><div class="qname">routing queue</div>${q.queue.map((x, i) => `<div class="qwin"><span class="ql">${i + 1}</span><span>${esc(x.id)}</span><span class="n" style="color:${x.pct == null ? 'inherit' : usedHex(x.pct)}">${x.pct == null ? '' : `${Math.min(100, x.pct)}% ${esc(x.what ?? '')}`}${x.state == 'limited' ? ' \u23f8 limited' : ''}</span></div>`).join('')}</div>` : '';
+  const queue = (q.queue ?? []).length
+    ? `<div class="qcard"><div class="qname">routing queue</div>${q.queue.map((x, i) => `<div class="qwin"><span class="ql">${i + 1}</span><span>${esc(x.id)}</span><span class="n" style="color:${x.pct == null ? "inherit" : usedHex(x.pct)}">${x.pct == null ? "" : `${Math.min(100, x.pct)}% ${esc(x.what ?? "")}`}${x.state == "limited" ? " \u23f8 limited" : ""}</span></div>`).join("")}</div>`
+    : "";
 
-  $('rquota').innerHTML = queue + t + cards;
+  $("rquota").innerHTML = queue + t + cards;
 }
 
 function renderContext(v) {
   const c = v.insp.context;
-  if(!c) return void ($('rcontext').innerHTML = '<div class="empty">(no data yet)</div>');
+  if(!c) return void ($("rcontext").innerHTML = '<div class="empty">(no data yet)</div>');
 
-  const rows = c.rows.map(r => `<div class="ctxrow"><span style="min-width:9em">${esc(r.label)}</span><span class="bar"><i style="width:${Math.min(100, r.percent)}%"></i></span><span class="n">${fmtK(r.tokens)} <span class="pc">${r.percent}%</span></span></div>`).join('');
+  const rows = c.rows
+    .map(
+      r =>
+        `<div class="ctxrow"><span style="min-width:9em">${esc(r.label)}</span><span class="bar"><i style="width:${Math.min(100, r.percent)}%"></i></span><span class="n">${fmtK(r.tokens)} <span class="pc">${r.percent}%</span></span></div>`,
+    )
+    .join("");
   const unc = Math.max(0, c.lastPrompt - c.cached);
-  const cache = c.lastPrompt ? `<div class="muted">last prompt ${fmtK(c.lastPrompt)} tokens: ${fmtK(c.cached)} cached (${Math.round(100 * c.cached / c.lastPrompt)}%), ${fmtK(unc)} uncached</div>` : '';
-  const msgs = c.messages.map(m => `<div class="msg${m.base ? ' base' : ''}"><div class="mh"><span class="mi">${m.i}</span><span class="mr">${esc(m.role)}${m.name ? ` <b class="tn" style="color:var(--r-tool-${esc(m.name)}, var(--r-accent, #2dd4bf))">${esc(m.name)}</b>` : ''}</span><span class="mt">${fmtK(m.tokens)}</span></div>${m.preview ? `<div class="pv">${esc(m.preview)}</div>` : ''}</div>`).join('');
+  const cache = c.lastPrompt
+    ? `<div class="muted">last prompt ${fmtK(c.lastPrompt)} tokens: ${fmtK(c.cached)} cached (${Math.round((100 * c.cached) / c.lastPrompt)}%), ${fmtK(unc)} uncached</div>`
+    : "";
+  const msgs = c.messages
+    .map(
+      m =>
+        `<div class="msg${m.base ? " base" : ""}"><div class="mh"><span class="mi">${m.i}</span><span class="mr">${esc(m.role)}${m.name ? ` <b class="tn" style="color:var(--r-tool-${esc(m.name)}, var(--r-accent, #2dd4bf))">${esc(m.name)}</b>` : ""}</span><span class="mt">${fmtK(m.tokens)}</span></div>${m.preview ? `<div class="pv">${esc(m.preview)}</div>` : ""}</div>`,
+    )
+    .join("");
 
-  $('rcontext').innerHTML = `<div class="muted">${fmtK(c.total)} tokens in use${c.window ? ` of ${fmtK(c.window)}` : ''}</div>${rows}${cache}<h2>Messages</h2><div class="msgs">${msgs}</div>`;
+  $("rcontext").innerHTML = `<div class="muted">${fmtK(c.total)} tokens in use${c.window ? ` of ${fmtK(c.window)}` : ""}</div>${rows}${cache}<h2>Messages</h2><div class="msgs">${msgs}</div>`;
 }
 
 /* a node of the parsed script: objects become <details>, a command shows its argv; blocked commands are red */
 function astNode(x, key, blocked) {
-  if(x === null || typeof x != 'object') return `<div class="leaf">${key ? esc(key) + ': ' : ''}${esc(JSON.stringify(x))}</div>`;
+  if(x === null || typeof x != "object") return `<div class="leaf">${key ? esc(key) + ": " : ""}${esc(JSON.stringify(x))}</div>`;
 
-  const argv = Array.isArray(x.argv) ? x.argv.join(' ') : '';
+  const argv = Array.isArray(x.argv) ? x.argv.join(" ") : "";
   const bad = argv && blocked.some(b => b.command === argv || b.command.includes(argv) || argv.includes(b.command));
-  const label = Array.isArray(x) ? `${key ?? 'list'} [${x.length}]` : `${key ? esc(key) + ': ' : ''}${esc(x.type ?? 'node')}${argv ? ' ' + esc(argv) : ''}`;
-  const kids = Object.entries(x).filter(([k]) => !(argv && k == 'argv') && k != 'type').map(([k, val]) => astNode(val, Array.isArray(x) ? undefined : k, blocked));
+  const label = Array.isArray(x) ? `${key ?? "list"} [${x.length}]` : `${key ? esc(key) + ": " : ""}${esc(x.type ?? "node")}${argv ? " " + esc(argv) : ""}`;
+  const kids = Object.entries(x)
+    .filter(([k]) => !(argv && k == "argv") && k != "type")
+    .map(([k, val]) => astNode(val, Array.isArray(x) ? undefined : k, blocked));
 
-  return `<details${bad || kids.length < 6 ? ' open' : ''} class="${bad ? 'blocked' : ''}"><summary>${bad ? '✗ ' : ''}${label}</summary>${kids.join('')}</details>`;
+  return `<details${bad || kids.length < 6 ? " open" : ""} class="${bad ? "blocked" : ""}"><summary>${bad ? "✗ " : ""}${label}</summary>${kids.join("")}</details>`;
 }
 
 function renderAst(v) {
   const a = v.insp.ast;
   if(!a) {
-    $('astverdict').textContent = 'no script parsed yet';
-    $('asttree').innerHTML = '';
+    $("astverdict").textContent = "no script parsed yet";
+    $("asttree").innerHTML = "";
     return;
   }
 
   const blocked = a.blocked ?? [];
-  $('astverdict').innerHTML = `${a.source == 'harness' ? 'harness' : 'parse'} · <span class="${blocked.length ? 'verdict-bad' : 'verdict-ok'}">${blocked.length ? `${blocked.length} blocked: ${esc(blocked.map(b => `${b.command} (${b.reason})`).join('; '))}` : 'nothing blocked'}</span><br><span class="mono">${esc(a.script ?? '')}</span>`;
-  $('asttree').innerHTML = astNode(a.ast, undefined, blocked);
+  $("astverdict").innerHTML =
+    `${a.source == "harness" ? "harness" : "parse"} · <span class="${blocked.length ? "verdict-bad" : "verdict-ok"}">${blocked.length ? `${blocked.length} blocked: ${esc(blocked.map(b => `${b.command} (${b.reason})`).join("; "))}` : "nothing blocked"}</span><br><span class="mono">${esc(a.script ?? "")}</span>`;
+  $("asttree").innerHTML = astNode(a.ast, undefined, blocked);
 }
 
 const RENDER = { diff: renderDiff, git: renderGit, status: renderStatus, quota: renderQuota, context: renderContext, ast: renderAst };
@@ -1130,13 +1361,16 @@ function renderInspect(v, keys) {
   const all = !keys;
   const has = k => all || keys.includes(k);
 
-  if(has('overview') || has('context')) renderOverview(v);
-  if(has('diff')) renderDiff(v);
-  if(has('git')) renderGit(v);
-  if(has('status')) renderStatus(v);
-  if(has('quota')) { renderQuota(v); paintQuota(v); }
-  if(has('context')) renderContext(v);
-  if(has('ast')) renderAst(v);
+  if(has("overview") || has("context")) renderOverview(v);
+  if(has("diff")) renderDiff(v);
+  if(has("git")) renderGit(v);
+  if(has("status")) renderStatus(v);
+  if(has("quota")) {
+    renderQuota(v);
+    paintQuota(v);
+  }
+  if(has("context")) renderContext(v);
+  if(has("ast")) renderAst(v);
 }
 
 /* the mock "local" session of the server sends this old shape; it becomes the overview of that session */
@@ -1151,51 +1385,58 @@ function updateTelemetry(v, t) {
 
 function paintQuota(v) {
   const t = v.insp.quota?.total;
-  if(t?.budget > 0) v.quota = Math.round(100 * t.used / t.budget);
+  if(t?.budget > 0) v.quota = Math.round((100 * t.used) / t.budget);
 
   /* the route's windows by pace (rpm rpd tpm mo): the month on the upper bar (violet), the limit hit first beside it (orange) */
   const route = v.insp.quota?.route ?? [];
-  const mo = route.find(w => w.tag == 'mo');
+  const mo = route.find(w => w.tag == "mo");
   const low = route.find(w => w !== mo);
   const pct = w => Math.round(100 * w.f);
-  const txt = w => `${w.tag} ${pct(w)}%${w.hit && w.ttx ? ` \u23f1${w.ttx}` : ''}`;
+  const txt = w => `${w.tag} ${pct(w)}%${w.hit && w.ttx ? ` \u23f1${w.ttx}` : ""}`;
 
-  $('quota').style.width = `${mo ? Math.min(100, pct(mo)) : v.quota ?? 0}%`;
-  $('quota2').style.width = `${low ? Math.min(100, pct(low)) : 0}%`;
-  $('quotalabel').innerHTML = route.length ? `<span class="tagm">${esc(mo ? txt(mo) : '')}</span> <span class="tago">${esc(low ? txt(low) : '')}</span>` : v.quota == null ? '-' : `${v.quota}% of ${v.insp.quota?.total ? 'monthly' : 'daily'} tokens`;
+  $("quota").style.width = `${mo ? Math.min(100, pct(mo)) : (v.quota ?? 0)}%`;
+  $("quota2").style.width = `${low ? Math.min(100, pct(low)) : 0}%`;
+  $("quotalabel").innerHTML = route.length
+    ? `<span class="tagm">${esc(mo ? txt(mo) : "")}</span> <span class="tago">${esc(low ? txt(low) : "")}</span>`
+    : v.quota == null
+      ? "-"
+      : `${v.quota}% of ${v.insp.quota?.total ? "monthly" : "daily"} tokens`;
 }
 
 /* ---- network pane: lws sockets pushed once a second, rates worked out here ---- */
 
 const NET_MAX = 10;
-const netPrev = new Map();   // "local>peer" -> { t, sent, received }
+const netPrev = new Map(); // "local>peer" -> { t, sent, received }
 
-const fmtBytes = n => n == null ? '-' : n < 1024 ? `${Math.round(n)}B` : n < 1048576 ? `${(n / 1024).toFixed(1)}KB` : `${(n / 1048576).toFixed(1)}MB`;
+const fmtBytes = n => (n == null ? "-" : n < 1024 ? `${Math.round(n)}B` : n < 1048576 ? `${(n / 1024).toFixed(1)}KB` : `${(n / 1048576).toFixed(1)}MB`);
 
 /* the kinds and routes of the TUI (lib/tui/net-pane.js TYPES, ROUTES) */
-const NET_KINDS = { model: 'model', sub: 'sub-agent', standby: 'standby', explore: 'exploration', compact: 'compaction', cdp: 'CDP', http: 'http', tcp: 'tcp' };
-const NET_ROUTES = { socks: 'SOCKS', direct: 'DIRECT', mixed: 'SOCKS/DIRECT' };
+const NET_KINDS = { model: "model", sub: "sub-agent", standby: "standby", explore: "exploration", compact: "compaction", cdp: "CDP", http: "http", tcp: "tcp" };
+const NET_ROUTES = { socks: "SOCKS", direct: "DIRECT", mixed: "SOCKS/DIRECT" };
 
 /* one card as the TUI draws it: route chip, kind, state, addresses, traffic, then its requests */
 function cardHtml(c, now) {
   const key = `${c.local}>${c.peer}`;
   const p = netPrev.get(key);
-  const rate = (cur, was) => p && now > p.t ? Math.max(0, (cur - was) * 1000 / (now - p.t)) : 0;
-  const up = rate(c.sent, p?.sent), down = rate(c.received, p?.received);
+  const rate = (cur, was) => (p && now > p.t ? Math.max(0, ((cur - was) * 1000) / (now - p.t)) : 0);
+  const up = rate(c.sent, p?.sent),
+    down = rate(c.received, p?.received);
   const secs = ms => (ms < 10000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms / 1000)}s`);
   const busy = c.requests.some(r => !r.done);
-  let h = `<div class="sock k-${c.kind}">${c.route ? `<span class="chip ${c.route}">${NET_ROUTES[c.route]}</span> ` : ''}<b>${NET_KINDS[c.kind]}${c.name && c.name != NET_KINDS[c.kind] ? ` · ${esc(c.name)}` : ''}${busy ? ' ●' : ''}</b>${c.state ? ` <span class="muted">${esc(c.state)}</span>` : ''}`;
+  let h = `<div class="sock k-${c.kind}">${c.route ? `<span class="chip ${c.route}">${NET_ROUTES[c.route]}</span> ` : ""}<b>${NET_KINDS[c.kind]}${c.name && c.name != NET_KINDS[c.kind] ? ` · ${esc(c.name)}` : ""}${busy ? " ●" : ""}</b>${c.state ? ` <span class="muted">${esc(c.state)}</span>` : ""}`;
 
   if(c.local) {
-    h += `<br><span class="muted">${esc(c.local)} → ${esc(c.peer)}</span><br><span class="up">↑ ${fmtBytes(c.sent)}</span>${up ? ` <span class="muted">${fmtBytes(up)}/s</span>` : ''}  <span class="down">↓ ${fmtBytes(c.received)}</span>${down ? ` <span class="muted">${fmtBytes(down)}/s</span>` : ''}${c.rtt != null ? ` <span class="muted">rtt ${Number(c.rtt).toFixed(1)}ms</span>` : ''}`;
+    h += `<br><span class="muted">${esc(c.local)} → ${esc(c.peer)}</span><br><span class="up">↑ ${fmtBytes(c.sent)}</span>${up ? ` <span class="muted">${fmtBytes(up)}/s</span>` : ""}  <span class="down">↓ ${fmtBytes(c.received)}</span>${down ? ` <span class="muted">${fmtBytes(down)}/s</span>` : ""}${c.rtt != null ? ` <span class="muted">rtt ${Number(c.rtt).toFixed(1)}ms</span>` : ""}`;
     netPrev.set(key, { t: now, sent: c.sent, received: c.received });
   }
 
   for(const r of c.requests) {
     const el = (r.endedAt ?? now) - r.t0;
     const bad = r.error || (r.status && r.status >= 400);
-    const target = r.url ? `<br><span class="muted">${esc(r.done ? '' : 'POST ')}${esc(r.host)}${esc(r.url.replace(/^[a-z]+:\/\/[^/]+/, '') || '/')}${!r.done && r.status ? ` → ${esc(r.status)}` : ''}</span>` : '';
-    h += `<hr>${r.done ? `<span class="${bad ? 'err' : 'ok'}">${bad ? '✗' : '✔'}</span> ${esc(r.status ?? '')} ${secs(el)} <span class="muted">↓ ${fmtBytes(r.bytesIn ?? 0)}</span> ${esc(r.model ?? '?')}` : `<b>${esc(r.phase ?? 'waiting')}</b> <span class="muted">${esc(r.label)}</span> ${esc(r.model ?? '?')} ${secs(el)}${r.ttfbMs != null ? ` <span class="muted">headers ${secs(r.ttfbMs)}</span>` : ''}${r.chunks ? ` <span class="muted">${r.chunks} chunks</span>` : ''}`}${target}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ''}${r.subject ? `<br><span class="muted">↑</span> <span class="subj">${esc(r.subject)}${!r.done && r.bytesOut ? ` · ${fmtBytes(r.bytesOut)}` : ''}</span>` : ''}${!r.done && r.tail ? `<br><span class="muted">↓</span> <span class="tail">${esc(r.tail)}</span>` : ''}`;
+    const target = r.url
+      ? `<br><span class="muted">${esc(r.done ? "" : "POST ")}${esc(r.host)}${esc(r.url.replace(/^[a-z]+:\/\/[^/]+/, "") || "/")}${!r.done && r.status ? ` → ${esc(r.status)}` : ""}</span>`
+      : "";
+    h += `<hr>${r.done ? `<span class="${bad ? "err" : "ok"}">${bad ? "✗" : "✔"}</span> ${esc(r.status ?? "")} ${secs(el)} <span class="muted">↓ ${fmtBytes(r.bytesIn ?? 0)}</span> ${esc(r.model ?? "?")}` : `<b>${esc(r.phase ?? "waiting")}</b> <span class="muted">${esc(r.label)}</span> ${esc(r.model ?? "?")} ${secs(el)}${r.ttfbMs != null ? ` <span class="muted">headers ${secs(r.ttfbMs)}</span>` : ""}${r.chunks ? ` <span class="muted">${r.chunks} chunks</span>` : ""}`}${target}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ""}${r.subject ? `<br><span class="muted">↑</span> <span class="subj">${esc(r.subject)}${!r.done && r.bytesOut ? ` · ${fmtBytes(r.bytesOut)}` : ""}</span>` : ""}${!r.done && r.tail ? `<br><span class="muted">↓</span> <span class="tail">${esc(r.tail)}</span>` : ""}`;
   }
 
   return `${h}</div>`;
@@ -1210,7 +1451,9 @@ function updateNet(socks, reqs = [], cards = null) {
     const routes = [...new Set(cards.map(c => c.route).filter(Boolean))];
     const live = new Set(cards.filter(c => c.local).map(c => `${c.local}>${c.peer}`));
     for(const k of netPrev.keys()) if(!live.has(k)) netPrev.delete(k);
-    $('pane-network').querySelector('.content').innerHTML = cards.length ? `<div class="legend">${kinds.map(k => `<span class="chip k-${k}">${NET_KINDS[k]}</span>`).join(' ')} ${routes.map(r => `<span class="chip ${r}">${NET_ROUTES[r]}</span>`).join(' ')}</div>${html.join('')}` : 'no sockets';
+    $("pane-network").querySelector(".content").innerHTML = cards.length
+      ? `<div class="legend">${kinds.map(k => `<span class="chip k-${k}">${NET_KINDS[k]}</span>`).join(" ")} ${routes.map(r => `<span class="chip ${r}">${NET_ROUTES[r]}</span>`).join(" ")}</div>${html.join("")}`
+      : "no sockets";
     return;
   }
 
@@ -1220,34 +1463,41 @@ function updateNet(socks, reqs = [], cards = null) {
   for(const s of socks.slice(0, NET_MAX)) {
     const key = `${s.local}>${s.peer}`;
     const p = netPrev.get(key);
-    const up = p && now > p.t ? Math.max(0, (s.bytesSent - p.sent) * 1000 / (now - p.t)) : 0;
-    const down = p && now > p.t ? Math.max(0, (s.bytesReceived - p.received) * 1000 / (now - p.t)) : 0;
+    const up = p && now > p.t ? Math.max(0, ((s.bytesSent - p.sent) * 1000) / (now - p.t)) : 0;
+    const down = p && now > p.t ? Math.max(0, ((s.bytesReceived - p.received) * 1000) / (now - p.t)) : 0;
     const socks5 = /:9050$/.test(s.peer);
-    const bad = s.state && s.state != 'ESTAB';
+    const bad = s.state && s.state != "ESTAB";
     const port = /:(\d+)$/.exec(s.peer)?.[1];
-    const kind = port == '9222' ? 'cdp' : ['11434', '3001'].includes(port) ? 'model' : ['80', '443', '8080'].includes(port) ? 'http' : 'tcp';
+    const kind = port == "9222" ? "cdp" : ["11434", "3001"].includes(port) ? "model" : ["80", "443", "8080"].includes(port) ? "http" : "tcp";
 
     seen.add(key);
     netPrev.set(key, { t: now, sent: s.bytesSent, received: s.bytesReceived });
-    rows.push(`<div class="sock k-${kind}"><span class="chip ${socks5 ? 'socks' : 'direct'}">${socks5 ? 'SOCKS' : 'DIRECT'}</span> ${esc(s.protocol ?? '')} ${bad ? '<span class="err">✗</span> ' : ''}${esc(s.state ?? '')}<br>${esc(s.local)} → ${esc(s.peer)}<br><span class="up">↑${fmtBytes(s.bytesSent)} ${fmtBytes(up)}/s</span> <span class="down">↓${fmtBytes(s.bytesReceived)} ${fmtBytes(down)}/s</span>${s.rtt != null ? ` rtt ${Number(s.rtt).toFixed(1)}ms` : ''}</div>`);
+    rows.push(
+      `<div class="sock k-${kind}"><span class="chip ${socks5 ? "socks" : "direct"}">${socks5 ? "SOCKS" : "DIRECT"}</span> ${esc(s.protocol ?? "")} ${bad ? '<span class="err">✗</span> ' : ""}${esc(s.state ?? "")}<br>${esc(s.local)} → ${esc(s.peer)}<br><span class="up">↑${fmtBytes(s.bytesSent)} ${fmtBytes(up)}/s</span> <span class="down">↓${fmtBytes(s.bytesReceived)} ${fmtBytes(down)}/s</span>${s.rtt != null ? ` rtt ${Number(s.rtt).toFixed(1)}ms` : ""}</div>`,
+    );
   }
 
   for(const k of netPrev.keys()) if(!seen.has(k)) netPrev.delete(k);
   /* the requests, as in the TUI network pane: running ones first, then the finished, newest first */
   const secs = ms => (ms < 10000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms / 1000)}s`);
-  const reqRows = [...reqs].sort((a, b) => (a.done - b.done) || ((b.endedAt ?? now) - (a.endedAt ?? now))).slice(0, 8).map(r => {
-    const el = (r.endedAt ?? now) - r.t0;
-    const bad = r.error || (r.status && r.status >= 400);
-    const head = r.done ? `<span class="${bad ? 'err' : 'ok'}">${bad ? '✗' : '✔'}</span> ${esc(r.status ?? '')} ${secs(el)} ↓${fmtBytes(r.bytesIn ?? 0)} ${esc(r.model ?? '?')}` : `<b>${esc(r.phase ?? 'waiting')}</b> <span class="muted">${esc(r.label)}</span> ${esc(r.model ?? '?')} ${secs(el)}${r.chunks ? ` · ${r.chunks} chunks` : ''}`;
-    return `<div class="sock k-model">${head}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ''}${r.subject ? `<br><span class="up">↑ ${esc(r.subject)}</span>` : ''}${!r.done && r.tail ? `<br><span class="down">↓ ${esc(r.tail)}</span>` : ''}</div>`;
-  });
-  $('pane-network').querySelector('.content').innerHTML = rows.join('') + (socks.length > NET_MAX ? `<div class="muted">+${socks.length - NET_MAX} more</div>` : '') + reqRows.join('') || 'no sockets';
+  const reqRows = [...reqs]
+    .sort((a, b) => a.done - b.done || (b.endedAt ?? now) - (a.endedAt ?? now))
+    .slice(0, 8)
+    .map(r => {
+      const el = (r.endedAt ?? now) - r.t0;
+      const bad = r.error || (r.status && r.status >= 400);
+      const head = r.done
+        ? `<span class="${bad ? "err" : "ok"}">${bad ? "✗" : "✔"}</span> ${esc(r.status ?? "")} ${secs(el)} ↓${fmtBytes(r.bytesIn ?? 0)} ${esc(r.model ?? "?")}`
+        : `<b>${esc(r.phase ?? "waiting")}</b> <span class="muted">${esc(r.label)}</span> ${esc(r.model ?? "?")} ${secs(el)}${r.chunks ? ` · ${r.chunks} chunks` : ""}`;
+      return `<div class="sock k-model">${head}${r.error ? `<br><span class="err">${esc(r.error)}</span>` : ""}${r.subject ? `<br><span class="up">↑ ${esc(r.subject)}</span>` : ""}${!r.done && r.tail ? `<br><span class="down">↓ ${esc(r.tail)}</span>` : ""}</div>`;
+    });
+  $("pane-network").querySelector(".content").innerHTML = rows.join("") + (socks.length > NET_MAX ? `<div class="muted">+${socks.length - NET_MAX} more</div>` : "") + reqRows.join("") || "no sockets";
 }
 
 function setView(v) {
-  $('middle').dataset.view = v;
-  $('viewbtn').classList.toggle('on', v == 'monitor');
-  $('viewbtn').textContent = v == 'monitor' ? 'Monitor' : 'Raw';
+  $("middle").dataset.view = v;
+  $("viewbtn").classList.toggle("on", v == "monitor");
+  $("viewbtn").textContent = v == "monitor" ? "Monitor" : "Raw";
 }
 
 /* the model table of the shown session (the 'models' event: rows of /model next, the model in use, the /model a,b,c
@@ -1255,92 +1505,108 @@ function setView(v) {
    "pin" adds or removes the model from the scope (/model a,b,c, or /model scope off when none is left) */
 /* asks a session that can answer (hello caps) for its model list when we have none, at most every 3 s */
 function askModels(v) {
-  if(!v || v.models || !v.caps?.includes('get_models') || Date.now() - (v.modelsAsked ?? 0) < 3000) return;
+  if(!v || v.models || !v.caps?.includes("get_models") || Date.now() - (v.modelsAsked ?? 0) < 3000) return;
   v.modelsAsked = Date.now();
-  sendMsg({ type: 'get_models', session_id: v.id });
+  sendMsg({ type: "get_models", session_id: v.id });
 }
 
-setInterval(() => { for(const v of views.values()) askModels(v); }, 2000);
+setInterval(() => {
+  for(const v of views.values()) askModels(v);
+}, 2000);
 
 /* model strength colours, as in the TUI (repl.js STRENGTH_COLORS): tier 0 violet ... tier 9 green */
-const STRENGTH_COLORS = ['#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
-const strengthHex = tier => STRENGTH_COLORS[Math.max(0, Math.min(9, Math.round(tier ?? 9)))] ?? 'inherit';
+const STRENGTH_COLORS = ["#8b5cf6", "#a855f7", "#d946ef", "#ec4899", "#f43f5e", "#ef4444", "#f97316", "#eab308", "#84cc16", "#22c55e"];
+const strengthHex = tier => STRENGTH_COLORS[Math.max(0, Math.min(9, Math.round(tier ?? 9)))] ?? "inherit";
 
 /* quota left, as in the TUI: green plenty, yellow less, orange little, red (nearly) depleted */
 /* colour of a percent USED: green up to 50, then yellow, orange, red at 100 */
-const usedHex = p => (p <= 50 ? '#4ade80' : p < 75 ? '#eab308' : p < 100 ? '#f97316' : '#ef4444');
+const usedHex = p => (p <= 50 ? "#4ade80" : p < 75 ? "#eab308" : p < 100 ? "#f97316" : "#ef4444");
 
 /* the column the model table is sorted by, highest first (rate until another header is tapped) */
-let sortBy = 'rate';
+let sortBy = "rate";
 
 function renderRouting() {
   const v = views.get(shown);
-  const body = $('routing').tBodies[0];
+  const body = $("routing").tBodies[0];
   const m = v?.models;
 
-  if(!m) return void (body.innerHTML = `<tr><td colspan="7" class="muted">no model list yet${v && !v.caps?.includes('get_models') ? ' (this session is older: /restart it)' : ''}</td></tr>`);
+  if(!m) return void (body.innerHTML = `<tr><td colspan="7" class="muted">no model list yet${v && !v.caps?.includes("get_models") ? " (this session is older: /restart it)" : ""}</td></tr>`);
 
-  const q = $('mq').value.trim().toLowerCase();
+  const q = $("mq").value.trim().toLowerCase();
   const pinned = new Set(m.scope);
-  const ago = t => { const s = (Date.now() - t) / 1000; return s < 90 ? `${Math.round(s)}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`; };
-  const rows = m.rows.filter(r => (r.likely || $('mall').checked || r.name == m.current || pinned.has(r.name)) && (!q || `${r.name} ${r.platforms.join(' ')}`.toLowerCase().includes(q)));
+  const ago = t => {
+    const s = (Date.now() - t) / 1000;
+    return s < 90 ? `${Math.round(s)}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${Math.round(s / 3600)}h`;
+  };
+  const rows = m.rows.filter(r => (r.likely || $("mall").checked || r.name == m.current || pinned.has(r.name)) && (!q || `${r.name} ${r.platforms.join(" ")}`.toLowerCase().includes(q)));
 
   if(sortBy) {
     const key = { rate: r => r.rating, model: r => r.name, context: r => r.ctx, quota: r => quotaOf(r.name)?.left }[sortBy];
-    const cmp = (a, b) => (typeof a == 'string' ? a.localeCompare(b) : a - b);
+    const cmp = (a, b) => (typeof a == "string" ? a.localeCompare(b) : a - b);
 
     /* descending; rows without a value go last */
     rows.sort((a, b) => {
-      const x = key(a), y = key(b);
+      const x = key(a),
+        y = key(b);
 
       return x == null ? (y == null ? 0 : 1) : y == null ? -1 : cmp(y, x);
     });
   }
-  for(const h of document.querySelectorAll('#routing th [data-sort]')) h.classList.toggle('on', h.dataset.sort == sortBy);
+  for(const h of document.querySelectorAll("#routing th [data-sort]")) h.classList.toggle("on", h.dataset.sort == sortBy);
 
   /* the routes of /route (auto, auto:smart, gateway profiles) come first; a tap runs their command */
-  const routeRows = (m.routes ?? []).filter(r => !q || `${r.name} ${r.text}`.toLowerCase().includes(q)).map(r => {
-    const on = r.name == m.current;
+  const routeRows = (m.routes ?? [])
+    .filter(r => !q || `${r.name} ${r.text}`.toLowerCase().includes(q))
+    .map(r => {
+      const on = r.name == m.current;
 
-    return `<tr class="route${on ? ' cur' : ''}" data-cmd="${esc(r.cmd)}"><td>${on ? '<div class="inuse" title="in use">\u25b6</div>' : ''}</td><td colspan="2"><div class="l"><span class="mname rname">${esc(r.name)}</span></div><div class="l muted"><span>${esc(r.text)}</span></div></td></tr>`;
-  }).join('');
+      return `<tr class="route${on ? " cur" : ""}" data-cmd="${esc(r.cmd)}"><td>${on ? '<div class="inuse" title="in use">\u25b6</div>' : ""}</td><td colspan="2"><div class="l"><span class="mname rname">${esc(r.name)}</span></div><div class="l muted"><span>${esc(r.text)}</span></div></td></tr>`;
+    })
+    .join("");
 
-  body.innerHTML = routeRows + rows.map(r => {
-    const on = r.name == m.current;
-    const sel = pinned.has(r.name);
-    const ctx = r.ctx ? `${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`}` : '';
-    const caps = r.caps.join(' ');
-    const seen = r.warm ? '<span class="age">warm</span>' : r.seenAt ? `<span class="age">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
-    const q = quotaOf(r.name);
-    const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${usedHex(100 - q.left)}" title="quota used">(${100 - q.left}%)</span>`;
+  body.innerHTML =
+    routeRows +
+      rows
+        .map(r => {
+          const on = r.name == m.current;
+          const sel = pinned.has(r.name);
+          const ctx = r.ctx ? `${r.ctx >= 1e6 ? `${(r.ctx / 1e6).toFixed(1)}M` : `${Math.round(r.ctx / 1e3)}k`}` : "";
+          const caps = r.caps.join(" ");
+          const seen = r.warm ? '<span class="age">warm</span>' : r.seenAt ? `<span class="age">\u2714 ${ago(r.seenAt)}</span>` : '<span class="muted">?</span>';
+          const q = quotaOf(r.name);
+          const left = q?.left == null ? '<span class="muted">-</span>' : `<span style="color:${usedHex(100 - q.left)}" title="quota used">(${100 - q.left}%)</span>`;
 
-    return `<tr class="${on ? 'cur' : ''}${sel ? ' sel' : ''}" data-name="${esc(r.name)}"><td>${r.rating ?? ''}${on ? '<div class="inuse" title="in use">\u25b6</div>' : ''}</td><td><div class="l"><span class="mname" style="color:${strengthHex(r.tier)}">${esc(r.name)}</span><span class="r">${ctx}</span></div><div class="l muted"><span class="mprov">${esc(r.platforms.slice(0, 2).join(','))}</span><span class="r caps">${esc(caps)}</span></div></td><td>${left}<div class="muted">${seen}</div></td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="muted">no match</td></tr>';
+          return `<tr class="${on ? "cur" : ""}${sel ? " sel" : ""}" data-name="${esc(r.name)}"><td>${r.rating ?? ""}${on ? '<div class="inuse" title="in use">\u25b6</div>' : ""}</td><td><div class="l"><span class="mname" style="color:${strengthHex(r.tier)}">${esc(r.name)}</span><span class="r">${ctx}</span></div><div class="l muted"><span class="mprov">${esc(r.platforms.slice(0, 2).join(","))}</span><span class="r caps">${esc(caps)}</span></div></td><td>${left}<div class="muted">${seen}</div></td></tr>`;
+        })
+        .join("") || '<tr><td colspan="3" class="muted">no match</td></tr>';
 }
 
 /* quota left of a model from /quota.json (the server asks the gateway): by name, else by the last path segment */
 let quota = { models: {} };
-const quotaOf = name => quota.models[name] ?? quota.models[name.split('/').pop()];
+const quotaOf = name => quota.models[name] ?? quota.models[name.split("/").pop()];
 
 async function loadQuota() {
   try {
-    const r = await fetch('quota.json', { cache: 'no-store' });
-    if(r.ok) { quota = await r.json(); renderRouting(); }
+    const r = await fetch("quota.json", { cache: "no-store" });
+    if(r.ok) {
+      quota = await r.json();
+      renderRouting();
+    }
   } catch {}
 }
 
 loadQuota();
 setInterval(loadQuota, 30000);
 
-$('routing').tHead.onclick = e => {
-  const h = e.target.closest('[data-sort]');
+$("routing").tHead.onclick = e => {
+  const h = e.target.closest("[data-sort]");
 
   if(!h) return;
   sortBy = h.dataset.sort;
   renderRouting();
 };
-$('mq').oninput = renderRouting;
-$('mall').onchange = renderRouting;
+$("mq").oninput = renderRouting;
+$("mall").onchange = renderRouting;
 /* the model table: a tap uses the model (/model NAME); a long press or a quick double tap selects or deselects it
    (the selection is the /model a,b,c scope; none left: /model scope off) */
 function toggleSelect(name) {
@@ -1351,48 +1617,70 @@ function toggleSelect(name) {
   const scope = new Set(v.models.scope);
 
   scope.has(name) ? scope.delete(name) : scope.add(name);
-  sendMsg({ type: 'input', session_id: v.id, data: scope.size ? `/model ${[...scope].join(',')}\n` : '/model scope off\n' });
+  sendMsg({ type: "input", session_id: v.id, data: scope.size ? `/model ${[...scope].join(",")}\n` : "/model scope off\n" });
 }
 
 {
-  const tbl = $('routing');
-  let press = null, tap = null, swallow = false;
+  const tbl = $("routing");
+  let press = null,
+    tap = null,
+    swallow = false;
 
-  const rowName = e => e.target.closest('tr[data-name]')?.dataset.name;
-  const stop = () => { clearTimeout(press); press = null; };
+  const rowName = e => e.target.closest("tr[data-name]")?.dataset.name;
+  const stop = () => {
+    clearTimeout(press);
+    press = null;
+  };
 
   tbl.onpointerdown = e => {
     const name = rowName(e);
 
     stop();
-    if(name) press = setTimeout(() => { press = null; swallow = true; toggleSelect(name); }, 550);
+    if(name)
+      press = setTimeout(() => {
+        press = null;
+        swallow = true;
+        toggleSelect(name);
+      }, 550);
   };
   tbl.onpointerup = stop;
   tbl.onpointercancel = stop;
-  tbl.onpointermove = e => { if(Math.abs(e.movementX) + Math.abs(e.movementY) > 3) stop(); };
+  tbl.onpointermove = e => {
+    if(Math.abs(e.movementX) + Math.abs(e.movementY) > 3) stop();
+  };
   tbl.oncontextmenu = e => e.preventDefault();
   tbl.onclick = e => {
     const name = rowName(e);
     const v = views.get(shown);
-    const cmd = e.target.closest('tr[data-cmd]')?.dataset.cmd;
+    const cmd = e.target.closest("tr[data-cmd]")?.dataset.cmd;
 
-    if(cmd && v) return void sendMsg({ type: 'input', session_id: v.id, data: `${cmd}\n` });
+    if(cmd && v) return void sendMsg({ type: "input", session_id: v.id, data: `${cmd}\n` });
 
     if(swallow) return void (swallow = false);
     if(!name || !v?.models) return;
-    if(tap?.name == name) { clearTimeout(tap.t); tap = null; return toggleSelect(name); }   // second tap: select
+    if(tap?.name == name) {
+      clearTimeout(tap.t);
+      tap = null;
+      return toggleSelect(name);
+    } // second tap: select
     if(tap) clearTimeout(tap.t);
-    tap = { name, t: setTimeout(() => { tap = null; sendMsg({ type: 'input', session_id: v.id, data: `/model ${name}\n` }); }, 300) };
+    tap = {
+      name,
+      t: setTimeout(() => {
+        tap = null;
+        sendMsg({ type: "input", session_id: v.id, data: `/model ${name}\n` });
+      }, 300),
+    };
   };
 }
 
 /* ---- websocket ---- */
 
 function wsUrl() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
   // Ensure directory base ends with '/' so `new URL('ws', base)` resolves to `<base>/ws`
-  const basePath = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
-  return new URL('ws', `${proto}//${location.host}${basePath}`).toString();
+  const basePath = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
+  return new URL("ws", `${proto}//${location.host}${basePath}`).toString();
 }
 
 function sendMsg(m) {
@@ -1406,28 +1694,28 @@ function connect() {
   }
   if(ws && (ws.readyState == 0 || ws.readyState == 1)) return;
 
-  $('wsstate').textContent = 'connecting';
+  $("wsstate").textContent = "connecting";
   const url = wsUrl();
   const sock = new WebSocket(url);
   ws = sock;
 
   sock.onopen = () => {
     if(ws !== sock) return;
-    $('wsstate').textContent = 'open';
-    sendMsg({ type: 'list' });
+    $("wsstate").textContent = "open";
+    sendMsg({ type: "list" });
   };
 
   sock.onclose = () => {
     if(ws !== sock) return;
     ws = null;
-    $('wsstate').textContent = 'closed';
+    $("wsstate").textContent = "closed";
     staleAsks();
     reconnectTimer = setTimeout(connect, 2000);
   };
 
   sock.onerror = () => {
     if(ws !== sock) return;
-    $('wsstate').textContent = 'error';
+    $("wsstate").textContent = "error";
   };
 
   sock.onmessage = e => {
@@ -1436,7 +1724,7 @@ function connect() {
     const v = m.session_id != null ? view(String(m.session_id)) : null;
 
     switch (m.type) {
-      case 'sessions_list': {
+      case "sessions_list": {
         const first = !sessions.length;
         const was = sessions;
         sessions = m.data;
@@ -1446,16 +1734,55 @@ function connect() {
         break;
       }
       /* the messages of one session are handled in order: history draws in chunks, what follows waits for it */
-      case 'session_moved': sessions = m.list ?? sessions; moveView(m.session_id, m.to); renderSessions(); break;
-      case 'output': queue(v, () => { v.mirror = !!m.llm; feed(v, m.data); }); break;   // llm: text of the gateway proxy, not a session's own output
-      case 'history': queue(v, () => history(v, m)); break;
-      case 'event': queue(v, () => sessionEvent(v, m.data)); break;
-      case 'load': queue(v, () => setLoad(v, m.pct, m.label)); break;
-      case 'telemetry': updateTelemetry(v, m.data); break;
-      case 'net_state': v.net = m.data; v.netReq = m.requests ?? []; v.netCards = m.cards; if(isShown(v)) { updateNet(m.data, v.netReq, v.netCards); renderOverview(v); } renderSessions(); break;
-      case 'models': v.models = m.data; for(const r of m.data.rows ?? []) { modelTiers.set(r.name, r.tier); modelTiers.set(r.name.split('/').pop(), r.tier); } if(isShown(v)) renderRouting(); break;
-      case 'theme': applyTheme(m.data.types ?? m.data, m.data.roles); setInstant(m.data.instant); break;
-      case 'inspect': Object.assign(v.insp, m.data); if(isShown(v)) renderInspect(v, Object.keys(m.data)); break;
+      case "session_moved":
+        sessions = m.list ?? sessions;
+        moveView(m.session_id, m.to);
+        renderSessions();
+        break;
+      case "output":
+        queue(v, () => {
+          v.mirror = !!m.llm;
+          feed(v, m.data);
+        });
+        break; // llm: text of the gateway proxy, not a session's own output
+      case "history":
+        queue(v, () => history(v, m));
+        break;
+      case "event":
+        queue(v, () => sessionEvent(v, m.data));
+        break;
+      case "load":
+        queue(v, () => setLoad(v, m.pct, m.label));
+        break;
+      case "telemetry":
+        updateTelemetry(v, m.data);
+        break;
+      case "net_state":
+        v.net = m.data;
+        v.netReq = m.requests ?? [];
+        v.netCards = m.cards;
+        if(isShown(v)) {
+          updateNet(m.data, v.netReq, v.netCards);
+          renderOverview(v);
+        }
+        renderSessions();
+        break;
+      case "models":
+        v.models = m.data;
+        for(const r of m.data.rows ?? []) {
+          modelTiers.set(r.name, r.tier);
+          modelTiers.set(r.name.split("/").pop(), r.tier);
+        }
+        if(isShown(v)) renderRouting();
+        break;
+      case "theme":
+        applyTheme(m.data.types ?? m.data, m.data.roles);
+        setInstant(m.data.instant);
+        break;
+      case "inspect":
+        Object.assign(v.insp, m.data);
+        if(isShown(v)) renderInspect(v, Object.keys(m.data));
+        break;
     }
   };
 }
@@ -1463,7 +1790,18 @@ function connect() {
 /* the TUI theme's panel types as CSS variables (doc/ARCHITECTURE.md, "Web UI follows the TUI theme"):
    --p-<type>-ink the border colour, --p-<type>-line the box line, --p-<type>-bg the fill; "." is "-" */
 /* the default tool colours of lib/palette.js, used until a session sends its own (an older session sends none) */
-const TOOL_DEFAULTS = { read_file: '#3ed610', list_directory: '#10a0ff', grep: '#3e6efa', write_file: '#b40035', edit_file: '#ff8000', insert_above: '#cec03f', run_command: '#e52087', ask_user: '#8d1fff', for_each: '#96c507', spawn_agent: '#6148ff' };
+const TOOL_DEFAULTS = {
+  read_file: "#3ed610",
+  list_directory: "#10a0ff",
+  grep: "#3e6efa",
+  write_file: "#b40035",
+  edit_file: "#ff8000",
+  insert_above: "#cec03f",
+  run_command: "#e52087",
+  ask_user: "#8d1fff",
+  for_each: "#96c507",
+  spawn_agent: "#6148ff",
+};
 for(const [n, c] of Object.entries(TOOL_DEFAULTS)) document.documentElement.style.setProperty(`--r-tool-${n}`, c);
 
 function applyTheme(types, roles) {
@@ -1471,97 +1809,107 @@ function applyTheme(types, roles) {
 
   /* the colours the TUI context pane uses: index, token size, bar, a tool's name */
   if(roles) {
-    root.setProperty('--r-accent', roles.accent);
+    root.setProperty("--r-accent", roles.accent);
     (roles.stops ?? []).forEach((c, i) => root.setProperty(`--r-stop${i}`, c));
-    root.setProperty('--r-numbers', roles.numbers);
-    root.setProperty('--r-tokens', roles.tokens);
+    root.setProperty("--r-numbers", roles.numbers);
+    root.setProperty("--r-tokens", roles.tokens);
     for(const [n, c] of Object.entries(roles.tools ?? {})) root.setProperty(`--r-tool-${n}`, c);
   }
 
   for(const [name, t] of Object.entries(types ?? {})) {
-    const k = `--p-${name.replace(/\./g, '-')}`;
+    const k = `--p-${name.replace(/\./g, "-")}`;
     root.setProperty(`${k}-ink`, t.border);
-    root.setProperty(`${k}-line`, t.mode === 'fill' ? t.fill : t.border);
-    root.setProperty(`${k}-bg`, t.mode === 'border' ? 'transparent' : t.fill);
+    root.setProperty(`${k}-line`, t.mode === "fill" ? t.fill : t.border);
+    root.setProperty(`${k}-bg`, t.mode === "border" ? "transparent" : t.fill);
   }
 }
 
 renderRouting();
 
-for(const b of document.querySelectorAll('#rtabs button')) b.onclick = () => showRtab(b.dataset.rtab);
+for(const b of document.querySelectorAll("#rtabs button")) b.onclick = () => showRtab(b.dataset.rtab);
 
-for(const b of document.querySelectorAll('#tabs button'))
+for(const b of document.querySelectorAll("#tabs button"))
   b.onclick = () => {
-    for(const x of document.querySelectorAll('#tabs button, #grid > .pane'))
-      x.classList.toggle('active', x === b || x.id === b.dataset.pane);
+    for(const x of document.querySelectorAll("#tabs button, #grid > .pane")) x.classList.toggle("active", x === b || x.id === b.dataset.pane);
   };
 
-$('viewbtn').onclick = () => setView($('middle').dataset.view == 'monitor' ? 'raw' : 'monitor');
-setView('raw');
+$("viewbtn").onclick = () => setView($("middle").dataset.view == "monitor" ? "raw" : "monitor");
+setView("raw");
 
-$('verbose').onclick = toggleVerbose;
-$('spbtn').onclick = () => openPick($('sppop').hidden);
-$('spq').oninput = paintPick;
-$('spq').onkeydown = e => {
-  if(e.key == 'Escape') openPick(false);
-  if(e.key == 'Enter') $('splist').querySelector('li[data-id]')?.click();
+$("verbose").onclick = toggleVerbose;
+$("spbtn").onclick = () => openPick($("sppop").hidden);
+$("spq").oninput = paintPick;
+$("spq").onkeydown = e => {
+  if(e.key == "Escape") openPick(false);
+  if(e.key == "Enter") $("splist").querySelector("li[data-id]")?.click();
 };
-$('splist').onclick = e => {
-  const li = e.target.closest('li[data-id]');
+$("splist").onclick = e => {
+  const li = e.target.closest("li[data-id]");
 
   if(!li) return;
   openPick(false);
   select(li.dataset.id);
 };
-document.addEventListener('click', e => { if(!$('sppop').hidden && !e.target.closest('#sessionpick')) openPick(false); });
-$('sessions').onclick = e => {
-  const li = e.target.closest('li');
+document.addEventListener("click", e => {
+  if(!$("sppop").hidden && !e.target.closest("#sessionpick")) openPick(false);
+});
+$("sessions").onclick = e => {
+  const li = e.target.closest("li");
   if(li) select(li.dataset.id);
 };
 
-$('inputbar').onsubmit = e => {
+$("inputbar").onsubmit = e => {
   e.preventDefault();
   const v = views.get(shown);
-  const lines = $('input').value.split('\n').map(l => l.trimEnd()).filter(l => l.trim());
+  const lines = $("input")
+    .value.split("\n")
+    .map(l => l.trimEnd())
+    .filter(l => l.trim());
 
   if(!lines.length || !v) return;
   /* a pasted block of commands is one line each: each runs, or waits, on its own */
   for(const text of lines) {
     if(/^\/ping(\s|$)/.test(text)) {
       /* out-of-band: the payload is JSON when it parses, else a string; the model never sees it */
-      const raw = text.replace(/^\/ping\s*/, '');
+      const raw = text.replace(/^\/ping\s*/, "");
       let payload = raw;
 
-      try { payload = JSON.parse(raw); } catch {}
-      sendMsg({ type: 'ping', session_id: v.id, payload });
-      mon(v, 'uprompt', promptHtml(esc(text)));
+      try {
+        payload = JSON.parse(raw);
+      } catch {}
+      sendMsg({ type: "ping", session_id: v.id, payload });
+      mon(v, "uprompt", promptHtml(esc(text)));
       continue;
     }
 
     term(v, `> ${text}\n`);
-    const d = mon(v, 'uprompt', promptHtml(esc(text)));
+    const d = mon(v, "uprompt", promptHtml(esc(text)));
 
-    if(v.busy && !isInstant(text)) d.classList.add('queued');
-    (v.sent ??= []).push(text.trim());   // shown again if a history reload rebuilds the transcript before the turn is saved
-    sendMsg({ type: 'input', session_id: v.id, data: `${text}\n` });
+    if(v.busy && !isInstant(text)) d.classList.add("queued");
+    (v.sent ??= []).push(text.trim()); // shown again if a history reload rebuilds the transcript before the turn is saved
+    sendMsg({ type: "input", session_id: v.id, data: `${text}\n` });
   }
-  $('input').value = '';
-  v.suggest = '';
+  $("input").value = "";
+  v.suggest = "";
   paintSuggest(v);
   paintSend(v);
   paintCmds();
 };
-$('input').oninput = () => { paintSend(views.get(shown)); paintCmds(); };
+$("input").oninput = () => {
+  paintSend(views.get(shown));
+  paintCmds();
+};
 
 /* slash popup above the input: "/" as first character lists the commands, "/mode " their arguments.
  *
  *   "/mo"      /mode, /model, /mouse   (name starts with it)
  *   "/mode p"  plan                    (argument words of /mode)
  */
-let cmdItems = [], cmdSel = 0;
+let cmdItems = [],
+  cmdSel = 0;
 
 function cmdMatches(text) {
-  if(!text.startsWith('/') || text.includes('\n') || typeof SLASH == 'undefined') return [];
+  if(!text.startsWith("/") || text.includes("\n") || typeof SLASH == "undefined") return [];
   const m = /^(\/\S*)(?:\s+(.*))?$/.exec(text);
 
   if(!m) return [];
@@ -1572,7 +1920,7 @@ function cmdMatches(text) {
     const starts = SLASH.filter(c => c[0].startsWith(low));
     const items = starts.length ? starts : SLASH.filter(c => c[0].includes(low.slice(1)));
 
-    return items.map(c => ({ base: c[0], insert: c[0] + (c[3] || /[ \[]/.test(c[1].slice(c[0].length)) ? ' ' : ''), name: c[0], syn: c[1], desc: c[2] }));
+    return items.map(c => ({ base: c[0], insert: c[0] + (c[3] || /[ \[]/.test(c[1].slice(c[0].length)) ? " " : ""), name: c[0], syn: c[1], desc: c[2] }));
   }
   const c = SLASH.find(c => c[0] == name.toLowerCase());
 
@@ -1585,16 +1933,15 @@ function cmdMatches(text) {
 
 /* the synopsis with each argument word that has a completion as a tappable span: "[usage|status]" */
 function synHtml(it) {
-  const cmd = SLASH.find(c => c[0] == it.base.split(' ')[0]);
+  const cmd = SLASH.find(c => c[0] == it.base.split(" ")[0]);
   const words = new Set(cmd?.[3] ?? []);
 
-  return esc(it.syn).replace(/[A-Za-z][\w-]*/g, (w, at, all) =>
-    at > 0 && words.has(w) ? `<a class="sw" data-w="${w}">${w}</a>` : w);
+  return esc(it.syn).replace(/[A-Za-z][\w-]*/g, (w, at, all) => (at > 0 && words.has(w) ? `<a class="sw" data-w="${w}">${w}</a>` : w));
 }
 
 function paintCmds() {
-  const pop = $('cmdpop');
-  const text = $('input').value;
+  const pop = $("cmdpop");
+  const text = $("input").value;
   const c = SLASH.find(c => text.toLowerCase().startsWith(`${c[0]} `));
 
   cmdItems = cmdMatches(text);
@@ -1602,98 +1949,98 @@ function paintCmds() {
   pop.hidden = !cmdItems.length;
   if(!cmdItems.length) return;
   const sel = cmdItems[cmdSel];
-  const li = cmdItems.map((it, i) => `<li data-i="${i}"${i == cmdSel ? ' class="on"' : ''}><span class="cn">${esc(it.name)}</span>${c ? '' : `<span class="cd">${esc(it.desc)}</span>`}</li>`);
+  const li = cmdItems.map((it, i) => `<li data-i="${i}"${i == cmdSel ? ' class="on"' : ""}><span class="cn">${esc(it.name)}</span>${c ? "" : `<span class="cd">${esc(it.desc)}</span>`}</li>`);
 
-  pop.innerHTML = `<ul>${li.join('')}</ul><div class="cs"><b>${synHtml(sel)}</b> <span>${esc(sel.desc)}</span></div>`;
-  pop.querySelector('li.on')?.scrollIntoView({ block: 'nearest' });
+  pop.innerHTML = `<ul>${li.join("")}</ul><div class="cs"><b>${synHtml(sel)}</b> <span>${esc(sel.desc)}</span></div>`;
+  pop.querySelector("li.on")?.scrollIntoView({ block: "nearest" });
 }
 
 function pickCmd(i) {
   const it = cmdItems[i];
 
   if(!it) return;
-  $('input').value = it.insert;
-  $('input').focus();
+  $("input").value = it.insert;
+  $("input").focus();
   paintSend(views.get(shown));
   paintCmds();
 }
 
-$('cmdpop').onmousedown = e => e.preventDefault();
-$('cmdpop').onclick = e => {
-  const sw = e.target.closest('a.sw');
+$("cmdpop").onmousedown = e => e.preventDefault();
+$("cmdpop").onclick = e => {
+  const sw = e.target.closest("a.sw");
 
   if(sw) {
-    const cmd = cmdItems[cmdSel]?.base.split(' ')[0];
+    const cmd = cmdItems[cmdSel]?.base.split(" ")[0];
 
-    $('input').value = `${cmd} ${sw.dataset.w}`;
-    $('input').focus();
+    $("input").value = `${cmd} ${sw.dataset.w}`;
+    $("input").focus();
     paintSend(views.get(shown));
     return void paintCmds();
   }
-  const li = e.target.closest('li[data-i]');
+  const li = e.target.closest("li[data-i]");
 
   if(li) pickCmd(+li.dataset.i);
 };
-$('stop').onclick = () => {
+$("stop").onclick = () => {
   const v = views.get(shown);
 
-  if(v) sendMsg({ type: 'input', session_id: v.id, data: '/stop\n' });
+  if(v) sendMsg({ type: "input", session_id: v.id, data: "/stop\n" });
 };
-$('input').onkeydown = e => {
+$("input").onkeydown = e => {
   const v = views.get(shown);
 
   /* Tab on the empty line takes the suggested prompt, like the TUI */
-  if(e.key == 'Tab' && !e.shiftKey && !$('input').value && v?.suggest) {
+  if(e.key == "Tab" && !e.shiftKey && !$("input").value && v?.suggest) {
     e.preventDefault();
-    $('input').value = v.suggest;
-    v.suggest = '';
+    $("input").value = v.suggest;
+    v.suggest = "";
     paintSuggest(v);
     return;
   }
-  if(cmdItems.length && !$('cmdpop').hidden) {
+  if(cmdItems.length && !$("cmdpop").hidden) {
     const n = cmdItems.length;
 
-    if(e.key == 'ArrowDown' || e.key == 'ArrowUp') {
+    if(e.key == "ArrowDown" || e.key == "ArrowUp") {
       e.preventDefault();
-      cmdSel = (cmdSel + (e.key == 'ArrowDown' ? 1 : n - 1)) % n;
+      cmdSel = (cmdSel + (e.key == "ArrowDown" ? 1 : n - 1)) % n;
       return void paintCmds();
     }
-    if(e.key == 'Escape') {
+    if(e.key == "Escape") {
       e.preventDefault();
       cmdItems = [];
-      return void ($('cmdpop').hidden = true);
+      return void ($("cmdpop").hidden = true);
     }
     /* Tab always completes; Enter completes unless the line already is the item */
     const it = cmdItems[cmdSel];
 
-    if(e.key == 'Tab' && !e.shiftKey || e.key == 'Enter' && !e.shiftKey && $('input').value.trim().toLowerCase() != it.base) {
+    if((e.key == "Tab" && !e.shiftKey) || (e.key == "Enter" && !e.shiftKey && $("input").value.trim().toLowerCase() != it.base)) {
       e.preventDefault();
       return void pickCmd(cmdSel);
     }
   }
-  if(e.key == 'Enter' && !e.shiftKey) {
+  if(e.key == "Enter" && !e.shiftKey) {
     e.preventDefault();
-    $('inputbar').requestSubmit();
+    $("inputbar").requestSubmit();
   }
 };
 
-$('yes').onclick = () => decide(true);
-$('no').onclick = () => decide(false);
-addEventListener('keydown', e => {
-  if($('modal').hidden || e.target == $('input')) return;
+$("yes").onclick = () => decide(true);
+$("no").onclick = () => decide(false);
+addEventListener("keydown", e => {
+  if($("modal").hidden || e.target == $("input")) return;
   if(/^y$/i.test(e.key)) decide(true);
   if(/^n$/i.test(e.key)) decide(false);
 });
 
-if(new URLSearchParams(location.search).has('demo')) {
-  const v = view('demo');
+if(new URLSearchParams(location.search).has("demo")) {
+  const v = view("demo");
   v.insp = {
-    overview: { ctxPct: 41, gitStat: '2 files changed, 455 insertions(+), 97 deletions(-)', root: '/demo' },
-    ast: { source: 'harness', script: DEMO.script, ast: DEMO.ast, blocked: DEMO.blocked },
-    status: ['● demo session', 'for        0s'],
+    overview: { ctxPct: 41, gitStat: "2 files changed, 455 insertions(+), 97 deletions(-)", root: "/demo" },
+    ast: { source: "harness", script: DEMO.script, ast: DEMO.ast, blocked: DEMO.blocked },
+    status: ["● demo session", "for        0s"],
   };
   v.quota = 62;
-  select('demo');
+  select("demo");
   block(v, DEMO);
 }
 
@@ -1703,23 +2050,33 @@ setInterval(() => {
   const v = views.get(shown);
   if(v?.netReq?.some(r => !r.done)) updateNet(v.net ?? [], v.netReq, v.netCards);
 }, 1000);
-setInterval(() => sendMsg({ type: 'list' }), 5000);   // sessions started later show up
+setInterval(() => sendMsg({ type: "list" }), 5000); // sessions started later show up
 
 /* ---- self update: web/version.json {build, notes}, written by cmake --install ---- */
 
-const SHELL_FILES = ['./', 'app.js', 'style.css', 'quips.js', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
-const BUILD_KEY = 'phalanx.build';
+const SHELL_FILES = ["./", "app.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const BUILD_KEY = "phalanx.build";
 let runningBuild = 0;
 let updating = false;
 
 const store = {
-  get: k => { try { return localStorage.getItem(k); } catch(e) { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} },
+  get: k => {
+    try {
+      return localStorage.getItem(k);
+    } catch(e) {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch(e) {}
+  },
 };
 
 async function fetchVersion() {
   try {
-    const r = await fetch('version.json', { cache: 'no-store' });
+    const r = await fetch("version.json", { cache: "no-store" });
     const j = r.ok ? await r.json() : null;
     return j && Number.isInteger(j.build) ? j : null;
   } catch(e) {
@@ -1730,20 +2087,20 @@ async function fetchVersion() {
 /* popup(title, text, pct?, ms?): pct shows the bar; ms removes it after that long */
 let popupTimer;
 function popup(title, text, pct, ms) {
-  let el = $('updpop');
+  let el = $("updpop");
 
   if(!el) {
-    el = document.createElement('div');
-    el.id = 'updpop';
+    el = document.createElement("div");
+    el.id = "updpop";
     el.innerHTML = '<b></b><p></p><div class="bar"><i></i></div>';
     document.body.appendChild(el);
   }
 
-  el.querySelector('b').textContent = title;
-  el.querySelector('p').textContent = text ?? '';
-  el.querySelector('p').hidden = !text;
-  el.querySelector('.bar').hidden = pct == null;
-  if(pct != null) el.querySelector('.bar i').style.width = `${pct}%`;
+  el.querySelector("b").textContent = title;
+  el.querySelector("p").textContent = text ?? "";
+  el.querySelector("p").hidden = !text;
+  el.querySelector(".bar").hidden = pct == null;
+  if(pct != null) el.querySelector(".bar i").style.width = `${pct}%`;
   clearTimeout(popupTimer);
   if(ms) popupTimer = setTimeout(() => el.remove(), ms);
 }
@@ -1751,25 +2108,29 @@ function popup(title, text, pct, ms) {
 /* a newer build is on the server: load its files (with a bar), then reload */
 async function applyUpdate(v) {
   updating = true;
-  popup(`updating to build ${v.build}`, '', 0);
+  popup(`updating to build ${v.build}`, "", 0);
 
   for(let i = 0; i < SHELL_FILES.length; i++) {
-    try { await fetch(SHELL_FILES[i], { cache: 'reload' }); } catch(e) {}
-    popup(`updating to build ${v.build}`, SHELL_FILES[i], Math.round(100 * (i + 1) / SHELL_FILES.length));
+    try {
+      await fetch(SHELL_FILES[i], { cache: "reload" });
+    } catch(e) {}
+    popup(`updating to build ${v.build}`, SHELL_FILES[i], Math.round((100 * (i + 1)) / SHELL_FILES.length));
   }
 
-  try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch(e) {}
+  try {
+    await (await navigator.serviceWorker?.getRegistration())?.update();
+  } catch(e) {}
 
   /* not while a message is being typed: it would be lost */
   const wait = setInterval(() => {
-    if($('input')?.value) return popup(`build ${v.build} loaded`, 'reloads when the input is empty', 100);
+    if($("input")?.value) return popup(`build ${v.build} loaded`, "reloads when the input is empty", 100);
     clearInterval(wait);
     location.reload();
   }, 500);
 }
 
 async function checkUpdate() {
-  if(updating || new URLSearchParams(location.search).has('demo')) return;
+  if(updating || new URLSearchParams(location.search).has("demo")) return;
   const v = await fetchVersion();
 
   if(!v) return;
@@ -1791,4 +2152,6 @@ async function checkUpdate() {
 })();
 
 setInterval(checkUpdate, 5 * 60 * 1000);
-document.addEventListener('visibilitychange', () => { if(!document.hidden) checkUpdate(); });
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden) checkUpdate();
+});

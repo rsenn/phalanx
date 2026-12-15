@@ -13,14 +13,14 @@
  *   const results = await runDelegateSweep({ host, port, targets, question, delegates, numCtx, timeoutSecs, maxTurns, onProgress });
  */
 
-import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
-import { getcwd, realpath, stat, S_IFDIR } from 'os';
-import { rmSync } from 'fs';
-import { OllamaClient } from '../lib/clients/ollama-client.js';
-import { TOOLS, executeTool, resetJournal } from '../lib/agent/tool-requests.js';
-import { Delegates, KINDS, stateFile as delegatesStateFile } from '../lib/agent/delegates.js';
-import { configDir } from '../lib/config.js';
-import { expandHome } from '../lib/paths.js';
+import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from "std";
+import { getcwd, realpath, stat, S_IFDIR } from "os";
+import { rmSync } from "fs";
+import { OllamaClient } from "../lib/clients/ollama-client.js";
+import { TOOLS, executeTool, resetJournal } from "../lib/agent/tool-requests.js";
+import { Delegates, KINDS, stateFile as delegatesStateFile } from "../lib/agent/delegates.js";
+import { configDir } from "../lib/config.js";
+import { expandHome } from "../lib/paths.js";
 
 const removeFile = path => rmSync(path, { force: true });
 
@@ -28,24 +28,14 @@ const removeFile = path => rmSync(path, { force: true });
    Ollama Model Discovery (HTTP /api/tags)
    ======================================================================== */
 
-const EMBED_PATTERNS = [
-  /^embed/i,
-  /^nomic-embed/i,
-  /^bge/i,
-  /^mxbai-embed/i,
-  /^all-minilm/i,
-  /^e5/i,
-  /^gte/i,
-  /^instructor/i,
-  /-embed$/i,
-];
+const EMBED_PATTERNS = [/^embed/i, /^nomic-embed/i, /^bge/i, /^mxbai-embed/i, /^all-minilm/i, /^e5/i, /^gte/i, /^instructor/i, /-embed$/i];
 
 /** Query Ollama /api/tags via HTTP (no shell, no popen) */
-async function fetchOllamaTags(host = 'localhost', port = 11434) {
+async function fetchOllamaTags(host = "localhost", port = 11434) {
   const url = `http://${host}:${port}/api/tags`;
-  const { fetch } = await import('fetch.js');
-  const resp = await fetch(url, { method: 'GET' });
-  if (!resp.ok) {
+  const { fetch } = await import("fetch.js");
+  const resp = await fetch(url, { method: "GET" });
+  if(!resp.ok) {
     throw new Error(`Ollama /api/tags failed: ${resp.status} ${resp.statusText}`);
   }
   const data = await resp.json();
@@ -59,7 +49,7 @@ function filterEmbeddingModels(models) {
 
 /** Get local Ollama models via /api/tags (preferred) or fallback to `ollama list` */
 async function discoverLocalModels(host, port, explicitModels) {
-  if (explicitModels && explicitModels.length) {
+  if(explicitModels && explicitModels.length) {
     return explicitModels;
   }
 
@@ -67,17 +57,21 @@ async function discoverLocalModels(host, port, explicitModels) {
   try {
     const models = await fetchOllamaTags(host, port);
     const filtered = filterEmbeddingModels(models);
-    if (filtered.length) return filtered;
-  } catch (e) {
+    if(filtered.length) return filtered;
+  } catch(e) {
     // Fall through to ollama list
   }
 
   // Fallback: popen ollama list
-  const pipe = popen('ollama list', 'r');
-  if (!pipe) return [];
+  const pipe = popen("ollama list", "r");
+  if(!pipe) return [];
   const out = pipe.readAsString();
   pipe.close();
-  const models = out.split('\n').slice(1).map(l => l.split(/\s+/)[0]).filter(Boolean);
+  const models = out
+    .split("\n")
+    .slice(1)
+    .map(l => l.split(/\s+/)[0])
+    .filter(Boolean);
   return filterEmbeddingModels(models);
 }
 
@@ -118,18 +112,18 @@ async function runProbe(modelName, host, port, targetDir, question, numCtx, time
   });
 
   const messages = [
-    { role: 'system', content: PROBE_SYSTEM_PROMPT },
-    { role: 'user', content: buildProbePrompt(question, targetDir) },
+    { role: "system", content: PROBE_SYSTEM_PROMPT },
+    { role: "user", content: buildProbePrompt(question, targetDir) },
   ];
 
-  const tools = TOOLS.filter(t => ['list_directory', 'read_file', 'grep'].includes(t.name));
+  const tools = TOOLS.filter(t => ["list_directory", "read_file", "grep"].includes(t.name));
 
   const opts = {
     root: targetDir,
     maxRounds: maxTurns,
     maxStale: 2,
-    omitTools: ['spawn_agent', 'restart_harness', 'edit_file', 'write_file', 'insert_above', 'run_command', 'for_each', 'ask_user'],
-    mode: 'plan', // read-only
+    omitTools: ["spawn_agent", "restart_harness", "edit_file", "write_file", "insert_above", "run_command", "for_each", "ask_user"],
+    mode: "plan", // read-only
     noTools: false,
     temperature: 0.1,
     numCtx,
@@ -137,7 +131,7 @@ async function runProbe(modelName, host, port, targetDir, question, numCtx, time
   };
 
   const t0 = Date.now();
-  let reply = '';
+  let reply = "";
   let toolCalls = 0;
   let ok = true;
   let error = null;
@@ -145,43 +139,42 @@ async function runProbe(modelName, host, port, targetDir, question, numCtx, time
 
   try {
     // Simple tool loop (bounded)
-    for (let round = 0; round < maxTurns; round++) {
-      const result = await client.chat(messages, { tools, toolChoice: 'auto' });
-      finishReason = result.finish ?? 'unknown';
+    for(let round = 0; round < maxTurns; round++) {
+      const result = await client.chat(messages, { tools, toolChoice: "auto" });
+      finishReason = result.finish ?? "unknown";
 
-      if (result.toolCalls?.length) {
+      if(result.toolCalls?.length) {
         toolCalls += result.toolCalls.length;
-        messages.push({ role: 'assistant', content: result.content ?? '', toolCalls: result.toolCalls });
+        messages.push({ role: "assistant", content: result.content ?? "", toolCalls: result.toolCalls });
 
-        for (const tc of result.toolCalls) {
+        for(const tc of result.toolCalls) {
           const output = await executeTool(tc.name, tc.args, targetDir);
-          messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
+          messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
         }
       } else {
-        reply = result.content ?? '';
+        reply = result.content ?? "";
         break;
       }
     }
 
     // Check for truncation/length failure
-    if (finishReason === 'length') {
+    if(finishReason === "length") {
       ok = false;
-      error = 'context window full (done_reason === length)';
+      error = "context window full (done_reason === length)";
     }
 
-    if (!reply.trim()) {
+    if(!reply.trim()) {
       ok = false;
-      error = error || 'empty reply';
+      error = error || "empty reply";
     }
 
     // Validate format compliance
     const formatOk = validateOutputFormat(reply, targetDir);
-    if (!formatOk) {
+    if(!formatOk) {
       ok = false;
-      error = (error ? error + '; ' : '') + 'format violation';
+      error = (error ? error + "; " : "") + "format violation";
     }
-
-  } catch (e) {
+  } catch(e) {
     ok = false;
     error = e.message;
   } finally {
@@ -206,27 +199,27 @@ async function runProbe(modelName, host, port, targetDir, question, numCtx, time
 }
 
 function validateOutputFormat(reply, targetDir) {
-  if (!reply || !reply.trim()) return false;
-  const line = reply.trim().split('\n')[0];
+  if(!reply || !reply.trim()) return false;
+  const line = reply.trim().split("\n")[0];
   // Must start with "<dir>: YES|NO|PARTIAL — "
   const prefix = `${targetDir}: `;
-  if (!line.startsWith(prefix)) return false;
+  if(!line.startsWith(prefix)) return false;
   const after = line.slice(prefix.length);
-  if (!/^(YES|NO|PARTIAL)\s*[—-]/.test(after)) return false;
+  if(!/^(YES|NO|PARTIAL)\s*[—-]/.test(after)) return false;
   // Max 500 chars
-  if (line.length > 500) return false;
+  if(line.length > 500) return false;
   // Max 4 sentences (rough check)
   const sentences = line.split(/[.!?]+/).filter(s => s.trim().length > 0);
-  if (sentences.length > 4) return false;
+  if(sentences.length > 4) return false;
   return true;
 }
 
 function checkGrounding(reply, targetDir) {
   // Simple check: does the reply mention actual files/paths that could exist?
   // For YES/PARTIAL, should cite file paths
-  if (!reply) return false;
-  const line = reply.trim().split('\n')[0];
-  if (line.includes('NO —')) return true; // Valid NO doesn't need paths
+  if(!reply) return false;
+  const line = reply.trim().split("\n")[0];
+  if(line.includes("NO —")) return true; // Valid NO doesn't need paths
   // Look for file-like paths
   const hasPaths = /\.\w+|\/\w+/.test(line);
   return hasPaths;
@@ -241,7 +234,7 @@ function scoreProbeResult(result) {
   const breakdown = {};
 
   // Completion (0-40)
-  if (result.ok) {
+  if(result.ok) {
     score += 40;
     breakdown.completion = 40;
   } else {
@@ -249,7 +242,7 @@ function scoreProbeResult(result) {
   }
 
   // Format compliance (0-30)
-  if (result.formatOk) {
+  if(result.formatOk) {
     score += 30;
     breakdown.format = 30;
   } else {
@@ -257,7 +250,7 @@ function scoreProbeResult(result) {
   }
 
   // Grounding (0-20)
-  if (result.grounded) {
+  if(result.grounded) {
     score += 20;
     breakdown.grounding = 20;
   } else {
@@ -285,7 +278,7 @@ function updateDelegates(delegates, modelId, kind, result, probeCount) {
   delegates.record(modelId, kind, { ok: passed, ms: result.ms });
 
   // Vote based on pass + format compliance
-  if (passed) {
+  if(passed) {
     delegates.vote(modelId, kind, +1);
   } else {
     delegates.vote(modelId, kind, -1);
@@ -321,7 +314,7 @@ function updateDelegates(delegates, modelId, kind, result, probeCount) {
  */
 export async function runDelegateSweep(opts) {
   const {
-    host = 'localhost',
+    host = "localhost",
     port = 11434,
     targets,
     question,
@@ -331,23 +324,23 @@ export async function runDelegateSweep(opts) {
     maxTurns = 5,
     onProgress = () => {},
     models: explicitModels,
-    root = '.',
-    kind = 'summary',
+    root = ".",
+    kind = "summary",
   } = opts;
 
-  if (!targets?.length) throw new Error('targets (dirs) required');
-  if (!question) throw new Error('question required');
-  if (!delegates) throw new Error('delegates instance required');
+  if(!targets?.length) throw new Error("targets (dirs) required");
+  if(!question) throw new Error("question required");
+  if(!delegates) throw new Error("delegates instance required");
 
   // Discover models
   const models = await discoverLocalModels(host, port, explicitModels);
-  if (!models.length) {
-    throw new Error('No local Ollama models found (and no --models provided)');
+  if(!models.length) {
+    throw new Error("No local Ollama models found (and no --models provided)");
   }
 
   console.log(`\n🔍 Delegate Sweep: ${models.length} models × ${targets.length} targets`);
   console.log(`   Question: ${question}`);
-  console.log(`   Targets: ${targets.join(', ')}`);
+  console.log(`   Targets: ${targets.join(", ")}`);
   console.log(`   Kind: ${kind}, numCtx: ${numCtx}, timeout: ${timeoutSecs}s, maxTurns: ${maxTurns}\n`);
 
   const allResults = [];
@@ -355,30 +348,30 @@ export async function runDelegateSweep(opts) {
   const totalProbes = models.length * targets.length;
 
   // Run probes
-  for (const model of models) {
-    for (const targetDir of targets) {
+  for(const model of models) {
+    for(const targetDir of targets) {
       probeIndex++;
-      const fullTarget = targetDir.startsWith('/') ? targetDir : `${root}/${targetDir}`;
+      const fullTarget = targetDir.startsWith("/") ? targetDir : `${root}/${targetDir}`;
       onProgress(model, targetDir, probeIndex, totalProbes);
 
       console.log(`  [${probeIndex}/${totalProbes}] ${model} → ${targetDir} ...`);
       const result = await runProbe(model, host, port, fullTarget, question, numCtx, timeoutSecs, maxTurns, onProgress);
       allResults.push(result);
 
-      const status = result.ok ? '✓' : '✗';
-      const fmt = result.formatOk ? '' : ' (format!)';
-      const grd = result.grounded ? '' : ' (ungrounded!)';
+      const status = result.ok ? "✓" : "✗";
+      const fmt = result.formatOk ? "" : " (format!)";
+      const grd = result.grounded ? "" : " (ungrounded!)";
       console.log(`    ${status} ${result.ms}ms, ${result.toolCalls} tools${fmt}${grd}`);
-      if (result.error) console.log(`    error: ${result.error}`);
-      if (result.reply) console.log(`    → ${result.reply.slice(0, 120)}${result.reply.length > 120 ? '...' : ''}`);
+      if(result.error) console.log(`    error: ${result.error}`);
+      if(result.reply) console.log(`    → ${result.reply.slice(0, 120)}${result.reply.length > 120 ? "..." : ""}`);
     }
   }
 
   // Score and update delegates
   const modelScores = new Map();
-  for (const result of allResults) {
+  for(const result of allResults) {
     const key = result.model;
-    if (!modelScores.has(key)) modelScores.set(key, { results: [], totalScore: 0, passed: 0, total: 0, totalMs: 0, totalTools: 0 });
+    if(!modelScores.has(key)) modelScores.set(key, { results: [], totalScore: 0, passed: 0, total: 0, totalMs: 0, totalTools: 0 });
     const m = modelScores.get(key);
     m.results.push(result);
     const { score, breakdown, passed } = updateDelegates(delegates, key, kind, result, targets.length);
@@ -402,18 +395,20 @@ export async function runDelegateSweep(opts) {
     }))
     .sort((a, b) => b.avgScore - a.avgScore || a.avgMs - b.avgMs);
 
-  leaderboard.forEach((entry, i) => entry.delegatesRank = i + 1);
+  leaderboard.forEach((entry, i) => (entry.delegatesRank = i + 1));
 
   // Print leaderboard
-  console.log('\n📊 LEADERBOARD');
-  console.log('═══════════════════════════════════════════════════════════════');
-  console.log('Rank  Model                        Score  Pass  AvgMs  AvgTools  Delegates');
-  console.log('───────────────────────────────────────────────────────────────');
-  for (const entry of leaderboard) {
+  console.log("\n📊 LEADERBOARD");
+  console.log("═══════════════════════════════════════════════════════════════");
+  console.log("Rank  Model                        Score  Pass  AvgMs  AvgTools  Delegates");
+  console.log("───────────────────────────────────────────────────────────────");
+  for(const entry of leaderboard) {
     const name = entry.model.padEnd(28);
-    console.log(`${String(entry.delegatesRank).padStart(4)}  ${name} ${String(entry.avgScore).padStart(5)}  ${entry.passRate.padStart(5)}  ${String(entry.avgMs).padStart(5)}ms  ${String(entry.avgTools).padStart(8)}  ${entry.delegatesScore.toFixed(2)}`);
+    console.log(
+      `${String(entry.delegatesRank).padStart(4)}  ${name} ${String(entry.avgScore).padStart(5)}  ${entry.passRate.padStart(5)}  ${String(entry.avgMs).padStart(5)}ms  ${String(entry.avgTools).padStart(8)}  ${entry.delegatesScore.toFixed(2)}`,
+    );
   }
-  console.log('═══════════════════════════════════════════════════════════════\n');
+  console.log("═══════════════════════════════════════════════════════════════\n");
 
   return {
     models,
@@ -432,34 +427,42 @@ export async function runDelegateSweep(opts) {
 
 function parseArgs(argv) {
   const opts = {
-    root: '.',
+    root: ".",
     dirs: [],
-    question: '',
+    question: "",
     models: [],
-    host: 'localhost',
+    host: "localhost",
     port: 11434,
     numCtx: 16384,
     timeout: 60,
     maxTurns: 5,
-    kind: 'summary',
+    kind: "summary",
     pin: false,
     help: false,
   };
 
-  for (let i = 0; i < argv.length; i++) {
+  for(let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--root') opts.root = argv[++i];
-    else if (arg === '--dirs') opts.dirs = argv[++i].split(',').map(d => d.trim()).filter(Boolean);
-    else if (arg === '--question') opts.question = argv[++i];
-    else if (arg === '--models') opts.models = argv[++i].split(',').map(m => m.trim()).filter(Boolean);
-    else if (arg === '--host') opts.host = argv[++i];
-    else if (arg === '--port') opts.port = +argv[++i];
-    else if (arg === '--num-ctx') opts.numCtx = +argv[++i];
-    else if (arg === '--timeout') opts.timeout = +argv[++i];
-    else if (arg === '--max-turns') opts.maxTurns = +argv[++i];
-    else if (arg === '--kind') opts.kind = argv[++i];
-    else if (arg === '--pin') opts.pin = true;
-    else if (arg === '--help' || arg === '-h') opts.help = true;
+    if(arg === "--root") opts.root = argv[++i];
+    else if(arg === "--dirs")
+      opts.dirs = argv[++i]
+        .split(",")
+        .map(d => d.trim())
+        .filter(Boolean);
+    else if(arg === "--question") opts.question = argv[++i];
+    else if(arg === "--models")
+      opts.models = argv[++i]
+        .split(",")
+        .map(m => m.trim())
+        .filter(Boolean);
+    else if(arg === "--host") opts.host = argv[++i];
+    else if(arg === "--port") opts.port = +argv[++i];
+    else if(arg === "--num-ctx") opts.numCtx = +argv[++i];
+    else if(arg === "--timeout") opts.timeout = +argv[++i];
+    else if(arg === "--max-turns") opts.maxTurns = +argv[++i];
+    else if(arg === "--kind") opts.kind = argv[++i];
+    else if(arg === "--pin") opts.pin = true;
+    else if(arg === "--help" || arg === "-h") opts.help = true;
   }
 
   return opts;
@@ -494,17 +497,17 @@ Examples:
 // Check if running as main script (QuickJS: import.meta.main)
 const isMain = import.meta.main;
 
-if (isMain) {
+if(isMain) {
   const args = parseArgs(scriptArgs.slice(1));
 
-  if (args.help || !args.dirs.length || !args.question) {
+  if(args.help || !args.dirs.length || !args.question) {
     printUsage();
     exit(args.help ? 0 : 1);
   }
 
   // Validate kind
-  if (!KINDS.includes(args.kind)) {
-    console.error(`error: --kind must be one of ${KINDS.join(', ')}, got "${args.kind}"`);
+  if(!KINDS.includes(args.kind)) {
+    console.error(`error: --kind must be one of ${KINDS.join(", ")}, got "${args.kind}"`);
     exit(1);
   }
 
@@ -527,18 +530,20 @@ if (isMain) {
     onProgress: (model, target, current, total) => {
       // Progress callback
     },
-  }).then(result => {
-    // Optionally pin the winner
-    if (args.pin && result.leaderboard.length) {
-      const winner = result.leaderboard[0];
-      delegates.pin(args.kind, `${args.host}:${winner.model}`); // provider:model format
-      console.log(`\n📌 Pinned ${winner.model} for ${args.kind} in Delegates`);
-    }
-    console.log('✅ Sweep complete');
-    exit(0);
-  }).catch(err => {
-    console.error(`\n❌ Sweep failed: ${err.message}`);
-    console.error(err.stack);
-    exit(1);
-  });
+  })
+    .then(result => {
+      // Optionally pin the winner
+      if(args.pin && result.leaderboard.length) {
+        const winner = result.leaderboard[0];
+        delegates.pin(args.kind, `${args.host}:${winner.model}`); // provider:model format
+        console.log(`\n📌 Pinned ${winner.model} for ${args.kind} in Delegates`);
+      }
+      console.log("✅ Sweep complete");
+      exit(0);
+    })
+    .catch(err => {
+      console.error(`\n❌ Sweep failed: ${err.message}`);
+      console.error(err.stack);
+      exit(1);
+    });
 }

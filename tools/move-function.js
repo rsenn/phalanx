@@ -829,8 +829,7 @@ const fileWrites = new Set();
     /* destructuring / for-target writes are patterns, not bare idents.
        Property writes (left is a MemberExpression) are NOT binding writes.
        Bare-ident targets were already recorded in the Identifier branch. */
-    if((node.type === "AssignmentExpression" || node.type === "ForInStatement" || node.type === "ForOfStatement") &&
-       (node.left.type === "ObjectPattern" || node.left.type === "ArrayPattern")) {
+    if((node.type === "AssignmentExpression" || node.type === "ForInStatement" || node.type === "ForOfStatement") && (node.left.type === "ObjectPattern" || node.left.type === "ArrayPattern")) {
       for(const n of collectPatternNames(node.left)) {
         if(!writeOffsetsByName.has(n)) writeOffsetsByName.set(n, []);
         writeOffsetsByName.get(n).push(node.start);
@@ -1205,17 +1204,14 @@ function applyEdits(text, edits) {
 
 function rewriteImportNodeForDest(stmt, fromFile, toFile) {
   const spec = stmt.source?.value;
-  if (!spec || !spec.startsWith(".")) return stmt;
+  if(!spec || !spec.startsWith(".")) return stmt;
 
   const absTarget = path.resolve(path.dirname(fromFile), spec);
   const nextSpec = toRelativeImport(toFile, absTarget);
-  if (nextSpec === spec) return stmt;
+  if(nextSpec === spec) return stmt;
 
   const rawStmt = source.slice(stmt.start, stmt.end);
-  const replaced = rawStmt.replace(
-    new RegExp(`(["'])${spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`),
-    `$1${nextSpec}$1`
-  );
+  const replaced = rawStmt.replace(new RegExp(`(["'])${spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`), `$1${nextSpec}$1`);
 
   try {
     const reparsed = parse(replaced, {
@@ -1225,7 +1221,7 @@ function rewriteImportNodeForDest(stmt, fromFile, toFile) {
       ranges: true,
     });
     const decl = reparsed.body?.[0];
-    if (decl?.type === "ImportDeclaration") return decl;
+    if(decl?.type === "ImportDeclaration") return decl;
   } catch {}
 
   return stmt;
@@ -1558,28 +1554,27 @@ for(const [dest, group] of byDest) {
   if(existing) {
     try {
       const dAst = parse(existing, { sourceType: "module", module: true, next: true });
-        for(const n of dAst.body) {
-      const d = n.type === "ExportNamedDeclaration" ? n.declaration : n;
-      if(!d) continue;
-      if((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name) existingNames.add(d.id.name);
-      if(d.type === "VariableDeclaration")
-        for(const dec of d.declarations) if(dec.id?.type === "Identifier") existingNames.add(dec.id.name);
-    }
+      for(const n of dAst.body) {
+        const d = n.type === "ExportNamedDeclaration" ? n.declaration : n;
+        if(!d) continue;
+        if((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name) existingNames.add(d.id.name);
+        if(d.type === "VariableDeclaration") for(const dec of d.declarations) if (dec.id?.type === "Identifier") existingNames.add(dec.id.name);
+      }
     } catch {}
   }
 
   const chunks = [];
   const importNodes = [];
 
-const destResolved = path.resolve(dest);
-  for (const p of group) {
-    for (const imp of p.deps.imports) {
-      if (imp.source?.value) {
+  const destResolved = path.resolve(dest);
+  for(const p of group) {
+    for(const imp of p.deps.imports) {
+      if(imp.source?.value) {
         const resolved = resolveImportPath(sourceFile, imp.source.value);
-        if (resolved && path.resolve(resolved) === destResolved) continue;
+        if(resolved && path.resolve(resolved) === destResolved) continue;
       }
       const rewritten = rewriteImportNodeForDest(imp, sourceFile, dest);
-      if (!importNodes.includes(rewritten)) importNodes.push(rewritten);
+      if(!importNodes.includes(rewritten)) importNodes.push(rewritten);
     }
   }
   if(importNodes.length) vlog(`  ${importNodes.length} import(s) to merge at top of ${dest}`);

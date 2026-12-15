@@ -5,16 +5,16 @@
  *   safeEqual(a, b)                same length and equal, without an early exit
  *   cookiePath('/phalanx/x')       '/phalanx/x' only when it is a plain directory path
  */
-import fs from 'fs';
+import fs from "fs";
 
-export const COOKIE = 'phalanx_auth';
+export const COOKIE = "phalanx_auth";
 
 /* the cookie header as an object */
 export function parseCookies(header) {
   const out = {};
 
-  for(const part of String(header ?? '').split(';')) {
-    const i = part.indexOf('=');
+  for(const part of String(header ?? "").split(";")) {
+    const i = part.indexOf("=");
 
     if(i > 0) out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
   }
@@ -24,7 +24,8 @@ export function parseCookies(header) {
 
 /* string equality whose time does not depend on where the strings differ */
 export function safeEqual(a, b) {
-  a = String(a); b = String(b);
+  a = String(a);
+  b = String(b);
   let d = a.length ^ b.length;
 
   for(let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ (b.charCodeAt(i % (b.length || 1)) | 0);
@@ -34,17 +35,21 @@ export function safeEqual(a, b) {
 
 /* a cookie Path from the client: a directory like /phalanx/, else / */
 export function cookiePath(p) {
-  return typeof p == 'string' && /^\/([\w.-]+\/)*$/.test(p) && !p.includes('..') ? p : '/';
+  return typeof p == "string" && /^\/([\w.-]+\/)*$/.test(p) && !p.includes("..") ? p : "/";
 }
 
 /* 32 random bytes as 64 hex chars */
 export function randomToken() {
   const b = new Uint8Array(32);
-  const fd = fs.openSync('/dev/urandom', 'r');
+  const fd = fs.openSync("/dev/urandom", "r");
 
-  try { fs.readSync(fd, b.buffer, 0, 32); } finally { fs.closeSync(fd); }
+  try {
+    fs.readSync(fd, b.buffer, 0, 32);
+  } finally {
+    fs.closeSync(fd);
+  }
 
-  return [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return [...b].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
 /* the token of <dir>/web-token; made (mode 0600) when missing */
@@ -52,7 +57,7 @@ export function loadToken(dir) {
   const file = `${dir}/web-token`;
 
   try {
-    const t = fs.readFileSync(file, 'utf8').trim();
+    const t = fs.readFileSync(file, "utf8").trim();
 
     if(t.length >= 32) return t;
   } catch {}
@@ -63,7 +68,11 @@ export function loadToken(dir) {
   /* qjsm ignores the mode argument of writeFileSync: a umask makes the file 0600 */
   const old = process.umask(0o077);
 
-  try { fs.writeFileSync(file, t + '\n'); } finally { process.umask(old); }
+  try {
+    fs.writeFileSync(file, t + "\n");
+  } finally {
+    process.umask(old);
+  }
 
   return t;
 }
