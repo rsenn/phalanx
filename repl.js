@@ -77,7 +77,7 @@ import { replayChunks, renderExport } from './lib/session/replay.js';
 import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
 import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
 import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
-import { fileMode, SKIP_DIRS } from './lib/match.js';
+import { fileMode, SKIP_DIRS, modelGlobRe } from './lib/match.js';
 import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
 import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
 import { SessionLog } from './lib/session/session-log.js';
@@ -3719,22 +3719,6 @@ function strengthColor(tier) {
 /** True if `name` is a glob pattern (`*`/`?`/`[...]`), like a file glob. */
 function isModelGlob(name) {
   return /[*?[]/.test(name);
-}
-
-/* Glob pattern -> RegExp matched against a full model name. `*` matches any
-   run of characters (model names may contain `/` and `:`), `?` any one. */
-function modelGlobRe(pattern) {
-  let re = "";
-
-  for(let i = 0; i < pattern.length; i++) {
-    const c = pattern[i];
-    if(c === "*") re += ".*";
-    else if(c === "?") re += ".";
-    else if(".+^$()|{}[]\\".includes(c)) re += "\\" + c;
-    else re += c;
-  }
-
-  return new RegExp("^" + re + "$");
 }
 
 /** The model names in `known` matching glob `pattern`, in `known`'s order. */

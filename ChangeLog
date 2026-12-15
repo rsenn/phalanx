@@ -1,5 +1,7 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/match.js (modelGlobRe), repl.js: modelGlobRe moves from repl.js
+	to lib/match.js, next to the other glob matchers; behaviour unchanged.
 	* tools/lib/ollama-facts.js, tools/lib/ollama.js, tests/test-ollama-facts.js: new.
 	Local Ollama analysis of a function (purity, writes, closures) with an
 	AST cross-check; the generated JSDoc starts lowercase, wraps at 75
