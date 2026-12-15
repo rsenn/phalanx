@@ -15,7 +15,11 @@ import path from "path";
 import os from "os";
 import { execSync, spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
-import { parse } from "../../plot-cv/lib/meriyah.js";
+import { parse } from "./lib/parse.js";
+import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, GLOBALS } from "./lib/ast.js";
+import { tokenize, toKebab } from "./lib/words.js";
+import { walkJs, extractExportsAndImports } from "./lib/lib-index.js";
+import { scriptPrologue, scriptStepBlock } from "./lib/script.js";
 
 let scheduleRenderTui = null; /* set by runTui() */
 
@@ -452,162 +456,7 @@ try {
 /* ---------------------------------------------------------------------------
    Host globals & lib/ classifier
    --------------------------------------------------------------------------- */
-const HOST_GLOBALS = new Set([
-  "console",
-  "process",
-  "globalThis",
-  "global",
-  "Math",
-  "JSON",
-  "Object",
-  "Array",
-  "String",
-  "Number",
-  "Boolean",
-  "Symbol",
-  "BigInt",
-  "Date",
-  "RegExp",
-  "Error",
-  "TypeError",
-  "RangeError",
-  "SyntaxError",
-  "ReferenceError",
-  "Promise",
-  "Set",
-  "Map",
-  "WeakSet",
-  "WeakMap",
-  "WeakRef",
-  "Buffer",
-  "ArrayBuffer",
-  "DataView",
-  "Int8Array",
-  "Uint8Array",
-  "Int16Array",
-  "Uint16Array",
-  "Int32Array",
-  "Uint32Array",
-  "Float32Array",
-  "Float64Array",
-  "BigInt64Array",
-  "BigUint64Array",
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "setImmediate",
-  "clearImmediate",
-  "queueMicrotask",
-  "structuredClone",
-  "require",
-  "module",
-  "exports",
-  "__dirname",
-  "__filename",
-  "undefined",
-  "NaN",
-  "Infinity",
-  "parseInt",
-  "parseFloat",
-  "isNaN",
-  "isFinite",
-  "encodeURI",
-  "decodeURI",
-  "encodeURIComponent",
-  "decodeURIComponent",
-  "eval",
-  "Function",
-  "Reflect",
-  "Proxy",
-  "Intl",
-  "Bun",
-  "Deno",
-  "fetch",
-  "Request",
-  "Response",
-  "Headers",
-  "URL",
-  "URLSearchParams",
-  "TextEncoder",
-  "TextDecoder",
-  "AbortController",
-  "AbortSignal",
-  "ReadableStream",
-  "WritableStream",
-  "TransformStream",
-  "Blob",
-  "File",
-  "FormData",
-  "atob",
-  "btoa",
-  "crypto",
-  "performance",
-  "arguments",
-  "this",
-  "super",
-  "util",
-  "fs",
-  "deep",
-  "std",
-]);
 
-const STOPWORDS = new Set([
-  "get",
-  "set",
-  "run",
-  "do",
-  "make",
-  "new",
-  "is",
-  "has",
-  "to",
-  "from",
-  "of",
-  "the",
-  "and",
-  "for",
-  "with",
-  "into",
-  "out",
-  "on",
-  "in",
-  "by",
-  "js",
-  "id",
-  "data",
-  "value",
-  "node",
-  "item",
-  "items",
-  "list",
-  "map",
-  "obj",
-  "object",
-  "array",
-  "str",
-  "fn",
-  "func",
-]);
-
-function tokenize(str) {
-  if(!str) return [];
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-    .replace(/[_\-./]+/g, " ")
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(w => w.length > 1 && !STOPWORDS.has(w));
-}
-
-function toKebab(name) {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1-$2")
-    .replace(/[_\s]+/g, "-")
-    .toLowerCase();
-}
 
 /* ---------------------------------------------------------------------------
    Broaden new-file names: strip role suffixes and action prefixes,
@@ -778,53 +627,6 @@ function reconcileNewFileTargets(enriched) {
   }
 }
 
-function walkJs(dir, out = []) {
-  if(!fs.existsSync(dir)) return out;
-  for(const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if(e.isDirectory()) walkJs(p, out);
-    else if(e.name.endsWith(".js")) out.push(p);
-  }
-  return out;
-}
-
-function extractExportsAndImports(libFile) {
-  let libAst;
-  let banner = "";
-  try {
-    const text = fs.readFileSync(libFile, "utf8");
-    banner = text.match(/^\s*(\/\*[\s\S]*?\*\/|(?:\/\/.*\n)+)/)?.[1] ?? "";
-    libAst = parse(text, {
-      sourceType: "module",
-      module: true,
-      next: true,
-      ranges: true,
-    });
-  } catch {
-    return { names: [], exported: [], imports: [], banner, idents: new Set() };
-  }
-
-  const names = new Set();
-  const exported = new Set();
-  const imports = new Set();
-  const idents = new Set(); /* identifiers and regex words used anywhere in the file */
-  walkAst(libAst.body, n => {
-    if(!n || typeof n !== "object") return;
-    if(n.type === "Identifier" && n.name.length >= 4) idents.add(n.name);
-    if(n.type === "Literal" && n.regex?.pattern) for(const t of tokenize(n.regex.pattern)) if(t.length >= 4) idents.add(`re:${t}`);
-    if(n.type === "ImportDeclaration" && n.source?.value) imports.add(n.source.value);
-    if(n.type === "CallExpression" && n.callee?.name === "require" && typeof n.arguments?.[0]?.value === "string") imports.add(n.arguments[0].value);
-    if(n.type === "ExportNamedDeclaration" && n.declaration) {
-      const d = n.declaration;
-      if(d.id?.name) (names.add(d.id.name), exported.add(d.id.name));
-      for(const dec of d.declarations || []) if(dec.id?.type === "Identifier") (names.add(dec.id.name), exported.add(dec.id.name));
-    }
-    if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) (names.add(n.declaration.id.name), exported.add(n.declaration.id.name));
-    if(n.type === "FunctionDeclaration" && n.id?.name) names.add(n.id.name);
-  });
-  return { names: [...names], exported: [...exported], imports: [...imports], banner, idents };
-}
-
 function resolveLibRoot() {
   if(fs.existsSync(libRoot)) return libRoot;
   const candidate = path.resolve(path.dirname(file), "..", libRoot);
@@ -965,101 +767,6 @@ function matchesExclude(it) {
 /* ---------------------------------------------------------------------------
    AST walking
    --------------------------------------------------------------------------- */
-function walkAst(node, visit, parent = null, key = null) {
-  if(!node || typeof node !== "object") return;
-  if(Array.isArray(node)) {
-    for(const n of node) walkAst(n, visit, parent, key);
-    return;
-  }
-  if(typeof node.type === "string") visit(node, parent, key);
-  for(const k of Object.keys(node)) {
-    if(["start", "end", "range", "loc", "type"].includes(k)) continue;
-    walkAst(node[k], visit, node, k);
-  }
-}
-
-function collectPatternNames(pat, out = new Set()) {
-  walkAst(pat, n => {
-    if(n.type === "Identifier") out.add(n.name);
-  });
-  return out;
-}
-
-function isReferencePosition(node, parent, key) {
-  if(!parent) return true;
-  if((parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") && key === "property" && !parent.computed) return false;
-  if((parent.type === "Property" || parent.type === "MethodDefinition" || parent.type === "PropertyDefinition") && key === "key" && !parent.computed) return false;
-  if(parent.type === "LabeledStatement" && key === "label") return false;
-  if((parent.type === "BreakStatement" || parent.type === "ContinueStatement") && key === "label") return false;
-  if(parent.type === "VariableDeclarator" && key === "id") return false;
-  if((parent.type === "FunctionDeclaration" || parent.type === "FunctionExpression" || parent.type === "ClassDeclaration" || parent.type === "ClassExpression") && key === "id") return false;
-  if((parent.type === "FunctionDeclaration" || parent.type === "FunctionExpression" || parent.type === "ArrowFunctionExpression") && key === "params") return false;
-  if(parent.type === "CatchClause" && key === "param") return false;
-  if(["ImportSpecifier", "ImportDefaultSpecifier", "ImportNamespaceSpecifier", "ImportDeclaration"].includes(parent.type)) return false;
-  return true;
-}
-
-function isWritePosition(node, parent, key) {
-  if(!parent) return false;
-  if(parent.type === "AssignmentExpression" && key === "left") return true;
-  if(parent.type === "UpdateExpression" && key === "argument") return true;
-  if(parent.type === "ForInStatement" && key === "left") return true;
-  if(parent.type === "ForOfStatement" && key === "left") return true;
-  return false;
-}
-
-function collectIdentifierUsage(rootNode) {
-  const refs = new Set();
-  const writes = new Set();
-  function walk(node, parent, key) {
-    if(!node || typeof node !== "object") return;
-    if(Array.isArray(node)) {
-      for(const i of node) walk(i, parent, key);
-      return;
-    }
-    if(node.type === "Identifier") {
-      if(isReferencePosition(node, parent, key)) {
-        refs.add(node.name);
-        if(isWritePosition(node, parent, key)) writes.add(node.name);
-      }
-      return;
-    }
-    for(const k of Object.keys(node)) {
-      if(["start", "end", "range", "loc", "type"].includes(k)) continue;
-      walk(node[k], node, k);
-    }
-  }
-  walk(rootNode, null, null);
-  return { refs, writes };
-}
-
-function collectLocals(fnNode) {
-  const locals = new Set();
-  if(fnNode.id?.name) locals.add(fnNode.id.name);
-  for(const p of fnNode.params || []) collectPatternNames(p, locals);
-
-  walkAst(fnNode.body, v => {
-    switch (v.type) {
-      case "VariableDeclarator":
-        collectPatternNames(v.id, locals);
-        break;
-      case "FunctionDeclaration":
-      case "FunctionExpression":
-      case "ArrowFunctionExpression":
-        if(v.id?.name) locals.add(v.id.name);
-        for(const p of v.params || []) collectPatternNames(p, locals);
-        break;
-      case "ClassDeclaration":
-      case "ClassExpression":
-        if(v.id?.name) locals.add(v.id.name);
-        break;
-      case "CatchClause":
-        if(v.param) collectPatternNames(v.param, locals);
-        break;
-    }
-  });
-  return locals;
-}
 
 function memberKeyName(keyNode) {
   if(!keyNode) return null;
@@ -2236,7 +1943,7 @@ function analyzeDeps(item) {
       continue;
     }
 
-    if(HOST_GLOBALS.has(name)) {
+    if(GLOBALS.has(name)) {
       globals.add(name);
       continue;
     }
@@ -2598,7 +2305,7 @@ function funDepNames(it) {
     if(info.isFunction || info.isOneLineArrow) names.add(n);
   }
   for(const g of it.deps.globals) {
-    if(HOST_GLOBALS.has(g)) continue;
+    if(GLOBALS.has(g)) continue;
     if(callSitesByName.has(g) || itemByRawName.has(g) || itemByName.has(g)) names.add(g);
   }
   names.delete(it.name);
@@ -2728,6 +2435,8 @@ for(const it of shown) {
 /* ---------------------------------------------------------------------------
    Migration plan generator
    --------------------------------------------------------------------------- */
+const scriptOpts = () => ({ file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure });
+
 function buildMigrationPlan(targetPercent) {
   if(totalExtractable <= 0) return { items: [], coveredLines: 0, targetLines: 0, pct: 0 };
   const targetLines = (totalExtractable * targetPercent) / 100;
@@ -2786,7 +2495,6 @@ function buildMigrationPlan(targetPercent) {
     }
   }
 
-  const smokeTemplate = smokeTestCmd ?? "";
   const stepCount = selected.length;
 
   const lines = [
@@ -2809,114 +2517,7 @@ function buildMigrationPlan(targetPercent) {
     }
   }
 
-  lines.push('SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"');
-  lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
-  lines.push('STATE_FILE="$STATE_DIR/state.env"');
-  lines.push('BACKUP_DIR="$STATE_DIR/backups"');
-  lines.push(`SRC_FILE=${JSON.stringify(file)}`);
-  lines.push("");
-
-  lines.push(`shquote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }`);
-  lines.push(`escape_sed() { printf '%s' "$1" | sed 's/[&|\\\\]/\\\\&/g'; }`);
-  lines.push("");
-
-  lines.push(`log()  { printf "\\033[36m[migrate]\\033[0m %s\\n" "$*"; }`);
-  lines.push(`warn() { printf "\\033[33m[migrate]\\033[0m %s\\n" "$*" >&2; }`);
-  lines.push(`fail() { printf "\\033[31m[migrate]\\033[0m %s\\n" "$*" >&2; exit 1; }`);
-  lines.push("");
-
-  lines.push(`init_state() {`);
-  lines.push(`  if [ -f "$STATE_FILE" ]; then`);
-  lines.push(`    . "$STATE_FILE"`);
-  lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
-  lines.push(`    return 0`);
-  lines.push(`  fi`);
-  lines.push(`  mkdir -p "$BACKUP_DIR"`);
-  lines.push(`  BASE_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo none)"`);
-  lines.push(`  STEP_DONE=0`);
-  lines.push(`  MADE_COMMITS=0`);
-  lines.push(`  TOTAL_STEPS=${stepCount}`);
-  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
-  lines.push(`  log "Init state: base=$BASE_COMMIT, steps=$TOTAL_STEPS"`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`save_state() {`);
-  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`backup_file() {`);
-  lines.push(`  local f="$1" slot="$2"`);
-  lines.push(`  local dest="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
-  lines.push(`  mkdir -p "$(dirname "$dest")"`);
-  lines.push(`  [ -f "$f" ] && cp -p "$f" "$dest" || true`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`restore_backup() {`);
-  lines.push(`  local f="$1" slot="$2"`);
-  lines.push(`  local src="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
-  lines.push(`  if [ -f "$src" ]; then cp -p "$src" "$f"; return 0; fi`);
-  lines.push(`  return 1`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`run_smoke() {`);
-  lines.push(`  local file="$1" name="$2" dest="$3"`);
-  lines.push(`  local cmd=${JSON.stringify(smokeTemplate)}`);
-  lines.push(`  if [ -z "$cmd" ]; then log "smoke: (disabled)"; return 0; fi`);
-  lines.push(`  cmd=$(printf '%s' "$cmd" | sed -e "s|%F|$(escape_sed "$file")|g" -e "s|%N|$(escape_sed "$name")|g" -e "s|%D|$(escape_sed "$dest")|g")`);
-  lines.push(`  log "smoke: $cmd"`);
-  lines.push(`  if ! eval "$cmd"; then`);
-  lines.push(`    warn "smoke test FAILED for $name"`);
-  lines.push(`    return 1`);
-  lines.push(`  fi`);
-  lines.push(`  return 0`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`rollback() {`);
-  lines.push(`  if [ ! -f "$STATE_FILE" ]; then`);
-  lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
-  lines.push(`  fi`);
-  lines.push(`  . "$STATE_FILE"`);
-  lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
-  if(commitEach) {
-    lines.push(`  if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
-    lines.push(`    log "Resetting git history past \${MADE_COMMITS} commit(s)"`);
-    lines.push(`    git reset --hard "\${BASE_COMMIT}" >/dev/null 2>&1 || git reset --soft HEAD~\${MADE_COMMITS} >/dev/null 2>&1 || true`);
-    lines.push(`  fi`);
-  }
-  lines.push(`  s=1`);
-  lines.push(`  while [ "$s" -le "\${STEP_DONE:-0}" ]; do`);
-  lines.push(`    restore_backup "$SRC_FILE" "$s" || true`);
-  lines.push(`    s=$((s + 1))`);
-  lines.push(`  done`);
-  lines.push(`  rm -f "$STATE_FILE"`);
-  lines.push(`  log "Rollback complete."`);
-  lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
-  lines.push(`    warn "working tree is dirty after rollback; review with: git status"`);
-  lines.push(`  fi`);
-  lines.push(`}`);
-  lines.push("");
-
-  lines.push(`case "\${1:-}" in`);
-  lines.push(`  rollback)`);
-  lines.push(`    rollback`);
-  lines.push(`    exit 0`);
-  lines.push(`    ;;`);
-  lines.push(`  "")`);
-  lines.push(`    init_state`);
-  lines.push(`    ;;`);
-  lines.push(`  *)`);
-  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
-  lines.push(`    exit 2`);
-  lines.push(`    ;;`);
-  lines.push(`esac`);
-  lines.push("");
-  lines.push(`log "Starting migration plan (${stepCount} steps)"`);
-  lines.push("");
+  lines.push(...scriptPrologue(scriptOpts(), stepCount));
 
   selected.forEach((it, i) => {
     const slot = i + 1;
@@ -2961,19 +2562,8 @@ function buildMigrationPlan(targetPercent) {
 
     for(const [cName, cInfo] of it.deps.closures) lines.push(`#   - ${cName}: ${cInfo.strategy} (${cInfo.reason})`);
 
-    lines.push(`if [ "\${STEP_DONE:-0}" -lt ${slot} ]; then`);
-    lines.push(`  log "Step ${slot}/${stepCount}: ${it.name} -> ${it.destLabel}"`);
-    lines.push(`  backup_file "$SRC_FILE" ${slot}`);
-    lines.push(`  backup_file ${shq(it.classification.destFile)} ${slot} || true`);
-    if(requireCleanTree) {
-      lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
-      lines.push(`    fail "working tree not clean before step ${slot}; commit or stash first (or drop --require-clean)"`);
-      lines.push(`  fi`);
-    }
-    lines.push(`  ${args.join(" ")}`);
+    let commit = null;
     if(commitEach) {
-      lines.push(`  git add -- "$SRC_FILE" ${shq(it.classification.destFile)} 2>/dev/null || git add -A`);
-
       const destKind = it.classification.isNewFile ? "new" : "existing";
       const destPath = it.classification.destFile;
       const srcLines = `${it.startLine}-${it.endLine}`;
@@ -3002,41 +2592,9 @@ function buildMigrationPlan(targetPercent) {
       if(it.deps.topDeps.size > 0) bodyParts.push(`Top-level deps: ${[...it.deps.topDeps].join(", ")}`);
 
       const bodyText = bodyParts.join("\n");
-
-      lines.push(`  commit_msg_subject=${shq(subject)}`);
-      lines.push(`  commit_msg_body=$(cat <<'__COMMIT_MSG_EOF__'`);
-      lines.push(bodyText);
-      lines.push(`__COMMIT_MSG_EOF__`);
-      lines.push(`  )`);
-      lines.push(`  if git diff --cached --quiet 2>/dev/null; then`);
-      lines.push(`    warn "nothing to commit for step ${slot}"`);
-      lines.push(`  else`);
-      lines.push(`    git commit -m "$commit_msg_subject" -m "$commit_msg_body" >/dev/null`);
-      lines.push(`    MADE_COMMITS=$((MADE_COMMITS+1))`);
-      lines.push(`  fi`);
+      commit = { subject, body: bodyText };
     }
-    lines.push(`  if ! run_smoke "$SRC_FILE" ${shq(it.name)} ${shq(it.classification.destFile)}; then`);
-    if(noRollbackOnFailure) {
-      lines.push(`    warn "smoke failed for step ${slot} (continuing due to --no-rollback-on-fail)"`);
-    } else {
-      lines.push(`    warn "rolling back step ${slot}..."`);
-      lines.push(`    restore_backup "$SRC_FILE" ${slot} || true`);
-      lines.push(`    restore_backup ${shq(it.classification.destFile)} ${slot} || true`);
-      if(commitEach) {
-        lines.push(`    if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
-        lines.push(`      git reset --soft HEAD~1 >/dev/null 2>&1 || true`);
-        lines.push(`      git checkout -- "$SRC_FILE" 2>/dev/null || true`);
-        lines.push(`      MADE_COMMITS=$((MADE_COMMITS-1))`);
-        lines.push(`    fi`);
-      }
-      lines.push(`    save_state`);
-      lines.push(`    fail "smoke test failed at step ${slot} (${it.name}); aborted"`);
-    }
-    lines.push(`  fi`);
-    lines.push(`  STEP_DONE=${slot}`);
-    lines.push(`  save_state`);
-    lines.push(`fi`);
-    lines.push("");
+    lines.push(...scriptStepBlock(scriptOpts(), slot, stepCount, { name: it.name, destLabel: it.destLabel, destFile: it.classification.destFile, argsLine: args.join(" "), commit }));
   });
 
   lines.push(`log "Migration complete: $STEP_DONE/${stepCount} steps, ${coveredLines} lines"`);
@@ -3354,6 +2912,20 @@ function explainItem(it) {
 
   /* pulled decls that other code still uses: they cannot just move */
   const moved = new Set([itemStmt, ...pulled]);
+  /* writes to a name outside the moved code: "x = e" can become setX(e), x++ / x += 1 cannot */
+  const writeKinds = name => {
+    const out = { simple: 0, complex: 0 };
+    walkAst(ast, n => {
+      if(n.type === "AssignmentExpression" && n.left?.type === "Identifier" && n.left.name === name) {
+        if(n.start >= it.start && n.end <= it.end) return;
+        n.operator === "=" ? out.simple++ : out.complex++;
+      } else if(n.type === "UpdateExpression" && n.argument?.type === "Identifier" && n.argument.name === name) {
+        if(n.start >= it.start && n.end <= it.end) return;
+        out.complex++;
+      }
+    });
+    return out;
+  };
   const shared = [];
   for(const st of pulled) {
     const names = [...topLevelDeclNodes].filter(([, x]) => x === st).map(([n]) => n);
@@ -3363,7 +2935,7 @@ function explainItem(it) {
       if(other.type === "ImportDeclaration") continue;
       if(names.some(n => refsOf(other).has(n))) users.push(migratableByStmt.get(other)?.name ?? stmtLabel(other));
     }
-    if(users.length) shared.push({ names, users });
+    if(users.length) shared.push({ names, users, writes: names.map(writeKinds).reduce((a, w) => ({ simple: a.simple + w.simple, complex: a.complex + w.complex }), { simple: 0, complex: 0 }) });
   }
 
   /* imports the moved code needs, grouped by source as seen from the destination */
@@ -3408,9 +2980,18 @@ function renderExplain() {
     const sharedNames = new Set(x.shared.flatMap(sh => sh.names));
     const alone = x.pulled.filter(st => ![...topLevelDeclNodes].some(([n, y]) => y === st && sharedNames.has(n)));
     if(alone.length) outLine(`    moves along:    ${alone.map(stmtLabel).join(", ")}  (only used here)`);
-    for(const sh of x.shared) outLine(`    ! shared:       ${sh.names.join(",")} is also used by ${sh.users.slice(0, 6).join(", ")}${sh.users.length > 6 ? ` +${sh.users.length - 6}` : ""}: export from ${dest} and import back (or duplicate)`);
+    for(const sh of x.shared) {
+      const who = `${sh.users.slice(0, 6).join(", ")}${sh.users.length > 6 ? ` +${sh.users.length - 6}` : ""}`;
+      const n0 = sh.names[0];
+      const fix = sh.writes.complex
+        ? `! written with ++/+= elsewhere: move-function refuses; move the writers too or make it an object`
+        : sh.writes.simple
+          ? `export let + set${n0[0].toUpperCase()}${n0.slice(1)}(); ${sh.writes.simple} write(s) become set${n0[0].toUpperCase()}${n0.slice(1)}(...)`
+          : `export from ${dest}, import back`;
+      outLine(`    ! shared:       ${sh.names.join(",")} also used by ${who}: ${fix}`);
+    }
     for(const [n, info] of it.deps.closures) {
-      const how = info.strategy === "arg" ? `new parameter; ${Math.max(1, (callSitesByName.get(x.own) ?? []).length)} call site(s) pass it` : info.strategy === "state" ? "module state exported from the destination, imported back" : "helper copied along";
+      const how = info.strategy === "arg" ? `new parameter; ${Math.max(1, (callSitesByName.get(x.own) ?? []).length)} call site(s) pass it` : info.strategy === "state" ? "module state exported from the destination, imported back" : "function-scoped helper copied into the destination; the source keeps its own";
       outLine(`    closure:        ${n}: ${info.strategy} (${how}) ${dim(info.reason ?? "")}`);
     }
     if(x.inDest.length) outLine(`    already there:  ${x.inDest.join(", ")} (defined in ${dest})`);

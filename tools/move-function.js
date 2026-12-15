@@ -29,7 +29,9 @@
  *   --no-promote-closure  Disable automatic closure lifting
  *   --lift-arg=SPEC       Force arg lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-state=SPEC     Force state export lifting: "fn:a,b" or "a,b" (repeatable)
- *   --shared-state=FILE   Put promoted state vars into this file
+ *   --lift-helper=SPEC    Copy a function-scoped helper along ("fn:a,b" or "a,b", repeatable).
+                        Helpers that are never reassigned are copied automatically.
+  --shared-state=FILE   Put promoted state vars into this file
  *   --undo-script[=FILE]  Write executable bash undo script (default: .move-undo/)
  *   --no-undo             Skip generating an undo script
  *   --verbose, -v         Log progress to stderr
@@ -38,9 +40,11 @@
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
-import { parse } from "../../plot-cv/lib/meriyah.js";
+import { parse } from "./lib/parse.js";
+import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, getTopLevelBoundNames, GLOBALS } from "./lib/ast.js";
+import { tokenize } from "./lib/words.js";
+import { walkJs, extractExportsAndImports } from "./lib/lib-index.js";
 
-const deep = process.argv0.startsWith("qjsm") ? await import("deep") : await import("../../qjs-modules/lib/deep.js");
 
 // ---------------------------------------------------------------------------
 // CLI
@@ -63,6 +67,7 @@ let noUndo = false;
 // Map<fnName | '*', Set<varName>>
 const forcedArgVars = new Map();
 const forcedStateVars = new Map();
+const forcedHelperVars = new Map();
 
 // Verbose logger — writes to stderr with a consistent prefix
 let vlogDepth = 0;
@@ -116,6 +121,7 @@ for(const a of argv) {
   else if(a.startsWith("--undo-script=")) undoScriptPath = a.slice(14);
   else if(a.startsWith("--lift-arg=")) addSpec(forcedArgVars, a.slice(11));
   else if(a.startsWith("--lift-state=")) addSpec(forcedStateVars, a.slice(13));
+  else if(a.startsWith("--lift-helper=")) addSpec(forcedHelperVars, a.slice(14));
   else if(a.startsWith("--shared-state=")) sharedStateFile = a.slice(15);
   else if(a.startsWith("--thresh=")) threshold = parseInt(a.slice(9), 10);
   else positional.push(a);
@@ -314,327 +320,7 @@ function getForcedStrategy(fnName, varName) {
   return null;
 }
 
-// ---------------------------------------------------------------------------
-// Globals & lib index
-// ---------------------------------------------------------------------------
-const GLOBALS = new Set([
-  "console",
-  "process",
-  "globalThis",
-  "global",
-  "Math",
-  "JSON",
-  "Object",
-  "Array",
-  "String",
-  "Number",
-  "Boolean",
-  "Symbol",
-  "BigInt",
-  "Date",
-  "RegExp",
-  "Error",
-  "TypeError",
-  "RangeError",
-  "SyntaxError",
-  "ReferenceError",
-  "EvalError",
-  "URIError",
-  "AggregateError",
-  "Promise",
-  "Set",
-  "Map",
-  "WeakSet",
-  "WeakMap",
-  "WeakRef",
-  "FinalizationRegistry",
-  "Buffer",
-  "ArrayBuffer",
-  "SharedArrayBuffer",
-  "DataView",
-  "Int8Array",
-  "Uint8Array",
-  "Uint8ClampedArray",
-  "Int16Array",
-  "Uint16Array",
-  "Int32Array",
-  "Uint32Array",
-  "Float32Array",
-  "Float64Array",
-  "BigInt64Array",
-  "BigUint64Array",
-  "setTimeout",
-  "clearTimeout",
-  "setInterval",
-  "clearInterval",
-  "setImmediate",
-  "clearImmediate",
-  "queueMicrotask",
-  "structuredClone",
-  "require",
-  "module",
-  "exports",
-  "__dirname",
-  "__filename",
-  "undefined",
-  "NaN",
-  "Infinity",
-  "parseInt",
-  "parseFloat",
-  "isNaN",
-  "isFinite",
-  "encodeURI",
-  "decodeURI",
-  "encodeURIComponent",
-  "decodeURIComponent",
-  "escape",
-  "unescape",
-  "eval",
-  "Function",
-  "Reflect",
-  "Proxy",
-  "Intl",
-  "Bun",
-  "Deno",
-  "window",
-  "document",
-  "navigator",
-  "fetch",
-  "Request",
-  "Response",
-  "Headers",
-  "URL",
-  "URLSearchParams",
-  "TextEncoder",
-  "TextDecoder",
-  "AbortController",
-  "AbortSignal",
-  "ReadableStream",
-  "WritableStream",
-  "TransformStream",
-  "Blob",
-  "File",
-  "FormData",
-  "atob",
-  "btoa",
-  "crypto",
-  "performance",
-  "arguments",
-  "this",
-  "super",
-  "util",
-  "fs",
-  "deep",
-  "std",
-]);
 
-const STOPWORDS = new Set([
-  "get",
-  "set",
-  "run",
-  "do",
-  "make",
-  "new",
-  "is",
-  "has",
-  "to",
-  "from",
-  "of",
-  "the",
-  "and",
-  "for",
-  "with",
-  "into",
-  "out",
-  "on",
-  "in",
-  "by",
-  "js",
-  "id",
-  "data",
-  "value",
-  "node",
-  "item",
-  "items",
-  "list",
-  "map",
-  "obj",
-  "object",
-  "array",
-  "str",
-  "fn",
-  "func",
-]);
-
-function tokenize(str) {
-  if(!str) return [];
-  return str
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
-    .replace(/[_\-./]+/g, " ")
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(w => w.length > 1 && !STOPWORDS.has(w));
-}
-
-function walkJs(dir, out = []) {
-  if(!fs.existsSync(dir)) return out;
-  for(const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if(e.isDirectory()) walkJs(p, out);
-    else if(e.name.endsWith(".js")) out.push(p);
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
-// AST helpers
-// ---------------------------------------------------------------------------
-function collectPatternNames(pat, out = new Set()) {
-  if(!pat || typeof pat !== "object") return out;
-  if(pat.type === "Identifier") out.add(pat.name); /* plain identifier is its own pattern */
-  deep.forEach(pat, v => {
-    if(v && v.type === "Identifier") out.add(v.name);
-  });
-  return out;
-}
-
-function isReferencePosition(node, parent, key) {
-  if(!parent) return true;
-  if((parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") && key === "property" && !parent.computed) return false;
-  if((parent.type === "Property" || parent.type === "MethodDefinition" || parent.type === "PropertyDefinition") && key === "key" && !parent.computed) return false;
-  if(parent.type === "LabeledStatement" && key === "label") return false;
-  if((parent.type === "BreakStatement" || parent.type === "ContinueStatement") && key === "label") return false;
-  if(parent.type === "VariableDeclarator" && key === "id") return false;
-  if((parent.type === "FunctionDeclaration" || parent.type === "FunctionExpression" || parent.type === "ClassDeclaration" || parent.type === "ClassExpression") && key === "id") return false;
-  if((parent.type === "FunctionDeclaration" || parent.type === "FunctionExpression" || parent.type === "ArrowFunctionExpression") && key === "params") return false;
-  if(parent.type === "CatchClause" && key === "param") return false;
-  if(["ImportSpecifier", "ImportDefaultSpecifier", "ImportNamespaceSpecifier", "ImportDeclaration"].includes(parent.type)) return false;
-  return true;
-}
-
-function isWritePosition(node, parent, key) {
-  if(!parent) return false;
-  if(parent.type === "AssignmentExpression" && key === "left") return true;
-  if(parent.type === "UpdateExpression" && key === "argument") return true;
-  if(parent.type === "ForInStatement" && key === "left") return true;
-  if(parent.type === "ForOfStatement" && key === "left") return true;
-  return false;
-}
-
-function collectIdentifierUsage(rootNode) {
-  const refs = new Set();
-  const writes = new Set();
-  function walk(node, parent, key) {
-    if(!node || typeof node !== "object") return;
-    if(Array.isArray(node)) {
-      for(const i of node) walk(i, parent, key);
-      return;
-    }
-    if(node.type === "Identifier") {
-      if(isReferencePosition(node, parent, key)) {
-        refs.add(node.name);
-        if(isWritePosition(node, parent, key)) writes.add(node.name);
-      }
-      return;
-    }
-    for(const k of Object.keys(node)) {
-      if(["start", "end", "range", "loc", "type"].includes(k)) continue;
-      walk(node[k], node, k);
-    }
-  }
-  walk(rootNode, null, null);
-  return { refs, writes };
-}
-
-function collectLocals(fnNode) {
-  const locals = new Set();
-  if(fnNode.id?.name) locals.add(fnNode.id.name);
-  if(fnNode.params) for(const p of fnNode.params) collectPatternNames(p, locals);
-  deep.forEach(fnNode.body, v => {
-    if(!v || typeof v !== "object") return;
-    switch (v.type) {
-      case "VariableDeclarator":
-        collectPatternNames(v.id, locals);
-        break;
-      case "FunctionDeclaration":
-      case "FunctionExpression":
-      case "ArrowFunctionExpression":
-        if(v.id?.name) locals.add(v.id.name);
-        for(const p of v.params || []) collectPatternNames(p, locals);
-        break;
-      case "ClassDeclaration":
-      case "ClassExpression":
-        if(v.id?.name) locals.add(v.id.name);
-        break;
-      case "CatchClause":
-        if(v.param) collectPatternNames(v.param, locals);
-        break;
-    }
-  });
-  return locals;
-}
-
-function getTopLevelBoundNames(node) {
-  const bound = new Set();
-  if(!node) return bound;
-  switch (node.type) {
-    case "VariableDeclaration":
-      for(const d of node.declarations) collectPatternNames(d.id, bound);
-      break;
-    case "FunctionDeclaration":
-    case "ClassDeclaration":
-      if(node.id?.name) bound.add(node.id.name);
-      break;
-    case "ImportDeclaration":
-      for(const s of node.specifiers) if(s.local?.name) bound.add(s.local.name);
-      break;
-  }
-  return bound;
-}
-
-// ---------------------------------------------------------------------------
-// Index lib/
-// ---------------------------------------------------------------------------
-function extractExportsAndImports(file) {
-  let ast;
-  try {
-    ast = parse(fs.readFileSync(file, "utf8"), {
-      sourceType: "module",
-      module: true,
-      next: true,
-      ranges: true,
-    });
-  } catch {
-    return { names: [], imports: [] };
-  }
-
-  const names = new Set();
-  const imports = new Set();
-  deep.forEach(ast.body, n => {
-    if(!n || typeof n !== "object") return;
-    if(n.type === "ImportDeclaration" && n.source?.value) imports.add(n.source.value);
-    if(n.type === "CallExpression" && n.callee?.name === "require" && typeof n.arguments?.[0]?.value === "string") imports.add(n.arguments[0].value);
-    if(n.type === "ExportNamedDeclaration" && n.declaration) {
-      const d = n.declaration;
-      if(d.id?.name) names.add(d.id.name);
-      for(const dec of d.declarations || []) if(dec.id?.type === "Identifier") names.add(dec.id.name);
-    }
-    if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) names.add(n.declaration.id.name);
-    if(n.type === "ExpressionStatement" && n.expression?.type === "AssignmentExpression") {
-      const left = n.expression.left,
-        right = n.expression.right;
-      if(left?.object?.name === "module" && left.property?.name === "exports") {
-        if(right?.type === "ObjectExpression")
-          for(const p of right.properties)
-            if(p.key?.name) names.add(p.key.name);
-            else if(right?.id?.name) names.add(right.id.name);
-      } else if(left?.object?.name === "exports" && left.property?.name) names.add(left.property.name);
-    }
-    if(n.type === "FunctionDeclaration" && n.id?.name) names.add(n.id.name);
-  });
-  return { names: [...names], imports: [...imports] };
-}
 
 const LIB_ROOT = "lib";
 vlogEnter(`Indexing ${LIB_ROOT}/ ...`);
@@ -761,6 +447,16 @@ function extractLeadingComment(text, nodeStart) {
 // ---------------------------------------------------------------------------
 vlogEnter("Indexing declarations, call sites, and writes ...");
 const allDecls = new Map();
+/* top-level const/let/var X = <not a function>: movable on its own as a state step */
+const stateDecls = new Map();
+for(const stmt of ast.body) {
+  const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+  if(decl?.type !== "VariableDeclaration" || decl.declarations.length !== 1) continue;
+  const d = decl.declarations[0];
+  if(d.id?.type !== "Identifier") continue;
+  if(d.init && ["FunctionExpression", "ArrowFunctionExpression", "ClassExpression"].includes(d.init.type)) continue;
+  stateDecls.set(d.id.name, { node: stmt, wrapNode: stmt, kind: "state", init: d.init, parentFn: null, ancestorFns: [], depth: 0 });
+}
 
 function registerDeclaration(node, wrapNode, kind, parentFn, ancestorFns) {
   if(!node || typeof node !== "object") return;
@@ -822,6 +518,12 @@ const callSitesByName = new Map();
 const refsByName = new Map(); /* name -> [{start,end}] reference-position idents, original source offsets */
 const writeOffsetsByName = new Map(); /* name -> [offset] binding reassignments, original offsets */
 const fileWrites = new Set();
+const simpleAssignsByName = new Map(); /* name -> [AssignmentExpression "x = expr"] */
+const complexWrites = new Map(); /* name -> offsets of x += 1, x++, [x] = ..., for(x of ...) */
+const noteComplex = (name, off) => {
+  if(!complexWrites.has(name)) complexWrites.set(name, []);
+  complexWrites.get(name).push(off);
+};
 {
   const fnStack = [];
   function walkSource(node, parent, key) {
@@ -833,6 +535,14 @@ const fileWrites = new Set();
     const isFn = node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression";
     if(isFn) fnStack.push(node);
 
+    if(node.type === "AssignmentExpression" && node.left?.type === "Identifier") {
+      if(node.operator === "=") {
+        if(!simpleAssignsByName.has(node.left.name)) simpleAssignsByName.set(node.left.name, []);
+        simpleAssignsByName.get(node.left.name).push(node);
+      } else noteComplex(node.left.name, node.start);
+    }
+    if(node.type === "UpdateExpression" && node.argument?.type === "Identifier") noteComplex(node.argument.name, node.start);
+    if((node.type === "ForInStatement" || node.type === "ForOfStatement") && node.left?.type === "Identifier") noteComplex(node.left.name, node.start);
     if(node.type === "Identifier" && isReferencePosition(node, parent, key)) {
       if(!refsByName.has(node.name)) refsByName.set(node.name, []);
       refsByName.get(node.name).push({ start: node.start, end: node.end });
@@ -847,6 +557,7 @@ const fileWrites = new Set();
        Bare-ident targets were already recorded in the Identifier branch. */
     if((node.type === "AssignmentExpression" || node.type === "ForInStatement" || node.type === "ForOfStatement") && (node.left.type === "ObjectPattern" || node.left.type === "ArrayPattern")) {
       for(const n of collectPatternNames(node.left)) {
+        noteComplex(n, node.start);
         if(!writeOffsetsByName.has(n)) writeOffsetsByName.set(n, []);
         writeOffsetsByName.get(n).push(node.start);
       }
@@ -886,6 +597,36 @@ vlog(`top-level bound names: ${[...topLevelNames].join(", ") || "(none)"}`);
 // ---------------------------------------------------------------------------
 // Closure analysis with per-var lift strategy ('arg' | 'state')
 // ---------------------------------------------------------------------------
+/* a local function (declaration or const/let f = fn) of an enclosing function that
+   the target calls; it can be copied to the destination when it needs nothing local */
+function findHelperDecl(name, funcName, ancestorFns, targetNode) {
+  const forced = !!(forcedHelperVars.get(funcName)?.has(name) || forcedHelperVars.get("*")?.has(name));
+  for(let i = ancestorFns.length - 1; i >= 0; i--) {
+    const anc = ancestorFns[i];
+    for(const stmt of anc.body?.body || []) {
+      if(stmt.start <= targetNode.start && stmt.end >= targetNode.end) continue;
+      let fnNode = null;
+      if(stmt.type === "FunctionDeclaration" && stmt.id?.name === name) fnNode = stmt;
+      else if(stmt.type === "VariableDeclaration" && stmt.declarations.length === 1) {
+        const d = stmt.declarations[0];
+        if(d.id?.type === "Identifier" && d.id.name === name && (d.init?.type === "ArrowFunctionExpression" || d.init?.type === "FunctionExpression")) fnNode = d.init;
+      }
+      if(!fnNode) continue;
+      if(fileWrites.has(name) && !forced) return null; /* reassigned: not a plain helper */
+      /* the helper may only use its own locals, globals and top-level names */
+      const locals = collectLocals(fnNode);
+      const { refs } = collectIdentifierUsage(fnNode);
+      const bad = [...refs].filter(r => r !== name && !locals.has(r) && !GLOBALS.has(r) && !topLevelNames.has(r) && !allDecls.has(r));
+      if(bad.length) {
+        console.warn(`  ! helper ${name} of ${funcName} uses ${bad.join(", ")} from its enclosing function: not copied`);
+        return null;
+      }
+      return { ancestor: anc, stmt, fnNode, forced };
+    }
+  }
+  return null;
+}
+
 function findClosureVars(funcName, declInfo) {
   vlogEnter(`closure analysis for ${funcName} ...`);
   const { node: targetNode, ancestorFns } = declInfo;
@@ -897,6 +638,12 @@ function findClosureVars(funcName, declInfo) {
 
   for(const name of refs) {
     if(locals.has(name) || GLOBALS.has(name)) continue;
+    const helper = !funcNames.includes(name) ? findHelperDecl(name, funcName, ancestorFns, targetNode) : null;
+    if(helper) {
+      closure.set(name, { ancestor: helper.ancestor, declNode: helper.stmt, fnNode: helper.fnNode, kind: "helper", mutatedInFn: false, mutatedInFile: fileWrites.has(name), strategy: "helper", forced: helper.forced });
+      vlog(`  closure var ${name}: function-scoped helper → copied along${helper.forced ? " (forced)" : ""}`);
+      continue;
+    }
     if(allDecls.has(name) || topLevelNames.has(name)) continue;
 
     for(let i = ancestorFns.length - 1; i >= 0; i--) {
@@ -1019,7 +766,7 @@ function resolveDependencies(declInfo) {
       for(const b of bound) collectedNames.add(b);
 
       const nodeLocals = new Set(bound);
-      deep.forEach(stmt, v => {
+      walkAst(stmt, v => {
         if(!v || typeof v !== "object") return;
         if(v.type === "VariableDeclarator") collectPatternNames(v.id, nodeLocals);
         if((v.type === "FunctionDeclaration" || v.type === "FunctionExpression" || v.type === "ArrowFunctionExpression") && v.params) {
@@ -1050,7 +797,7 @@ function resolveDependencies(declInfo) {
 function classifyFunction(funcName, targetNode, deps) {
   vlogEnter(`classify ${funcName} ...`);
   const fnTokens = new Set(tokenize(funcName));
-  deep.forEach(targetNode, n => {
+  walkAst(targetNode, n => {
     if(!n || typeof n !== "object") return;
     if(n.type === "Identifier" && n.name) for(const t of tokenize(n.name)) fnTokens.add(t);
     if(n.type === "Literal" && typeof n.value === "string") for(const t of tokenize(n.value)) fnTokens.add(t);
@@ -1161,6 +908,7 @@ function makeExportedDeclaration(code) {
 }
 
 function buildMovedFunctionSnippet(plan) {
+  if(plan.decl.kind === "state") return "";
   const argVars = plan.argVars;
   const fnNode = plan.decl.node;
   const wrapNode = plan.decl.wrapNode;
@@ -1440,7 +1188,7 @@ for(const spec of fnSpecs) {
 
 for(const funcName of funcNames) {
   vlog(`plan: ${funcName}`);
-  const decl = allDecls.get(funcName);
+  const decl = allDecls.get(funcName) ?? stateDecls.get(funcName);
   if(!decl) {
     vlog(`  not found in source`);
     blocked.push({ funcName, reason: `function/class "${funcName}" not found` });
@@ -1448,7 +1196,15 @@ for(const funcName of funcNames) {
   }
   vlog(`  found: kind=${decl.kind}, depth=${decl.depth}, parentFn=${decl.parentFn?.id?.name ?? "(top-level)"}`);
 
-  const deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl);
+  let deps;
+  if(decl.kind === "state") {
+    /* the declaration itself moves; what its initializer needs comes along */
+    const initNode = { type: "ArrowFunctionExpression", params: [], body: decl.init ?? { type: "Literal", start: decl.node.start, end: decl.node.end }, start: decl.node.start, end: decl.node.end };
+    deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies({ node: initNode });
+    deps.decls = [decl.node, ...deps.decls.filter(x => x !== decl.node)];
+  } else {
+    deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl);
+  }
   const closure = !keepOuter && (promoteClosure || forcedArgVars.size > 0 || forcedStateVars.size > 0) && decl.ancestorFns.length > 0 ? findClosureVars(funcName, decl) : new Map();
 
   // Determine destination: explicit spec overrides classification
@@ -1482,8 +1238,30 @@ for(const funcName of funcNames) {
     vlog(`  destination=${destination} (score ${score})`);
   }
 
+  /* a top-level variable lifted to a parameter: it stays in the source, callers pass it */
+  const topArgs = decl.kind === "state" ? [] : [...new Set([...(forcedArgVars.get(funcName) ?? []), ...(forcedArgVars.get("*") ?? [])])].filter(n => stateDecls.has(n) && !closure.has(n));
+  for(const n of topArgs) {
+    const { refs, writes } = collectIdentifierUsage(decl.node);
+    if(!refs.has(n)) continue;
+    if(writes.has(n)) {
+      blocked.push({ funcName, reason: `${n} is written by ${funcName}: it cannot be passed as an argument` });
+      continue;
+    }
+    closure.set(n, { ancestor: null, declNode: stateDecls.get(n).node, kind: "top", mutatedInFn: false, mutatedInFile: fileWrites.has(n), strategy: "arg", forced: true });
+    deps.decls = deps.decls.filter(x => !getTopLevelBoundNames(x).has(n));
+    vlog(`  top-level ${n}: lifted to an argument of ${funcName}`);
+  }
   const argVars = [...closure.entries()].filter(([, c]) => c.strategy === "arg").map(([k]) => k);
   const stateVars = [...closure.entries()].filter(([, c]) => c.strategy === "state").map(([k]) => k);
+  const helperVars = [...closure.entries()].filter(([, c]) => c.strategy === "helper").map(([k]) => k);
+  /* a copied helper brings the imports and top-level decls it needs */
+  for(const hv of helperVars) {
+    const hd = resolveDependencies({ node: closure.get(hv).fnNode });
+    for(const imp of hd.imports) if(!deps.imports.includes(imp)) deps.imports.push(imp);
+    for(const d of hd.decls) if(!deps.decls.includes(d)) deps.decls.push(d);
+    deps.unresolved = deps.unresolved.filter(n => n !== hv && !hd.names.has(n));
+  }
+  deps.unresolved = deps.unresolved.filter(n => !helperVars.includes(n));
   const comment = extractLeadingComment(source, decl.wrapNode.start);
 
   plans.push({
@@ -1493,11 +1271,26 @@ for(const funcName of funcNames) {
     closure,
     argVars,
     stateVars,
+    helperVars,
     comment,
     destination,
     score,
     reasons,
   });
+}
+/* shared top-level state the moved code writes and other code writes in a way a setter cannot replace */
+if(!force) {
+  for(const p of [...plans]) {
+    for(const d of p.deps.decls) {
+      for(const b of getTopLevelBoundNames(d)) {
+        if(sharedWriteMode(b, d, p.destination).mode !== "unsupported") continue;
+        blocked.push({ funcName: p.funcName, reason: `shared ${b} is written with ++, +=, destructuring or in another destination; move the writers too or make it an object (--force keeps a diverging copy)` });
+        plans.splice(plans.indexOf(p), 1);
+        break;
+      }
+      if(!plans.includes(p)) break;
+    }
+  }
 }
 vlogExit(`plan ready: ${plans.length} movable, ${blocked.length} blocked`);
 
@@ -1528,6 +1321,7 @@ for(const p of plans) {
     const calls = callSitesByName.get(p.funcName) ?? [];
     console.log(`    lift-arg:   ${p.argVars.join(", ")} (updates ${calls.length} call site(s) in ${sourceFile})`);
   }
+  if(p.helperVars.length > 0) console.log(`    lift-helper: ${p.helperVars.join(", ")} (copied into ${p.destination}, source keeps its own)`);
   if(p.stateVars.length > 0) {
     console.log(`    lift-state: ${p.stateVars.join(", ")} (promotes to exported state${sharedStateFile ? ` in ${sharedStateFile}` : ` in ${p.destination}`})`);
   }
@@ -1543,6 +1337,7 @@ if(dryRun) {
       const info = p.closure.get(vName);
       if(info?.declNode) parts.push(makeExportedDeclaration(source.slice(info.declNode.start, info.declNode.end)));
     }
+    for(const hv of p.helperVars) parts.push(source.slice(p.closure.get(hv).declNode.start, p.closure.get(hv).declNode.end));
     parts.push(buildMovedFunctionSnippet(p));
     console.log(parts.join("\n\n") + "\n");
   }
@@ -1561,6 +1356,23 @@ for(const p of plans) {
 
 const statePromotions = new Map(); // varName -> { destFile, declNode }
 const depPromotions = new Map(); /* name -> { destFile, declNode } */
+const setterPromotions = new Map(); /* name -> { destFile, setter, nodes } shared let written outside the moved code */
+
+/* How a pulled top-level decl that other code still writes can move:
+   plain (no writes outside the moved code), setter (only "x = expr" writes
+   outside: they become setX(expr)), or unsupported (x++, x += 1, [x] = ...). */
+function sharedWriteMode(name, declNode, dest) {
+  const insideMoved = (off, only) => plans.some(q => (only === undefined || (path.resolve(q.destination) === path.resolve(dest)) === only) && off >= q.decl.wrapNode.start && off < q.decl.wrapNode.end);
+  const writes = writeOffsetsByName.get(name) ?? [];
+  const outside = writes.filter(off => !insideMoved(off));
+  const inOther = writes.filter(off => insideMoved(off, false));
+  if(!outside.length && !inOther.length) return { mode: "plain" };
+  const isPlainLet = declNode.type === "VariableDeclaration" && declNode.kind !== "const" && declNode.declarations.length === 1 && declNode.declarations[0].id?.type === "Identifier";
+  const complexOutside = (complexWrites.get(name) ?? []).filter(off => !insideMoved(off) || insideMoved(off, false));
+  if(!isPlainLet || inOther.length || complexOutside.length) return { mode: "unsupported" };
+  const nodes = (simpleAssignsByName.get(name) ?? []).filter(n => !insideMoved(n.start));
+  return { mode: "setter", nodes };
+}
 const sharedStateChunks = [];
 const undoRecords = new Map(); /* absPath -> { path, abs, existed, preBuf, postHash } */
 
@@ -1720,10 +1532,21 @@ for(const [dest, group] of byDest) {
   for(const p of group) {
     for(const d of p.deps.decls) {
       /* planned moves into this dest are emitted as function snippets, not deps */
-      if(group.some(q => q.decl.wrapNode === d || q.decl.node === d)) continue;
+      if(group.some(q => q.decl.kind !== "state" && (q.decl.wrapNode === d || q.decl.node === d))) continue;
       const dComment = extractLeadingComment(source, d.start);
       const rawCode = source.slice(d.start, d.end);
-      const exportCode = makeExportedDeclaration(rawCode);
+      let exportCode = makeExportedDeclaration(rawCode);
+      for(const b of getTopLevelBoundNames(d)) {
+        const sw = sharedWriteMode(b, d, dest);
+        if(sw.mode === "setter" && !setterPromotions.has(b)) {
+          const setter = `set${b[0].toUpperCase()}${b.slice(1)}`;
+          exportCode += `\n\nexport function ${setter}(v) {\n  ${b} = v;\n  return v;\n}`;
+          setterPromotions.set(b, { destFile: dest, setter, nodes: sw.nodes });
+          console.log(`  shared ${b}: written outside the moved code -> export let + ${setter}() (${sw.nodes.length} write(s) rewritten)`);
+        } else if(sw.mode === "unsupported") {
+          console.warn(`  ! shared ${b}: written with ++/+=/destructuring outside the moved code; stays in the source (the copy in ${dest} diverges)`);
+        }
+      }
       const code = dComment.hasComment ? `${dComment.text}\n${exportCode}` : exportCode;
       if(!existing.includes(rawCode) && !existing.includes(exportCode) && !chunks.includes(code)) chunks.push(code);
       for(const b of getTopLevelBoundNames(d)) {
@@ -1756,6 +1579,17 @@ for(const [dest, group] of byDest) {
   }
 
   for(const p of group) {
+    for(const hv of p.helperVars) {
+      const hinfo = p.closure.get(hv);
+      const hComment = extractLeadingComment(source, hinfo.declNode.start);
+      const raw = source.slice(hinfo.declNode.start, hinfo.declNode.end);
+      const code = hComment.hasComment ? `${hComment.text}\n${raw}` : raw;
+      if(existingNames.has(hv) || existing.includes(raw)) vlog(`  helper ${hv} already in ${dest}`);
+      else if(!chunks.includes(code)) chunks.push(code);
+    }
+  }
+
+  for(const p of group) {
     if(existingNames.has(p.funcName)) {
       console.warn(`  ! ${dest} already defines ${p.funcName} — skipping`);
       vlog(`  skip ${p.funcName} (already defined in ${dest})`);
@@ -1763,6 +1597,7 @@ for(const [dest, group] of byDest) {
     }
 
     const snippet = buildMovedFunctionSnippet(p);
+    if(!snippet) continue; /* a state step: its declaration went out as a dependency */
 
     if(p.comment.hasComment) {
       chunks.push(snippet);
@@ -1837,7 +1672,7 @@ for(const p of plans) {
     edits.push(...getCallSiteArgEdits(p.funcName, p.argVars));
   }
 
-  if(doMove) {
+  if(doMove && p.decl.kind !== "state") {
     const node = p.decl.wrapNode || p.decl.node;
     if(!seenNodes.has(node)) {
       seenNodes.add(node);
@@ -1870,7 +1705,15 @@ const depRemovals = new Map(); /* name -> destFile */
 if(doMove) {
   for(const [name, info] of depPromotions) {
     const writes = writeOffsetsByName.get(name) ?? [];
-    if(writes.some(off => !inRemoved(off))) {
+    const setter = setterPromotions.get(name);
+    if(setter) {
+      for(const n of setter.nodes) {
+        let eq = source.indexOf("=", n.left.end) + 1;
+        while(source[eq] === " " || source[eq] === "\t") eq++;
+        edits.push({ start: n.left.start, end: eq, text: `${setter.setter}(` });
+        edits.push({ start: n.end, end: n.end, text: ")" });
+      }
+    } else if(writes.some(off => !inRemoved(off))) {
       console.warn(`  ! dep ${name} is reassigned in ${sourceFile}; keeping it in source (dest copy may diverge)`);
       vlog(`  dep ${name}: kept in source (surviving write)`);
       continue;
@@ -1887,6 +1730,7 @@ if(doMove) {
     depRemovals.set(name, info.destFile);
   }
 }
+for(const [name, sp] of setterPromotions) if(!depRemovals.has(name)) setterPromotions.delete(name);
 
 const needSourceUpdate = edits.length > 0 || statePromotions.size > 0;
 
@@ -1906,6 +1750,8 @@ if(needSourceUpdate) {
   for(const [name, destFile] of depRemovals) {
     const refs = refsByName.get(name) ?? [];
     if(refs.some(r => !inRemoved(r.start))) addImport(destFile, name);
+    const sp = setterPromotions.get(name);
+    if(sp && sp.nodes.length) addImport(destFile, sp.setter);
   }
   if(doMove) {
     /* Import iff the name is still referenced in the surviving source.

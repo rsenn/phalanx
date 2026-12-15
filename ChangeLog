@@ -1,5 +1,24 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/{ast,words,parse,lib-index,script,migration-plan}.js,
+	  tools/extract-js.js, tools/move-function.js: Code both tools shared
+	  (AST walkers, name tokenizing, the lib/ index, the migration shell
+	  script) lives in tools/lib/ now; the mover no longer needs the deep
+	  module. tools/lib/parse.js says tools that use meriyah run with bun,
+	  not qjsm, and exits under qjsm.
+
+	* tools/move-function.js (findHelperDecl, sharedWriteMode,
+	  setterPromotions), tools/extract-js.js (renderExplain),
+	  tests/test-move-function.js: --lift-helper works: before, the flag
+	  was read as a function name and aborted the step, and a local helper
+	  was left undefined in the moved code. A function-scoped helper that
+	  needs nothing local is copied into the destination (automatic, or
+	  forced with --lift-helper). A shared top-level let that the source
+	  still writes with `x = e` is exported with setX() and the writes
+	  become setX(e); with ++, += or destructuring the step is refused
+	  (--force keeps the old diverging copy). --explain tells which case
+	  applies.
+
 	* tools/extract-js.js (applyCombined, semanticHeader, classifyDestination):
 	  The semantic query starts with a header (calls, reads, uses, called
 	  from); static and semantic scores are weighed together

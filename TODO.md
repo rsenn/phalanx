@@ -29,6 +29,21 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 In progress (a detour from the one above it; postponed parts are named):
 
+- **repl.js -> lib/ migration tooling, 2026-12-15** (`tools/extract-js.js`, `tools/move-function.js`, `doc/MIGRATION-PLANNER.md`):
+  (1) DONE, uncommitted: `--lift-helper`, setter for shared `let` (`setX()`), refusal of `++`/`+=` writers
+      (`tools/move-function.js`, `tests/test-move-function.js`); commit and push when the user says so.
+  (2) WAITING: coderank v2 index (per-export vectors) is being rebuilt into `lib/.coderank-index.json` (started 20:30,
+      about 8 min; log `scratchpad/reindex.log`; v1 copy in `scratchpad/coderank-index-v1.json`). Then measure
+      `bun tools/extract-js.js repl.js --semantic --semantic-mode=combine --check-map` against 14/30 (lexical only) and
+      10/30 (v1 semantic); tune `--semantic-weight`; keep what scores higher. Not started: the measurement.
+  (3) IN PROGRESS: migration planner in `extract-js.js --tui` (design in `doc/MIGRATION-PLANNER.md`). Order of work:
+      a. mover can do every choice the planner offers: top-level dep lifted to an argument, state moved to its own
+         destination (a `let`/`const` as the migratee, `--dep-dest`), tests in `tests/test-move-function.js`;
+      b. planner core (pure): decisions per dependency, gating, ordering, `--plan-spec=FILE` JSON in/out, script emitter
+         shared with `buildMigrationPlan`; end-to-end fixture test (arg-lift + state elsewhere + helper);
+      c. TUI: "needs" pane, plan pane, keys; d. docs, ChangeLog, README. Postponed: mutual-recursion group steps in the
+         TUI (the core and the mover take several functions per call), the free-items run on `repl.js`
+         (plan in the scratchpad: `free.sh`; pins in `tools/dest-map.json`).
 - **Triage follow-ups, 2026-12-15** (from the 24 h triage run; task order):
   (1) DONE: read tools (READ_ONLY) withdrawn after a 2nd hinted read-only streak, after the 1st for few-turns or
   bounded tasks: `createReadStreak` `withdrawn()` / `hold` / `eager` in `lib/agent/loop-control.js`, `offered` tools in

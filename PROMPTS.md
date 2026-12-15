@@ -1205,3 +1205,43 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-15 21:55 - roman
 
 > do both
+
+## 2026-12-15 20:35 - roman
+
+(prompts of the migration-tooling session, logged late, in order)
+
+> i made tools/extract-js.js and tools/move-function.js specifically to migrate functions/classes from repl.js to lib/ to  make repl.js smaller .... now tools/extract-js.js  should show functions/classes first which don't need a migration of something they depend on (import migrations are ok, but not classes and declarations which are in repl.js itself and used by others)
+
+> make both scripts in tools/ suitable for the migration task projected..
+
+> find all shish shell errors (that come likely from shish bugs/gaps) in past phalanx sessions using tools/triage.js ... then send 'shish' session a  prompt to fix them all
+
+> run the migration plan for the free items
+
+> make a migration plan for the free items ... then show me the destinations.. they have to be right and make sense...
+
+> commit the pending changes first
+
+> what can we do to improve the tools picks for destinations?
+
+> go ahead with 1, 3 and 7
+
+> do also 2, 4, 5 & 6
+
+> commit and push this
+
+> make extract-js.js show in detail what is needed for every migration (moving non-import deps along and such)
+
+> analyzing the other exports of a candidate existing destination file and using this for deciding if its a suitable destination would make sense?
+
+> and also by the imports of a candidate destination! if there is overlap of the existing imports and the imports the migrated function needs, then that will also improve the rating/fitness of the destination
+
+> propose several mitigations that could help to land those 16 missses right... improve how the semantic search is used... you could feed it more data, not only the function comment and body.. also its deps and imports... would that help?
+
+> do 1, 2, 3, 4, 5, 6, 7.. the qjs-ort work you send to the session 'qjs-ort'
+
+> about the lifting of closures or top-level declarations to arguments, how it is decided? is it currently done?
+
+> yes, check --lift-helper and add the shared export step
+
+> make ./tools/extract-js.js in --tui mode a fully-fledged migration planner... it will show for each function/class what would be needed to be migrated along, the user will see (in the sidepane) what needs to be migrated along, and he can decide what is lifted to an argument or migrated instead... migration of state that the candidate depends on may have a different destination than the migratee itself... selection will be ordered and be made into a migration plan of clear order..  functions which depend on other functions that would also be migrated can only be selected if their dependencies are migrated before them..

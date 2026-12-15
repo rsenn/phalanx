@@ -1,0 +1,174 @@
+/* tools/lib/script.js: the shell script of a migration: state file, backups, mover calls, smoke test, rollback
+ *
+ *   opts  { file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure }
+ */
+
+/* shell prologue of a migration script: state file, backups, smoke test, rollback */
+export function scriptPrologue(opts, stepCount) {
+  const { file, smokeTestCmd, commitEach } = opts;
+  const lines = [];
+  const smokeTemplate = smokeTestCmd ?? "";
+  lines.push('SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"');
+  lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
+  lines.push('STATE_FILE="$STATE_DIR/state.env"');
+  lines.push('BACKUP_DIR="$STATE_DIR/backups"');
+  lines.push(`SRC_FILE=${JSON.stringify(file)}`);
+  lines.push("");
+
+  lines.push(`shquote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }`);
+  lines.push(`escape_sed() { printf '%s' "$1" | sed 's/[&|\\\\]/\\\\&/g'; }`);
+  lines.push("");
+
+  lines.push(`log()  { printf "\\033[36m[migrate]\\033[0m %s\\n" "$*"; }`);
+  lines.push(`warn() { printf "\\033[33m[migrate]\\033[0m %s\\n" "$*" >&2; }`);
+  lines.push(`fail() { printf "\\033[31m[migrate]\\033[0m %s\\n" "$*" >&2; exit 1; }`);
+  lines.push("");
+
+  lines.push(`init_state() {`);
+  lines.push(`  if [ -f "$STATE_FILE" ]; then`);
+  lines.push(`    . "$STATE_FILE"`);
+  lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
+  lines.push(`    return 0`);
+  lines.push(`  fi`);
+  lines.push(`  mkdir -p "$BACKUP_DIR"`);
+  lines.push(`  BASE_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo none)"`);
+  lines.push(`  STEP_DONE=0`);
+  lines.push(`  MADE_COMMITS=0`);
+  lines.push(`  TOTAL_STEPS=${stepCount}`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  log "Init state: base=$BASE_COMMIT, steps=$TOTAL_STEPS"`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`save_state() {`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`backup_file() {`);
+  lines.push(`  local f="$1" slot="$2"`);
+  lines.push(`  local dest="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
+  lines.push(`  mkdir -p "$(dirname "$dest")"`);
+  lines.push(`  [ -f "$f" ] && cp -p "$f" "$dest" || true`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`restore_backup() {`);
+  lines.push(`  local f="$1" slot="$2"`);
+  lines.push(`  local src="$BACKUP_DIR/step-\${slot}-\$(echo "$f" | tr '/' '_')"`);
+  lines.push(`  if [ -f "$src" ]; then cp -p "$src" "$f"; return 0; fi`);
+  lines.push(`  return 1`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`run_smoke() {`);
+  lines.push(`  local file="$1" name="$2" dest="$3"`);
+  lines.push(`  local cmd=${JSON.stringify(smokeTemplate)}`);
+  lines.push(`  if [ -z "$cmd" ]; then log "smoke: (disabled)"; return 0; fi`);
+  lines.push(`  cmd=$(printf '%s' "$cmd" | sed -e "s|%F|$(escape_sed "$file")|g" -e "s|%N|$(escape_sed "$name")|g" -e "s|%D|$(escape_sed "$dest")|g")`);
+  lines.push(`  log "smoke: $cmd"`);
+  lines.push(`  if ! eval "$cmd"; then`);
+  lines.push(`    warn "smoke test FAILED for $name"`);
+  lines.push(`    return 1`);
+  lines.push(`  fi`);
+  lines.push(`  return 0`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`rollback() {`);
+  lines.push(`  if [ ! -f "$STATE_FILE" ]; then`);
+  lines.push(`    fail "no state file at $STATE_FILE; nothing to roll back"`);
+  lines.push(`  fi`);
+  lines.push(`  . "$STATE_FILE"`);
+  lines.push(`  log "Rolling back \${STEP_DONE:-0} step(s) (base=\${BASE_COMMIT:-none}, commits=\${MADE_COMMITS:-0})"`);
+  if(commitEach) {
+    lines.push(`  if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
+    lines.push(`    log "Resetting git history past \${MADE_COMMITS} commit(s)"`);
+    lines.push(`    git reset --hard "\${BASE_COMMIT}" >/dev/null 2>&1 || git reset --soft HEAD~\${MADE_COMMITS} >/dev/null 2>&1 || true`);
+    lines.push(`  fi`);
+  }
+  lines.push(`  s=1`);
+  lines.push(`  while [ "$s" -le "\${STEP_DONE:-0}" ]; do`);
+  lines.push(`    restore_backup "$SRC_FILE" "$s" || true`);
+  lines.push(`    s=$((s + 1))`);
+  lines.push(`  done`);
+  lines.push(`  rm -f "$STATE_FILE"`);
+  lines.push(`  log "Rollback complete."`);
+  lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
+  lines.push(`    warn "working tree is dirty after rollback; review with: git status"`);
+  lines.push(`  fi`);
+  lines.push(`}`);
+  lines.push("");
+
+  lines.push(`case "\${1:-}" in`);
+  lines.push(`  rollback)`);
+  lines.push(`    rollback`);
+  lines.push(`    exit 0`);
+  lines.push(`    ;;`);
+  lines.push(`  "")`);
+  lines.push(`    init_state`);
+  lines.push(`    ;;`);
+  lines.push(`  *)`);
+  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
+  lines.push(`    exit 2`);
+  lines.push(`    ;;`);
+  lines.push(`esac`);
+  lines.push("");
+  lines.push(`log "Starting migration plan (${stepCount} steps)"`);
+  lines.push("");
+  return lines;
+}
+
+/* one step of a migration script: backup, mover call, commit, smoke test, rollback on failure */
+export function scriptStepBlock(opts, slot, stepCount, st) {
+  const { requireCleanTree, noRollbackOnFailure } = opts;
+  const lines = [];
+  const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
+  lines.push(`if [ "\${STEP_DONE:-0}" -lt ${slot} ]; then`);
+  lines.push(`  log "Step ${slot}/${stepCount}: ${st.name} -> ${st.destLabel}"`);
+  lines.push(`  backup_file "$SRC_FILE" ${slot}`);
+  lines.push(`  backup_file ${shq(st.destFile)} ${slot} || true`);
+  if(requireCleanTree) {
+    lines.push(`  if [ -n "$(git status --porcelain 2>/dev/null || true)" ]; then`);
+    lines.push(`    fail "working tree not clean before step ${slot}; commit or stash first (or drop --require-clean)"`);
+    lines.push(`  fi`);
+  }
+  lines.push(`  ${st.argsLine}`);
+  if(st.commit) {
+    lines.push(`  git add -- "$SRC_FILE" ${shq(st.destFile)} 2>/dev/null || git add -A`);
+    lines.push(`  commit_msg_subject=${shq(st.commit.subject)}`);
+    lines.push(`  commit_msg_body=$(cat <<'__COMMIT_MSG_EOF__'`);
+    lines.push(st.commit.body);
+    lines.push(`__COMMIT_MSG_EOF__`);
+    lines.push(`  )`);
+    lines.push(`  if git diff --cached --quiet 2>/dev/null; then`);
+    lines.push(`    warn "nothing to commit for step ${slot}"`);
+    lines.push(`  else`);
+    lines.push(`    git commit -m "$commit_msg_subject" -m "$commit_msg_body" >/dev/null`);
+    lines.push(`    MADE_COMMITS=$((MADE_COMMITS+1))`);
+    lines.push(`  fi`);
+  }
+  lines.push(`  if ! run_smoke "$SRC_FILE" ${shq(st.name)} ${shq(st.destFile)}; then`);
+  if(noRollbackOnFailure) {
+    lines.push(`    warn "smoke failed for step ${slot} (continuing due to --no-rollback-on-fail)"`);
+  } else {
+    lines.push(`    warn "rolling back step ${slot}..."`);
+    lines.push(`    restore_backup "$SRC_FILE" ${slot} || true`);
+    lines.push(`    restore_backup ${shq(st.destFile)} ${slot} || true`);
+    if(st.commit) {
+      lines.push(`    if [ "\${MADE_COMMITS:-0}" -gt 0 ]; then`);
+      lines.push(`      git reset --soft HEAD~1 >/dev/null 2>&1 || true`);
+      lines.push(`      git checkout -- "$SRC_FILE" 2>/dev/null || true`);
+      lines.push(`      MADE_COMMITS=$((MADE_COMMITS-1))`);
+      lines.push(`    fi`);
+    }
+    lines.push(`    save_state`);
+    lines.push(`    fail "smoke test failed at step ${slot} (${st.name}); aborted"`);
+  }
+  lines.push(`  fi`);
+  lines.push(`  STEP_DONE=${slot}`);
+  lines.push(`  save_state`);
+  lines.push(`fi`);
+  lines.push("");
+  return lines;
+}
