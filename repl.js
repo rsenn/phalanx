@@ -77,7 +77,7 @@ import { replayChunks, renderExport } from './lib/session/replay.js';
 import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
 import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
 import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
-import { fileMode, SKIP_DIRS, modelGlobRe } from './lib/match.js';
+import { fileMode, SKIP_DIRS, modelGlobRe, isModelGlob } from './lib/match.js';
 import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
 import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
 import { SessionLog } from './lib/session/session-log.js';
@@ -3714,11 +3714,6 @@ const oneLine = (s, n = 90) =>
 function strengthColor(tier) {
   const clamped = Math.max(0, Math.min(9, tier));
   return STRENGTH_COLORS[clamped];
-}
-
-/** True if `name` is a glob pattern (`*`/`?`/`[...]`), like a file glob. */
-function isModelGlob(name) {
-  return /[*?[]/.test(name);
 }
 
 /** The model names in `known` matching glob `pattern`, in `known`'s order. */

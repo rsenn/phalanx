@@ -1,5 +1,8 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-model-glob.js: new; isModelGlob and modelGlobRe.
+	* lib/match.js (isModelGlob), repl.js: isModelGlob moves from repl.js
+	to lib/match.js, next to modelGlobRe; behaviour unchanged.
 	* lib/match.js (modelGlobRe), repl.js: modelGlobRe moves from repl.js
 	to lib/match.js, next to the other glob matchers; behaviour unchanged.
 	* tools/lib/ollama-facts.js, tools/lib/ollama.js, tests/test-ollama-facts.js: new.
