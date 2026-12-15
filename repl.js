@@ -2373,9 +2373,8 @@ let lastDelegate = null; /* { id, kind } of the newest delegated run, for /deleg
 let delegateCache = { at: 0, ids: [] };
 
 /** per-session scratchpad note: inserted once into the system prompt */
-const SCRATCH_NOTE = scratchPadDir
-  ? `\nscratch files (throwaway scripts, probes, generated media) go in ${scratchPadDir} — never the project root and never bare /tmp.`
-  : '';
+let scratchPadDir = "";
+let SCRATCH_NOTE = ""; /* set in main() once the session's scratchpad is known */
 
 const systemNotes = (root, model) =>
   (isQuickJsProject(root) ? QJS_NOTES : "") +
@@ -4510,9 +4509,10 @@ async function main() {
   const restored = applySettings(opts, savedState.settings, opts.given).filter(k => k !== "verbose" && k !== "paneFrac"); /* verbose is the UI's: below, paneFrac is applied when the TUI starts */
 
   /* per-session scratchpad under /tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad */
-  const launchRoot = realRoot(opts.root);
+  const launchRoot = realpath(opts.root)[0] ?? opts.root;
   const sessionId = cacheKey;
-  const scratchPadDir = scratchDir({ root: launchRoot, sessionId });
+  scratchPadDir = scratchDir({ root: launchRoot, sessionId });
+  SCRATCH_NOTE = `\nscratch files (throwaway scripts, probes, generated media) go in ${scratchPadDir} — never the project root and never bare /tmp.`;
   await ensureScratchDir({ root: launchRoot, sessionId });
 
   /* the environment the provider needs: what the shell lacks comes from the session's record (a set variable wins) */
@@ -9024,4 +9024,10 @@ async function main() {
   flushState();
 }
 
-await main();
+/* qjsm drops an error thrown before main's first await (silent exit 0), so it is reported here */
+try {
+  await main();
+} catch(e) {
+  console.error(`phalanx: ${e?.name ?? "Error"}: ${e?.message ?? e}\n${e?.stack ?? ""}`);
+  exit(1);
+}

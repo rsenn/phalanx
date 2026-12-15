@@ -1249,3 +1249,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-15 22:40 - Roman
 
 > do the tasks from @improve-40-loop-control-budgets.tmp
+
+## 2026-12-15 23:30 - Roman
+
+> phalanx is not working anymore [screenshot: after /restart force, the shell prompt returns at once and phalanx exits] fix it

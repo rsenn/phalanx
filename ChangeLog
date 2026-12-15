@@ -1,5 +1,21 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js (main call): an error thrown in main before its first await
+	  ended the process silently with status 0 (qjsm drops it); it is
+	  caught, printed with its stack and the exit status is 1.
+
+	* repl.js (SCRATCH_NOTE, main): the scratchpad note was read at module
+	  load, before main() set scratchPadDir; phalanx died at start with a
+	  ReferenceError. Both are module-level now, set in main().
+	* repl.js (main): the launch root used realRoot before its declaration
+	  (temporal dead zone), which ended the process silently with status 0;
+	  it uses realpath directly now.
+	* lib/session/scratchpad.js (scratchDir): a missing `/` put the encoded
+	  root into the base name (/tmp/phalanx-1000-home-...).
+	* lib/session/scratchpad.js (isInScratch): paths realpath cannot
+	  resolve fall back to a lexical `..` collapse, so /tmp/other and
+	  `..` escapes are rejected again.
+
 	* lib/agent/loop-budget.js, tests/test-loop-budget.js: new. Rounds are
 	  classified (newInfo, repeat, noTool, readLimitRedirect); the round
 	  cap extends by 12 up to 48 while a run makes progress; loop waste is
