@@ -130,7 +130,12 @@ check('isFailure: pre-write edit rejection (insert too long) is NOT a failure', 
 check('isFailure: pre-write edit rejection (comment only) is NOT a failure', !ifail('insert_above', 'error: this task only adds comments, but the text has a line that is not a comment'));
 check('isFailure: read limit reached is NOT a failure', !ifail('read_file', 'error: read limit reached'));
 check('isFailure: just edited this file is NOT a failure', !ifail('edit_file', 'error: you just edited this file'));
-check('isFailure: cached result is NOT a failure', !ifail('grep', '(cached result from earlier grep call): pattern found'));
+check('isFailure: cached result (success) is NOT a failure', !ifail('grep', '(cached result from earlier grep call): pattern found'));
+check('isFailure: cached result (error) IS a failure', ifail('edit_file', '(cached result from earlier edit_file call): error: old_string not found') === 'edit_file');
+check('isFailure: cached result (exit 127) IS a failure', ifail('run_command', '(cached result from earlier run_command call): (exit 127, timed out)') === 'run_command');
+check('isFailure: cached result (timed out) IS a failure', ifail('run_command', '(cached result from earlier run_command call): (exit 0, timed out)') === 'run_command');
+check('isFailure: cached result (exit 126) IS a failure', ifail('run_command', '(cached result from earlier run_command call): (exit 126)') === 'run_command');
+check('isFailure: cached result (exit 1/grep no match) is NOT a failure', !ifail('run_command', '(cached result from earlier run_command call): (exit 1)'));
 check('isFailure: repeated call skip is NOT a failure', !ifail('edit_file', 'error: you already made this exact edit_file call (2x) - repeating it will not change the result'));
 check('isFailure: actual error IS a failure', ifail('edit_file', 'error: old_string not found') === 'edit_file');
 check('isFailure: actual error (capital E) IS a failure', ifail('run_command', 'Error: command failed') === 'run_command');
