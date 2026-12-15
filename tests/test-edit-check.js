@@ -2,7 +2,7 @@
 import { chdir, mkdir } from 'os';
 import { rmSync } from 'fs';
 import { executeTool, interactiveCommand } from '../lib/agent/tool-requests.js';
-import { MAX_INSERT_LINES, editRejection, isCommentLine, isCommentOnly, repeatsChange } from '../lib/agent/edit-check.js';
+import { MAX_INSERT_LINES, editRejection, isBoundedSpec, isCommentLine, isCommentOnly, repeatsChange } from '../lib/agent/edit-check.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-edit-check: ${what}`);
@@ -14,6 +14,14 @@ check('all without a change verb', !repeatsChange('list all functions'));
 check('comment-only task', isCommentOnly('Add a short comment above {item}'));
 check('rename is not comment-only', !isCommentOnly('document and rename foo'));
 check('comment lines', ['/* a */', ' * b', '// c', '# d', ''].every(isCommentLine) && !isCommentLine('int x;'));
+
+/* isBoundedSpec */
+check('isBoundedSpec: TARGET FILE marks bounded spec', isBoundedSpec('TARGET FILE: lib/foo.js\nBOUNDED EDITS'));
+check('isBoundedSpec: BOUNDED EDITS marks bounded spec', isBoundedSpec('Some text\nBOUNDED EDITS\nMore text'));
+check('isBoundedSpec: EXACT VERIFICATION COMMAND marks bounded spec', isBoundedSpec('EXACT VERIFICATION COMMAND'));
+check('isBoundedSpec: [Edit N] marks bounded spec', isBoundedSpec('[Edit 1] something'));
+check('isBoundedSpec: plain text is not bounded', !isBoundedSpec('add a comment to every function'));
+check('isBoundedSpec: repeatsChange + isBoundedSpec = no nudge', !isBoundedSpec('add a comment to every function') && repeatsChange('add a comment to every function'));
 
 const ins = (text, anchor = 'int foo(int a);') => ({ tool: 'insert_above', args: { path: 'a.h', anchor, text }, canForEach: false, usedForEach: false, nudged: false });
 
@@ -28,6 +36,12 @@ check('not after for_each', editRejection({ ...ins('/* c */'), ...rep, usedForEa
 check('not where for_each is not offered', editRejection({ ...ins('/* c */'), ...rep, canForEach: false }) === null);
 check('not for a single change', editRejection({ ...ins('/* c */'), request: 'comment slugify', canForEach: true }) === null);
 check('edit_file is refused too', editRejection({ tool: 'edit_file', args: {}, ...rep })?.nudge === true);
+
+/* bounded specs skip the for_each nudge */
+check('bounded spec: TARGET FILE skips nudge', editRejection({ ...ins('/* c */'), request: 'TARGET FILE: lib/foo.js\nBOUNDED EDITS\n[Edit 1] fix', canForEach: true }) === null);
+check('bounded spec: BOUNDED EDITS skips nudge', editRejection({ ...ins('/* c */'), request: 'BOUNDED EDITS\n[Edit 1] fix', canForEach: true }) === null);
+check('bounded spec: EXACT VERIFICATION skips nudge', editRejection({ ...ins('/* c */'), request: 'EXACT VERIFICATION COMMAND', canForEach: true }) === null);
+check('bounded spec: [Edit N] skips nudge', editRejection({ ...ins('/* c */'), request: '[Edit 1] fix it', canForEach: true }) === null);
 
 /* L2 */
 r = editRejection(ins('/* x */\n'.repeat(MAX_INSERT_LINES + 1)));
