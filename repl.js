@@ -550,7 +550,9 @@ How to work:
   path. "too large" or a cut output: read_file with start/end, or
   run_command with head, tail, sed -n, grep -n - never the whole file
   again. A command that timed out or failed the same way twice: change
-  the approach (smaller scope, background job), do not rerun it. If the
+  the approach (smaller scope, or tell the user to run slow gates like
+  ./smoke.sh directly) - \`timeout N\` inside run_command cannot raise the
+  20s harness kill limit. If the
   same tool fails 3 times in a row, stop and tell the user what blocked you.
 - When finished, check with run_command (\`git diff\`, build, tests) if
   that is possible, then reply with a short summary of what you changed.

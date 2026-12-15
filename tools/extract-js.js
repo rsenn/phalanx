@@ -12,6 +12,7 @@
 
 import fs from "fs";
 import path from "path";
+import os from "os";
 import { execSync, spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import { parse } from "../../plot-cv/lib/meriyah.js";
@@ -1389,7 +1390,7 @@ function querySemanticAsync(item) {
   if(semanticCache.has(cacheKey)) return Promise.resolve(semanticCache.get(cacheKey));
 
   const card = extractFunctionCard(item);
-  const tmp = path.join(process.cwd(), `.semantic-card-${process.pid}-${item.start}.txt`);
+  const tmp = path.join(os.tmpdir(), `.semantic-card-${process.pid}-${item.start}.txt`);
 
   logSemantic(`launch (async): ${semanticQjsm} ${semanticScript} ${semanticIndex} --text-file=${tmp}`);
 

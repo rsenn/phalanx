@@ -34,7 +34,7 @@ for(const rule of [
 }
 
 // 2. Runtime nudge + repl.js systemNotes wiring
-check('RUNTIME_NUDGE mentions bun + qjsm', RUNTIME_NUDGE.includes('bun + qjsm only') && RUNTIME_NUDGE.includes('No package.json'));
+check('RUNTIME_NUDGE enforces qjsm only', RUNTIME_NUDGE.includes('qjsm only (never node, never bun)') && RUNTIME_NUDGE.includes('No package.json'));
 const replSrc = fs.readFileSync(new URL('../repl.js', import.meta.url), 'utf8');
 check('repl.js appends RUNTIME_NUDGE in systemNotes', replSrc.includes('RUNTIME_NUDGE') && replSrc.includes('createBoundedInterceptor'));
 
