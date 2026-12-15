@@ -3219,6 +3219,13 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       const refused = editRejection({ tool: tc.name, args: tc.args, request, canForEach, usedForEach, nudged: forEachNudged, item: opts.item, commentOnly: opts.commentOnly });
       if(refused?.nudge) forEachNudged = true;
 
+      // Pre-write edit rejections are guidance, not failures. Clear the seenCalls
+      // so a retry after fixing the issue isn't flagged as a "repeated call".
+      if(refused) {
+        seenCalls.delete(sig);
+        toolCache.delete(sig);
+      }
+
       if(refused && toolAllowed(opts.mode, tc.name)) output = refused.text;
       else if(!toolAllowed(opts.mode, tc.name)) output = `error: ${tc.name} is not available in ${opts.mode} mode - only read the code and answer with a plan`;
       else if(selfEdit && !(await approveSelf?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {}))) output = "(declined by the user - nothing was changed)";
