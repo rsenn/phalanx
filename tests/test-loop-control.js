@@ -196,6 +196,10 @@ console.log('test-loop-control: ok');
 {
   const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
   ok('bare continue forms', ['continue', 'Continue.', 'go on!', ' carry on ', 'keep going', 'proceed'].every(isBareContinue));
+}
+
+{
+  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
   ok('not bare', !['continue with the tests', 'continue the edit in a.js', '', undefined].some(isBareContinue));
   const W = new Set(['edit_file', 'write_file']);
   const call = (name, path) => ({ role: 'assistant', content: '', toolCalls: [{ name, args: { path } }] });
@@ -207,6 +211,45 @@ console.log('test-loop-control: ok');
   const many = Array.from({ length: 7 }, (_, i) => call('write_file', `f${i}`));
   ok('status: at most 5 files, then "and N more"', /changed f0, f1, f2, f3, f4 and 2 more;/.test(continueStatus(many, W)));
   ok('constants', CONTINUE_ROUNDS === 12 && COMPACT_HINT_TOKENS === 90000);
+}
+
+/* overlap-blocked read_file counting as repeat */
+{
+  const { createCoverage, createProgress, createReadStreak, createStopGate } = await import('../lib/agent/loop-control.js');
+  const ok = (what, v) => { if(!v) throw new Error(`test-loop-control: ${what}`); };
+
+  const coverage = createCoverage();
+  const progress = createProgress({ limit: 4 });
+  const gate = createStopGate(3);
+  const streak = createReadStreak({ limit: 3 });
+
+  // Simulate overlap-blocked output
+  const overlapOutput = '(lines 100-120 of 316 of lib/project/file-refs.js: unchanged, and already in this conversation in the result of your earlier read_file (message 5) - use that text, do not read it again) Unread lines: 121-316.';
+
+  // First overlap-blocked call - should be counted as repeat
+  gate.result('read_file', overlapOutput);
+  progress.result(overlapOutput, { repeat: true });
+
+  // Second overlap-blocked call
+  gate.result('read_file', overlapOutput);
+  progress.result(overlapOutput, { repeat: true });
+
+  // Third overlap-blocked call - should trip the gate
+  const tripped = gate.result('read_file', overlapOutput);
+  ok('stop gate trips after 3 overlap-blocked reads', tripped === 'read_file');
+
+  // Reading unread range should not be flagged as overlap-blocked
+  const unreadOutput = '(lines 121-240 of 316)\nnew content here';
+  const g2 = createStopGate(3);
+  g2.result('read_file', unreadOutput);
+  progress.result(unreadOutput, { repeat: false });
+  ok('reading unread range does not trip gate', g2.result('read_file', unreadOutput) === null);
+
+  // Test read streak: overlap-blocked reads count toward streak
+  const s2 = createReadStreak({ limit: 3 });
+  s2.round([{ name: 'read_file', args: { path: 'a.js', start: 100, end: 120 } }], overlapOutput);
+  s2.round([{ name: 'read_file', args: { path: 'a.js', start: 75, end: 100 } }], overlapOutput);
+  ok('read streak increments on overlap-blocked', s2.round([{ name: 'read_file', args: { path: 'a.js', start: 30, end: 75 } }], overlapOutput)?.includes('read_file'));
 }
 
 {
