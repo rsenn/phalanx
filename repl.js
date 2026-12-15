@@ -554,6 +554,9 @@ How to work:
   ./smoke.sh directly) - \`timeout N\` inside run_command cannot raise the
   20s harness kill limit. If the
   same tool fails 3 times in a row, stop and tell the user what blocked you.
+- \`run_command\` uses plain POSIX \`sh\` (no \`\${var//a/b}\` bash substitutions -
+  use \`sed\`, \`tr\`, or \`awk\`); test batch scripts against a single file
+  rather than a whole directory.
 - When finished, check with run_command (\`git diff\`, build, tests) if
   that is possible, then reply with a short summary of what you changed.
   Do not paste the whole file into your reply.
@@ -2979,7 +2982,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   let yielded = null; // { summary, next } once the model calls yield_control
   const spawnable = tools.some(t => t.name === "spawn_agent");
 
-  const boundedInterceptor = (opts.bounded ?? !!profileNow()?.bounded) ? createBoundedInterceptor() : null;
+  let boundedInterceptor = null;
   for(let round = 0; ; round++) {
     checkStop();
     if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error("interrupted"), { stopped: true });
@@ -3227,7 +3230,9 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         try {
           if(tc.name === "for_each") usedForEach = true;
           if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
-          const ic = boundedInterceptor ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
+          const boundedOn = opts.bounded ?? !!profileNow()?.bounded;
+          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor();
+          const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
           output = ic.allow
             ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId })
             : ic.nudge;
@@ -8436,6 +8441,7 @@ async function main() {
       /^\/(help|keys|shortcuts|status|usage|about|uptime|tools|mode|last|requests)(\s|$)/,
       /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models)\b.*)?$/,
       /^\/standby(\s+(on|off))?$/,
+      /^\/bounded(\s+(on|off|auto))?$/,
       /^\/delegate(\s+(on|off|add|remove|pin)\b.*)?$/,
       /^\/agents(\s|$)/,
       /^\/config(\s+(set|unset)\b.*)?$/,

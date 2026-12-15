@@ -263,6 +263,9 @@ for(const cache of opt.caches) {
             if(dup) t.marks.push({ i, kind: "duplicate", note: `${tc.name} repeated (first at #${sigs.get(sig)})`, hay: callText(tc) });
             else sigs.set(sig, i);
 
+            /* a write invalidates the pre-write run_command/read_file sigs, so a post-edit verification re-run isn't flagged as a duplicate */
+            if(WRITE_TOOLS.has(tc.name)) for(const k of [...sigs.keys()]) if(k.startsWith("run_command") || k.startsWith("read_file")) sigs.delete(k);
+
             /* read_file slices of one file that overlap */
             if(tc.name === "read_file" && tc.args?.path) {
               const lo = +tc.args.start || 1;
