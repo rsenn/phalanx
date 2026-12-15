@@ -1,5 +1,13 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (layerViolation, importPopularity, isUiSpecific,
+	  --check-map, --layer-cycles): Destination scoring also counts the
+	  words of a lib file's banner; an import that many functions use
+	  (loadFile, runCommand) anchors weakly; a function that imports from
+	  tui/ is not placed in another dir, and a pure helper does not follow
+	  its callers into tui/. --check-map lists the picks that differ from
+	  tools/dest-map.json (11 of 30 match without semantic search).
+
 	* tools/extract-js.js (applyDestMap, classifyDestination, declInfo),
 	  tools/dest-map.json, tests/test-extract-dest.js: Destinations in
 	  tools/dest-map.json are pinned and win over every other pass

@@ -58,6 +58,8 @@ let onlyExisting = false;
 let maxBlockers = Infinity;
 let destMapFile = null; /* null: tools/dest-map.json next to this script if present */
 let noDestMap = false;
+let checkMap = false;
+let layerCycles = false; /* off by default: lib/ has cycles already (session <-> tui) */
 let existingMargin = 0.6; /* best existing file at >= margin * thresh beats a new file */
 const CATCHALL_FILES = new Set(["look", "util", "utils", "helpers", "misc", "common"]);
 let semanticAllowAnchoredOverride = true;
@@ -112,6 +114,8 @@ for(const a of argv) {
   else if(a.startsWith("--sort=")) sortBy = a.slice(7);
   else if(a.startsWith("--dest-map=")) destMapFile = a.slice(11);
   else if(a === "--no-dest-map") noDestMap = true;
+  else if(a === "--check-map") checkMap = true;
+  else if(a === "--layer-cycles") layerCycles = true;
   else if(a.startsWith("--existing-margin=")) existingMargin = Number(a.slice(18));
   else if(a.startsWith("--max-blockers=")) maxBlockers = Number(a.slice(15));
   else if(a.startsWith("--cols=")) colsOverride = parseInt(a.slice(7), 10);
@@ -192,6 +196,8 @@ Selection & display
   --kind=fn|class           Only functions or classes
   --dest-map=FILE           Pinned destinations {"fn": "lib/x.js"} (default tools/dest-map.json)
   --no-dest-map             Ignore the destination map
+  --layer-cycles            Also refuse a destination dir that would close an import cycle
+  --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
   --max-blockers=N          Plan only items needing at most N decls of this file (0 = free)
@@ -762,15 +768,18 @@ function walkJs(dir, out = []) {
 
 function extractExportsAndImports(libFile) {
   let libAst;
+  let banner = "";
   try {
-    libAst = parse(fs.readFileSync(libFile, "utf8"), {
+    const text = fs.readFileSync(libFile, "utf8");
+    banner = text.match(/^\s*(\/\*[\s\S]*?\*\/|(?:\/\/.*\n)+)/)?.[1] ?? "";
+    libAst = parse(text, {
       sourceType: "module",
       module: true,
       next: true,
       ranges: true,
     });
   } catch {
-    return { names: [], imports: [] };
+    return { names: [], imports: [], banner };
   }
 
   const names = new Set();
@@ -787,7 +796,7 @@ function extractExportsAndImports(libFile) {
     if(n.type === "ExportDefaultDeclaration" && n.declaration?.id?.name) names.add(n.declaration.id.name);
     if(n.type === "FunctionDeclaration" && n.id?.name) names.add(n.id.name);
   });
-  return { names: [...names], imports: [...imports] };
+  return { names: [...names], imports: [...imports], banner };
 }
 
 function resolveLibRoot() {
@@ -824,7 +833,7 @@ const libIndex = libFiles.map(lf => {
   const rel = lf.startsWith(normRoot + "/") ? lf.slice(normRoot.length + 1).replace(/\.js$/, "") : lf.replace(/^lib\//, "").replace(/\.js$/, "");
   const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
   const base = rel.split("/").pop();
-  const { names, imports } = extractExportsAndImports(lf);
+  const { names, imports, banner } = extractExportsAndImports(lf);
   return {
     file: lf,
     rel,
@@ -835,8 +844,16 @@ const libIndex = libFiles.map(lf => {
     dirTokens: new Set(tokenize(dir.split("/").join(" "))),
     fileTokens: new Set(tokenize(base)),
     exportTokens: new Set(names.flatMap(tokenize)),
+    bannerTokens: new Set(tokenize(banner)),
   };
 });
+
+/* banner words that most files share (the, file, function...) say nothing */
+{
+  const df = new Map();
+  for(const e of libIndex) for(const t of e.bannerTokens) df.set(t, (df.get(t) || 0) + 1);
+  for(const e of libIndex) e.bannerTokens = new Set([...e.bannerTokens].filter(t => t.length >= 4 && df.get(t) <= Math.max(3, libIndex.length * 0.08)));
+}
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const explicitSemantic = useSemantic;
@@ -1624,6 +1641,69 @@ function ensureSemanticForItem(item) {
 }
 
 /* ---------------------------------------------------------------------------
+   Layer check: a destination must not make lib/ directories import each other
+   in a circle, nor pull the UI (tui/) into a lower layer
+   --------------------------------------------------------------------------- */
+const LAYER_UI_DIR = "tui";
+
+const dirImports = new Map(); /* lib dir -> Set of lib dirs it imports */
+for(const e of libIndex) {
+  for(const spec of e.imports) {
+    if(!spec.startsWith(".")) continue;
+    const target = path.relative(effectiveLibRoot, path.resolve(path.dirname(e.file), spec)).replace(/\.js$/, "");
+    if(target.startsWith("..")) continue;
+    const td = target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "";
+    if(td === e.dir) continue;
+    if(!dirImports.has(e.dir)) dirImports.set(e.dir, new Set());
+    dirImports.get(e.dir).add(td);
+  }
+}
+
+function dirReaches(from, to, seen = new Set()) {
+  if(from === to) return true;
+  if(seen.has(from)) return false;
+  seen.add(from);
+  for(const n of dirImports.get(from) ?? []) if(dirReaches(n, to, seen)) return true;
+  return false;
+}
+
+/* lib dirs the item's imports come from (paths are relative to the source file) */
+function importedLibDirs(importNames) {
+  const dirs = new Set();
+  for(const stmt of ast.body) {
+    if(stmt.type !== "ImportDeclaration" || !stmt.source?.value?.startsWith(".")) continue;
+    if(!stmt.specifiers.some(sp => importNames.has(sp.local?.name))) continue;
+    const target = path.relative(effectiveLibRoot, path.resolve(path.dirname(file), stmt.source.value)).replace(/\.js$/, "");
+    if(target.startsWith("..")) continue;
+    dirs.add(target.includes("/") ? target.slice(0, target.lastIndexOf("/")) : "");
+  }
+  return dirs;
+}
+
+/* share of migratable items whose text uses a name imported from spec */
+const popularityCache = new Map();
+function importPopularity(spec) {
+  if(popularityCache.has(spec)) return popularityCache.get(spec);
+  const names = [];
+  for(const stmt of ast.body) if(stmt.type === "ImportDeclaration" && stmt.source?.value === spec) for(const sp of stmt.specifiers) if(sp.local?.name) names.push(sp.local.name);
+  const re = names.length ? new RegExp(`\\b(${names.join("|")})\\b`) : null;
+  const n = re ? migratableItems.filter(it => re.test(source.slice(it.start, it.end))).length : 0;
+  const pop = migratableItems.length ? n / migratableItems.length : 0;
+  popularityCache.set(spec, pop);
+  return pop;
+}
+
+/* returns why the entry's dir may not take an item importing from itemDirs, or "" */
+function layerViolation(entry, itemDirs) {
+  for(const d of itemDirs) {
+    if(d === entry.dir) continue;
+    if(d === LAYER_UI_DIR && entry.dir !== LAYER_UI_DIR && !dirImports.get(entry.dir)?.has(LAYER_UI_DIR)) return `${entry.dir || "."} would import ${d}`;
+    if(layerCycles && dirReaches(d, entry.dir)) return `${d} already imports ${entry.dir || "."}`;
+  }
+  return "";
+}
+
+/* ---------------------------------------------------------------------------
    Classification into lib/
    --------------------------------------------------------------------------- */
 function classifyDestination(item, deps) {
@@ -1647,16 +1727,21 @@ function classifyDestination(item, deps) {
     }
   }
 
+  const itemDirs = importedLibDirs(deps.imports);
+  /* an import many functions use (loadFile, runCommand) anchors weakly */
+  const anchorWeight = spec => (importPopularity(spec) > 0.08 ? 0.4 : 1);
+
   const importAnchoredEntries = (() => {
     if(fnImports.size === 0) return [];
     const hits = [];
     for(const entry of libIndex) {
       if(CATCHALL_FILES.has(entry.base.toLowerCase())) continue;
+      if(layerViolation(entry, itemDirs)) continue;
       for(const [impRel, spec] of fnImports) {
         const inDir = entry.dir && (impRel === entry.dir || impRel.startsWith(entry.dir + "/") || entry.dir.endsWith(impRel));
         const inFile = entry.rel === impRel || entry.base === path.basename(impRel);
         if(inDir || inFile) {
-          hits.push({ entry, score: inFile ? 60 : 35, reason: `import-origin:${spec}` });
+          hits.push({ entry, score: Math.round((inFile ? 60 : 35) * anchorWeight(spec)), reason: `import-origin:${spec}` });
         }
       }
     }
@@ -1696,6 +1781,17 @@ function classifyDestination(item, deps) {
       if(expHits.length) {
         score += expHits.length * 2;
         reasons.push(`exp:${expHits.join(",")}`);
+      }
+      /* the file banner says what the file is for: shared words count */
+      const bannerHits = [...fnTokens].filter(t => entry.bannerTokens.has(t) && !entry.exportTokens.has(t));
+      if(bannerHits.length) {
+        score += Math.min(5, bannerHits.length) * 2;
+        reasons.push(`banner:${bannerHits.slice(0, 5).join(",")}`);
+      }
+      const bad = layerViolation(entry, itemDirs);
+      if(bad) {
+        score = -1000;
+        reasons.push(`layer:${bad}`);
       }
       return { ...entry, score, reasons };
     })
@@ -1791,6 +1887,11 @@ function computeCallerVotes(item, enrichedByName, enrichedByNode) {
   return { votes, details, callerCount: calls.length };
 }
 
+const UI_PATTERN = /\\x1b|\\u001b|\\e\[|console\.(log|error)|stdout|stderr|isatty|columns|spinner|render|paint|cursor/i;
+function isUiSpecific(item) {
+  return UI_PATTERN.test(source.slice(item.start, item.end));
+}
+
 function pickCallerDestination(item, enrichedByName, enrichedByNode) {
   const { votes, details, callerCount } = computeCallerVotes(item, enrichedByName, enrichedByNode);
 
@@ -1808,6 +1909,8 @@ function pickCallerDestination(item, enrichedByName, enrichedByNode) {
   const sourceAbs = path.resolve(file);
   if(!bestDest || bestDest === sourceAbs) return null;
   if(bestCount < 2) return null;
+  /* a pure helper does not follow its callers into the UI dir */
+  if(path.relative(effectiveLibRoot, bestDest).startsWith(`${LAYER_UI_DIR}/`) && !isUiSpecific(item)) return null;
   if(bestCount <= (votes.get(sourceAbs) || 0)) return null;
 
   const callerNames = [...(details.get(bestDest) || [])];
@@ -2189,6 +2292,23 @@ function applyDestMap(it) {
     pinned: true,
   };
   it.destLabel = it.classification.label;
+}
+if(checkMap) {
+  let hit = 0;
+  let total = 0;
+  for(const it of enriched) {
+    const want = destMap[it.rawName || it.name];
+    if(!want) continue;
+    total++;
+    const got = path.relative(process.cwd(), it.classification.destFile);
+    if(got === want) hit++;
+    else if(process.env.CHECK_DEBUG) {
+      const w = libIndex.find(e => path.relative(process.cwd(), e.file) === want);
+      console.log(`${(it.rawName || it.name).padEnd(20)} pick ${it.classification.score} [${(it.classification.reasons ?? []).join(" ")}] want-file exists=${!!w}`);
+    } else console.log(`miss ${(it.rawName || it.name).padEnd(20)} want ${want.padEnd(34)} got ${got}${it.classification.isNewFile ? " (new)" : ""}`);
+  }
+  console.log(`${hit}/${total} picks match the map`);
+  process.exit(0);
 }
 for(const it of enriched) applyDestMap(it);
 
