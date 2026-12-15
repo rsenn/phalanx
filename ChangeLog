@@ -1,3 +1,18 @@
+2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tools/lib/ollama-facts.js, tools/lib/ollama.js, tests/test-ollama-facts.js: new.
+	Local Ollama analysis of a function (purity, writes, closures) with an
+	AST cross-check; the generated JSDoc starts lowercase, wraps at 75
+	columns and is skipped when the model gave no summary.
+	* tools/extract-js.js: --explain and --json show the analysis,
+	--apply-jsdoc writes the generated JSDoc (dry run unless --yes),
+	--ollama, --no-ollama, --ollama-model, --ollama-url, --no-ollama-cache.
+	* doc/MIGRATION-PLANNER.md: the Ollama flags.
+	* .gitignore: tools/.ollama-cache.json.
+	* lib/project/file-refs.js (isSearchPrompt, extractFileRefs, formatFileRefs, attachFiles): a file name is no longer read as prose, so `@improve-38-grep-default-path.tmp` (or any `@` token whose name contains `grep`, `run_command` or `list_directory`) is attached instead of dropped; `isSearchPrompt` strips `@` and path-shaped tokens before testing. A search order now attaches only explicitly named `@` files (bare tokens and the glob/directory scan stay off, as decided 2026-12-09), and `runtimeReferenceFiles` is skipped for it. An explicit `@file` over the per-file limit gets a head - the first lines up to the limit, cut at a line boundary, with a `read_file start=/end` hint - instead of being only named; the head is not a `File:` block and is not recorded in `fileExchange` (write-back would overwrite the file with its head). Explicit `@` paths containing `..` are refused into `missing`.
+	* lib/agent/loop-control.js (createBoundedInterceptor): the bounded-mode refusal for a `read_file` without `start`/`end` now says what is wrong and what to do ("needs start and end, at most 120 lines per call ... e.g. start=1 end=120") and no longer says "Read limit reached" when no limit was hit; that wording made the model think the file was too large and fall back to `cat`.
+	* tests/test-file-refs.js, tests/test-at-file-refs.js, tests/test-bounded-task.js: a grep-named `.tmp` attaches; a search order attaches only `@`-named files; an oversized explicit `@` file gets a head within the limit with no `File:` block and no write-back record; `@..` and absolute `@` tokens are refused; the bounded refusal assertion checks the new wording.
+	* doc/ARCHITECTURE.md: "A search order attaches nothing" rewritten - file names are not prose, an explicit `@path` is always attached; new bullet for the oversized-head rule; new gotcha that bounded refusals are interceptor nudges, not `read_file` output.
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
 	* repl.js (main call): an error thrown in main before its first await

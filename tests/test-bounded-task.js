@@ -60,7 +60,7 @@ try {
 // 4. Interceptor refuses unbounded read_file, caps >120 lines, normalizes cmd -> command
 const intercept = createBoundedInterceptor();
 const unbounded = intercept({ name: 'read_file', args: { path: 'repl.js' } }, 0);
-check('refuses unbounded read_file', unbounded.allow === false && unbounded.nudge.includes('Read limit reached'));
+check('refuses unbounded read_file', unbounded.allow === false && unbounded.nudge.includes('needs start and end') && unbounded.nudge.length < 160);
 
 const overCap = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 200 } }, 0);
 check('refuses >120 line read_file', overCap.allow === false && overCap.nudge.includes('read limit reached'));

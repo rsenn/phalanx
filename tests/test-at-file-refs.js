@@ -1,6 +1,8 @@
 /* Test explicit @<file> attachment handling */
-import { extractFileRefs } from '../lib/project/file-refs.js';
+import { extractFileRefs, formatFileRefs, attachFiles, attachLimits } from '../lib/project/file-refs.js';
 import { namedFiles } from '../lib/agent/attach-files.js';
+import { FileExchange } from '../lib/project/file-exchange.js';
+import { writeFileSync, rmSync } from 'fs';
 
 const check = (what, ok, actual) => {
   if(!ok) throw new Error(`FAIL: ${what}\n  got: ${actual}`);
@@ -12,8 +14,8 @@ const root = '/home/roman/Sources/phalanx';
 /* Test extractFileRefs */
 console.log('Testing extractFileRefs...');
 
-// Test 1: explicit @file.tmp
-let r = extractFileRefs('fix @tests/test-at-file-refs.js', root);
+// Test 1: explicit @file.tmp (a big limit, so the test file itself still attaches whole)
+let r = extractFileRefs('fix @tests/test-at-file-refs.js', root, attachLimits(1e6));
 check('explicit @file', r.files.some(f => f.path === 'tests/test-at-file-refs.js'), r.files);
 
 // Test 2: explicit @sub/dir/file.js
@@ -64,5 +66,60 @@ check('namedFiles missing file without @ is silently ignored', r.skipped.length 
 // (namedFiles doesn't currently track missing @ files)
 r = namedFiles('read @tests/nonexistent-missing.js', root);
 check('namedFiles missing @ file silently ignored', r.skipped.length === 0, r.skipped);
+
+/* improve-44: a file name is not prose; an explicit @ attaches even in a search order */
+console.log('\nTesting search-order @ attachment and oversized heads...');
+
+// a .tmp name containing "grep" is not a search order; the file attaches
+const GREPTMP = 'improve-44-grep-default-path.tmp';
+writeFileSync(`${root}/${GREPTMP}`, 'read the instructions and execute them\n');
+try {
+  r = extractFileRefs(`read the instructions from @${GREPTMP} and execute them`, root);
+  check('@tmp with grep in its name attaches', r.files.some(f => f.path === GREPTMP), r.files);
+
+  // a search order attaches only what is named with @; a bare token in the same prompt does not
+  r = extractFileRefs('use run_command to grep @lib/paths.js and lib/agent/attach-files.js', root);
+  check('search order attaches @lib/paths.js', r.files.some(f => f.path === 'lib/paths.js'), r.files);
+  check('search order skips a bare token', !r.files.some(f => f.path === 'lib/agent/attach-files.js'), r.files);
+} finally {
+  rmSync(`${root}/${GREPTMP}`);
+}
+
+// an oversized explicit @ file gets a head, not just a name
+const BIG = 'big-improve44-test.tmp';
+const bigPath = `${root}/${BIG}`;
+writeFileSync(bigPath, Array.from({ length: 1200 }, (_, i) => `line ${i} of the big handoff file`).join('\n'));
+try {
+  const lim = attachLimits();
+  r = extractFileRefs(`read @${BIG}`, root, lim);
+  const row = r.large[0];
+  check('oversized explicit @ lands in large with a head', row?.path === BIG && row.head != null && row.headLines > 0, row);
+  check('head within the per-file limit, ends on a line boundary', row.head.length <= lim.file && !row.head.endsWith('\n'), { len: row?.head?.length, lim: lim.file });
+  check('oversized file is not attached whole', r.files.length === 0, r.files);
+  const out = formatFileRefs(r.large, r.broad);
+  check('formatFileRefs has Head of + start= hint', out.includes('Head of') && out.includes('start='), out);
+  check('formatFileRefs has no File: block for it', !out.includes(`File: ${BIG}`), out);
+  const ex = new FileExchange(root);
+  const att = attachFiles(`read @${BIG}`, root, ex, 1e6);
+  check('head-only file not recorded for write-back', !att.attached.includes(BIG), att.attached);
+} finally {
+  rmSync(bigPath);
+}
+
+// explicit @ paths must stay inside the root
+r = extractFileRefs('read @../../../../etc/hostname now', root);
+check('@ with .. refused, not attached', r.files.length === 0 && r.missing.length > 0, r.missing);
+r = extractFileRefs('read @/etc/hostname now', root);
+check('@ absolute resolves under root only', r.files.length === 0 && r.missing.length > 0, r.missing);
+
+// two @ tokens keep prompt order (small files, default limits)
+r = extractFileRefs('compare @lib/clients/timeouts.js with @lib/session/local-ollama-models.js', root);
+check('two @ tokens keep order', r.files.map(f => f.path).join(',') === 'lib/clients/timeouts.js,lib/session/local-ollama-models.js', r.files.map(f => f.path));
+
+// a missing @ file is listed; a @./token still attaches (the root join hides the ./)
+r = extractFileRefs('read @no-such-file-xyz.tmp', root);
+check('missing @ listed, nothing attached', r.missing.length > 0 && r.files.length === 0, r.missing);
+r = extractFileRefs('look @./lib/paths.js over', root);
+check('@./lib/paths.js still attaches', r.files.some(f => f.path.endsWith('lib/paths.js')), r.files);
 
 console.log('\nAll tests passed!');

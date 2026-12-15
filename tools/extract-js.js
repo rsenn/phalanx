@@ -21,6 +21,8 @@ import { tokenize, toKebab } from './lib/words.js';
 import { walkJs, extractExportsAndImports } from './lib/lib-index.js';
 import { scriptPrologue, scriptStepBlock } from './lib/script.js';
 import { findCycle, topoOrder } from './lib/graph.js';
+import { pickModel, analysisPrompt, crossCheck, renderJsdoc } from './lib/ollama-facts.js';
+import { ollamaUrl, installedModels, askJson, cacheKey, cacheGet, cachePut } from './lib/ollama.js';
 import { resolve as resolvePlan, moverArgs, normalizeSpec, canSelect, addWithDeps, removeWithDependents, moveStep } from './lib/migration-plan.js';
 
 let scheduleRenderTui = null; /* set by runTui() */
@@ -45,6 +47,12 @@ let classThresh = 20;
 let showClosures = false;
 let showCode = false;
 let explain = false;
+let ollamaMode = "auto"; /* "auto" | "force" | "" (off) */
+let ollamaUrlArg = "";
+let ollamaModelArg = "";
+let ollamaCache = true;
+let applyJsdoc = false;
+let assumeYes = false;
 let asJson = false;
 let outFile = null;
 let planPct = null;
@@ -155,6 +163,13 @@ for(const a of argv) {
   else if(a.startsWith("--thresholds=")) thresholds = a.slice(13).split(",").map(Number).filter(Boolean);
   else if(a === "--code") showCode = true;
   else if(a === "--explain") explain = true;
+  else if(a === "--ollama") ollamaMode = "force";
+  else if(a === "--no-ollama") ollamaMode = "";
+  else if(a === "--apply-jsdoc") applyJsdoc = true;
+  else if(a === "--yes") assumeYes = true;
+  else if(a.startsWith("--ollama-model=")) ollamaModelArg = a.slice(15);
+  else if(a.startsWith("--ollama-url=")) ollamaUrlArg = a.slice(13);
+  else if(a === "--no-ollama-cache" || a === "--refresh-ollama") ollamaCache = false;
   else if(a === "--json") asJson = true;
   else if(a.startsWith("--smoke-test=")) smokeTestCmd = a.slice(13);
   else if(a === "--commit") commitEach = true;
@@ -223,6 +238,10 @@ Selection & display
   --layer-cycles            Also refuse a destination dir that would close an import cycle
   --explain                 Per item: everything its migration needs (imports to copy, decls that
                             move along, shared decls, call-site edits, collisions, layer)
+  --ollama / --no-ollama    Force or disable the local Ollama analysis (default: automatic when it answers)
+  --apply-jsdoc             Write the generated JSDoc above each shown item (dry run unless --yes; file.bak)
+  --yes                     Really write (with --apply-jsdoc)
+  --ollama-model=NAME       Model (default qwen2.5-coder:latest, else any coder model)
   --semantic-mode=M         combine (default: static + semantic score) or legacy (semantic only overrides)
   --semantic-weight=F       share of the static score in the combined score (default 0.5)
   --semantic-full=F         similarity counted as a full match (default 0.6)
@@ -356,11 +375,12 @@ if(!file) {
 function detectTermWidth() {
   if(Number.isFinite(colsOverride) && colsOverride >= 20) return colsOverride;
   if(process.stdout.columns && process.stdout.columns >= 20) return process.stdout.columns;
+  if(process.stderr.columns && process.stderr.columns >= 20) return process.stderr.columns;
   const envCols = parseInt(process.env.COLUMNS || "", 10);
   if(Number.isFinite(envCols) && envCols >= 20) return envCols;
   try {
-    const out = execSync("tput cols", { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).trim();
-    const n = parseInt(out, 10);
+    const cols = execSync("tput cols </dev/tty 2>/dev/null || stty size </dev/tty 2>/dev/null | awk '{print $2}'", { stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" }).trim();
+    const n = parseInt(cols, 10);
     if(Number.isFinite(n) && n >= 20) return n;
   } catch {}
   return 100;
@@ -2648,6 +2668,11 @@ function renderPlanSummary(plan) {
 /* ---------------------------------------------------------------------------
    JSON output
    --------------------------------------------------------------------------- */
+if(applyJsdoc && !ollamaMode) {
+  console.error("--apply-jsdoc needs Ollama (drop --no-ollama)");
+  process.exit(1);
+}
+const ollamaResults = await analyzeShown(explain || asJson || applyJsdoc || ollamaMode === "force" ? shown : []);
 if(asJson && !tui) {
   console.log(
     JSON.stringify(
@@ -2669,6 +2694,7 @@ if(asJson && !tui) {
           score: Number(it.score.toFixed(2)),
           segment: it.segment,
           cluster: it.clusterKey,
+          ollama: ollamaResults.get(it) ?? undefined,
           destination: it.classification,
           semantic: it.classification.semantic ?? null,
           liftsToPureFn: it.liftsToPureFn,
@@ -2719,8 +2745,9 @@ Table & plan output (non-TUI)
 function renderTable() {
   const depCell = n => (n === 0 ? "·" : String(n)).padStart(4);
   const fixed = 4 + 6 + 6 + 4 + 4 + 4 + 7 + 7 + 6; /* idx kind lines imp top fun cost gain net */
-  const nameW = Math.max(14, Math.min(40, termCols - fixed - 34));
-  const destW = Math.max(12, Math.min(36, termCols - fixed - nameW - 3));
+  const slack = Math.max(0, termCols - fixed - 40);
+  const nameW = Math.min(60, Math.max(14, slack - 15));
+  const destW = Math.min(60, Math.max(12, slack - nameW - 3));
   outLine(bold(`Migratable declarations in ${file} — sort=${sortBy} (no local deps first by default)`));
   outLine(dim(`${shown.length} shown of ${enriched.length} migratable · ${totalExtractable} extractable lines · thresholds ${thresholds.join("/")}% · lib=${effectiveLibRoot}`));
   outLine(
@@ -2830,6 +2857,87 @@ function specFromDest(spec, destFile) {
   if(!spec.startsWith(".")) return spec;
   const rel = path.relative(path.dirname(destFile), path.resolve(path.dirname(file), spec));
   return rel.startsWith(".") ? rel : `./${rel}`;
+}
+
+/* the AST side of an item for crossCheck: names it assigns that are not
+ * its own locals, and the closure variables it uses */
+function astFacts(it) {
+  const { writes } = collectIdentifierUsage(it.node);
+  const locals = collectLocals(it.node);
+  return { externalWrites: [...writes].filter(n => !locals.has(n)), closures: [...analyzeDeps(it).closures.keys()] };
+}
+
+/* the facts the prompt is built from: the function text and the
+ * declarations of the enclosing names it uses */
+function promptFacts(it) {
+  const deps = analyzeDeps(it);
+  const scope = [...deps.closures.values()].map(c => c.declNode && source.slice(c.declNode.start, c.declNode.end).split("\n")[0].slice(0, 120)).filter(Boolean);
+  return { file: path.basename(file), name: it.name, kind: it.kind, code: source.slice(it.start, it.end), scope, topDeps: [...deps.topDeps], imports: [...deps.imports] };
+}
+
+/* item -> analysis, for the given items; an empty Map when Ollama is
+ * off, down or has no model */
+async function analyzeShown(items) {
+  const results = new Map();
+  if(!ollamaMode || !items.length) return results;
+  const url = ollamaUrl(ollamaUrlArg);
+  const installed = await installedModels(url);
+  if(!installed) {
+    if(ollamaMode === "force") console.error(`ollama: no answer from ${url}`);
+    return results;
+  }
+  const model = pickModel(installed, ollamaModelArg);
+  if(!model) return results;
+  for(const it of items) {
+    const messages = analysisPrompt(promptFacts(it));
+    const key = cacheKey(messages, model);
+    let got = ollamaCache ? cacheGet(key) : null;
+    if(!got) {
+      const r = await askJson(url, model, messages);
+      if(!r) {
+        results.set(it, { error: "no valid JSON from " + model });
+        continue;
+      }
+      got = r.obj;
+      cachePut(key, got);
+    }
+    const { analysis, disagreements } = crossCheck(got, astFacts(it));
+    results.set(it, { model, ...analysis, disagreements, jsdoc: renderJsdoc(analysis, { params: (it.node.params ?? []).map(p => p.name ?? p.left?.name ?? "_"), isAsync: !!it.node.async }) });
+  }
+  return results;
+}
+
+/* writes each generated JSDoc above its declaration (bottom first so
+ * offsets hold); dry run unless --yes; file.bak is the backup */
+function applyJsdocBlocks(items) {
+  const jobs = items
+    .map(it => ({ it, r: ollamaResults.get(it) }))
+    .filter(j => j.r?.jsdoc)
+    .sort((a, b) => b.it.start - a.it.start);
+  let text = source;
+  for(const { it, r } of jobs) {
+    const lineStart = text.lastIndexOf("\n", it.start - 1) + 1;
+    const indent = text.slice(lineStart, it.start).match(/^\s*/)[0];
+    const above = text.slice(0, lineStart).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n?$/); /* a JSDoc right above is replaced */
+    const from = above ? lineStart - above[0].length : lineStart;
+    const block = r.jsdoc.split("\n").map(l => indent + l).join("\n") + "\n";
+    outLine(`  ${it.name}: ${above ? "replace" : "add"} JSDoc\n${block}`);
+    text = text.slice(0, from) + block + text.slice(lineStart);
+  }
+  if(!jobs.length) return outLine("no JSDoc to apply");
+  if(!assumeYes) return outLine("dry run: add --yes to write (backup: " + file + ".bak)");
+  fs.copyFileSync(file, file + ".bak");
+  fs.writeFileSync(file, text);
+  outLine(`wrote ${jobs.length} JSDoc block(s) to ${file}`);
+}
+
+function printOllama(it) {
+  const r = ollamaResults.get(it);
+  if(!r) return;
+  if(r.error) return void outLine(`    ollama: ${r.error}`);
+  outLine(`    ollama (${r.model}): ${r.pure === true ? "pure" : r.pure === false ? "impure" : "unknown"}${r.purityReasons?.length ? `: ${r.purityReasons.join("; ")}` : ""}`);
+  for(const d of r.disagreements) outLine(`      ! model said ${d.model}; AST: ${d.ast}`);
+  if(r.summary) outLine(`      ${r.summary}`);
 }
 
 function explainItem(it) {
@@ -3046,6 +3154,7 @@ function renderExplain() {
     const dest = path.relative(process.cwd(), x.destFile);
     outLine("");
     outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, ${file}:${it.startLine})`)}  ->  ${dest}${it.classification.isNewFile ? dim(" [new file]") : ""}`);
+    printOllama(it);
     if(x.sameExport) outLine(`    ! ${dest} already exports ${x.own}: dedupe, do not append`);
     if(x.otherExport.length) outLine(`    ! also exported by ${x.otherExport.join(", ")}: not in the plan (--include-duplicates)`);
     if(x.privateCopy.length) outLine(`    ! a private function of the same name is in ${x.privateCopy.join(", ")}: same helper? dedupe`);
@@ -3093,6 +3202,7 @@ outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`
     if(showClosures) renderClosureDetails();
     if(showCode) renderCodeDump();
     if(explain) renderExplain();
+    if(applyJsdoc) applyJsdocBlocks(shown);
     if(outFile) writeOutFile();
   }
   if(planSpecFile || modelOutFile) runPlanSpec();

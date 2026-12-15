@@ -1273,3 +1273,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 01:20 - Roman
 
 > update CLAUDE.md with new requirements for project structure: [rule: new functionality belongs in lib/; repl.js stays a thin entry (~1000 lines / <= 50 KB target); migrate functions you touch with tools/extract-js.js / tools/move-function.js; comments describe the current layout; keep tools/dest-map.json updated; no catch-all files] (full text pasted, section "## repl.js size & structure" plus a pointer at the top of CLAUDE.md)
+
+## 2026-12-16 00:15 - roman
+
+> plan the work that's described in improve-41-local-models-for-move.tmp improve-45-incremental-migration.tmp

@@ -6,3 +6,4 @@ gmon.out
 third_party/
 lib/.classification/
 lib/.classification-manifest.json
+tools/.ollama-cache.json

@@ -63,8 +63,19 @@ Side panes `needs` and `plan` (Tab cycles source -> needs -> plan; Esc goes back
 The plan is kept in `.migration-plan.json` (spec) and written as `.migration-plan.sh` (script; `sh ... rollback` undoes).
 A function whose dependency is not migrated first is refused with the name of what is missing.
 
+## Local model analysis (Ollama)
+
+`--explain` and `--json` ask a local Ollama model (default `qwen2.5-coder:latest`, else any coder
+model) for purity, writes and closure captures of each shown function and check the answer
+against the AST (the AST wins; disagreements are printed). Automatic when Ollama answers, never
+fatal. `--ollama` forces it, `--no-ollama` turns it off, `--ollama-model=NAME`, `--ollama-url=URL`
+(else `$OLLAMA_HOST`), `--no-ollama-cache` (answers are cached in `tools/.ollama-cache.json`).
+`--apply-jsdoc` writes the generated JSDoc above each shown function: a dry run unless `--yes`,
+with `FILE.bak` as the backup. Code: `tools/lib/ollama-facts.js` (pure), `tools/lib/ollama.js` (bun).
+
 ## Test
 
 `tests/test-migration-plan.js` (core), `tests/test-move-function.js` (mover), `tests/test-extract-dest.js`,
+`tests/test-ollama-facts.js` (model pick, prompt, cross-check, JSDoc text),
 `tests/test-planner-e2e.js` (a fixture with a dependency lifted to an argument, a state moved elsewhere and a helper:
 spec -> script -> run -> same output), `tests/test-extract-tui.js` (the TUI on a pty).

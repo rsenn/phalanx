@@ -1463,10 +1463,18 @@ A glob such as `tests/test-*.js` once matched about 60 files and the first 12 in
   `--num-ctx` default) 8 KB / 4 KB / 2 files / 4 matches; 128k 30 KB / 12 KB / 7 / 9; 1M the caps, 64 KB / 20 KB /
   12 / 14. An unknown window counts as 16384. Not used yet: the room that is left in the window (a long conversation
   attaches as much as a fresh one).
-- **A search order attaches nothing** (decided 2026-12-09). A prompt that names `run_command`, `list_directory` or `grep`, or
-  asks to `find ... files`, gets no attachments that turn (`isSearchPrompt`): the model finds the files itself, and a named
-  big file is not pushed into a request that is about finding things. A file over the per-file limit above (4-20 KB, so
-  well under 50 KB) is only named with its size and lines, never attached.
+- **A search order attaches no *scanned* reference** (decided 2026-12-09, amended 2026-12-16). A prompt that names
+  `run_command`, `list_directory` or `grep`, or asks to `find ... files`, gets no scanned or glob attachments that
+  turn (`isSearchPrompt`): the model finds the files itself. A file name is not prose: `grep` inside a name
+  (`@improve-38-grep-default-path.tmp`) does not make the prompt a search order - `isSearchPrompt` strips `@` and
+  path-shaped tokens before testing - and an explicit `@path` is always attached, even in a search order; bare tokens
+  and the glob/directory scan stay off for it.
+- **An explicit `@file` over the per-file limit gets a head, not just a name** (2026-12-16). The first lines up to the
+  per-file limit above (4-20 KB, cut at a line boundary) are attached with a size/lines note and a `read_file`
+  `start=`/`end` hint; the model then reads the rest itself. The head is not a `File:` block: a `File:` block
+  (`lib/project/file-blocks.js`) is the write-back path, and a truncated file the model echoed back would overwrite
+  the real one with its head, so head-only files are not recorded in `fileExchange`. Binary and generated files
+  stay named only.
 - **A bare wildcard is not a glob at all.** A token whose last path segment has nothing but wildcards in it
   (`*`, `**`, `***`, `?`, `[...]`, `{...}`; so also `./*`, `src/*`, `**/*`, `lib/**`) names no file: it is ignored,
   not expanded, not counted, not mentioned (make output and shell prose are full of them). A wildcard next to
@@ -2100,6 +2108,15 @@ The right pane of the web console is a set of tabs, one per detail view of the T
   project (`<basename of root>-*`, same `root` in its state.json), newest first.
 
 ### Gotcha: std.err is the terminal (2026-12-09)
+
+### Gotcha: bounded-mode refusals are not `read_file` output (2026-12-16)
+
+The refusal lines of a bounded profile (`createBoundedInterceptor`, `lib/agent/loop-control.js`) are tool *nudges* the
+interceptor returns before `read_file` ever runs; the tool panel shows the nudge text as the result, so a refused call
+reads as `✗ 1 lines, 121 chars` even though the file was never opened and no size limit was hit. The wording says what
+is wrong and what to do (e.g. `read_file needs start and end, at most 120 lines per call ... e.g. start=1 end=120`);
+do not reintroduce "Read limit reached" for the missing-`start`/`end` case - that phrasing made a model conclude the
+file itself was too large and fall back to `cat` in `run_command`. The over-120-line case keeps the real limit message.
 
 `console.warn` and `console.error` write to `std.err`, `console.log` to `std.out`. The TUI redirects both `puts` into the
 transcript (`Tui.start`); anything that writes to fd 2 by another route (a child process sharing the terminal, `os.write(2,

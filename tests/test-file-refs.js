@@ -90,6 +90,9 @@ console.log('test-file-refs: ok');
   ok('grep and list_directory too', isSearchPrompt('grep foo in lib/') && isSearchPrompt('call list_directory'));
   ok('find ... files', isSearchPrompt('find all the markdown files') && isSearchPrompt('Find every test file here'));
   ok('a plain request is not', !isSearchPrompt('fix the bug in lib/project/file-refs.js') && !isSearchPrompt('find the bug in README.md') && !isSearchPrompt(''));
+  ok('a file name with grep in it is not a search order', !isSearchPrompt('read the instructions from @improve-38-grep-default-path.tmp and execute them'));
+  ok('grep in a command sentence is still a search order', isSearchPrompt('grep foo in lib/') && isSearchPrompt('use run_command to grep README.md'));
+  ok('find all the markdown files. (with extension) is still a search order', isSearchPrompt('find all the markdown files.'));
 
   const r = refs('use run_command to grep README.md', '.');
   ok('nothing attached for a search order', !r.files.length && !r.large.length && !r.broad.length && !r.skipped.length);
