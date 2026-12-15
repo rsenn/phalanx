@@ -1,0 +1,77 @@
+import fs from 'fs';
+import { composeBoundedTask, RUNTIME_NUDGE, createBoundedInterceptor } from '../lib/agent/loop-control.js';
+
+const check = (what, ok) => {
+  if(!ok) throw new Error(`test-bounded-task: ${what}`);
+};
+
+// 1. composeBoundedTask contains all 5 section headers + all 6 rule strings
+const spec = {
+  task: 'Add bounded guard',
+  target: 'lib/agent/loop-control.js',
+  edits: [{ file: 'lib/agent/loop-control.js', lines: '1-10', replace: 'a', with: 'b' }],
+  verify: 'set -e; REPO="$PWD"; bun "$REPO/tests/test-bounded-task.js"; git diff --stat',
+};
+const rendered = composeBoundedTask(spec);
+for(const header of [
+  'TASK:',
+  'TARGET FILE:',
+  'STRICT HARNESS RULES',
+  'BOUNDED EDITS:',
+  'EXACT VERIFICATION COMMAND:',
+]) {
+  check(`missing header ${header}`, rendered.includes(header));
+}
+for(const rule of [
+  'Do NOT call `read_file` without `start`/`end`, and do NOT read >120 lines total.',
+  'Do NOT probe `package.json`, `which`, or `node --input-type=module`.',
+  'Use `command` (not `cmd`) in `run_command`.',
+  'Round 1: verify anchors only if needed (or go straight to `edit_file`).',
+  'Round 2: apply all edits via `edit_file`.',
+  'Round 3: run the EXACT verification block below in one `run_command` call.',
+]) {
+  check(`missing rule ${rule}`, rendered.includes(rule));
+}
+
+// 2. Runtime nudge + repl.js systemNotes wiring
+check('RUNTIME_NUDGE mentions bun + qjsm', RUNTIME_NUDGE.includes('bun + qjsm only') && RUNTIME_NUDGE.includes('No package.json'));
+const replSrc = fs.readFileSync(new URL('../repl.js', import.meta.url), 'utf8');
+check('repl.js appends RUNTIME_NUDGE in systemNotes', replSrc.includes('RUNTIME_NUDGE') && replSrc.includes('createBoundedInterceptor'));
+
+// 3. tool-requests.js schema check (direct import under qjsm; pure-JS fallback if lws.so isn't built)
+const trUrl = new URL('../lib/agent/tool-requests.js', import.meta.url);
+try {
+  const { TOOLS } = await import(trUrl.href);
+  const rf = TOOLS.find(t => t.name === 'read_file');
+  check('tool-requests.js requires start and end', rf.parameters.required.includes('start') && rf.parameters.required.includes('end'));
+} catch(err) {
+  if(/lws\.so|Cannot find module/i.test(String(err))) {
+    const trSrc = fs.readFileSync(trUrl, 'utf8');
+    check('tool-requests.js requires start and end', trSrc.includes("required: ['path', 'start', 'end']"));
+  } else {
+    throw err;
+  }
+}
+
+// 4. Interceptor refuses unbounded read_file, caps >120 lines, normalizes cmd -> command
+const intercept = createBoundedInterceptor();
+const unbounded = intercept({ name: 'read_file', args: { path: 'repl.js' } }, 0);
+check('refuses unbounded read_file', unbounded.allow === false && unbounded.nudge.includes('stop reading -> edit_file'));
+
+const overCap = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 200 } }, 0);
+check('refuses >120 line read_file', overCap.allow === false && overCap.nudge.includes('stop reading -> edit_file'));
+
+const boundedRead = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 60 } }, 0);
+check('allows <=120 line read_file', boundedRead.allow === true);
+
+const cmdNorm = intercept({ name: 'run_command', args: { cmd: 'git diff --stat' } }, 2);
+check('normalizes cmd -> command', cmdNorm.allow === true && cmdNorm.args.command === 'git diff --stat' && cmdNorm.args.cmd === undefined);
+
+// 5. /tmp guard fires on bare /tmp path and allows $REPO
+const badTmp = intercept({ name: 'run_command', args: { command: 'node /tmp/foo.js' } }, 2);
+check('/tmp guard fires on bare /tmp path', badTmp.allow === false);
+
+const okRepo = intercept({ name: 'run_command', args: { command: 'bun "$REPO/tests/test-bounded-task.js"' } }, 2);
+check('/tmp guard allows $REPO command', okRepo.allow === true);
+
+console.log('test-bounded-task: ok');

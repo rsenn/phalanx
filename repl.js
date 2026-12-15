@@ -106,7 +106,7 @@ import { contextPaneLines } from "./lib/tui/context-pane.js";
 import { quotaPaneLines } from "./lib/tui/quota-pane.js";
 import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
 import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, RUNTIME_NUDGE, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
 import { deepBudget } from "./lib/gateway/probe-context.js";
 import { proxyLatency } from "./lib/session/usage-baseline.js";
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
@@ -229,6 +229,8 @@ const USAGE = [
   ["--no-system", "start without the built-in system prompt (tools and project scan stay); set one later with /system. For controllers that bring their own."],
   ["--no-tui", "plain scrolling output instead of the full-terminal interface (input box and status line at the bottom). The TUI is used only when stdin and stdout are a terminal."],
   ["--failsafe", "no system prompt, project scan, file attachment, tool loop or File: auto-write: just the bare conversation."],
+  [
+    "--bounded", "enable the bounded task guard (<=120 line read_file cap, cmd->command, bare /tmp guard)"],
   [
     "--mode MODE",
     `what the model may do without asking: ${MODES.join(", ")} (default ${DEFAULT_MODE}). plan: read-only, answers with a plan. auto: nothing asks. manual: every file change and command asks. edits: file changes run, commands ask. Shift-Tab (or Alt-Tab) cycles them.`,
@@ -367,6 +369,7 @@ function parseArgs(argv) {
     else if(arg === "--no-auto-proxy") opts.noAutoProxy = true;
     else if(arg === "-x" || arg === "--debug") opts.debug = true;
     else if(arg === "--failsafe") opts.failsafe = true;
+    else if(arg === "--bounded") opts.bounded = true;
     else if(arg === "--no-system") opts.noSystem = true;
     else if(arg === "--name") opts.name = argv[++i]?.trim();
     else if(arg === "--think") {
@@ -2377,7 +2380,8 @@ const systemNotes = (root, model) =>
   (editsHarness(root) ? SELF_NOTES() : "") +
   (delegateNotesOn && delegates.enabled ? delegateNote() : "") +
   (profileFor(model)?.notes ?? "") +
-  (skillNotesOn ? skillNotes() : "");
+  (skillNotesOn ? skillNotes() : "") +
+  `\n\n${RUNTIME_NUDGE}`;
 
 /** Replace [INSERT_ROOT_HERE] placeholder with actual root in SYSTEM_PROMPT */
 const formatSystemPrompt = root => SYSTEM_PROMPT.replace("[INSERT_ROOT_HERE]", root);
@@ -2389,7 +2393,7 @@ const formatSystemPrompt = root => SYSTEM_PROMPT.replace("[INSERT_ROOT_HERE]", r
 const isDefaultSystem = (m, root) =>
   m?.role === "system" &&
   m.content.startsWith(formatSystemPrompt(root)) &&
-  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, DELEGATE_REQUIRED, ...PROFILE_NOTES]
+  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, DELEGATE_REQUIRED, ...PROFILE_NOTES, `\n\n${RUNTIME_NUDGE}`, RUNTIME_NUDGE]
     .reduce((rest, n) => rest.replace(n, ""), m.content.slice(formatSystemPrompt(root).length).split(SKILL_NOTES_HEAD)[0])
     .trim();
 
@@ -2973,6 +2977,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   let yielded = null; // { summary, next } once the model calls yield_control
   const spawnable = tools.some(t => t.name === "spawn_agent");
 
+  const boundedInterceptor = (opts.bounded ?? !!profileNow()?.bounded) ? createBoundedInterceptor() : null;
   for(let round = 0; ; round++) {
     checkStop();
     if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error("interrupted"), { stopped: true });
@@ -3014,7 +3019,9 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     }
 
     await compactHook?.(messages);
+    const elidedReadsBefore = messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length;
     elideToBudget(messages, ctxWindowNow ?? opts.numCtx);
+    if(messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length > elidedReadsBefore) coverage.clear();
     const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools });
     shellLeft = result.reasoning || result.content || "";
 
@@ -3218,7 +3225,10 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         try {
           if(tc.name === "for_each") usedForEach = true;
           if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
-          output = await executeTool(tc.name, tc.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId });
+          const ic = boundedInterceptor ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
+          output = ic.allow
+            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId })
+            : ic.nudge;
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
           if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
           // cache the result for duplicate detection
@@ -3463,6 +3473,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /handoff [--local] [--size N] [--replace] [TEXT] - the model in use writes a document for another assistant (a web chat, another model) from this conversation, reading more files first when the knowledge is not in it yet; TEXT says what to keep and is given to the reader as its instructions. Then copy it to the clipboard / save it. --local has the local summarizer take notes from the results already read instead. The conversation stays unless --replace swaps it for the document. Esc cancels
 /compact [N]    - summarize the older turns now with a local model and keep the last N (default 3) verbatim; also done automatically at --compact-at percent of the context window
 /standby [on|off|probe|switch|MODEL|auto] - the warm standby model: what the gateway would use next, probed with a tool call (--standby starts it on); switch takes it over, MODEL pins one, spawn_agent with model "standby" runs a sub-agent on it
+/bounded [on|off|auto] - bounded task guard: caps read_file to <=120 lines, normalizes cmd->command, and blocks bare /tmp paths; on forces it, off disables it, auto follows the model profile
 /config [set KEY VALUE|unset KEY] - the global settings in ~/.config/phalanx/settings.json: defaults for options (provider, model, mode, compactAt, standby, ...), a command-line option wins; without arguments shows saved and current values
 /skill [NAME [request]|off [NAME]|loaded] - load a skill (SKILL.md from ~/.config/phalanx/skills/ or ~/.claude/skills/) into the conversation, then answer the request if one follows; without arguments lists the skills; off unloads one (or all)
 /agents [list [running|done|failed]|show ID] - the sub-agents started with spawn_agent background: true: list (default, optionally one state) or show one's task and result; runs at once, never queued
@@ -3510,6 +3521,7 @@ const HELP_SECTIONS = [
       "/handoff-model",
       "/brief",
       "/standby",
+      "/bounded",
       "/delegate",
       "/agents",
       "/config",
@@ -3578,6 +3590,7 @@ const REPORT_COMMANDS = new Set([
   "/handoff-model",
   "/route",
   "/standby",
+  "/bounded",
   "/delegate",
   "/agents",
   "/config",
@@ -4080,6 +4093,8 @@ function completeArgs(cmd, args, word) {
       return [];
     case "/standby":
       return n === 0 ? ["on", "off", "probe", "switch", "auto", ...completionModels()] : [];
+    case "/bounded":
+      return n === 0 ? ["on", "off", "auto"] : [];
     case "/agents":
       if(n === 0) return ["list", "show"];
       if(n === 1 && args[0] === "list") return ["running", "done", "failed"];
@@ -7626,6 +7641,26 @@ async function main() {
           ...shown.map(r => [r.id, r.kind, r.state === "running" ? "running" : r.ok ? "done" : "failed", String((r.ms / 1000).toFixed(0)), r.task.slice(0, 60)]),
         ]),
       );
+    }
+
+    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) {
+      const arg = prompt.slice("/bounded".length).trim();
+      const profileBounded = !!profileFor(statsRef?.last()?.routedVia ?? client?.model ?? opts.model)?.bounded;
+      
+      if(!arg) {
+        opts.bounded = !(opts.bounded ?? profileBounded);
+      } else if(arg === "on") {
+        opts.bounded = true;
+      } else if(arg === "off") {
+        opts.bounded = false;
+      } else if(arg === "auto") {
+        opts.bounded = undefined;
+      } else {
+        return void console.log("usage: /bounded [on|off|auto]");
+      }
+      const on = opts.bounded ?? profileBounded;
+      console.log(note(`bounded: ${on ? "on" : "off"} (${opts.bounded === undefined ? "auto/profile" : "manual"})`));
+      return;
     }
 
     if(prompt === "/delegate" || prompt.startsWith("/delegate ")) {

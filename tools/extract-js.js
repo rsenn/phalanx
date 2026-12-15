@@ -1544,6 +1544,15 @@ function applySemanticRows(item, rows) {
   };
 }
 
+async function applySemanticClassification(item) {
+  const rows = await querySemanticAsync(item);
+  if(!rows || !rows.length) {
+    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
+    return;
+  }
+  applySemanticRows(item, rows);
+}
+
 /* ---------------------------------------------------------------------------
    Lazy semantic classification (TUI on-demand) — serialized queue
    --------------------------------------------------------------------------- */
@@ -1906,6 +1915,7 @@ function analyzeDeps(item) {
       closures.set(name, {
         ...closureHit,
         isOneLineArrow: oneLineArrowsByName.has(name),
+        isFunction: !!localFunctionBinding || closureHit.kind === "decl",
         mutatedInFn,
         mutatedInFile,
         inScopeAtCalls,
@@ -2115,7 +2125,7 @@ if(useSemantic) {
   logSemantic(`model=${semanticModel}`);
   logSemantic(`thresh=${semanticThresh} top=${semanticTop} margin=${semanticMargin} strongThresh=${semanticStrongThresh} strongMargin=${semanticStrongMargin} qjsm=${semanticQjsm}`);
   if(!tui) {
-    for(const it of enriched) applySemanticClassification(it);
+    for(const it of enriched) await applySemanticClassification(it);
   }
 }
 
@@ -2213,6 +2223,27 @@ function dependentsOf(item) {
   return out;
 }
 
+/* imp / top / fun dependency breakdown for the table columns.
+imp = imported bindings, top = top-level decls of this file,
+fun = other local/global functions: closure-over-fn bindings (helpers,
+one-line arrows, fn/class decls in ancestor scopes), in-file migratable
+fn deps, and non-host global callees. fun intentionally may overlap top
+(a top-level function dep counts in both). */
+function funDepNames(it) {
+  const names = new Set();
+  for(const d of depsGraph.get(it) ?? []) names.add(d.name);
+  for(const a of it.deps.referencedOneliners) names.add(a.name);
+  for(const [n, info] of it.deps.closures) {
+    if(info.isFunction || info.isOneLineArrow) names.add(n);
+  }
+  for(const g of it.deps.globals) {
+    if(HOST_GLOBALS.has(g)) continue;
+    if(callSitesByName.has(g) || itemByRawName.has(g) || itemByName.has(g)) names.add(g);
+  }
+  names.delete(it.name);
+  if(it.rawName) names.delete(it.rawName);
+  return names;
+}
 /* ---------------------------------------------------------------------------
    Group similar functions by shared closure vars & shared destination
    --------------------------------------------------------------------------- */
@@ -2803,6 +2834,188 @@ if(asJson && !tui) {
   );
 
   process.exitCode = 0;
+}
+
+/* ---------------------------------------------------------------------------
+Table & plan output (non-TUI)
+--------------------------------------------------------------------------- */
+function renderTable() {
+  const depCell = n => (n === 0 ? "·" : String(n)).padStart(4);
+  const fixed = 4 + 6 + 6 + 4 + 4 + 4 + 7 + 7 + 6; /* idx kind lines imp top fun cost gain net */
+  const nameW = Math.max(14, Math.min(40, termCols - fixed - 34));
+  const destW = Math.max(12, Math.min(36, termCols - fixed - nameW - 3));
+  outLine(bold(`Migratable declarations in ${file} — sort=${sortBy} (cheapest first by default)`));
+  outLine(dim(`${shown.length} shown of ${enriched.length} migratable · ${totalExtractable} extractable lines · thresholds ${thresholds.join("/")}% · lib=${effectiveLibRoot}`));
+  outLine(
+    dim(
+      padOrTrunc("  # name", 4 + nameW) +
+        padOrTrunc("kind", 6) +
+        "lines".padStart(6) +
+        "imp".padStart(4) +
+        "top".padStart(4) +
+        "fun".padStart(4) +
+        "cost".padStart(7) +
+        "gain".padStart(7) +
+        "net".padStart(6) +
+        "  " +
+        padOrTrunc("destination", destW) +
+        " lift",
+    ),
+  );
+  let acc = 0;
+  const marks = new Set(thresholds);
+  shown.forEach((it, i) => {
+    const segCol = segmentColor(it.segment);
+    const lift = it.liftsToPureFn ? `pure via ${it.argClosures[0]}` : it.liftSummary;
+    outLine(
+      segCol(
+        String(i + 1).padStart(3) +
+          " " +
+          padOrTrunc(it.name, nameW) +
+          " " +
+          padOrTrunc(it.kind, 6) +
+          String(it.span).padStart(6) +
+          depCell(it.importCount) +
+          depCell(it.topDepCount) +
+          depCell(funDepNames(it).size) +
+          it.cost.toFixed(1).padStart(7) +
+          it.gain.toFixed(2).padStart(7) +
+          String(it.net).padStart(6) +
+          "  " +
+          padOrTrunc(it.destLabel, destW) +
+          " " +
+          dim(lift),
+      ),
+    );
+    acc += it.span;
+    for(const t of [...marks].sort((a, b) => a - b)) {
+      if(acc >= (totalExtractable * t) / 100) {
+        marks.delete(t);
+        outLine(dim(`  ── ${t}% of extractable lines (${acc}/${totalExtractable}) ──`));
+      }
+    }
+  });
+  const shownSpan = shown.reduce((s, it) => s + it.span, 0);
+  outLine(dim(`  ${shown.length} rows · ${shownSpan}L shown of ${totalExtractable}L extractable`));
+  outLine(dim("  cols: imp=imports · top=top-level decls · fun=other local/global fns · 0 shown as ·"));
+  outLine(dim("  segments: ") + cyan("net>0 cheap") + dim(" · ") + magenta("net>0 medium") + dim(" · ") + blue("net>0 costly") + dim(" · ") + slate("net<=0 / hard"));
+}
+function renderClosureDetails() {
+  outLine("");
+  outLine(bold(`Similarity clusters (${similarityClusters.length})`));
+  for(const cl of similarityClusters) {
+    outLine(`  ${magenta(cl.key)} ${dim(`[${cl.type}]`)} ${cl.members.join(", ")} ${dim(`-> ${cl.dest}`)}`);
+  }
+  outLine("");
+  outLine(bold("Closure & dependency breakdown"));
+  for(const it of shown) {
+    outLine("");
+    outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, cost ${it.cost.toFixed(1)}, gain ${it.gain.toFixed(2)}, net ${it.net})`)} -> ${it.destLabel}`);
+    for(const [n, info] of it.deps.closures) outLine(`    - ${cyan(n)}: ${info.strategy} — ${info.reason} ${dim(info.declScope ?? "")}`);
+    if(it.deps.imports.size) outLine(`    imports: ${[...it.deps.imports].join(", ")}`);
+    if(it.deps.topDeps.size) outLine(`    top-deps: ${[...it.deps.topDeps].join(", ")}`);
+    if(it.deps.globals.size) outLine(`    globals: ${[...it.deps.globals].join(", ")}`);
+    const deps = [...(depsGraph.get(it) ?? [])].map(d => d.name);
+    if(deps.length) outLine(`    depends-on: ${deps.join(", ")}`);
+    const dependents = dependentsOf(it).map(d => d.name);
+    if(dependents.length) outLine(`    dependents: ${dependents.join(", ")}`);
+  }
+}
+function renderCodeDump() {
+  for(const it of shown) {
+    outLine("");
+    outLine(bold(`---- ${it.name}  ${file}:${it.startLine}-${it.endLine} (${it.span}L) ----`));
+    for(const l of source.slice(it.start, it.end).split("\n")) outLine(l);
+  }
+}
+function writeOutFile() {
+  const body = shown.map(it => source.slice(it.start, it.end)).join("\n\n");
+  fs.writeFileSync(outFile, body + "\n");
+  console.error(`wrote ${shown.length} entries (${shown.reduce((s, i) => s + i.span, 0)}L) to ${outFile}`);
+}
+if(!tui) {
+  if(!asJson) {
+    renderTable();
+    /*if(usedOneliners.length) {
+outLine("");
+outLine(bold(`One-line arrow helpers used by listed functions (${usedOneliners.length})`));
+for(const { arrow, users } of usedOneliners) {
+outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`)}  ${dim("used by:")} ${users.join(", ")}`);
+}
+}*/
+    if(showClosures) renderClosureDetails();
+    if(showCode) renderCodeDump();
+    if(outFile) writeOutFile();
+  }
+  if(planPct !== null) {
+    const plan = buildMigrationPlan(planPct);
+    renderPlanSummary(plan);
+    if(planOutFile) {
+      fs.writeFileSync(planOutFile, plan.script + "\n");
+      console.error(`wrote migration script: ${planOutFile} (${plan.items.length} steps, ${plan.coveredLines}L)`);
+    } else {
+      console.log(plan.script);
+    }
+  }
+}
+
+function renderClosureDetails() {
+  outLine("");
+  outLine(bold(`Similarity clusters (${similarityClusters.length})`));
+  for(const cl of similarityClusters) {
+    outLine(`  ${magenta(cl.key)} ${dim(`[${cl.type}]`)} ${cl.members.join(", ")} ${dim(`-> ${cl.dest}`)}`);
+  }
+  outLine("");
+  outLine(bold("Closure & dependency breakdown"));
+  for(const it of shown) {
+    outLine("");
+    outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, cost ${it.cost.toFixed(1)}, gain ${it.gain.toFixed(2)}, net ${it.net})`)} -> ${it.destLabel}`);
+    for(const [n, info] of it.deps.closures) outLine(`    - ${cyan(n)}: ${info.strategy} — ${info.reason} ${dim(info.declScope ?? "")}`);
+    if(it.deps.imports.size) outLine(`    imports: ${[...it.deps.imports].join(", ")}`);
+    if(it.deps.topDeps.size) outLine(`    top-deps: ${[...it.deps.topDeps].join(", ")}`);
+    if(it.deps.globals.size) outLine(`    globals: ${[...it.deps.globals].join(", ")}`);
+    const deps = [...(depsGraph.get(it) ?? [])].map(d => d.name);
+    if(deps.length) outLine(`    depends-on: ${deps.join(", ")}`);
+    const dependents = dependentsOf(it).map(d => d.name);
+    if(dependents.length) outLine(`    dependents: ${dependents.join(", ")}`);
+  }
+}
+function renderCodeDump() {
+  for(const it of shown) {
+    outLine("");
+    outLine(bold(`---- ${it.name}  ${file}:${it.startLine}-${it.endLine} (${it.span}L) ----`));
+    for(const l of source.slice(it.start, it.end).split("\n")) outLine(l);
+  }
+}
+function writeOutFile() {
+  const body = shown.map(it => source.slice(it.start, it.end)).join("\n\n");
+  fs.writeFileSync(outFile, body + "\n");
+  console.error(`wrote ${shown.length} entries (${shown.reduce((s, i) => s + i.span, 0)}L) to ${outFile}`);
+}
+if(!tui) {
+  if(!asJson) {
+    renderTable();
+    /*if(usedOneliners.length) {
+      outLine("");
+      outLine(bold(`One-line arrow helpers used by listed functions (${usedOneliners.length})`));
+      for(const { arrow, users } of usedOneliners) {
+        outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`)}  ${dim("used by:")} ${users.join(", ")}`);
+      }
+    }*/
+    if(showClosures) renderClosureDetails();
+    if(showCode) renderCodeDump();
+    if(outFile) writeOutFile();
+  }
+  if(planPct !== null) {
+    const plan = buildMigrationPlan(planPct);
+    renderPlanSummary(plan);
+    if(planOutFile) {
+      fs.writeFileSync(planOutFile, plan.script + "\n");
+      console.error(`wrote migration script: ${planOutFile} (${plan.items.length} steps, ${plan.coveredLines}L)`);
+    } else {
+      console.log(plan.script);
+    }
+  }
 }
 
 /* ---------------------------------------------------------------------------
