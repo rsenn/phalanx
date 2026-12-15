@@ -1117,6 +1117,15 @@ function appendParamsToFnText(fnCode, fnNode, extraParams) {
   return fnCode.slice(0, closeParenIdx) + insertion + fnCode.slice(closeParenIdx);
 }
 
+function makeExportedDeclaration(code) {
+  if(/^\s*export\s/.test(code)) return code;
+  const out = code.trimEnd();
+  if(/^\s*(?:async\s+)?(?:function|class)\b/.test(out)) return "export " + out;
+  const semi = out.endsWith(";") ? out : out + ";";
+  if(/^\s*(const|let|var)\b/.test(semi)) return "export " + semi;
+  return semi;
+}
+
 function buildMovedFunctionSnippet(plan) {
   const argVars = plan.argVars;
   const fnNode = plan.decl.node;
@@ -1130,7 +1139,7 @@ function buildMovedFunctionSnippet(plan) {
     const fnOffsetEnd = fnNode.end - wrapNode.start;
     wrapCode = wrapCode.slice(0, fnOffsetStart) + updatedFnSlice + wrapCode.slice(fnOffsetEnd);
   }
-
+  wrapCode = makeExportedDeclaration(wrapCode);
   if(plan.comment.hasComment) {
     return `${plan.comment.text}\n${wrapCode}`;
   }
@@ -1175,20 +1184,39 @@ function applyEdits(text, edits) {
   return out;
 }
 
+function rewriteImportNodeForDest(stmt, fromFile, toFile) {
+  const spec = stmt.source?.value;
+  if (!spec || !spec.startsWith(".")) return stmt;
+
+  const absTarget = path.resolve(path.dirname(fromFile), spec);
+  const nextSpec = toRelativeImport(toFile, absTarget);
+  if (nextSpec === spec) return stmt;
+
+  const rawStmt = source.slice(stmt.start, stmt.end);
+  const replaced = rawStmt.replace(
+    new RegExp(`(["'])${spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`),
+    `$1${nextSpec}$1`
+  );
+
+  try {
+    const reparsed = parse(replaced, {
+      sourceType: "module",
+      module: true,
+      next: true,
+      ranges: true,
+    });
+    const decl = reparsed.body?.[0];
+    if (decl?.type === "ImportDeclaration") return decl;
+  } catch {}
+
+  return stmt;
+}
+
 function toRelativeImport(fromFile, toFile) {
   let rel = path.relative(path.dirname(fromFile), toFile);
   rel = rel.replace(/\\/g, "/");
   if(!rel.startsWith(".")) rel = "./" + rel;
   return rel;
-}
-
-function makeExportedDeclaration(code) {
-  if(/^\s*export\s/.test(code)) return code;
-  let out = code.trimEnd();
-  if(!out.endsWith(";")) out += ";";
-  if(/^\s*(const|let|var)\b/.test(out)) return "export " + out;
-  if(/^\s*(function|class)\b/.test(out)) return "export " + out;
-  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1510,24 +1538,28 @@ for(const [dest, group] of byDest) {
   if(existing) {
     try {
       const dAst = parse(existing, { sourceType: "module", module: true, next: true });
-      deep.forEach(dAst.body, n => {
-        if(n?.type === "FunctionDeclaration" && n.id?.name) existingNames.add(n.id.name);
-        if(n?.type === "ExportNamedDeclaration" && n.declaration?.id?.name) existingNames.add(n.declaration.id.name);
-      });
+        for(const n of dAst.body) {
+      const d = n.type === "ExportNamedDeclaration" ? n.declaration : n;
+      if(!d) continue;
+      if((d.type === "FunctionDeclaration" || d.type === "ClassDeclaration") && d.id?.name) existingNames.add(d.id.name);
+      if(d.type === "VariableDeclaration")
+        for(const dec of d.declarations) if(dec.id?.type === "Identifier") existingNames.add(dec.id.name);
+    }
     } catch {}
   }
 
   const chunks = [];
   const importNodes = [];
 
-  const destResolved = path.resolve(dest);
-  for(const p of group) {
-    for(const imp of p.deps.imports) {
-      if(imp.source?.value) {
+const destResolved = path.resolve(dest);
+  for (const p of group) {
+    for (const imp of p.deps.imports) {
+      if (imp.source?.value) {
         const resolved = resolveImportPath(sourceFile, imp.source.value);
-        if(resolved && path.resolve(resolved) === destResolved) continue;
+        if (resolved && path.resolve(resolved) === destResolved) continue;
       }
-      if(!importNodes.includes(imp)) importNodes.push(imp);
+      const rewritten = rewriteImportNodeForDest(imp, sourceFile, dest);
+      if (!importNodes.includes(rewritten)) importNodes.push(rewritten);
     }
   }
   if(importNodes.length) vlog(`  ${importNodes.length} import(s) to merge at top of ${dest}`);

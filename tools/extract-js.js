@@ -12,7 +12,7 @@
 
 import fs from "fs";
 import path from "path";
-import { execSync, spawn } from "child_process";
+import { execSync, spawn, spawnSync } from "child_process";
 import { fileURLToPath } from "url";
 import { parse } from "../../plot-cv/lib/meriyah.js";
 
@@ -75,9 +75,8 @@ let semanticStrongMargin = 0.15;
 let semanticAuto = false;
 let noAutoSemantic = false;
 let semanticVerboseExplicit = false;
-/* ---------------------------------------------------------------------------
-   TUI flag (add near other flag parsing)
-   --------------------------------------------------------------------------- */
+
+/* TUI flag */
 let tui = false;
 
 for(const a of argv) {
@@ -801,7 +800,6 @@ function findAutoSemanticIndex(libRoot, projectFile) {
 }
 
 const effectiveLibRoot = resolveLibRoot();
-/* Determine if semantic mode should be auto-enabled */
 const semanticIndexPath = findAutoSemanticIndex(effectiveLibRoot, file);
 if(!noAutoSemantic && !useSemantic) {
   semanticAuto = !!semanticIndexPath;
@@ -828,7 +826,6 @@ const libIndex = libFiles.map(lf => {
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const explicitSemantic = useSemantic;
-/* --no-semantic disables all semantic use, even with explicit flags (opt-out wins) */
 if(noAutoSemantic) {
   useSemantic = false;
   semanticAuto = false;
@@ -1218,7 +1215,6 @@ for(const stmt of ast.body) {
   }
 }
 
-// Map local imported name -> module specifier (e.g. "runCommand" -> "./lib/run-command.js")
 const importOriginByLocal = new Map();
 for(const stmt of ast.body) {
   if(stmt.type === "ImportDeclaration" && stmt.source?.value) {
@@ -1277,7 +1273,6 @@ const callSitesByName = new Map();
   walkCalls(ast);
 }
 
-// Count total identifier references to each name across the file
 const refCountByName = new Map();
 walkAst(ast, (node, parent, key) => {
   if(node.type === "Identifier" && isReferencePosition(node, parent, key)) {
@@ -1285,7 +1280,6 @@ walkAst(ast, (node, parent, key) => {
   }
 });
 
-// Count references to `targetName` inside a specific AST subtree
 function countRefsInNode(root, targetName) {
   let n = 0;
   walkAst(root, (node, parent, key) => {
@@ -1312,7 +1306,6 @@ function declScopeLabel(item, closureHit) {
   const CY = "\x1b[36m";
   const D = "\x1b[2m";
   const R = "\x1b[0m";
-  const reset = useColor ? R : "";
   const nameC = s => (useColor ? Y + s + R : s);
   const dimC = s => (useColor ? D + s + R : s);
   const cyanC = s => (useColor ? CY + s + R : s);
@@ -1331,7 +1324,7 @@ function declScopeLabel(item, closureHit) {
     }
   }
   if(scopeNames.length) {
-    parts.push(scopeNames.join(dimC(" › ")));
+    parts.push(dimC("in ") + scopeNames.join(dimC(" › ")));
   }
 
   const declNode = closureHit.declNode ?? closureHit.ancestor;
@@ -1341,15 +1334,13 @@ function declScopeLabel(item, closureHit) {
 }
 
 function fileLinkLabel(base, line) {
-  // Visible text: repl.js:4017
   const label = `${base}:${line}`;
   if(!useColor) return label;
-  // OSC 8 hyperlink: \x1b]8;;URL\x1b\\LABEL\x1b]8;;\x1b\\
-  // Underline the label so it reads as a link (4 = underline, 24 = no underline)
   const abs = path.resolve(file);
   const url = `file://${abs}#L${line}`;
   return `\x1b]8;;${url}\x1b\\\x1b[4m${label}\x1b[24m\x1b]8;;\x1b\\`;
 }
+
 /* ---------------------------------------------------------------------------
    Semantic destination refinement via CodeRankEmbed (coderank-query.js)
    --------------------------------------------------------------------------- */
@@ -1393,7 +1384,6 @@ function extractFunctionCard(item) {
   return [preamble, body].filter(Boolean).join("\n");
 }
 
-/* Async version of querySemantic using child_process.spawn so the TUI stays responsive. */
 function querySemanticAsync(item) {
   const cacheKey = `${item.name}:${item.start}:${item.end}`;
   if(semanticCache.has(cacheKey)) return Promise.resolve(semanticCache.get(cacheKey));
@@ -1454,15 +1444,6 @@ function querySemanticAsync(item) {
   });
 }
 
-function applySemanticClassification(item) {
-  const rows = querySemantic(item);
-  if(!rows || !rows.length) {
-    logSemantic(`decision ${item.name}: no semantic candidates (kept static ${item.destLabel})`);
-    return;
-  }
-  applySemanticRows(item, rows);
-}
-
 function applySemanticRows(item, rows) {
   const staticDest = item.classification.destFile;
   const staticIsNew = item.classification.isNewFile;
@@ -1492,7 +1473,6 @@ function applySemanticRows(item, rows) {
   const currentSim = currentHit ? currentHit.sim : 0;
   const topHit = rows.find(r => r.kind === "file") || rows[0];
 
-  /* Strong semantic override: allow even for hard anchors when semantics are decisive */
   const strongSemanticOverride =
     !noSemanticOverride &&
     !staticIsNew &&
@@ -1503,7 +1483,6 @@ function applySemanticRows(item, rows) {
     !coarseHit &&
     !semanticNoAnchoredOverride;
 
-  /* Standard override */
   const notHardAnchored = semanticNoAnchoredOverride ? false : !hardAnchored || (semanticAllowAnchoredOverride && isCatchall);
   const standardOverride =
     !noSemanticOverride && !staticIsNew && notHardAnchored && (!currentHit || currentSim < semanticThresh) && topHit && topHit.sim >= semanticThresh && topHit.sim >= currentSim + semanticMargin;
@@ -1569,9 +1548,8 @@ function applySemanticRows(item, rows) {
    Lazy semantic classification (TUI on-demand) — serialized queue
    --------------------------------------------------------------------------- */
 const semanticApplied = new Set();
-const semanticStatus = new Map(); /* item -> "pending" | "queued" | "running" | "done" | "error" | "off" */
+const semanticStatus = new Map();
 
-/* Serial queue for semantic queries: only one qjsm process runs at a time */
 const semanticQueue = [];
 let semanticQueueRunning = false;
 
@@ -1616,7 +1594,6 @@ function ensureSemanticForItem(item) {
   semanticQueue.push(item);
   scheduleRenderTui?.();
 
-  /* Kick the drain loop; it returns immediately if already running */
   drainSemanticQueue();
 }
 
@@ -2142,7 +2119,6 @@ if(useSemantic) {
   }
 }
 
-/* Merge same-dir new-file proposals sharing a stem token into one broader file */
 reconcileNewFileTargets(enriched);
 
 /* ---------------------------------------------------------------------------
@@ -2884,16 +2860,19 @@ async function runTui() {
     cursor: 0,
     scrollTop: 0,
     selected: new Set(),
-    popover: null /* no longer used as a gate; kept for compat */,
+    popover: null,
     popoverItem: null,
-    focus: "source" /* "source" | pane name ("closures","globals","imports","semantic","deps") */,
-    paneScroll: {} /* { [paneName]: number } */,
-    openPanes: null /* null => all panes; or a Set/array of names to show */,
+    focus: "source",
+    paneScroll: {},
+    openPanes: null,
     message: "",
     messageUntil: 0,
     jumpStack: [],
-    search: "" /* live search pattern typed by letters */,
-    searchActive: false /* true once user types a printable char */,
+    search: "",
+    searchActive: false,
+    searchPopoverScroll: 0,
+    searchPopoverDismissed: false,
+    destPopover: null,
   };
 
   /* ---- Dimensions --------------------------------------------------------- */
@@ -2902,15 +2881,12 @@ async function runTui() {
     rows: stdout.rows || 24,
   });
 
-  /* Layout: header (2) + main viewport + footer (2) + status (1) */
   const HEADER_ROWS = 2;
   const FOOTER_ROWS = 2;
   const STATUS_ROWS = 1;
   const viewportRows = () => Math.max(4, dims().rows - HEADER_ROWS - FOOTER_ROWS - STATUS_ROWS);
 
-  /* ---- Navigable items ----------------------------------------------------
-     Each item is a migratable declaration (function/class/method) with
-     start/end offsets. Sort by start offset for natural source order. */
+  /* ---- Navigable items ---------------------------------------------------- */
   const enrichedByStart = new Map();
   for(const e of enriched) enrichedByStart.set(`${e.start}:${e.end}`, e);
 
@@ -2945,7 +2921,6 @@ async function runTui() {
       };
     });
 
-  /* Map offset -> item (innermost containing item) */
   function itemAtOffset(offset) {
     let best = null;
     for(const it of navigableItems) {
@@ -2956,20 +2931,17 @@ async function runTui() {
     return best;
   }
 
-  /* Map line -> item, preferring the cursor item so its whole body highlights as one */
   function itemAtLine(line) {
     const cur = navigableItems[state.cursor];
     if(cur && line >= cur.startLine && line <= cur.endLine) return cur;
     return itemAtOffset(lineToOffset(line));
   }
 
-  /* Find the innermost navigable (top-level) function/class containing the
-     given line. Used for breadcrumb display and context awareness. */
   function topLevelItemAtLine(line) {
     let best = null;
     for(const it of navigableItems) {
       if(line >= it.startLine && line <= it.endLine) {
-        best = it; /* navigableItems is sorted by start; later hits are more specific if nested at depth 0 */
+        best = it;
       } else if(it.startLine > line) {
         break;
       }
@@ -2977,8 +2949,6 @@ async function runTui() {
     return best;
   }
 
-  /* Pick the line that represents what the user is currently looking at:
-     prefer the cursor item's start, else the first visible line in the viewport. */
   function currentContextLine() {
     const cur = navigableItems[state.cursor];
     if(cur && cur.startLine >= state.scrollTop + 1 && cur.startLine <= state.scrollTop + viewportRows()) {
@@ -2987,7 +2957,6 @@ async function runTui() {
     return state.scrollTop + 1;
   }
 
-  /* Precompute line starts for fast line<->offset */
   const lineStarts = [0];
   for(let i = 0; i < source.length; i++) {
     if(source[i] === "\n") lineStarts.push(i + 1);
@@ -2995,7 +2964,6 @@ async function runTui() {
   const totalLines = lineStarts.length;
 
   function offsetToLine(offset) {
-    /* binary search */
     let lo = 0,
       hi = lineStarts.length - 1;
     while(lo < hi) {
@@ -3003,7 +2971,7 @@ async function runTui() {
       if(lineStarts[mid] <= offset) lo = mid;
       else hi = mid - 1;
     }
-    return lo + 1; /* 1-based */
+    return lo + 1;
   }
 
   function lineToOffset(line) {
@@ -3057,6 +3025,93 @@ async function runTui() {
     return s + " ".repeat(w - len);
   }
 
+  function sliceVisible(s, from, to) {
+    if(to <= from) return "";
+    let out = "",
+      vis = 0,
+      i = 0;
+    while(i < s.length) {
+      if(s[i] === "\x1b") {
+        const mSgr = s.slice(i).match(/^\x1b\[[0-9;?]*[ -/]*[@-~]/);
+        if(mSgr) {
+          if(vis >= from && vis < to) out += mSgr[0];
+          i += mSgr[0].length;
+          continue;
+        }
+        const mOsc = s.slice(i).match(/^\x1b\]8;;.*?\x1b\\/);
+        if(mOsc) {
+          if(vis >= from && vis < to) out += mOsc[0];
+          i += mOsc[0].length;
+          continue;
+        }
+      }
+      const ch = [...s.slice(i)][0];
+      if(vis >= from && vis < to) out += ch;
+      vis += 1;
+      i += ch.length;
+      if(vis >= to) break;
+    }
+    return out;
+  }
+
+  function wrapAnsi(s, w) {
+    if(w <= 0) return [""];
+    if(visLen(s) <= w) return [s];
+    const rows = [];
+    let cur = "",
+      curVis = 0,
+      i = 0;
+    const tokens = [];
+    while(i < s.length) {
+      if(s[i] === "\x1b") {
+        const mSgr = s.slice(i).match(/^\x1b\[[0-9;?]*[ -/]*[@-~]/);
+        if(mSgr) {
+          tokens.push({ ansi: mSgr[0] });
+          i += mSgr[0].length;
+          continue;
+        }
+        const mOsc = s.slice(i).match(/^\x1b\]8;;.*?\x1b\\/);
+        if(mOsc) {
+          tokens.push({ ansi: mOsc[0] });
+          i += mOsc[0].length;
+          continue;
+        }
+      }
+      const ch = [...s.slice(i)][0];
+      tokens.push({ ch });
+      i += ch.length;
+    }
+    const flush = () => {
+      rows.push(cur);
+      cur = "";
+      curVis = 0;
+    };
+    for(const tok of tokens) {
+      if(tok.ansi) {
+        cur += tok.ansi;
+        continue;
+      }
+      if(curVis + 1 > w) {
+        const lastSpace = cur.lastIndexOf(" ");
+        if(lastSpace > 0 && curVis - (cur.length - lastSpace - 1) > Math.floor(w * 0.4)) {
+          rows.push(cur.slice(0, lastSpace));
+          const tail = cur.slice(lastSpace + 1);
+          cur = tail + tok.ch;
+          curVis = visLen(tail) + 1;
+        } else {
+          flush();
+          cur = tok.ch;
+          curVis = 1;
+        }
+      } else {
+        cur += tok.ch;
+        curVis++;
+      }
+    }
+    if(cur.length) rows.push(cur);
+    return rows;
+  }
+
   const C = {
     reset: "\x1b[0m",
     bold: "\x1b[1m",
@@ -3069,191 +3124,1141 @@ async function runTui() {
     red: "\x1b[31m",
     green: "\x1b[32m",
     orange: "\x1b[38;5;208m",
-    yellowOrange: "\x1b[38;5;214m" /* 256-color yellow-orange */,
+    yellowOrange: "\x1b[38;5;214m",
     bgSel: "\x1b[48;5;236m",
     bgCursor: "\x1b[48;5;24m",
     bgPop: "\x1b[48;5;235m",
   };
 
-  /* ---- Renderer ----------------------------------------------------------- */
-  let renderScheduled = false;
-  function scheduleRender() {
-    if(renderScheduled) return;
-    renderScheduled = true;
-    setImmediate(() => {
-      renderScheduled = false;
-      render();
-    });
-  }
-  scheduleRenderTui = scheduleRender;
-  function render() {
-    const { cols, rows } = dims();
-    const vRows = viewportRows();
-    const out = [];
+  /* ---- Clickable file:line link registry ---------------------------------- */
+  let linkCells = [];
+  const OSC8_RE = /\x1b\]8;;([^\x1b]*)\x1b\\([\s\S]*?)\x1b\]8;;\x1b\\/g;
 
-    out.push("\x1b[H"); /* home */
-
-    /* ---- Header (2 rows) ---- */
-    const list = activeList();
-    if(state.cursor >= list.length) state.cursor = Math.max(0, list.length - 1);
-    const curItem = list[state.cursor] ?? navigableItems[state.cursor];
-    const selCount = state.selected.size;
-    const title = ` extract-js TUI  ${path.basename(file)}  `;
-    const semDone = [...state.selected].filter(i => semanticStatus.get(i) === "done").length;
-    const semTotal = state.selected.size;
-    const semRunning = [...state.selected].filter(i => semanticStatus.get(i) === "running").length;
-    const semQueued = [...state.selected].filter(i => semanticStatus.get(i) === "queued").length;
-    const semPending = [...state.selected].filter(i => {
-      const st = semanticStatusOf(i);
-      return st === "pending";
-    }).length;
-    const semInfo = useSemantic
-      ? semTotal
-        ? `  sem: ${semDone}/${semTotal}` + (semRunning ? ` ▶${semRunning}` : "") + (semQueued ? ` ⏳${semQueued}` : "") + (semPending ? ` ·${semPending}` : "")
-        : "  sem: lazy"
-      : "  sem: off";
-
-    const ctxLine = curItem && curItem.startLine >= state.scrollTop + 1 && curItem.startLine <= state.scrollTop + viewportRows() ? curItem.startLine : state.scrollTop + 1;
-    const inner = itemAtOffset(lineToOffset(ctxLine));
-    const outer = (() => {
-      let best = null;
-      for(const it of navigableItems) {
-        if(ctxLine >= it.startLine && ctxLine <= it.endLine) best = it;
-        else if(it.startLine > ctxLine) break;
+  function recordLinksInRow(rowStr, termRow) {
+    if(!rowStr.includes("\x1b]8;;")) return;
+    let col = 0,
+      i = 0,
+      inLink = false,
+      linkStartCol = 0,
+      curLink = null;
+    while(i < rowStr.length) {
+      if(rowStr.startsWith("\x1b]8;;", i)) {
+        const end = rowStr.indexOf("\x1b\\", i);
+        if(end < 0) break;
+        const url = rowStr.slice(i + 5, end);
+        i = end + 2;
+        if(url) {
+          const mFile = url.match(/file:\/\/([^#]+)(?:#L(\d+))?/);
+          if(mFile) {
+            curLink = { file: mFile[1], line: mFile[2] ? parseInt(mFile[2], 10) : 0 };
+            inLink = true;
+            linkStartCol = col;
+          }
+        } else if(inLink) {
+          inLink = false;
+          if(curLink) {
+            linkCells.push({ row: termRow, colStart: linkStartCol, colEnd: col, file: curLink.file, line: curLink.line });
+            curLink = null;
+          }
+        }
+        continue;
       }
-      return best;
-    })();
-
-    const NAME = C.yellowOrange ?? C.yellow;
-    let breadcrumb;
-    if(inner && outer && inner !== outer) {
-      breadcrumb = NAME + outer.name + C.reset + C.cyan + " ╰─▶ " + inner.kind + " " + C.reset + NAME + inner.name + C.reset + C.cyan + "()" + C.reset;
-    } else if(outer) {
-      breadcrumb = C.cyan + outer.kind + " " + C.reset + NAME + outer.name + C.reset + C.cyan + "()" + C.reset;
-    } else {
-      breadcrumb = C.cyan + "(top-level)" + C.reset;
+      if(rowStr[i] === "\x1b") {
+        const m = rowStr.slice(i).match(/^\x1b\[[0-9;?]*[ -/]*[@-~]/);
+        if(m) {
+          i += m[0].length;
+          continue;
+        }
+      }
+      const ch = [...rowStr.slice(i)][0];
+      col++;
+      i += ch.length;
     }
+    if(inLink && curLink) {
+      linkCells.push({ row: termRow, colStart: linkStartCol, colEnd: col, file: curLink.file, line: curLink.line });
+    }
+  }
 
-    const declCount = state.search ? `${list.length}/${navigableItems.length}` : `${list.length}`;
-    const rightStats = `${declCount} decls · ${selCount} selected${semInfo}`;
-    const leftW = Math.max(10, cols - visLen(rightStats) - 2);
-    const bcText = " " + breadcrumb;
-    const bcShown = truncTo(bcText, leftW);
-    const padCount = Math.max(0, leftW - visLen(bcShown));
-    const line2 = bcShown + " ".repeat(padCount) + C.dim + rightStats + " " + C.reset;
+  function linkAtCell(col, row) {
+    for(const l of linkCells) {
+      if(l.row === row && col >= l.colStart && col < l.colEnd) return l;
+    }
+    return null;
+  }
 
-    out.push(C.bold + C.cyan + padTo(title, cols) + C.reset); /* header line 1 */
-    out.push(line2); /* header line 2 */
+  function openFileAtLine(filePath, line) {
+    try {
+      const abs = path.isAbsolute(filePath) ? filePath : path.resolve(filePath);
+      const target = line > 0 ? `${abs}:${line}` : abs;
+      const candidates = [
+        { cmd: "code", args: ["--goto", target] },
+        { cmd: "code", args: ["-g", target] },
+        { cmd: "nvim", args: [`+${line || 1}`, abs] },
+        { cmd: "vim", args: [`+${line || 1}`, abs] },
+        { cmd: "xdg-open", args: [`file://${abs}`] },
+        { cmd: "open", args: [`file://${abs}`] },
+      ];
+      for(const { cmd, args } of candidates) {
+        try {
+          execSync(`command -v ${cmd}`, { stdio: "ignore" });
+          const child = spawn(cmd, args, { stdio: "ignore", detached: true });
+          child.unref();
+          flash(`open ${path.basename(abs)}:${line}`);
+          return;
+        } catch {}
+      }
+      flash(`no editor found for ${path.basename(abs)}:${line}`);
+    } catch(err) {
+      flash(`open failed: ${err.message}`);
+    }
+  }
 
-    /* ---- Main area: source (left) + stacked panes (right) ---- */
+  /* ---- Pane layout -------------------------------------------------------- */
+  const ALL_PANES = ["closures", "imports", "semantic", "deps"];
+
+  function panesToShow() {
+    if(Array.isArray(state.openPanes)) return state.openPanes;
+    if(state.openPanes instanceof Set) return [...state.openPanes];
+    return ALL_PANES;
+  }
+
+  function panesLayout() {
+    const { cols } = dims();
+    const vRows = viewportRows();
     const panes = panesToShow();
     const popW = panes.length ? Math.min(48, Math.floor(cols * 0.44)) : 0;
     const srcW = cols - popW;
-
-    /* Distribute vRows across panes. Each pane needs >= 2 rows (1 header + 1 body). */
     const maxVisiblePanes = Math.max(1, Math.floor(vRows / 2));
     const visiblePanes = panes.slice(0, maxVisiblePanes);
     const baseH = visiblePanes.length ? Math.floor(vRows / visiblePanes.length) : 0;
     const remainder = visiblePanes.length ? vRows - baseH * visiblePanes.length : 0;
-
-    /* Pre-render panes: first `remainder` panes get one extra row */
-    const paneBuffers = visiblePanes.map((name, i) => {
-      const h = baseH + (i < remainder ? 1 : 0);
-      return renderPane(name, curItem, h, popW - 1, state.focus === name);
-    });
-
-    /* Map global viewport row `r` -> pane + local row */
-    const paneRowMap = [];
-    for(let p = 0; p < paneBuffers.length; p++) {
-      for(let k = 0; k < paneBuffers[p].length; k++) paneRowMap.push({ p, k });
-    }
-    /* If somehow short (no panes), fill with blanks */
-    while(paneRowMap.length < vRows) paneRowMap.push(null);
-
-    /* Clamp scroll */
-    state.scrollTop = Math.max(0, Math.min(state.scrollTop, totalLines - 1));
-
-    for(let r = 0; r < vRows; r++) {
-      const lineNo = state.scrollTop + r + 1;
-      let text = "";
-      if(lineNo <= totalLines) {
-        const raw = sourceLine(lineNo);
-
-        let item = null;
-        const cur = curItem;
-        if(cur && lineNo >= cur.startLine && lineNo <= cur.endLine) {
-          item = cur;
-        } else if(state.selected.size > 0) {
-          let bestSel = null;
-          for(const s of state.selected) {
-            if(lineNo >= s.startLine && lineNo <= s.endLine) {
-              if(!bestSel || s.endLine - s.startLine > bestSel.endLine - bestSel.startLine) bestSel = s;
-            }
-          }
-          item = bestSel ?? itemAtOffset(lineToOffset(lineNo));
-        } else {
-          item = itemAtOffset(lineToOffset(lineNo));
-        }
-
-        const isSel = !!(item && state.selected.has(item));
-        const isCur = !!(item && item === curItem);
-        const st = item ? semanticStatusOf(item) : "off";
-        const semMark = !item ? " " : !state.selected.has(item) && st === "pending" ? " " : st === "done" ? "◆" : st === "error" ? "⚠" : st === "running" ? "…" : st === "off" ? " " : "·";
-        const gutter = `${String(lineNo).padStart(5)} ${isSel ? "●" : isCur ? "▶" : " "}${semMark} `;
-
-        let body;
-        if(isCur) {
-          body = C.bgCursor + raw + C.reset;
-        } else if(isSel) {
-          body = C.bgSel + raw + C.reset;
-        } else {
-          body = raw;
-        }
-        body = body.replace(/\t/g, "  ");
-        text = C.dim + gutter + C.reset + body;
-      } else {
-        text = C.dim + "~" + C.reset;
-      }
-
-      let rowStr = padTo(truncTo(text, srcW), srcW);
-
-      if(popW) {
-        const map = paneRowMap[r];
-        if(map) {
-          rowStr += C.reset + " " + paneBuffers[map.p][map.k];
-        } else {
-          rowStr += " ".repeat(popW);
-        }
-      }
-      out.push(rowStr);
-    }
-
-    /* ---- Footer (2 rows): selection + key hints ---- */
-    const selNames = [...state.selected]
-      .map(i => i.name)
-      .slice(0, 6)
-      .join(", ");
-    const selLine = selCount ? ` selected: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}` : " selection: (none — Space to toggle)";
-    out.push(C.yellow + padTo(selLine, cols) + C.reset);
-
-    if(state.searchActive || state.search.length > 0) {
-      out.push(C.cyan + padTo(` / ${state.search}▏  (Esc clear · Enter keep)`, cols) + C.reset);
-    } else {
-      const hint =
-        state.focus !== "source"
-          ? ` ↑↓/PgUp/PgDn scroll "${state.focus}" pane · Tab cycle panes · Esc back to source `
-          : " type to search · ↑↓ move · Space toggle · Ctrl+S/Alt+S select · Enter call · Tab into panes · Ctrl-C quit ";
-      out.push(C.dim + padTo(hint, cols) + C.reset);
-    }
-
-    /* ---- Status row ---- */
-    const now = Date.now();
-    const msg = now < state.messageUntil ? state.message : "";
-    out.push(C.green + padTo(" " + msg, cols) + C.reset);
-
-    stdout.write(out.join(""));
+    return { panes, popW, srcW, visiblePanes, baseH, remainder };
   }
 
+  function paneScrollOf(name) {
+    return state.paneScroll[name] ?? 0;
+  }
+
+  function setPaneScroll(name, v) {
+    state.paneScroll[name] = Math.max(0, v);
+  }
+
+  function paneAtCell(col, row) {
+    const { srcW, visiblePanes, baseH, remainder } = panesLayout();
+    if(col < srcW || visiblePanes.length === 0) return null;
+    if(row < HEADER_ROWS || row >= HEADER_ROWS + viewportRows()) return null;
+    const vRow = row - HEADER_ROWS;
+    let acc = 0;
+    for(let i = 0; i < visiblePanes.length; i++) {
+      const h = baseH + (i < remainder ? 1 : 0);
+      if(vRow < acc + h) return visiblePanes[i];
+      acc += h;
+    }
+    return null;
+  }
+
+  function scrollPaneBy(name, delta) {
+    const cur = paneScrollOf(name);
+    const next = Math.max(0, cur + delta);
+    if(next !== cur) {
+      setPaneScroll(name, next);
+      scheduleRender();
+    }
+  }
+
+  /* ---- Search popover layout (lower-left, 8 cols from left, 3 rows from bottom) ---- */
+  function searchPopoverLayout() {
+    const { cols } = dims();
+    const vRows = viewportRows();
+    const MARGIN_LEFT = 8;
+    const MARGIN_BOTTOM = 3;
+    const w = Math.min(56, Math.max(20, cols - MARGIN_LEFT - 8));
+    const maxH = Math.max(4, vRows - MARGIN_BOTTOM);
+    const h = Math.min(16, maxH);
+    const x = MARGIN_LEFT;
+    const y = HEADER_ROWS + vRows - MARGIN_BOTTOM - h;
+    return { x, y, w, h };
+  }
+
+  function cellInSearchPopover(col, row) {
+    const { x, y, w, h } = searchPopoverLayout();
+    return col >= x && col < x + w && row >= y && row < y + h;
+  }
+
+  function searchPopoverLines() {
+    const matches = activeList();
+    const R = C.reset,
+      D = C.dim,
+      Y = C.yellowOrange ?? C.yellow;
+    if(matches.length === 0) return [D + "  no matches" + R];
+
+    const lines = [];
+    const cur = matches[state.cursor];
+    for(const it of matches) {
+      const isCur = it === cur;
+      const marker = isCur ? "▶ " : "  ";
+      const qualName = it.className && it.rawName ? `${it.className}.${it.rawName}` : it.parent && it.rawName ? `${it.parent}.${it.rawName}` : it.name;
+      const lineNo = String(it.startLine).padStart(4, " ");
+      const nameStyled = isCur ? C.bgCursor + Y + qualName + R : Y + qualName + R;
+      lines.push(`${marker}${D}${lineNo}: ${R}${nameStyled}`);
+    }
+    return lines;
+  }
+
+  /* ---- Destination popover ------------------------------------------------ */
+  function destinationCandidates(it) {
+    const cur = it.classification ?? {};
+    const out = [];
+    const seen = new Set();
+
+    const push = (c, originTag = null) => {
+      const key = `${c.isNewFile ? "+" : ""}${c.destFile || c.label}`;
+      if(seen.has(key)) return;
+      seen.add(key);
+      if(originTag) c.origin = originTag;
+      out.push(c);
+    };
+
+    /* 1. Current classification first */
+    push({
+      label: cur.label ?? "(unknown)",
+      destFile: cur.destFile ?? "",
+      destDir: cur.destDir ?? "",
+      isNewFile: !!cur.isNewFile,
+      score: cur.score ?? 0,
+      reasons: cur.reasons ?? [],
+      semantic: cur.semantic ?? null,
+      origin: "current",
+    });
+
+    const libByAbs = new Map();
+    const libByRel = new Map();
+    for(const e of libIndex) {
+      libByAbs.set(path.resolve(e.file), e);
+      libByRel.set(e.rel, e);
+    }
+
+    /* 2. Import origins (where this function's imports actually live) */
+    try {
+      const deps = it.deps ?? { imports: new Set() };
+      for(const local of deps.imports) {
+        const spec = importOriginByLocal.get(local);
+        if(!spec) continue;
+        const cleaned = spec.replace(/^\.\.?\//, "").replace(/\.js$/, "");
+        const wantRel = cleaned.startsWith("lib/") ? cleaned.slice(4) : cleaned;
+
+        /* exact file match first */
+        let hit = libByRel.get(wantRel);
+        if(hit) {
+          push(
+            {
+              label: `${hit.rel} (ex)  ← import ${spec}`,
+              destFile: hit.file,
+              destDir: hit.dir || ".",
+              isNewFile: false,
+              score: 80,
+              reasons: [`import-origin:${spec}`],
+              semantic: null,
+            },
+            "import",
+          );
+          continue;
+        }
+
+        /* directory prefix matches */
+        for(const e of libIndex) {
+          if(e.dir && (e.dir === wantRel || e.dir.startsWith(wantRel + "/") || wantRel.startsWith(e.dir + "/"))) {
+            push(
+              {
+                label: `${e.rel} (ex)  ← import ${spec}`,
+                destFile: e.file,
+                destDir: e.dir || ".",
+                isNewFile: false,
+                score: 55,
+                reasons: [`imp-dir:${spec}`],
+                semantic: null,
+              },
+              "import",
+            );
+          }
+        }
+      }
+    } catch {}
+
+    /* 3. Semantic candidates (from classification.semantic.top and cache) */
+    const semanticRows = [];
+    if(cur.semantic?.top?.length) {
+      for(const t of cur.semantic.top) semanticRows.push(t);
+    }
+    try {
+      const cacheKey = `${it.name}:${it.start}:${it.end}`;
+      const cached = semanticCache.get(cacheKey);
+      if(Array.isArray(cached)) {
+        for(const r of cached) if(r.kind === "file") semanticRows.push(r);
+      }
+    } catch {}
+
+    const semSeen = new Set();
+    for(const r of semanticRows) {
+      if(r.kind !== "file") continue;
+      const rel = r.path.replace(/\.js$/, "");
+      if(semSeen.has(rel)) continue;
+      semSeen.add(rel);
+
+      const hit = libByRel.get(rel) ?? libByRel.get(r.path);
+      if(!hit) continue;
+      push(
+        {
+          label: `${hit.rel} (ex)  sem=${r.sim.toFixed(4)}`,
+          destFile: hit.file,
+          destDir: hit.dir || ".",
+          isNewFile: false,
+          score: Math.round(r.sim * 100),
+          reasons: [`semantic:${r.sim.toFixed(4)}`],
+          semantic: { sim: r.sim, top: semanticRows.slice(0, 3) },
+        },
+        "semantic",
+      );
+    }
+
+    /* 4. Scored lib entries (exact export + token match) */
+    try {
+      const fnTokens = new Set(tokenize(it.name));
+      const scored = libIndex
+        .map(entry => {
+          let score = 0;
+          const reasons = [];
+          if(entry.names.includes(it.rawName || it.name)) {
+            score += 100;
+            reasons.push("exact export");
+          }
+          const fileHits = [...fnTokens].filter(t => entry.fileTokens.has(t));
+          if(fileHits.length) {
+            score += fileHits.length * 5;
+            reasons.push(`file:${fileHits.join(",")}`);
+          }
+          const dirHits = [...fnTokens].filter(t => entry.dirTokens.has(t));
+          if(dirHits.length) {
+            score += dirHits.length * 4;
+            reasons.push(`dir:${dirHits.join(",")}`);
+          }
+          return { entry, score, reasons };
+        })
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 12);
+
+      for(const { entry, score, reasons } of scored) {
+        push(
+          {
+            label: `${entry.rel} (ex)`,
+            destFile: entry.file,
+            destDir: entry.dir || ".",
+            isNewFile: false,
+            score,
+            reasons,
+            semantic: null,
+          },
+          "scored",
+        );
+      }
+    } catch {}
+
+    /* 5. +new-file fallback */
+    if(!cur.isNewFile) {
+      const kebab = `${toKebab(it.rawName || it.name)}.js`;
+      const dir = cur.destDir && cur.destDir !== "." ? cur.destDir : "";
+      const newRel = dir ? `${dir}/${kebab}` : kebab;
+      push(
+        {
+          label: `+${newRel}`,
+          destFile: path.join(effectiveLibRoot, newRel),
+          destDir: dir || ".",
+          isNewFile: true,
+          score: 0,
+          reasons: ["new file"],
+          semantic: null,
+        },
+        "new",
+      );
+    }
+
+    return out;
+  }
+
+  function destPopoverLayout() {
+    const { cols } = dims();
+    const vRows = viewportRows();
+    const w = Math.min(64, Math.max(30, cols - 16));
+    const h = Math.max(6, Math.min(vRows - 4, 18));
+    const x = Math.max(2, Math.floor((cols - w) / 2));
+    const y = HEADER_ROWS + Math.max(1, Math.floor((vRows - h) / 2));
+    return { x, y, w, h };
+  }
+
+  function openDestPopover() {
+    const it = activeList()[state.cursor];
+    if(!it) return;
+    const candidates = destinationCandidates(it);
+    if(candidates.length === 0) {
+      flash("no destination candidates");
+      return;
+    }
+    state.destPopover = { item: it, candidates, cursor: 0, scroll: 0 };
+    scheduleRender();
+  }
+
+  function closeDestPopover() {
+    state.destPopover = null;
+    scheduleRender();
+  }
+
+  function runMoveForItem(it) {
+    const targetName = it.rawName || it.name;
+    const destPath = it.classification?.destFile;
+    const spec = destPath ? `${targetName}:${destPath}` : targetName;
+    const args = [moverScript, file, spec, "--move"];
+
+    if(it.argClosures?.length) {
+      args.push(`--lift-arg=${targetName}:${it.argClosures.join(",")}`);
+    }
+    if(it.stateClosures?.length) {
+      args.push(`--lift-state=${targetName}:${it.stateClosures.join(",")}`);
+    }
+
+    return spawnSync(semanticQjsm, args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  }
+
+  function confirmDestPopover() {
+    const dp = state.destPopover;
+    if(!dp) return;
+    const choice = dp.candidates[dp.cursor];
+    if(!choice) return;
+
+    dp.item.classification = {
+      ...dp.item.classification,
+      destFile: choice.destFile,
+      destDir: choice.destDir,
+      isNewFile: choice.isNewFile,
+      label: choice.label,
+      score: choice.score,
+      reasons: [...(choice.reasons || []), "manual-override"],
+    };
+    dp.item.destLabel = choice.label;
+    state.destPopover = null;
+
+    const res = runMoveForItem(dp.item);
+
+    if(res.error || res.status !== 0) {
+      const detail = (res.stderr || res.stdout || res.error?.message || `exit ${res.status ?? 1}`).trim().split("\n")[0];
+      flash(`move failed (${dp.item.name}): ${detail}`);
+      scheduleRender();
+      return;
+    }
+
+    state.selected.delete(dp.item);
+    flash(`${dp.item.name} -> ${choice.label} (moved)`);
+    scheduleRender();
+  }
+
+  /* ---- Actions ------------------------------------------------------------ */
+  function flash(msg) {
+    state.message = msg;
+    state.messageUntil = Date.now() + 2500;
+    scheduleRender();
+  }
+
+  function moveCursor(delta) {
+    const list = activeList();
+    if(list.length === 0) return;
+    state.cursor = Math.max(0, Math.min(list.length - 1, state.cursor + delta));
+    const it = list[state.cursor];
+    ensureVisible(it);
+    if(state.popover) state.popoverItem = it;
+    scheduleRender();
+  }
+
+  function scrollFine(delta) {
+    state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
+    scheduleRender();
+  }
+
+  function ensureVisible(it) {
+    if(!it) return;
+    const vRows = viewportRows();
+
+    let preambleStart = it.startLine;
+    while(preambleStart > 1) {
+      const prev = sourceLine(preambleStart - 1).trim();
+      if(prev === "" || prev.startsWith("//") || prev.startsWith("*") || prev.startsWith("/*") || prev.startsWith("*/")) {
+        preambleStart--;
+      } else {
+        break;
+      }
+    }
+    while(preambleStart < it.startLine && sourceLine(preambleStart).trim() === "") {
+      preambleStart++;
+    }
+
+    const blockStart = preambleStart;
+    const blockEnd = it.endLine;
+    const blockHeight = blockEnd - blockStart + 1;
+
+    if(blockHeight >= vRows) {
+      state.scrollTop = Math.max(0, blockStart - 1);
+      return;
+    }
+
+    if(blockStart < state.scrollTop + 1) {
+      state.scrollTop = Math.max(0, blockStart - 1);
+    }
+
+    const visibleBottomLine = state.scrollTop + vRows;
+    if(blockEnd > visibleBottomLine) {
+      state.scrollTop = Math.max(0, blockEnd - vRows);
+    }
+
+    state.scrollTop = Math.max(0, Math.min(state.scrollTop, Math.max(0, totalLines - vRows)));
+  }
+
+  function toggleSelect() {
+    const list = activeList();
+    const it = list[state.cursor];
+    if(!it) return;
+    if(state.selected.has(it)) state.selected.delete(it);
+    else state.selected.add(it);
+    flash(state.selected.has(it) ? `selected ${it.name}` : `deselected ${it.name}`);
+    queueSemanticForSelected();
+  }
+
+  function jumpToItem(item, push = true) {
+    const list = activeList();
+    if(!item) return;
+    const idx = list.indexOf(item);
+    if(idx >= 0) {
+      if(push) state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
+      state.cursor = idx;
+      state.popoverItem = item;
+      ensureVisible(item);
+      scheduleRender();
+    }
+  }
+
+  function jumpToCaller() {
+    const list = activeList();
+    const it = list[state.cursor];
+    if(!it) return;
+    const calls = callSitesByName.get(it.rawName || it.name) ?? [];
+    if(calls.length === 0) {
+      flash(`no call sites for ${it.name}`);
+      return;
+    }
+    state._callIdx = ((state._callIdx ?? -1) + 1) % calls.length;
+    const cs = calls[state._callIdx];
+    const line = offsetToLine(cs.callNode.start);
+    state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
+    state.scrollTop = Math.max(0, line - 3);
+    const enclosing = cs.enclosingFn ? itemAtOffset(cs.enclosingFn.start) : null;
+    if(enclosing) {
+      const idx = activeList().indexOf(enclosing);
+      state.cursor = idx >= 0 ? idx : list.indexOf(enclosing);
+      ensureVisible(enclosing);
+    } else {
+      state.scrollTop = Math.max(0, line - 3);
+    }
+    flash(`call site ${state._callIdx + 1}/${calls.length} at line ${line}`);
+    scheduleRender();
+  }
+
+  function jumpBack() {
+    const prev = state.jumpStack.pop();
+    if(!prev) return;
+    state.cursor = prev.cursor;
+    state.scrollTop = prev.scrollTop;
+    scheduleRender();
+  }
+
+  function openPopover(kind) {
+    const it = navigableItems[state.cursor];
+    if(!it) return;
+    if(state.popover === kind && state.popoverItem === it) {
+      state.popover = null;
+      state.popoverItem = null;
+      state.focus = "source";
+    } else {
+      state.popover = kind;
+      state.popoverItem = it;
+      state.popoverScroll = 0;
+      state.focus = "popover";
+    }
+    scheduleRender();
+  }
+
+  function closePopover() {
+    state.popover = null;
+    state.popoverItem = null;
+    state.focus = "source";
+    scheduleRender();
+  }
+
+  function queueSemanticForSelected() {
+    if(!useSemantic) return;
+    const targets =
+      state.selected.size > 0
+        ? [...state.selected]
+        : (() => {
+            const it = activeList()[state.cursor];
+            return it ? [it] : [];
+          })();
+    for(const it of targets) {
+      semanticApplied.delete(it);
+      semanticStatus.delete(it);
+      ensureSemanticForItem(it);
+    }
+  }
+
+  /* ---- Input handling ----------------------------------------------------- */
+  function handleKey(buf) {
+    const s = buf.toString("utf8");
+
+    /* Destination popover is modal and takes priority */
+    if(state.destPopover) {
+      const dp = state.destPopover;
+      const { h } = destPopoverLayout();
+      const bodyH = Math.max(1, h - 3);
+
+      if(s === "\x1b[A" || s === "\x1bOA") {
+        dp.cursor = Math.max(0, dp.cursor - 1);
+        if(dp.cursor < dp.scroll) dp.scroll = dp.cursor;
+        scheduleRender();
+        return;
+      }
+      if(s === "\x1b[B" || s === "\x1bOB") {
+        dp.cursor = Math.min(dp.candidates.length - 1, dp.cursor + 1);
+        if(dp.cursor >= dp.scroll + bodyH) dp.scroll = dp.cursor - bodyH + 1;
+        scheduleRender();
+        return;
+      }
+      if(s === "\x1b[5~") {
+        dp.cursor = Math.max(0, dp.cursor - bodyH);
+        if(dp.cursor < dp.scroll) dp.scroll = dp.cursor;
+        scheduleRender();
+        return;
+      }
+      if(s === "\x1b[6~") {
+        dp.cursor = Math.min(dp.candidates.length - 1, dp.cursor + bodyH);
+        if(dp.cursor >= dp.scroll + bodyH) dp.scroll = dp.cursor - bodyH + 1;
+        scheduleRender();
+        return;
+      }
+      if(s === "\r" || s === "\n") {
+        if(state.searchActive) {
+          state.searchActive = false;
+          state.searchPopoverDismissed = false;
+          scheduleRender();
+          return;
+        }
+        confirmDestPopover();
+        return;
+      }
+      if(s === "\x1b") {
+        closeDestPopover();
+        return;
+      }
+      return;
+    }
+
+    /* While the search popover is active, ↑/↓ navigate the matches and keep
+       the highlighted row visible inside the popover. */
+    if((state.searchActive || state.search.length > 0) && (s === "\x1b[A" || s === "\x1bOA" || s === "\x1b[B" || s === "\x1bOB")) {
+      const list = activeList();
+      if(list.length === 0) return;
+      const dir = s === "\x1b[A" || s === "\x1bOA" ? -1 : 1;
+      state.cursor = Math.max(0, Math.min(list.length - 1, state.cursor + dir));
+
+      const { h } = searchPopoverLayout();
+      const bodyH = Math.max(1, h - 3);
+      const cur = state.cursor;
+      const scroll = state.searchPopoverScroll;
+      if(cur < scroll) state.searchPopoverScroll = cur;
+      else if(cur >= scroll + bodyH) state.searchPopoverScroll = cur - bodyH + 1;
+      state.searchPopoverScroll = Math.max(0, state.searchPopoverScroll);
+
+      const it = list[state.cursor];
+      if(it) {
+        ensureVisible(it);
+        if(state.popover) state.popoverItem = it;
+      }
+      scheduleRender();
+      return;
+    }
+
+    /* PgUp / PgDn in the search popover */
+    if((state.searchActive || state.search.length > 0) && (s === "\x1b[5~" || s === "\x1b[6~")) {
+      const { h } = searchPopoverLayout();
+      const bodyH = Math.max(1, h - 3);
+      const step = Math.max(1, bodyH - 1);
+      const dir = s === "\x1b[5~" ? -1 : 1;
+      const list = activeList();
+      const maxScroll = Math.max(0, list.length - bodyH);
+      state.searchPopoverScroll = Math.max(0, Math.min(maxScroll, state.searchPopoverScroll + dir * step));
+      scheduleRender();
+      return;
+    }
+
+    /* Mouse SGR: \x1b[<b;x;yM or m */
+    if(s.startsWith("\x1b[<")) {
+      const m = s.match(/^\x1b\[<(\d+);(\d+);(\d+)([Mm])/);
+      if(m) {
+        const btn = parseInt(m[1], 10);
+        const col = parseInt(m[2], 10) - 1;
+        const row = parseInt(m[3], 10) - 1;
+        handleMouse(btn, col, row, m[4] === "M");
+        return;
+      }
+    }
+    /* Shift+Arrow */
+    if(s === "\x1b[1;2A" || s === "\x1b[a") {
+      moveCursor(-1);
+      return;
+    }
+    if(s === "\x1b[1;2B" || s === "\x1b[b") {
+      moveCursor(1);
+      return;
+    }
+
+    /* Alt+Arrow */
+    if(s === "\x1b[1;3A" || s === "\x1b\x1b[A") {
+      if(state.focus === "popover") {
+        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
+        scheduleRender();
+      } else scrollFine(-1);
+      return;
+    }
+    if(s === "\x1b[1;3B" || s === "\x1b\x1b[B") {
+      if(state.focus === "popover") {
+        state.popoverScroll++;
+        scheduleRender();
+      } else scrollFine(1);
+      return;
+    }
+
+    /* Escape sequences */
+    if(s === "\x1b[A" || s === "\x1bOA") {
+      if(state.focus === "popover") {
+        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
+        scheduleRender();
+      } else moveCursor(-1);
+      return;
+    }
+    if(s === "\x1b[B" || s === "\x1bOB") {
+      if(state.focus === "popover") {
+        state.popoverScroll++;
+        scheduleRender();
+      } else moveCursor(1);
+      return;
+    }
+    if(s === "\x1b[5~") {
+      state.scrollTop = Math.max(0, state.scrollTop - viewportRows());
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[6~") {
+      state.scrollTop = Math.min(totalLines - 1, state.scrollTop + viewportRows());
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[H" || s === "\x1b[1~") {
+      state.scrollTop = 0;
+      scheduleRender();
+      return;
+    }
+    if(s === "\x1b[F" || s === "\x1b[4~") {
+      state.scrollTop = Math.max(0, totalLines - viewportRows());
+      scheduleRender();
+      return;
+    }
+
+    if(s === "\x03") {
+      restore();
+      process.exit(0);
+    }
+
+    /* Tab / Shift-Tab cycles focus */
+    if(s === "\t" || s === "\x1b[Z") {
+      const shift = s === "\x1b[Z";
+      const order = ["source", ...panesToShow()];
+      const i = order.indexOf(state.focus);
+      state.focus = order[(i + (shift ? -1 : 1) + order.length) % order.length];
+      scheduleRender();
+      return;
+    }
+    /* Scroll focused pane */
+    if((s === "\x1b[5~" || s === "\x1b[6~" || s === "\x1b[A" || s === "\x1b[B") && state.focus !== "source") {
+      const step = s === "\x1b[5~" || s === "\x1b[6~" ? Math.max(1, viewportRows() - 2) : 1;
+      const dir = s === "\x1b[A" || s === "\x1b[5~" ? -1 : 1;
+      setPaneScroll(state.focus, paneScrollOf(state.focus) + dir * step);
+      scheduleRender();
+      return;
+    }
+    if(s === " ") {
+      if(state.focus === "source") toggleSelect();
+      return;
+    }
+    if(s === "\x7f" || s === "\b") {
+      if(state.search.length > 0) {
+        updateSearch(state.search.slice(0, -1), "del");
+      }
+      return;
+    }
+
+    if(s === "\x1b") {
+      if(state.popover) {
+        closePopover();
+        return;
+      }
+      const searchPopoverVisible = (state.searchActive || state.search.length > 0) && !state.searchPopoverDismissed;
+      if(searchPopoverVisible) {
+        state.searchPopoverDismissed = true;
+        scheduleRender();
+        return;
+      }
+      if(state.search.length > 0) {
+        updateSearch("", "del");
+        return;
+      }
+      return;
+    }
+    if(s === "\r") {
+      if(state.searchActive) {
+        state.searchActive = false;
+        scheduleRender();
+      } else if(state.focus === "source") {
+        openDestPopover();
+      }
+      return;
+    }
+
+    /* Modifier chords for actions */
+    if(s === "\x13" || s === "\x1bs") {
+      const list = activeList();
+      if(list[state.cursor]) {
+        state.selected.add(list[state.cursor]);
+        flash(`selected ${list[state.cursor].name}`);
+        queueSemanticForSelected();
+      }
+      return;
+    }
+    if(s === "\x1bm") {
+      const list = activeList();
+      if(list[state.cursor]) {
+        const it = list[state.cursor];
+        semanticApplied.delete(it);
+        semanticStatus.delete(it);
+        if(!state.selected.has(it)) state.selected.add(it);
+        queueSemanticForSelected();
+      }
+      return;
+    }
+    if(s === "\x1b1") {
+      openPopover("closures");
+      return;
+    }
+    if(s === "\x1b2") {
+      openPopover("globals");
+      return;
+    }
+    if(s === "\x1b3") {
+      openPopover("imports");
+      return;
+    }
+    if(s === "\x1b4") {
+      openPopover("deps");
+      return;
+    }
+    if(s === "\x1b5") {
+      openPopover("semantic");
+      return;
+    }
+    if(s === "\x1bb") {
+      jumpBack();
+      return;
+    }
+
+    /* Printable characters feed the live search pattern */
+    if(state.focus === "source" && s.length === 1) {
+      const code = s.charCodeAt(0);
+      if(code >= 0x20 && code < 0x7f && s !== " ") {
+        updateSearch(state.search + s, "add");
+        return;
+      }
+    }
+
+    switch (s) {
+      case "\x03":
+      case "q":
+        restore();
+        process.exit(0);
+        break;
+      case " ":
+        if(state.focus === "source") toggleSelect();
+        break;
+      case "\r":
+        if(state.focus === "source") openDestPopover();
+        break;
+      case "\t":
+        if(state.popover) state.focus = state.focus === "source" ? "popover" : "source";
+        scheduleRender();
+        break;
+      case "\x1b":
+        if(state.popover) closePopover();
+        break;
+    }
+    scheduleRender();
+  }
+
+  function handleMouse(btn, col, row, press) {
+    if(!press) return;
+
+    /* Destination popover is modal */
+    const dp = state.destPopover;
+    if(dp) {
+      const { x, y, w, h } = destPopoverLayout();
+      const over = col >= x && col < x + w && row >= y && row < y + h;
+      if(!over) return;
+      const bodyH = Math.max(1, h - 3);
+      if(btn === 64) {
+        dp.cursor = Math.max(0, dp.cursor - 1);
+        if(dp.cursor < dp.scroll) dp.scroll = dp.cursor;
+        scheduleRender();
+        return;
+      }
+      if(btn === 65) {
+        dp.cursor = Math.min(dp.candidates.length - 1, dp.cursor + 1);
+        if(dp.cursor >= dp.scroll + bodyH) dp.scroll = dp.cursor - bodyH + 1;
+        scheduleRender();
+        return;
+      }
+      if(btn === 0) {
+        const local = row - y - 2;
+        if(local >= 0) {
+          const idx = dp.scroll + local;
+          if(idx >= 0 && idx < dp.candidates.length) {
+            dp.cursor = idx;
+            scheduleRender();
+          }
+        }
+        return;
+      }
+      return;
+    }
+
+    const searchPopoverVisible = (state.searchActive || state.search.length > 0) && !state.searchPopoverDismissed;
+    const overSearchPopover = searchPopoverVisible && cellInSearchPopover(col, row);
+
+    /* Wheel: search popover > side pane > source */
+    if(btn === 64 || btn === 65) {
+      const delta = btn === 64 ? -3 : 3;
+
+      if(overSearchPopover) {
+        const list = activeList();
+        const { h } = searchPopoverLayout();
+        const bodyH = Math.max(1, h - 3);
+        const maxScroll = Math.max(0, list.length - bodyH);
+        state.searchPopoverScroll = Math.max(0, Math.min(maxScroll, state.searchPopoverScroll + delta));
+        scheduleRender();
+        return;
+      }
+
+      const paneName = paneAtCell(col, row);
+      if(paneName) {
+        scrollPaneBy(paneName, delta);
+        return;
+      }
+      state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
+      scheduleRender();
+      return;
+    }
+
+    if(btn !== 0) return;
+
+    /* Left click inside the search popover: select the clicked match */
+    if(overSearchPopover) {
+      const list = activeList();
+      const { y } = searchPopoverLayout();
+      const localRow = row - y - 2;
+      if(localRow >= 0) {
+        const idx = state.searchPopoverScroll + localRow;
+        if(idx >= 0 && idx < list.length) {
+          state.cursor = idx;
+          const it = list[idx];
+          ensureVisible(it);
+          state.popoverItem = it;
+          scheduleRender();
+        }
+      }
+      return;
+    }
+
+    /* Click on a file:line link? */
+    const link = linkAtCell(col, row);
+    if(link) {
+      openFileAtLine(link.file, link.line);
+      return;
+    }
+
+    /* Left click over a side pane focuses it */
+    const clickedPane = paneAtCell(col, row);
+    if(clickedPane) {
+      state.focus = clickedPane;
+      scheduleRender();
+      return;
+    }
+
+    /* Row in source viewport? */
+    const mainRow = row - HEADER_ROWS;
+    if(mainRow < 0 || mainRow >= viewportRows()) return;
+    const lineNo = state.scrollTop + mainRow + 1;
+    const item = itemAtLine(lineNo);
+    if(item) {
+      const list = activeList();
+      const idx = list.indexOf(item);
+      if(idx >= 0) {
+        state.cursor = idx;
+        state.popoverItem = item;
+        scheduleRender();
+      }
+    }
+  }
+
+  /* ---- Search filtering --------------------------------------------------- */
+  function activeList() {
+    const q = state.search;
+    if(!q) return navigableItems;
+
+    if(q.startsWith("/") && q.lastIndexOf("/") > 0) {
+      const last = q.lastIndexOf("/");
+      try {
+        const re = new RegExp(q.slice(1, last), q.slice(last + 1));
+        return navigableItems.filter(it => re.test(it.name) || re.test(it.rawName || ""));
+      } catch {
+        return navigableItems;
+      }
+    }
+
+    if(q.includes("*") || q.includes("?")) {
+      const escaped = q
+        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+        .replace(/\*/g, ".*")
+        .replace(/\?/g, ".");
+      const re = new RegExp(escaped, "i");
+      return navigableItems.filter(it => {
+        const cands = [it.name, it.rawName || "", it.className ? `${it.className}.${it.rawName || ""}` : "", it.parent ? `${it.parent}.${it.rawName || ""}` : ""];
+        return cands.some(c => c && re.test(c));
+      });
+    }
+
+    const needle = q.toLowerCase();
+    return navigableItems.filter(it => {
+      const cands = [it.name, it.rawName || "", it.parent ? `${it.parent}.${it.rawName || ""}` : ""];
+      return cands.some(c => c && c.toLowerCase().includes(needle));
+    });
+  }
+
+  function updateSearch(newQuery, mode) {
+    const prevItem = activeList()[state.cursor];
+    state.search = newQuery;
+    state.searchActive = newQuery.length > 0;
+    state.searchPopoverDismissed = false;
+    state.searchPopoverScroll = 0;
+
+    const list = activeList();
+    if(list.length === 0) {
+      state.cursor = 0;
+      scheduleRender();
+      return;
+    }
+
+    if(mode === "add") {
+      state.cursor = 0;
+    } else {
+      const keptIdx = prevItem ? list.indexOf(prevItem) : -1;
+      state.cursor = keptIdx >= 0 ? keptIdx : 0;
+    }
+
+    const cur = list[state.cursor];
+    if(cur) {
+      ensureVisible(cur);
+      if(state.popover) state.popoverItem = cur;
+    }
+    scheduleRender();
+  }
+
+  const externalSymLocCache = new Map();
+
+  function findSymbolLineInFile(absFile, symName) {
+    const key = `${absFile}::${symName}`;
+    if(externalSymLocCache.has(key)) return externalSymLocCache.get(key);
+    try {
+      if(!fs.existsSync(absFile)) {
+        externalSymLocCache.set(key, null);
+        return null;
+      }
+      const text = fs.readFileSync(absFile, "utf8");
+      const mAst = parse(text, { sourceType: "module", module: true, next: true, loc: true });
+      let found = null;
+      walkAst(mAst.body, n => {
+        if(found || !n || typeof n !== "object") return;
+        if((n.type === "FunctionDeclaration" || n.type === "ClassDeclaration") && n.id?.name === symName) {
+          found = n.loc?.start?.line ?? null;
+        } else if(n.type === "VariableDeclarator" && n.id?.name === symName) {
+          found = n.loc?.start?.line ?? null;
+        } else if(n.type === "ExportNamedDeclaration" && n.declaration) {
+          const dec = n.declaration;
+          if(dec.id?.name === symName) found = dec.loc?.start?.line ?? null;
+          for(const vd of dec.declarations || []) {
+            if(vd.id?.name === symName) found = vd.loc?.start?.line ?? null;
+          }
+        }
+      });
+      externalSymLocCache.set(key, found);
+      return found;
+    } catch {
+      externalSymLocCache.set(key, null);
+      return null;
+    }
+  }
+
+  function depSourceLabel(depName, enrichedDepItem) {
+    try {
+      if(enrichedDepItem?.startLine) {
+        const abs = path.resolve(file);
+        const base = path.basename(file);
+        const line = enrichedDepItem.startLine;
+        const label = `${base}:${line}`;
+        return useColor ? `\x1b]8;;file://${abs}#L${line}\x1b\\\x1b[4m${label}\x1b[24m\x1b]8;;\x1b\\` : label;
+      }
+
+      const spec = importOriginByLocal.get(depName);
+      if(!spec) return null;
+      if(!spec.startsWith(".")) return spec;
+
+      const absTarget = path.resolve(path.dirname(file), spec);
+      const line = findSymbolLineInFile(absTarget, depName);
+      const relLabel = spec.replace(/^\.\//, "");
+      if(line) {
+        const label = `${relLabel}:${line}`;
+        return useColor ? `\x1b]8;;file://${absTarget}#L${line}\x1b\\\x1b[4m${label}\x1b[24m\x1b]8;;\x1b\\` : label;
+      }
+      return relLabel;
+    } catch {
+      return null;
+    }
+  }
+  /* ---- Pane rendering ----------------------------------------------------- */
   function paneLines(name, it) {
     const deps = it.deps ?? { closures: new Map(), globals: new Set(), imports: new Set(), topDeps: new Set() };
     const classification = it.classification ?? {};
@@ -3328,9 +4333,15 @@ async function runTui() {
       }
     } else if(name === "deps") {
       pushSection(`Depends on`);
-      for(const d of depsGraph.get(it) ?? []) lines.push(`  ${CY}${d.name}${R}`);
+      for(const d of depsGraph.get(it) ?? []) {
+        const loc = depSourceLabel(d.rawName || d.name, d);
+        lines.push(`  ${CY}${d.name}${R}${loc ? ` ${D}${loc}${R}` : ""}`);
+      }
       pushSection(`Dependents`);
-      for(const d of dependentsOf(it)) lines.push(`  ${CY}${d.name}${R}`);
+      for(const d of dependentsOf(it)) {
+        const loc = depSourceLabel(d.rawName || d.name, d);
+        lines.push(`  ${CY}${d.name}${R}${loc ? ` ${D}${loc}${R}` : ""}`);
+      }
       const sem = it.classification.semantic;
       pushSection(`Semantic`);
       if(!useSemantic) lines.push(D + "  (disabled)" + R);
@@ -3348,12 +4359,18 @@ async function runTui() {
     return lines;
   }
 
-  /* Render one pane into exactly `height` rows, width `width`, with its own scroll. */
   function renderPane(name, it, height, width, focused) {
     const out = [];
     if(height <= 0 || width <= 0) return out;
 
-    const all = it ? paneLines(name, it) : [C.dim + "(no item)" + C.reset];
+    const rawLines = it ? paneLines(name, it) : [C.dim + "(no item)" + C.reset];
+
+    /* Wrap every logical line so nothing gets lost in the sidepane */
+    const all = [];
+    for(const line of rawLines) {
+      for(const wrapped of wrapAnsi(line, width)) all.push(wrapped);
+    }
+
     const total = all.length;
     const headerH = 1;
     const spacerH = 1;
@@ -3369,585 +4386,265 @@ async function runTui() {
     const headStyle = focused ? C.bgCursor + C.bold : C.bold + C.cyan;
     out.push(headStyle + headText + C.reset);
 
-    // blank row between pane header and first body section
     out.push(" ".repeat(width));
 
     for(let r = 0; r < bodyH; r++) {
       const idx = scroll + r;
       const line = idx < total ? all[idx] : "";
-      out.push(padTo(truncTo(line, width), width));
+      out.push(padTo(line, width));
     }
 
     while(out.length < height) out.push(" ".repeat(width));
     return out.slice(0, height);
   }
 
-  /* ---- Actions ------------------------------------------------------------ */
-  function flash(msg) {
-    state.message = msg;
-    state.messageUntil = Date.now() + 2500;
-    scheduleRender();
-  }
-
-  function moveCursor(delta) {
-    const list = activeList();
-    if(list.length === 0) return;
-    state.cursor = Math.max(0, Math.min(list.length - 1, state.cursor + delta));
-    const it = list[state.cursor];
-    ensureVisible(it);
-    if(state.popover) state.popoverItem = it;
-    scheduleRender();
-  }
-
-  function scrollFine(delta) {
-    state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
-    scheduleRender();
-  }
-
-  function ensureVisible(it) {
-    if(!it) return;
-    const vRows = viewportRows();
-
-    /* Include immediately preceding preamble comment lines (//, /*, *, blank) */
-    let preambleStart = it.startLine;
-    while(preambleStart > 1) {
-      const prev = sourceLine(preambleStart - 1).trim();
-      if(prev === "" || prev.startsWith("//") || prev.startsWith("*") || prev.startsWith("/*") || prev.startsWith("*/")) {
-        preambleStart--;
-      } else {
-        break;
-      }
-    }
-    /* Drop leading blank lines so we hug the comment */
-    while(preambleStart < it.startLine && sourceLine(preambleStart).trim() === "") {
-      preambleStart++;
-    }
-
-    /* Block height from preamble comment through end of declaration */
-    const blockStart = preambleStart;
-    const blockEnd = it.endLine;
-    const blockHeight = blockEnd - blockStart + 1;
-
-    if(blockHeight >= vRows) {
-      /* Declaration taller than viewport: align preamble/start at top */
-      state.scrollTop = Math.max(0, blockStart - 1);
-      return;
-    }
-
-    /* Ensure preamble/start isn't above the viewport top */
-    if(blockStart < state.scrollTop + 1) {
-      state.scrollTop = Math.max(0, blockStart - 1);
-    }
-
-    /* Ensure the ENTIRE declaration up to endLine fits inside the viewport.
-       When it doesn't, align the bottom of the declaration with the bottom edge
-       of the viewport (so the previous function body is scrolled off the top). */
-    const visibleBottomLine = state.scrollTop + vRows;
-    if(blockEnd > visibleBottomLine) {
-      state.scrollTop = Math.max(0, blockEnd - vRows);
-    }
-
-    /* Clamp to file bounds */
-    state.scrollTop = Math.max(0, Math.min(state.scrollTop, Math.max(0, totalLines - vRows)));
-  }
-
-  function toggleSelect() {
-    const list = activeList();
-    const it = list[state.cursor];
-    if(!it) return;
-    if(state.selected.has(it)) state.selected.delete(it);
-    else state.selected.add(it);
-    flash(state.selected.has(it) ? `selected ${it.name}` : `deselected ${it.name}`);
-    queueSemanticForSelected();
-  }
-
-  function jumpToItem(item, push = true) {
-    const list = activeList();
-    if(!item) return;
-    const idx = list.indexOf(item);
-    if(idx >= 0) {
-      if(push) state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
-      state.cursor = idx;
-      state.popoverItem = item;
-      ensureVisible(item);
-      scheduleRender();
-    }
-  }
-
-  /* Jump to the call site of the current item's first caller, or cycle callers */
-  function jumpToCaller() {
-    const list = activeList();
-    const it = list[state.cursor];
-    if(!it) return;
-    const calls = callSitesByName.get(it.rawName || it.name) ?? [];
-    if(calls.length === 0) {
-      flash(`no call sites for ${it.name}`);
-      return;
-    }
-    /* cycle through call sites */
-    state._callIdx = ((state._callIdx ?? -1) + 1) % calls.length;
-    const cs = calls[state._callIdx];
-    const line = offsetToLine(cs.callNode.start);
-    state.jumpStack.push({ cursor: state.cursor, scrollTop: state.scrollTop });
-    state.scrollTop = Math.max(0, line - 3);
-    const enclosing = cs.enclosingFn ? itemAtOffset(cs.enclosingFn.start) : null;
-    if(enclosing) {
-      const idx = activeList().indexOf(enclosing);
-      state.cursor = idx >= 0 ? idx : list.indexOf(enclosing);
-      ensureVisible(enclosing);
-    } else {
-      /* top-level call site: put the call line a few rows from the top */
-      state.scrollTop = Math.max(0, line - 3);
-    }
-    flash(`call site ${state._callIdx + 1}/${calls.length} at line ${line}`);
-    scheduleRender();
-  }
-
-  function jumpBack() {
-    const prev = state.jumpStack.pop();
-    if(!prev) return;
-    state.cursor = prev.cursor;
-    state.scrollTop = prev.scrollTop;
-    scheduleRender();
-  }
-
-  function openPopover(kind) {
-    const it = navigableItems[state.cursor];
-    if(!it) return;
-    if(state.popover === kind && state.popoverItem === it) {
-      state.popover = null;
-      state.popoverItem = null;
-      state.focus = "source";
-    } else {
-      state.popover = kind;
-      state.popoverItem = it;
-      state.popoverScroll = 0;
-      state.focus = "popover";
-    }
-    scheduleRender();
-  }
-
-  function closePopover() {
-    state.popover = null;
-    state.popoverItem = null;
-    state.focus = "source";
-    scheduleRender();
-  }
-
-  const ALL_PANES = ["closures", "imports", "semantic", "deps"];
-
-  function panesToShow() {
-    if(Array.isArray(state.openPanes)) return state.openPanes;
-    if(state.openPanes instanceof Set) return [...state.openPanes];
-    return ALL_PANES;
-  }
-  function paneScrollOf(name) {
-    return state.paneScroll[name] ?? 0;
-  }
-  function setPaneScroll(name, v) {
-    state.paneScroll[name] = Math.max(0, v);
-  }
-  /* Return the pane name under a 0-based terminal cell (col,row), or null. */
-  function paneAtCell(col, row) {
-    const panes = panesToShow();
-    if(panes.length === 0) return null;
-    const { cols } = dims();
-    const vRows = viewportRows();
-    const popW = Math.min(48, Math.floor(cols * 0.44));
-    const srcW = cols - popW;
-    if(col < srcW) return null;
-    if(row < HEADER_ROWS || row >= HEADER_ROWS + vRows) return null;
-
-    const maxVisiblePanes = Math.max(1, Math.floor(vRows / 2));
-    const visiblePanes = panes.slice(0, maxVisiblePanes);
-    const baseH = Math.floor(vRows / visiblePanes.length);
-    const remainder = vRows - baseH * visiblePanes.length;
-
-    const vRow = row - HEADER_ROWS;
-    let acc = 0;
-    for(let i = 0; i < visiblePanes.length; i++) {
-      const h = baseH + (i < remainder ? 1 : 0);
-      if(vRow < acc + h) return visiblePanes[i];
-      acc += h;
-    }
-    return null;
-  }
-
-  /* Scroll a pane by delta; clamps internally via renderPane's setPaneScroll. */
-  function scrollPaneBy(name, delta) {
-    const cur = paneScrollOf(name);
-    const next = Math.max(0, cur + delta);
-    if(next !== cur) {
-      setPaneScroll(name, next);
-      scheduleRender();
-    }
-  }
-  function queueSemanticForSelected() {
-    if(!useSemantic) return;
-    const targets =
-      state.selected.size > 0
-        ? [...state.selected]
-        : (() => {
-            const it = activeList()[state.cursor];
-            return it ? [it] : [];
-          })();
-    for(const it of targets) {
-      semanticApplied.delete(it);
-      semanticStatus.delete(it);
-      ensureSemanticForItem(it);
-    }
-  }
-
-  /* ---- Input handling ----------------------------------------------------- */
-  function handleKey(buf) {
-    const s = buf.toString("utf8");
-
-    /* Mouse SGR: \x1b[<b;x;yM or m */
-    if(s.startsWith("\x1b[<")) {
-      const m = s.match(/^\x1b\[<(\d+);(\d+);(\d+)([Mm])/);
-      if(m) {
-        const btn = parseInt(m[1], 10);
-        const col = parseInt(m[2], 10) - 1;
-        const row = parseInt(m[3], 10) - 1;
-        handleMouse(btn, col, row, m[4] === "M");
-        return;
-      }
-    }
-    /* Shift+Arrow (xterm: CSI 1;2A/B, rxvt: ESC [ a/b) */
-    if(s === "\x1b[1;2A" || s === "\x1b[a") {
-      moveCursor(-1);
-      return;
-    } /* Shift+Up: coarse step (prev decl) */
-    if(s === "\x1b[1;2B" || s === "\x1b[b") {
-      moveCursor(1);
-      return;
-    } /* Shift+Down: coarse step (next decl) */
-
-    /* Alt+Arrow (xterm: CSI 1;3A/B, or ESC ESC [ A/B) */
-    if(s === "\x1b[1;3A" || s === "\x1b\x1b[A") {
-      if(state.focus === "popover") {
-        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
-        scheduleRender();
-      } else scrollFine(-1);
-      return;
-    }
-    if(s === "\x1b[1;3B" || s === "\x1b\x1b[B") {
-      if(state.focus === "popover") {
-        state.popoverScroll++;
-        scheduleRender();
-      } else scrollFine(1);
-      return;
-    }
-
-    /* Escape sequences */
-    if(s === "\x1b[A" || s === "\x1bOA") {
-      if(state.focus === "popover") {
-        state.popoverScroll = Math.max(0, state.popoverScroll - 1);
-        scheduleRender();
-      } else moveCursor(-1);
-      return;
-    }
-    if(s === "\x1b[B" || s === "\x1bOB") {
-      if(state.focus === "popover") {
-        state.popoverScroll++;
-        scheduleRender();
-      } else moveCursor(1);
-      return;
-    }
-    if(s === "\x1b[5~") {
-      state.scrollTop = Math.max(0, state.scrollTop - viewportRows());
-      scheduleRender();
-      return;
-    }
-    if(s === "\x1b[6~") {
-      state.scrollTop = Math.min(totalLines - 1, state.scrollTop + viewportRows());
-      scheduleRender();
-      return;
-    }
-    if(s === "\x1b[H" || s === "\x1b[1~") {
-      state.scrollTop = 0;
-      scheduleRender();
-      return;
-    }
-    if(s === "\x1b[F" || s === "\x1b[4~") {
-      state.scrollTop = Math.max(0, totalLines - viewportRows());
-      scheduleRender();
-      return;
-    }
-
-    /* Popover shortcuts on Ctrl+letter or Alt+digit (letters are search input) */
-    if(s === "\x03") {
-      restore();
-      process.exit(0);
-    }
-
-    /* Tab / Shift-Tab cycles focus */
-    if(s === "\t" || s === "\x1b[Z") {
-      const shift = s === "\x1b[Z";
-      const order = ["source", ...panesToShow()];
-      const i = order.indexOf(state.focus);
-      state.focus = order[(i + (shift ? -1 : 1) + order.length) % order.length];
-      scheduleRender();
-      return;
-    }
-    /* Scroll focused pane */
-    if((s === "\x1b[5~" || s === "\x1b[6~" || s === "\x1b[A" || s === "\x1b[B") && state.focus !== "source") {
-      const step = s === "\x1b[5~" || s === "\x1b[6~" ? Math.max(1, viewportRows() - 2) : 1;
-      const dir = s === "\x1b[A" || s === "\x1b[5~" ? -1 : 1;
-      setPaneScroll(state.focus, paneScrollOf(state.focus) + dir * step);
-      scheduleRender();
-      return;
-    }
-    if(s === " ") {
-      if(state.focus === "source") toggleSelect();
-      return;
-    }
-    if(s === "\x7f" || s === "\b") {
-      if(state.search.length > 0) {
-        updateSearch(state.search.slice(0, -1), "del");
-      }
-      return;
-    }
-
-    if(s === "\x1b") {
-      if(state.popover) {
-        closePopover();
-      } else if(state.search.length > 0) {
-        updateSearch("", "del");
-      }
-      return;
-    }
-    if(s === "\r") {
-      if(state.searchActive) {
-        state.searchActive = false;
-        scheduleRender();
-      } else if(state.focus === "source") {
-        jumpToCaller();
-      }
-      return;
-    }
-
-    /* Modifier chords for actions (letters are reserved for the search bar) */
-    if(s === "\x13" || s === "\x1bs") {
-      const list = activeList();
-
-      /* Ctrl+S / Alt+S: select current item */
-      if(list[state.cursor]) {
-        state.selected.add(list[state.cursor]);
-        flash(`selected ${list[state.cursor].name}`);
-        queueSemanticForSelected();
-      }
-      return;
-    }
-    if(s === "\x1bm") {
-      const list = activeList();
-      if(list[state.cursor]) {
-        const it = list[state.cursor];
-        semanticApplied.delete(it);
-        semanticStatus.delete(it);
-        if(!state.selected.has(it)) state.selected.add(it);
-        queueSemanticForSelected(); // <-- undefined
-      }
-      return;
-    }
-    if(s === "\x1b1") {
-      openPopover("closures");
-      return;
-    }
-    if(s === "\x1b2") {
-      openPopover("globals");
-      return;
-    }
-    if(s === "\x1b3") {
-      openPopover("imports");
-      return;
-    }
-    if(s === "\x1b4") {
-      openPopover("deps");
-      return;
-    }
-    if(s === "\x1b5") {
-      openPopover("semantic");
-      return;
-    }
-    if(s === "\x1bb") {
-      jumpBack();
-      return;
-    }
-
-    /* Printable characters feed the live search pattern (when not in a popover) */
-    if(state.focus === "source" && s.length === 1) {
-      const code = s.charCodeAt(0);
-      if(code >= 0x20 && code < 0x7f && s !== " ") {
-        updateSearch(state.search + s, "add");
-        return;
-      }
-    }
-
-    /* Single chars */
-    switch (s) {
-      case "\x03": /* Ctrl-C */
-      case "q":
-        restore();
-        process.exit(0);
-        break;
-      case " " /* Space: toggle select */:
-        if(state.focus === "source") toggleSelect();
-        break;
-      case "\r" /* Enter: jump to call site */:
-        if(state.focus === "source") jumpToCaller();
-        break;
-      case "\t" /* Tab: toggle popover focus */:
-        if(state.popover) state.focus = state.focus === "source" ? "popover" : "source";
-        scheduleRender();
-        break;
-      case "\x1b" /* Esc: close popover */:
-        if(state.popover) closePopover();
-
-        break;
-    }
-    scheduleRender();
-  }
-
-  function handleMouse(btn, col, row, press) {
-    if(!press) return;
-
-    /* Wheel: scroll side pane if cursor is over it, else source */
-    if(btn === 64 || btn === 65) {
-      const delta = btn === 64 ? -3 : 3;
-      const paneName = paneAtCell(col, row);
-      if(paneName) {
-        scrollPaneBy(paneName, delta);
-        return;
-      }
-      state.scrollTop = Math.max(0, Math.min(totalLines - 1, state.scrollTop + delta));
-      scheduleRender();
-      return;
-    }
-
-    if(btn !== 0) return;
-
-    /* Left click over a side pane focuses it */
-    const clickedPane = paneAtCell(col, row);
-    if(clickedPane) {
-      state.focus = clickedPane;
-      scheduleRender();
-      return;
-    }
-
-    /* Row in source viewport? */
-    const mainRow = row - HEADER_ROWS;
-    if(mainRow < 0 || mainRow >= viewportRows()) return;
-    const lineNo = state.scrollTop + mainRow + 1;
-    const item = itemAtLine(lineNo);
-    if(item) {
-      const list = activeList();
-      const idx = list.indexOf(item);
-      if(idx >= 0) {
-        state.cursor = idx;
-        state.popoverItem = item;
-        scheduleRender();
-      }
-    }
-  }
-  let semanticQueue = Promise.resolve();
-
-  function queueSemanticForItems(items) {
-    if(!useSemantic) return;
-    for(const it of items) {
-      if(semanticApplied.has(it)) continue;
-      ensureSemanticForItem(it);
-    }
-  }
-
-  /* Filter navigable items by state.search (case-insensitive substring match) */
-  function filterNavigable() {
-    const q = state.search.trim().toLowerCase();
-    if(!q) return navigableItems;
-    return navigableItems.filter(it => it.name.toLowerCase().includes(q) || (it.rawName || "").toLowerCase().includes(q));
-  }
-
-  function activeList() {
-    const q = state.search;
-    if(!q) return navigableItems;
-
-    // Regex form: /pattern/flags
-    if(q.startsWith("/") && q.lastIndexOf("/") > 0) {
-      const last = q.lastIndexOf("/");
-      try {
-        const re = new RegExp(q.slice(1, last), q.slice(last + 1));
-        return navigableItems.filter(it => re.test(it.name) || re.test(it.rawName || ""));
-      } catch {
-        return navigableItems;
-      }
-    }
-
-    // Glob/wildcard form: * -> .*, ? -> .
-    if(q.includes("*") || q.includes("?")) {
-      const escaped = q
-        .replace(/[.+^${}()|[\]\\]/g, "\\$&")
-        .replace(/\*/g, ".*")
-        .replace(/\?/g, ".");
-      const re = new RegExp(escaped, "i");
-      return navigableItems.filter(it => {
-        // Build candidate strings: full name, raw name, parent + raw name
-        const cands = [
-          it.name,
-          it.rawName || "",
-          it.className ? `${it.className}.${it.rawName || ""}` : "",
-          it.parent ? `${it.parent}.${it.rawName || ""}` : "",
-          it.parent && it.rawName ? `${it.parent}.${it.rawName}` : "",
-        ];
-        return cands.some(c => c && re.test(c));
-      });
-    }
-
-    // Plain substring (case-insensitive)
-    const needle = q.toLowerCase();
-    return navigableItems.filter(it => {
-      const cands = [it.name, it.rawName || "", it.parent ? `${it.parent}.${it.rawName || ""}` : ""];
-      return cands.some(c => c && c.toLowerCase().includes(needle));
+  /* ---- Renderer ----------------------------------------------------------- */
+  let renderScheduled = false;
+  function scheduleRender() {
+    if(renderScheduled) return;
+    renderScheduled = true;
+    setImmediate(() => {
+      renderScheduled = false;
+      render();
     });
   }
+  scheduleRenderTui = scheduleRender;
 
-  /* Update state.search and position the cursor:
-     - growing the query ("add") jumps to the first match of the narrowed list
-     - shrinking the query ("del") keeps the currently highlighted item if it is
-       still present in the widened list; otherwise falls back to the first match */
-  function updateSearch(newQuery, mode) {
-    const prevItem = activeList()[state.cursor];
+  function render() {
+    const { cols } = dims();
+    const vRows = viewportRows();
+    const out = [];
+    out.push("\x1b[H");
 
-    state.search = newQuery;
-    state.searchActive = newQuery.length > 0;
-
+    /* ---- Header (2 rows) ---- */
     const list = activeList();
+    if(state.cursor >= list.length) state.cursor = Math.max(0, list.length - 1);
+    const curItem = list[state.cursor] ?? navigableItems[state.cursor];
+    const selCount = state.selected.size;
+    const title = ` extract-js TUI  ${path.basename(file)}  `;
 
-    if(list.length === 0) {
-      state.cursor = 0;
-      scheduleRender();
-      return;
-    }
+    const semDone = [...state.selected].filter(i => semanticStatus.get(i) === "done").length;
+    const semTotal = state.selected.size;
+    const semRunning = [...state.selected].filter(i => semanticStatus.get(i) === "running").length;
+    const semQueued = [...state.selected].filter(i => semanticStatus.get(i) === "queued").length;
+    const semPending = [...state.selected].filter(i => semanticStatusOf(i) === "pending").length;
+    const semInfo = useSemantic
+      ? semTotal
+        ? `  sem: ${semDone}/${semTotal}` + (semRunning ? ` ▶${semRunning}` : "") + (semQueued ? ` ⏳${semQueued}` : "") + (semPending ? ` ·${semPending}` : "")
+        : "  sem: lazy"
+      : "  sem: off";
 
-    if(mode === "add") {
-      /* Narrowed: move to the first matched function */
-      state.cursor = 0;
+    const ctxLine = curItem && curItem.startLine >= state.scrollTop + 1 && curItem.startLine <= state.scrollTop + viewportRows() ? curItem.startLine : state.scrollTop + 1;
+    const inner = itemAtOffset(lineToOffset(ctxLine));
+    const outer = (() => {
+      let best = null;
+      for(const it of navigableItems) {
+        if(ctxLine >= it.startLine && ctxLine <= it.endLine) best = it;
+        else if(it.startLine > ctxLine) break;
+      }
+      return best;
+    })();
+
+    const NAME = C.yellowOrange ?? C.yellow;
+    let breadcrumb;
+    if(inner && outer && inner !== outer) {
+      breadcrumb = NAME + outer.name + C.reset + C.cyan + " ╰─▶ " + inner.kind + " " + C.reset + NAME + inner.name + C.reset + C.cyan + "()" + C.reset;
+    } else if(outer) {
+      breadcrumb = C.cyan + outer.kind + " " + C.reset + NAME + outer.name + C.reset + C.cyan + "()" + C.reset;
     } else {
-      /* Widened (or same length): keep the previously highlighted item if still in list */
-      const keptIdx = prevItem ? list.indexOf(prevItem) : -1;
-      state.cursor = keptIdx >= 0 ? keptIdx : 0;
+      breadcrumb = C.cyan + "(top-level)" + C.reset;
     }
 
-    const cur = list[state.cursor];
-    if(cur) {
-      ensureVisible(cur);
-      if(state.popover) state.popoverItem = cur;
+    const declCount = state.search ? `${list.length}/${navigableItems.length}` : `${list.length}`;
+    const rightStats = `${declCount} decls · ${selCount} selected${semInfo}`;
+    const leftW = Math.max(10, cols - visLen(rightStats) - 2);
+    const bcText = " " + breadcrumb;
+    const bcShown = truncTo(bcText, leftW);
+    const padCount = Math.max(0, leftW - visLen(bcShown));
+    const line2 = bcShown + " ".repeat(padCount) + C.dim + rightStats + " " + C.reset;
+
+    out.push(C.bold + C.cyan + padTo(title, cols) + C.reset);
+    out.push(line2);
+
+    linkCells = [];
+
+    /* ---- Main area: source (left) + stacked panes (right) ---- */
+    const { popW, srcW, visiblePanes, baseH, remainder } = panesLayout();
+
+    const paneBuffers = visiblePanes.map((name, i) => {
+      const h = baseH + (i < remainder ? 1 : 0);
+      return renderPane(name, curItem, h, popW - 1, state.focus === name);
+    });
+
+    const paneRowMap = [];
+    for(let p = 0; p < paneBuffers.length; p++) {
+      for(let k = 0; k < paneBuffers[p].length; k++) paneRowMap.push({ p, k });
     }
-    scheduleRender();
+    while(paneRowMap.length < vRows) paneRowMap.push(null);
+
+    state.scrollTop = Math.max(0, Math.min(state.scrollTop, Math.max(0, totalLines - 1)));
+
+    for(let r = 0; r < vRows; r++) {
+      const lineNo = state.scrollTop + r + 1;
+      let text = "";
+      if(lineNo <= totalLines) {
+        const raw = sourceLine(lineNo);
+        let item = null;
+        const cur = curItem;
+        if(cur && lineNo >= cur.startLine && lineNo <= cur.endLine) {
+          item = cur;
+        } else if(state.selected.size > 0) {
+          let bestSel = null;
+          for(const s of state.selected) {
+            if(lineNo >= s.startLine && lineNo <= s.endLine) {
+              if(!bestSel || s.endLine - s.startLine > bestSel.endLine - bestSel.startLine) bestSel = s;
+            }
+          }
+          item = bestSel ?? itemAtOffset(lineToOffset(lineNo));
+        } else {
+          item = itemAtOffset(lineToOffset(lineNo));
+        }
+
+        const isSel = !!(item && state.selected.has(item));
+        const isCur = !!(item && item === curItem);
+        const st = item ? semanticStatusOf(item) : "off";
+        const semMark = !item ? " " : !state.selected.has(item) && st === "pending" ? " " : st === "done" ? "◆" : st === "error" ? "⚠" : st === "running" ? "…" : st === "off" ? " " : "·";
+        const gutter = `${String(lineNo).padStart(5)} ${isSel ? "●" : isCur ? "▶" : " "}${semMark} `;
+
+        let body;
+        if(isCur) body = C.bgCursor + raw + C.reset;
+        else if(isSel) body = C.bgSel + raw + C.reset;
+        else body = raw;
+        body = body.replace(/\t/g, "  ");
+        text = C.dim + gutter + C.reset + body;
+      } else {
+        text = C.dim + "~" + C.reset;
+      }
+
+      let rowStr = padTo(truncTo(text, srcW), srcW);
+
+      if(popW) {
+        const map = paneRowMap[r];
+        if(map) {
+          rowStr += C.reset + " " + paneBuffers[map.p][map.k];
+        } else {
+          rowStr += " ".repeat(popW);
+        }
+      }
+      out.push(rowStr);
+      recordLinksInRow(rowStr, r + HEADER_ROWS);
+    }
+
+    /* ---- Destination popover (modal) ---- */
+    if(state.destPopover) {
+      const dp = state.destPopover;
+      const { x, y, w, h } = destPopoverLayout();
+      const bodyH = Math.max(1, h - 3);
+      dp.scroll = Math.max(0, Math.min(dp.scroll, Math.max(0, dp.candidates.length - bodyH)));
+
+      const inner = w - 2;
+      const borderTop = C.dim + "╭" + "─".repeat(inner) + "╮" + C.reset;
+      const titleRaw = ` move ${dp.item.name} to… `;
+      const titleText = C.dim + "│" + C.reset + C.bgPop + C.bold + C.cyan + padTo(truncTo(titleRaw, inner), inner) + C.reset + C.dim + "│" + C.reset;
+      const borderBot = C.dim + "╰" + "─".repeat(inner) + "╯" + C.reset;
+
+      const rows = [borderTop, titleText];
+      for(let r = 0; r < bodyH; r++) {
+        const idx = dp.scroll + r;
+        const cand = dp.candidates[idx];
+        let line;
+        if(!cand) line = "";
+        else {
+          const isCur = idx === dp.cursor;
+          const marker = isCur ? "▶ " : "  ";
+          const label = cand.label;
+          const badge = cand.isNewFile ? C.magenta + "NEW" + C.reset : C.dim + `${cand.score}` + C.reset;
+          const sem = cand.semantic?.sim != null ? ` ${C.dim}sim=${cand.semantic.sim.toFixed(2)}${C.reset}` : "";
+          const originTag = cand.origin === "import" ? C.cyan + "IMP " + C.reset : cand.origin === "semantic" ? C.magenta + "SEM " + C.reset : cand.origin === "new" ? C.yellow + "NEW " + C.reset : "";
+          const raw = `${marker}${label}  ${originTag}${badge}${sem}`;
+          line = isCur ? C.bgCursor + raw + C.reset : raw;
+        }
+        const padded = C.bgPop + padTo(truncTo(line, inner), inner) + C.reset;
+        rows.push(C.dim + "│" + C.reset + padded + C.dim + "│" + C.reset);
+      }
+      rows.push(borderBot);
+
+      const viewportEnd = HEADER_ROWS + vRows;
+      for(let i = 0; i < rows.length; i++) {
+        const outIdx = y + i;
+        if(outIdx < HEADER_ROWS || outIdx >= viewportEnd) continue;
+        const under = out[outIdx] ?? "";
+        const left = padTo(sliceVisible(under, 0, x), x);
+        const right = padTo(sliceVisible(under, x + w, cols), cols - x - w);
+        out[outIdx] = left + rows[i] + right;
+      }
+    }
+
+    /* ---- Search matches popover (overlays source area, lower-left) ---- */
+    const searchPopoverVisible = (state.searchActive || state.search.length > 0) && !state.searchPopoverDismissed;
+    if(searchPopoverVisible) {
+      const matches = activeList();
+      const { x, y, w, h } = searchPopoverLayout();
+      const content = searchPopoverLines();
+
+      const bodyH = Math.max(1, h - 3);
+      const maxScroll = Math.max(0, content.length - bodyH);
+      state.searchPopoverScroll = Math.max(0, Math.min(state.searchPopoverScroll, maxScroll));
+      const scroll = state.searchPopoverScroll;
+
+      const inner = w - 2;
+      const borderTop = C.dim + "╭" + "─".repeat(inner) + "╮" + C.reset;
+      const headRaw = ` matches (${matches.length}) `;
+      const headText = C.dim + "│" + C.reset + C.bgPop + C.cyan + padTo(truncTo(headRaw, inner), inner) + C.reset + C.dim + "│" + C.reset;
+      const borderBot = C.dim + "╰" + "─".repeat(inner) + "╯" + C.reset;
+
+      const popRows = [borderTop, headText];
+      for(let r = 0; r < bodyH; r++) {
+        const idx = scroll + r;
+        const rawLine = idx < content.length ? content[idx] : "";
+        const padded = C.bgPop + padTo(truncTo(rawLine, inner), inner) + C.reset;
+        popRows.push(C.dim + "│" + C.reset + padded + C.dim + "│" + C.reset);
+      }
+      popRows.push(borderBot);
+
+      const viewportEnd = HEADER_ROWS + vRows;
+      for(let i = 0; i < popRows.length; i++) {
+        const outIdx = y + i;
+        if(outIdx < HEADER_ROWS || outIdx >= viewportEnd) continue;
+        const under = out[outIdx] ?? "";
+        const left = padTo(sliceVisible(under, 0, x), x);
+        const right = padTo(sliceVisible(under, x + w, cols), cols - x - w);
+        out[outIdx] = left + popRows[i] + right;
+      }
+
+      linkCells = linkCells.filter(l => !(l.row >= y && l.row < y + popRows.length && l.colEnd > x && l.colStart < x + w));
+      for(let i = 0; i < popRows.length; i++) recordLinksInRow(popRows[i], y + i);
+    }
+
+    /* ---- Footer (2 rows): selection + key hints ---- */
+    const selNames = [...state.selected]
+      .map(i => i.name)
+      .slice(0, 6)
+      .join(", ");
+    const selLine = selCount ? ` selected: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}` : " selection: (none — Space to toggle)";
+    out.push(C.yellow + padTo(selLine, cols) + C.reset);
+
+    if(state.searchActive || state.search.length > 0) {
+      out.push(C.cyan + padTo(` / ${state.search}▏  (Esc clear · Enter keep)`, cols) + C.reset);
+    } else {
+      const hint =
+        state.focus !== "source"
+          ? ` ↑↓/PgUp/PgDn scroll "${state.focus}" pane · Tab cycle panes · Esc back to source `
+          : " type to search · ↑↓ move · Space toggle · Ctrl+S/Alt+S select · Enter move-to… · Tab into panes · Ctrl-C quit ";
+      out.push(C.dim + padTo(hint, cols) + C.reset);
+    }
+
+    const now = Date.now();
+    const msg = now < state.messageUntil ? state.message : "";
+    out.push(C.green + padTo(" " + msg, cols) + C.reset);
+
+    stdout.write(out.join(""));
   }
-
-  /* Buffer raw input chunks (escape sequences may arrive split) */
-  let inputBuf = "";
-  let escTimer = null;
 
   /* ---- Input loop with SGR mouse consumption ------------------------------ */
   let pendingEsc = "";
@@ -3958,7 +4655,6 @@ async function runTui() {
       let s = pendingEsc + chunk.toString("utf8");
       pendingEsc = "";
 
-      // hold incomplete trailing ESC
       const lastEsc = s.lastIndexOf("\x1b");
       if(lastEsc !== -1) {
         const tail = s.slice(lastEsc);
@@ -3968,20 +4664,18 @@ async function runTui() {
         }
       }
 
-      // consume SGR mouse
       s = s.replace(SGR_MOUSE_RE, (_, b, x, y, kind) => {
         const button = parseInt(b, 10),
           col = parseInt(x, 10),
           row = parseInt(y, 10);
-        if(kind === "M" && (button & 3) === 0 && !(button & 32)) handleMouseClick(col, row);
-        else if(kind === "M" && button & 64) handleMouseWheel(col, row, (button & 3) === 0 ? -1 : 1);
+        if(kind === "M" && (button & 3) === 0 && !(button & 32)) handleMouseClickFallback(col, row);
+        else if(kind === "M" && button & 64) handleMouseWheelFallback(col, row, (button & 3) === 0 ? -1 : 1);
         return "";
       });
 
       s = s.replace(/\x1b\[M[\s\S]{3}/g, "");
       if(!s) continue;
 
-      // CSI + single keys
       let i = 0;
       while(i < s.length) {
         if(s[i] === "\x1b" && s[i + 1] === "[") {
@@ -4005,6 +4699,14 @@ async function runTui() {
     process.exit(1);
   });
 
+  /* Fallbacks in case mouse events are routed here instead of handleKey */
+  function handleMouseClickFallback(col, row) {
+    handleMouse(0, col - 1, row - 1, true);
+  }
+  function handleMouseWheelFallback(col, row, dir) {
+    handleMouse(dir < 0 ? 64 : 65, col - 1, row - 1, true);
+  }
+
   stdout.on("resize", () => scheduleRender());
 
   /* ---- Initial render ----------------------------------------------------- */
@@ -4014,229 +4716,12 @@ async function runTui() {
   }
   render();
 
-  /* Keep alive */
   await new Promise(() => {});
 }
 
-/* ---------------------------------------------------------------------------
-   TUI mode: interactive browser (runs instead of table/plan/json/out)
-   --------------------------------------------------------------------------- */
-console.log("tui", tui);
-
 if(tui) {
-  await runTui().catch(err => {
-    console.error(err);
+  runTui().catch(err => {
+    console.error("TUI error:", err);
     process.exit(1);
   });
-  process.exit(0);
-}
-
-/* ---------------------------------------------------------------------------
-   Plan output
-   --------------------------------------------------------------------------- */
-if(planPct !== null && !tui) {
-  const plan = buildMigrationPlan(planPct);
-
-  if(!asJson) {
-    renderPlanSummary(plan);
-  }
-
-  if(planOutFile) {
-    fs.writeFileSync(planOutFile, plan.script, "utf8");
-    fs.chmodSync(planOutFile, 0o755);
-    console.log(`\n${bold("Migration plan written to:")} ${planOutFile}`);
-    console.log(`Target: ${planPct}% (${Math.ceil(plan.targetLines)}L) | Planned: ${plan.items.length} items (${plan.coveredLines}L / ${plan.pct.toFixed(1)}%)\n`);
-  }
-  process.exit(0);
-}
-
-/* ---------------------------------------------------------------------------
-   Print table
-   --------------------------------------------------------------------------- */
-const closureUserCount = enriched.filter(i => i.closureCount > 0).length;
-const existingDestCount = enriched.filter(i => !i.classification.isNewFile).length;
-const newDestCount = enriched.filter(i => i.classification.isNewFile).length;
-
-outLine(`\n${bold("File:")} ${path.basename(file)}  ${dim(`(${totalLines}L, ${termCols} cols)`)}`);
-outLine(
-  `${bold("Migratable:")} ${enriched.length}  ${bold("Lines:")} ${totalExtractable}  ${bold("Closures:")} ${closureUserCount}  ${bold("Existing lib:")} ${existingDestCount}  ${bold("Sort:")} ${sortBy}`,
-);
-outLine(`${bold("New dests:")} ${newDestCount} (marked [NEW] in table)`);
-if(useSemantic) {
-  outLine(`${bold("Semantic:")} index=${semanticIndex} thresh=${semanticThresh} top=${semanticTop}`);
-}
-if(!showAll) {
-  const shownLines = shown.reduce((s, it) => s + it.span, 0);
-  outLine(`${bold("Shown:")} ${shown.length} (${((100 * shownLines) / Math.max(1, totalExtractable)).toFixed(1)}%)`);
-}
-outLine(dim("Seg: ") + cyan("S0 cheap+ex-lib") + dim(" · ") + magenta("S1 low-cost") + dim(" · ") + blue("S2 mod") + dim(" · ") + dim(slate("S3 heavy")));
-outLine(dim("Marks: [NEW] new file/dir · ⚑ caller-bias · ◆ semantic override · ⚠ semantic LOW"));
-outLine("");
-
-const W_IDX = 4;
-const W_SEG = 3;
-const W_LINES = 5;
-const W_NET = 5;
-const W_COST = 5;
-const W_GAIN = 6;
-const W_CLO = 3;
-const W_TOP = 3;
-const W_NEST = 4;
-const W_RANGE = 11;
-const GAP = 2;
-
-const fixedWidth = W_IDX + GAP + W_SEG + GAP + W_LINES + GAP + W_NET + GAP + W_COST + GAP + W_GAIN + GAP + W_CLO + GAP + W_TOP + GAP + W_NEST + GAP + W_RANGE + GAP;
-
-const availTail = Math.max(16, termCols - fixedWidth);
-const maxNameIdeal = Math.max(6, ...shown.map(it => [...it.name].length));
-const maxLiftIdeal = Math.max(4, ...shown.map(it => [...it.liftSummary].length));
-const maxDestIdeal = Math.max(4, ...shown.map(it => [...it.destLabel].length));
-
-let nameW;
-let liftW;
-let destW;
-
-if(availTail >= maxNameIdeal + maxLiftIdeal + maxDestIdeal + GAP * 2) {
-  nameW = maxNameIdeal;
-  liftW = maxLiftIdeal;
-  destW = maxDestIdeal;
-} else if(availTail >= 36) {
-  nameW = Math.max(10, Math.min(maxNameIdeal, Math.floor(availTail * 0.36)));
-  liftW = Math.max(6, Math.min(maxLiftIdeal, Math.floor(availTail * 0.26)));
-  destW = Math.max(8, availTail - nameW - liftW - GAP * 2);
-} else if(availTail >= 22) {
-  nameW = Math.max(8, Math.floor(availTail * 0.55));
-  liftW = Math.max(4, availTail - nameW - GAP);
-  destW = 0;
-} else {
-  nameW = Math.max(6, availTail);
-  liftW = 0;
-  destW = 0;
-}
-
-function formatTableRow(cells) {
-  const parts = [
-    String(cells.idx).padStart(W_IDX),
-    String(cells.seg).padStart(W_SEG),
-    String(cells.lines).padStart(W_LINES),
-    String(cells.net).padStart(W_NET),
-    String(cells.cost).padStart(W_COST),
-    String(cells.gain).padStart(W_GAIN),
-    String(cells.clo).padStart(W_CLO),
-    String(cells.top).padStart(W_TOP),
-    String(cells.nest).padStart(W_NEST),
-    String(cells.range).padStart(W_RANGE),
-    padOrTrunc(cells.name, nameW),
-  ];
-  if(liftW > 0) parts.push(padOrTrunc(cells.lift, liftW));
-  if(destW > 0) parts.push(padOrTrunc(cells.dest, destW));
-  return clampLine(parts.join(" ".repeat(GAP)), termCols);
-}
-
-const headerText = formatTableRow({
-  idx: "#",
-  seg: "seg",
-  lines: "lines",
-  net: "net",
-  cost: "cost",
-  gain: "gain",
-  clo: "clo",
-  top: "top",
-  nest: "nest",
-  range: "range",
-  name: "name",
-  lift: "lift",
-  dest: "dest",
-});
-
-outLine(bold(headerText));
-outLine(dim("─".repeat(Math.max(1, Math.min(termCols, visibleLen(headerText))))));
-
-let idx = 1;
-for(const it of shown) {
-  const baseColor = segmentColor(it.segment);
-  const range = `${it.startLine}-${it.endLine}`;
-  const segLabel = `S${it.segment}`;
-
-  let idxCell;
-  let rowColor = baseColor;
-  if(it.chainRef) {
-    const glyph = it.chainRef.immediate ? "↳" : "⤷";
-    idxCell = `${glyph}${it.chainRef.idx}`;
-    rowColor = s => dim(baseColor(s));
-  } else {
-    idxCell = String(idx);
-  }
-  idx++;
-
-  let destMark = "";
-  if(it.classification.isNewFile) destMark += " [NEW]";
-  if(it.classification.bias) destMark += " ⚑";
-  if(it.classification.semantic) {
-    destMark += it.classification.semantic.overriddenFrom ? " ◆" : it.classification.semantic.flagged ? " ⚠" : "";
-  }
-
-  const rowText = formatTableRow({
-    idx: idxCell,
-    seg: segLabel,
-    lines: it.span,
-    net: it.net,
-    cost: it.cost.toFixed(1),
-    gain: it.gain.toFixed(1),
-    clo: it.closureCount,
-    top: it.topDepCount,
-    nest: it.nestedCount,
-    range,
-    name: it.name,
-    lift: it.liftSummary,
-    dest: `${it.destLabel}${destMark}`,
-  });
-
-  outLine(rowColor(rowText));
-}
-
-if(showClosures && similarityClusters.length > 0) {
-  outLine("");
-  outLine(bold("=== Similar Function Groups ==="));
-  for(const cl of similarityClusters.slice(0, 12)) {
-    const kindTag = cl.type === "shared-closure" ? "closure" : "dest";
-    outLine(`  [${kindTag}:${cl.key}] (${cl.members.length}): ${cl.members.join(", ")}`);
-  }
-}
-
-const sCounts = { 0: 0, 1: 0, 2: 0, 3: 0 };
-const sLines = { 0: 0, 1: 0, 2: 0, 3: 0 };
-for(const it of shown) {
-  sCounts[it.segment]++;
-  sLines[it.segment] += it.span;
-}
-outLine("");
-outLine(
-  `${cyan(`■ S0:${sCounts[0]}/${sLines[0]}L`)}  ` +
-    `${magenta(`■ S1:${sCounts[1]}/${sLines[1]}L`)}  ` +
-    `${blue(`■ S2:${sCounts[2]}/${sLines[2]}L`)}  ` +
-    `${dim(slate(`■ S3:${sCounts[3]}/${sLines[3]}L`))}`,
-);
-
-if(showCode) {
-  outLine(`\n${bold("=== CODE ===")}\n`);
-  for(const it of shown) {
-    const color = segmentColor(it.segment);
-    outLine(color(`// ===== ${it.kind} ${it.name} (${it.span}L, net=${it.net}, cost=${it.cost.toFixed(1)}, gain=${it.gain.toFixed(1)}, S${it.segment}) =====`));
-    for(const srcLine of source.slice(it.start, it.end).split("\n")) {
-      outLine(srcLine);
-    }
-    outLine("");
-  }
-}
-
-if(outFile) {
-  const parts = [];
-  for(const it of shown) {
-    parts.push(`// ===== ${it.kind} ${it.name} (${it.span} lines) =====`);
-    parts.push(source.slice(it.start, it.end));
-    parts.push("");
-  }
-  fs.writeFileSync(outFile, parts.join("\n"), "utf8");
-  outLine(`\nWrote ${shown.length} blocks to ${outFile}`);
 }

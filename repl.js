@@ -101,7 +101,7 @@ import { pickNext, probeModel, isTransient } from './lib/failover/standby.js';
 import { shouldAskAgain, withContinuation } from './lib/failover/continuation.js';
 import { diagnose } from './lib/agent/diagnose.js';
 import { modelHeadroom, platformShares } from './lib/gateway/headroom.js';
-import { editRejection, isCommentOnly, repeatsChange } from './lib/agent/edit-check.js';
+import { editRejection, isCommentOnly, repeatsChange, asksForChange } from './lib/agent/edit-check.js';
 import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
@@ -123,7 +123,7 @@ import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, i
 import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from './lib/session/persist.js';
 import { hopLine, hopStyle } from './lib/failover/hop-line.js';
 import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
-import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating } from './lib/gateway/rating.js';
+import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
 import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
 import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
 import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pane.js';
@@ -545,16 +545,6 @@ link for something that needs none of it):
 
 /** @returns {{ text: string, attached: string[] }} */
 const NUDGE = `You have not changed anything yet. Do not print file contents or code in your reply - make the change with a tool call now: for_each if the job repeats over many things, otherwise insert_above or edit_file (read_file first if you need to see the code).`;
-
-/** True if the conversation's latest user request (not a nudge) orders a change of code or files, a question does not (lib/agent/loop-control.js). */
-function asksForChange(messages) {
-  const users = messages.filter(m => m.role === 'user' && m.content !== NUDGE);
-  const last = users[users.length - 1];
-  const text = last?.request ?? last?.content ?? '';
-  /* `request` is what was typed; `content` also carries attached file
-     contents, whose code ("add", "update", ...) must not read as a request */
-  return wantsChange(text);
-}
 
 /* Least privilege for a batch item: a task that is only about adding comments
    gets insert_above but not edit_file/write_file. Measured with qwen3.5:4b:
@@ -3278,18 +3268,6 @@ const MODEL_STRENGTH_PATTERNS = [
   { pattern: /qwen2\.5-3b|llama-3\.2-1b|gemma-1\.1-2b/, tier: 7, label: '3B/Micro' },
   { pattern: /qwen2\.5-1\.5b|llama-3\.2-0\.5b|gemma-1\.1-1b/, tier: 8, label: '1.5B/Nano' },
 ];
-
-/** Returns strength tier (0=strongest, 9=weakest/unknown) and label for a model name. */
-function modelStrength(modelName, intelligence = null) {
-  /* the gateway scores every model it routes to (0..1): that beats guessing from the name */
-  if(typeof intelligence === 'number') return { tier: Math.min(8, Math.floor((1 - intelligence) * 10)), label: `${Math.round(intelligence * 100)}%` };
-
-  const lower = modelName.toLowerCase();
-  for(const { pattern, tier, label } of MODEL_STRENGTH_PATTERNS) {
-    if(pattern.test(lower)) return { tier, label };
-  }
-  return { tier: 9, label: 'unknown' };
-}
 
 /** the strength tier of a model id as /model list has it: the gateway's intelligence score when it has one, else the name */
 /**
