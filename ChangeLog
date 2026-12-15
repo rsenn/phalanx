@@ -1,5 +1,12 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (renderExplain, explainItem): --explain lists,
+	  per item, what its migration needs: functions to migrate first,
+	  declarations that move along or are shared with other code, imports
+	  the destination gets (paths as seen from it), closure lifts, name
+	  collisions in lib/, layer problems and the call sites in the source
+	  file. The closure and code sections were printed twice; once now.
+
 	* tools/extract-js.js (layerViolation, importPopularity, isUiSpecific,
 	  --check-map, --layer-cycles): Destination scoring also counts the
 	  words of a lib file's banner; an import that many functions use

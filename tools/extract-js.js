@@ -38,6 +38,7 @@ let libRoot = "lib";
 let classThresh = 20;
 let showClosures = false;
 let showCode = false;
+let explain = false;
 let asJson = false;
 let outFile = null;
 let planPct = null;
@@ -131,6 +132,7 @@ for(const a of argv) {
   } else if(a.startsWith("--mover=")) moverScript = a.slice(8);
   else if(a.startsWith("--thresholds=")) thresholds = a.slice(13).split(",").map(Number).filter(Boolean);
   else if(a === "--code") showCode = true;
+  else if(a === "--explain") explain = true;
   else if(a === "--json") asJson = true;
   else if(a.startsWith("--smoke-test=")) smokeTestCmd = a.slice(13);
   else if(a === "--commit") commitEach = true;
@@ -197,6 +199,8 @@ Selection & display
   --dest-map=FILE           Pinned destinations {"fn": "lib/x.js"} (default tools/dest-map.json)
   --no-dest-map             Ignore the destination map
   --layer-cycles            Also refuse a destination dir that would close an import cycle
+  --explain                 Per item: everything its migration needs (imports to copy, decls that
+                            move along, shared decls, call-site edits, collisions, layer)
   --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
@@ -3117,6 +3121,129 @@ function renderCodeDump() {
     for(const l of source.slice(it.start, it.end).split("\n")) outLine(l);
   }
 }
+/* ---------------------------------------------------------------------------
+   --explain: what one migration needs
+   --------------------------------------------------------------------------- */
+const stmtRefs = new Map(); /* top-level statement -> Set of identifier names it uses */
+function refsOf(node) {
+  let set = stmtRefs.get(node);
+  if(set) return set;
+  set = new Set();
+  walkAst(node, n => {
+    if(n.type === "Identifier") set.add(n.name);
+  });
+  stmtRefs.set(node, set);
+  return set;
+}
+
+const stmtLabel = stmt => {
+  const names = [...topLevelDeclNodes].filter(([, st]) => st === stmt).map(([n]) => n);
+  return names.length ? names.join(",") : `${stmt.type}@${lineOf(stmt.start)}`;
+};
+
+/* import path of spec as seen from the destination file */
+function specFromDest(spec, destFile) {
+  if(!spec.startsWith(".")) return spec;
+  const rel = path.relative(path.dirname(destFile), path.resolve(path.dirname(file), spec));
+  return rel.startsWith(".") ? rel : `./${rel}`;
+}
+
+function explainItem(it) {
+  const destFile = it.classification.destFile;
+  const own = it.rawName || it.name;
+  const itemStmt = ast.body.find(st => st.start <= it.start && st.end >= it.end) ?? null;
+  const migratableByStmt = new Map();
+  for(const o of enriched) {
+    const st = ast.body.find(x => x.start <= o.start && x.end >= o.end);
+    if(st && o.depth === 0) migratableByStmt.set(st, o);
+  }
+
+  /* transitive top-level names the item needs, split into other migratable items and plain decls */
+  const needFirst = new Set(); /* migratable items: migrate before this one */
+  const pulled = new Set(); /* plain top-level statements that move along */
+  const seen = new Set([itemStmt]);
+  const queue = [...it.deps.topDeps];
+  while(queue.length) {
+    const name = queue.pop();
+    const st = topLevelDeclNodes.get(name);
+    if(!st || seen.has(st)) continue;
+    seen.add(st);
+    const mig = migratableByStmt.get(st);
+    if(mig && mig !== it) {
+      needFirst.add(mig);
+      continue;
+    }
+    pulled.add(st);
+    for(const r of refsOf(st)) if(topLevelBound.has(r) && !seen.has(topLevelDeclNodes.get(r))) queue.push(r);
+  }
+
+  /* pulled decls that other code still uses: they cannot just move */
+  const moved = new Set([itemStmt, ...pulled]);
+  const shared = [];
+  for(const st of pulled) {
+    const names = [...topLevelDeclNodes].filter(([, x]) => x === st).map(([n]) => n);
+    const users = [];
+    for(const other of ast.body) {
+      if(moved.has(other) || other === st) continue;
+      if(other.type === "ImportDeclaration") continue;
+      if(names.some(n => refsOf(other).has(n))) users.push(migratableByStmt.get(other)?.name ?? stmtLabel(other));
+    }
+    if(users.length) shared.push({ names, users });
+  }
+
+  /* imports the moved code needs, grouped by source as seen from the destination */
+  const importNames = new Set(it.deps.imports);
+  for(const st of pulled) for(const r of refsOf(st)) if(importLocalNames.has(r)) importNames.add(r);
+  const bySpec = new Map();
+  const inDest = [];
+  for(const n of importNames) {
+    const spec = importOriginByLocal.get(n);
+    if(!spec) continue;
+    const to = specFromDest(spec, destFile);
+    if(spec.startsWith(".") && path.resolve(path.dirname(file), spec) === destFile.replace(/\.js$/, "") + (spec.endsWith(".js") ? ".js" : "")) {
+      if(!inDest.includes(n)) inDest.push(n);
+      continue;
+    }
+    if(!bySpec.has(to)) bySpec.set(to, []);
+    bySpec.get(to).push(n);
+  }
+
+  const sites = (callSitesByName.get(own) ?? []).filter(cs => cs.callNode.start < it.start || cs.callNode.end > it.end);
+  const importLine = path.relative(path.dirname(path.resolve(file)), destFile).replace(/\.js$/, "");
+  const entry = libIndex.find(e => path.resolve(e.file) === path.resolve(destFile));
+  const otherExport = libIndex.filter(e => e !== entry && e.names.includes(own)).map(e => e.rel);
+  const layer = entry ? layerViolation(entry, importedLibDirs(importNames)) : "";
+
+  return { it, own, destFile, inDest, refs: Math.max(sites.length, (refCountByName.get(own) ?? 0) - 0), needFirst: [...needFirst], pulled: [...pulled], shared, bySpec, sites, importLine: `./${importLine}.js`, sameExport: !!entry?.names.includes(own), otherExport, layer };
+}
+
+function renderExplain() {
+  outLine("");
+  outLine(bold("Migration needs"));
+  for(const it of shown) {
+    const x = explainItem(it);
+    const dest = path.relative(process.cwd(), x.destFile);
+    outLine("");
+    outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, ${file}:${it.startLine})`)}  ->  ${dest}${it.classification.isNewFile ? dim(" [new file]") : ""}`);
+    if(x.sameExport) outLine(`    ! ${dest} already exports ${x.own}: dedupe, do not append`);
+    if(x.otherExport.length) outLine(`    ! also exported by ${x.otherExport.join(", ")}`);
+    if(x.layer) outLine(`    ! layer: ${x.layer}`);
+    if(x.needFirst.length) outLine(`    migrate first:  ${x.needFirst.map(o => `${o.name} -> ${o.destLabel}`).join(", ")}  (then import it in ${dest})`);
+    const sharedNames = new Set(x.shared.flatMap(sh => sh.names));
+    const alone = x.pulled.filter(st => ![...topLevelDeclNodes].some(([n, y]) => y === st && sharedNames.has(n)));
+    if(alone.length) outLine(`    moves along:    ${alone.map(stmtLabel).join(", ")}  (only used here)`);
+    for(const sh of x.shared) outLine(`    ! shared:       ${sh.names.join(",")} is also used by ${sh.users.slice(0, 6).join(", ")}${sh.users.length > 6 ? ` +${sh.users.length - 6}` : ""}: export from ${dest} and import back (or duplicate)`);
+    for(const [n, info] of it.deps.closures) {
+      const how = info.strategy === "arg" ? `new parameter; ${Math.max(1, (callSitesByName.get(x.own) ?? []).length)} call site(s) pass it` : info.strategy === "state" ? "module state exported from the destination, imported back" : "helper copied along";
+      outLine(`    closure:        ${n}: ${info.strategy} (${how}) ${dim(info.reason ?? "")}`);
+    }
+    if(x.inDest.length) outLine(`    already there:  ${x.inDest.join(", ")} (defined in ${dest})`);
+    for(const [spec, names] of x.bySpec) outLine(`    dest imports:   { ${names.join(", ")} } from "${spec}"`);
+    if(it.deps.globals.size) outLine(`    globals:        ${[...it.deps.globals].join(", ")}`);
+    const lines = x.sites.slice(0, 5).map(cs => lineOf(cs.callNode.start));
+    outLine(`    ${file} gets:  import { ${x.own} } from "${x.importLine}"  — ${x.sites.length} call site(s), ${x.refs} reference(s)${lines.length ? ` (lines ${lines.join(", ")}${x.sites.length > 5 ? ", ..." : ""})` : ""}`);
+  }
+}
 function writeOutFile() {
   const body = shown.map(it => source.slice(it.start, it.end)).join("\n\n");
   fs.writeFileSync(outFile, body + "\n");
@@ -3134,65 +3261,7 @@ outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`
 }*/
     if(showClosures) renderClosureDetails();
     if(showCode) renderCodeDump();
-    if(outFile) writeOutFile();
-  }
-  if(planPct !== null) {
-    const plan = buildMigrationPlan(planPct);
-    renderPlanSummary(plan);
-    if(planOutFile) {
-      fs.writeFileSync(planOutFile, plan.script + "\n");
-      console.error(`wrote migration script: ${planOutFile} (${plan.items.length} steps, ${plan.coveredLines}L)`);
-    } else {
-      console.log(plan.script);
-    }
-  }
-}
-
-function renderClosureDetails() {
-  outLine("");
-  outLine(bold(`Similarity clusters (${similarityClusters.length})`));
-  for(const cl of similarityClusters) {
-    outLine(`  ${magenta(cl.key)} ${dim(`[${cl.type}]`)} ${cl.members.join(", ")} ${dim(`-> ${cl.dest}`)}`);
-  }
-  outLine("");
-  outLine(bold("Closure & dependency breakdown"));
-  for(const it of shown) {
-    outLine("");
-    outLine(`  ${accent(it.name)} ${dim(`(${it.kind}, ${it.span}L, cost ${it.cost.toFixed(1)}, gain ${it.gain.toFixed(2)}, net ${it.net})`)} -> ${it.destLabel}`);
-    for(const [n, info] of it.deps.closures) outLine(`    - ${cyan(n)}: ${info.strategy} — ${info.reason} ${dim(info.declScope ?? "")}`);
-    if(it.deps.imports.size) outLine(`    imports: ${[...it.deps.imports].join(", ")}`);
-    if(it.deps.topDeps.size) outLine(`    top-deps: ${[...it.deps.topDeps].join(", ")}`);
-    if(it.deps.globals.size) outLine(`    globals: ${[...it.deps.globals].join(", ")}`);
-    const deps = [...(depsGraph.get(it) ?? [])].map(d => d.name);
-    if(deps.length) outLine(`    depends-on: ${deps.join(", ")}`);
-    const dependents = dependentsOf(it).map(d => d.name);
-    if(dependents.length) outLine(`    dependents: ${dependents.join(", ")}`);
-  }
-}
-function renderCodeDump() {
-  for(const it of shown) {
-    outLine("");
-    outLine(bold(`---- ${it.name}  ${file}:${it.startLine}-${it.endLine} (${it.span}L) ----`));
-    for(const l of source.slice(it.start, it.end).split("\n")) outLine(l);
-  }
-}
-function writeOutFile() {
-  const body = shown.map(it => source.slice(it.start, it.end)).join("\n\n");
-  fs.writeFileSync(outFile, body + "\n");
-  console.error(`wrote ${shown.length} entries (${shown.reduce((s, i) => s + i.span, 0)}L) to ${outFile}`);
-}
-if(!tui) {
-  if(!asJson) {
-    renderTable();
-    /*if(usedOneliners.length) {
-      outLine("");
-      outLine(bold(`One-line arrow helpers used by listed functions (${usedOneliners.length})`));
-      for(const { arrow, users } of usedOneliners) {
-        outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`)}  ${dim("used by:")} ${users.join(", ")}`);
-      }
-    }*/
-    if(showClosures) renderClosureDetails();
-    if(showCode) renderCodeDump();
+    if(explain) renderExplain();
     if(outFile) writeOutFile();
   }
   if(planPct !== null) {
