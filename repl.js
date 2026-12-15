@@ -1092,6 +1092,33 @@ function watchNet(client, label) {
   return client;
 }
 
+
+/**
+ * how a connection of the network pane leaves: a socket to the SOCKS proxy itself is socks; a request the gateway serves
+ * through a platform goes the way the gateway's proxy settings send that platform (a key's own proxy, else the global
+ * one unless bypassed); a connection to the gateway without a request says what its platforms do in general; anything
+ * else (a local model, the browser) is direct. null when the proxy settings are not known (no dashboard session).
+ */
+function netRoute(sock, rec) {
+  const st = proxyInfo.settings;
+  const socksPort = /:(\d+)\/?$/.exec(st?.url ?? '')?.[1] ?? '9050';
+  const peerPort = /:(\d+)$/.exec(sock?.peer ?? '')?.[1];
+  if(peerPort && /^socks/.test(st?.url ?? 'socks') && peerPort === socksPort) return 'socks';
+
+  const platform = rec?.meta?.platform ?? rec?.meta?.routedVia?.split('/')[0];
+  if(st && platform) {
+    const p = proxied(st, platform);
+    if(p != null) return p ? 'socks' : 'direct';
+  }
+
+  const url = rec?.meta?.url ?? '';
+  const gatewayPort = /:(\d+)/.exec(gatewayRef?.origin ?? '')?.[1];
+  if(!(peerPort && peerPort === gatewayPort) && !(url && gatewayPort && url.includes(`:${gatewayPort}`))) return 'direct';
+  if(!st) return null;
+  return st.active || st.keyProxies.size ? (st.active && !st.bypass.length && !st.keyProxies.size ? 'socks' : 'mixed') : 'direct';
+}
+
+
 /** lines of the pane, width cells wide (Tui clips them) */
 const paneLines = (...args) => timed('paneLines', () => paneLinesNow(...args));
 function paneLinesNow(width, height) {

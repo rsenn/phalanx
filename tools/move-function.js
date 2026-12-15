@@ -802,6 +802,7 @@ walkBodyForDecls(ast.body, null, []);
 vlog(`registered ${allDecls.size} declaration(s): ${[...allDecls.keys()].slice(0, 20).join(", ")}${allDecls.size > 20 ? ", …" : ""}`);
 
 const callSitesByName = new Map();
+const refsByName = new Map(); /* name -> [{start,end}] reference-position idents, original source offsets */
 const fileWrites = new Set();
 {
   const fnStack = [];
@@ -814,8 +815,10 @@ const fileWrites = new Set();
     const isFn = node.type === "FunctionDeclaration" || node.type === "FunctionExpression" || node.type === "ArrowFunctionExpression";
     if(isFn) fnStack.push(node);
 
-    if(node.type === "Identifier" && isReferencePosition(node, parent, key) && isWritePosition(node, parent, key)) {
-      fileWrites.add(node.name);
+    if(node.type === "Identifier" && isReferencePosition(node, parent, key)) {
+      if(!refsByName.has(node.name)) refsByName.set(node.name, []);
+      refsByName.get(node.name).push({ start: node.start, end: node.end });
+      if(isWritePosition(node, parent, key)) fileWrites.add(node.name);
     }
 
     if(node.type === "CallExpression") {
@@ -1716,9 +1719,15 @@ if(needSourceUpdate) {
     addImport(info.destFile, vName);
   }
   if(doMove) {
+    /* Import iff the name is still referenced in the surviving source.
+       Removal ranges use ORIGINAL source offsets, same as refsByName. */
+    const removedRanges = edits.filter(e => e.text === "" && e.end > e.start);
+    const inRemoved = off => removedRanges.some(e => off >= e.start && off < e.end);
     for(const p of movedFuncsInSource) {
-      const hasCalls = (callSitesByName.get(p.funcName)?.length ?? 0) > 0;
-      if(hasCalls) addImport(p.destination, p.funcName);
+      const refs = refsByName.get(p.funcName) ?? [];
+      const stillUsed = refs.some(r => !inRemoved(r.start));
+      vlog(`  import ${p.funcName}: ${stillUsed ? "still referenced" : "no surviving refs"} (${refs.length} ref(s))`);
+      if(stillUsed) addImport(p.destination, p.funcName);
     }
   }
 
