@@ -182,6 +182,10 @@ export function resolve(model, specIn) {
     const fate = fates[t];
     const decl = model.decls[t];
     const users = [...uses].filter(([, set]) => set.has(t)).map(([n]) => n);
+    if(fate.mode === "arg" && decl && decl.isVar === false) {
+      errors.push(`${t} is not a plain variable: it cannot be lifted to an argument`);
+      continue;
+    }
     if(fate.mode === "arg") {
       for(const u of users) if((model.items[u]?.writes ?? []).includes(t)) errors.push(`${t} is lifted to an argument but ${u} writes it`);
       continue;

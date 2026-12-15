@@ -21,6 +21,7 @@ import { tokenize, toKebab } from './lib/words.js';
 import { walkJs, extractExportsAndImports } from './lib/lib-index.js';
 import { scriptPrologue, scriptStepBlock } from './lib/script.js';
 import { findCycle, topoOrder } from './lib/graph.js';
+import { resolve as resolvePlan, moverArgs, normalizeSpec, canSelect, addWithDeps, removeWithDependents, moveStep } from './lib/migration-plan.js';
 
 let scheduleRenderTui = null; /* set by runTui() */
 
@@ -65,6 +66,8 @@ let maxBlockers = Infinity;
 let destMapFile = null; /* null: tools/dest-map.json next to this script if present */
 let noDestMap = false;
 let checkMap = false;
+let planSpecFile = null; /* JSON spec of a hand-made plan (see doc/MIGRATION-PLANNER.md) */
+let modelOutFile = null;
 let semanticMode = "combine"; /* combine: static + semantic scores; legacy: semantic only overrides */
 let semanticWeight = 0.5; /* share of the static score in the combined score */
 let semanticFull = 0.6; /* similarity that counts as a full match */
@@ -127,6 +130,8 @@ for(const a of argv) {
   else if(a.startsWith("--dest-map=")) destMapFile = a.slice(11);
   else if(a === "--no-dest-map") noDestMap = true;
   else if(a === "--check-map") checkMap = true;
+  else if(a.startsWith("--plan-spec=")) planSpecFile = a.slice(12);
+  else if(a.startsWith("--model-out=")) modelOutFile = a.slice(12);
   else if(a.startsWith("--semantic-mode=")) semanticMode = a.slice(16);
   else if(a.startsWith("--semantic-weight=")) semanticWeight = Number(a.slice(18));
   else if(a.startsWith("--semantic-full=")) semanticFull = Number(a.slice(16));
@@ -224,6 +229,9 @@ Selection & display
   --new-file-floor=F        combined score an existing file must beat to replace a new one (0.45)
   --plain-card              Query with the function text only (no header with calls/imports/callers)
   --include-duplicates      Keep items in the plan whose name is already exported from lib/
+  --plan-spec=FILE          Resolve a plan spec (ordered steps, one fate per top-level decl): report
+                            errors, write the script with --plan-out; exit 1 on errors
+  --model-out=FILE          Write what the planner knows (items, top-level decls) as JSON
   --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
@@ -2124,6 +2132,21 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
   if(changed === 0) break;
 }
 
+/* pinned destinations: ground truth, applied after every other pass */
+function readDestMap() {
+  if(noDestMap) return {};
+  const f = destMapFile ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "dest-map.json");
+  if(!fs.existsSync(f)) {
+    if(destMapFile) {
+      console.error(`dest-map: not found: ${f}`);
+      process.exit(1);
+    }
+    return {};
+  }
+  return JSON.parse(fs.readFileSync(f, "utf8"));
+}
+const destMapPreview = readDestMap();
+
 /* ---------------------------------------------------------------------------
    Semantic refinement pass (after caller bias)
    --------------------------------------------------------------------------- */
@@ -2145,23 +2168,14 @@ if(useSemantic) {
   logSemantic(`model=${semanticModel}`);
   logSemantic(`thresh=${semanticThresh} top=${semanticTop} margin=${semanticMargin} strongThresh=${semanticStrongThresh} strongMargin=${semanticStrongMargin} qjsm=${semanticQjsm}`);
   if(!tui) {
-    for(const it of enriched) await applySemanticClassification(it);
+    /* --check-map only needs the pinned ones */
+    for(const it of enriched) if(!checkMap || destMapPreview[it.rawName || it.name]) await applySemanticClassification(it);
   }
 }
 
 /* pinned destinations: ground truth, applied after every other pass */
-const destMap = (() => {
-  if(noDestMap) return {};
-  const f = destMapFile ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "dest-map.json");
-  if(!fs.existsSync(f)) {
-    if(destMapFile) {
-      console.error(`dest-map: not found: ${f}`);
-      process.exit(1);
-    }
-    return {};
-  }
-  return JSON.parse(fs.readFileSync(f, "utf8"));
-})();
+const destMap = destMapPreview;
+
 
 function applyDestMap(it) {
   const rel = destMap[it.rawName || it.name] ?? destMap[it.name];
@@ -2901,6 +2915,129 @@ function explainItem(it) {
   return { it, own, destFile, inDest, refs: Math.max(sites.length, (refCountByName.get(own) ?? 0) - 0), needFirst: [...needFirst], pulled: [...pulled], shared, bySpec, sites, importLine: `./${importLine}.js`, sameExport: !!entry?.exported.includes(own), otherExport, privateCopy: it.classification.privateCopy ?? [], layer };
 }
 
+/* ---------------------------------------------------------------------------
+   Planner model and plan spec (core: tools/lib/migration-plan.js)
+   --------------------------------------------------------------------------- */
+/* writes to a top-level name anywhere: "x = e" can become setX(e), x++ / x += 1 cannot */
+function fileWriteKinds(name, skipStmt) {
+  const out = { simple: 0, complex: 0 };
+  walkAst(ast, n => {
+    if(skipStmt && n.start >= skipStmt.start && n.end <= skipStmt.end) return;
+    if(n.type === "AssignmentExpression" && n.left?.type === "Identifier" && n.left.name === name) n.operator === "=" ? out.simple++ : out.complex++;
+    else if(n.type === "UpdateExpression" && n.argument?.type === "Identifier" && n.argument.name === name) out.complex++;
+  });
+  return out;
+}
+
+function buildPlanModel() {
+  const rel = f => path.relative(process.cwd(), f);
+  /* a nested function is an item too when its plain name is unique (the mover finds it by that name) */
+  const rawCount = new Map();
+  for(const it of enriched) rawCount.set(it.rawName || it.name, (rawCount.get(it.rawName || it.name) ?? 0) + 1);
+  const top = enriched.filter(it => (it.kind === "fn" || it.kind === "class") && !it.hasNestedMigratableChildren && !it.isEntrypoint && it.name !== "main" && rawCount.get(it.rawName || it.name) === 1);
+  const itemByRaw = new Map(top.map(it => [it.rawName || it.name, it]));
+  const model = { source: file, items: {}, decls: {} };
+
+  for(const it of top) {
+    const own = it.rawName || it.name;
+    const fnDeps = [...(depsGraph.get(it) ?? [])].map(d => d.rawName || d.name).filter(n => itemByRaw.has(n) && n !== own);
+    const topDeps = [...it.deps.topDeps].filter(n => !fnDeps.includes(n) && n !== own);
+    const writes = [];
+    walkAst(it.node, n => {
+      const target = n.type === "AssignmentExpression" ? n.left : n.type === "UpdateExpression" ? n.argument : null;
+      if(target?.type === "Identifier" && topLevelBound.has(target.name) && !writes.includes(target.name)) writes.push(target.name);
+    });
+    const closures = {};
+    for(const [v, info] of it.deps.closures) closures[v] = info.strategy;
+    model.items[own] = { name: own, kind: it.kind, dest: rel(it.classification.destFile), fnDeps, topDeps, closures, writes, span: it.span, line: it.startLine };
+  }
+
+  /* every top-level name the items need, with what its own initializer needs */
+  const names = new Set(Object.values(model.items).flatMap(i => i.topDeps));
+  const queue = [...names];
+  while(queue.length) {
+    const nm = queue.pop();
+    const st = topLevelDeclNodes.get(nm);
+    if(!st) continue;
+    for(const r of refsOf(st)) if(r !== nm && topLevelBound.has(r) && topLevelDeclNodes.get(r) !== st && !names.has(r) && !itemByRaw.has(r)) (names.add(r), queue.push(r));
+  }
+  for(const nm of names) {
+    const st = topLevelDeclNodes.get(nm);
+    if(!st) continue;
+    const needs = [...refsOf(st)].filter(r => r !== nm && topLevelBound.has(r) && topLevelDeclNodes.get(r) !== st);
+    const users = [];
+    for(const other of ast.body) {
+      if(other === st || other.type === "ImportDeclaration") continue;
+      if(!refsOf(other).has(nm)) continue;
+      const mig = top.find(o => o.start >= other.start && o.end <= other.end);
+      users.push(mig ? mig.rawName || mig.name : stmtLabel(other));
+    }
+    const isVar = st.type === "VariableDeclaration" && st.declarations.length === 1 && st.declarations[0].id?.type === "Identifier" && !["FunctionExpression", "ArrowFunctionExpression", "ClassExpression"].includes(st.declarations[0].init?.type);
+    model.decls[nm] = {
+      name: nm,
+      line: lineOf(st.start),
+      isVar,
+      needs,
+      users,
+      writtenBy: Object.values(model.items).filter(i => i.writes.includes(nm)).map(i => i.name),
+      writes: fileWriteKinds(nm, st),
+    };
+  }
+  return model;
+}
+
+/* the script of a resolved plan: one mover call per step */
+function buildScriptFromSteps(resolved) {
+  const shq = x => `'${String(x).replace(/'/g, `'\\''`)}'`;
+  const steps = resolved.steps;
+  const lines = ["#!/bin/sh", "set -eu", "", `# Migration plan for ${file} from a plan spec (${steps.length} steps, order as listed)`, `# Usage: $0 [rollback]`, ""];
+  lines.push(...scriptPrologue(scriptOpts(), steps.length));
+  steps.forEach((st, i) => {
+    const slot = i + 1;
+    const name = st.names.join("+");
+    const destFile = path.resolve(st.dest);
+    const comment = [];
+    comment.push(`# ---- step ${slot}/${steps.length}: ${name} (${st.kind === "state" ? "state" : st.names.length > 1 ? "group" : "function"}) -> ${st.dest} ----`);
+    for(const [f, v] of Object.entries(st.liftArg)) comment.push(`#   lift-arg:    ${f}: ${v.join(", ")}`);
+    for(const [f, v] of Object.entries(st.liftState)) comment.push(`#   lift-state:  ${f}: ${v.join(", ")}`);
+    for(const [f, v] of Object.entries(st.liftHelper)) comment.push(`#   lift-helper: ${f}: ${v.join(", ")}`);
+    lines.push(...comment);
+    const argsLine = ["bun", shq(moverScript), shq(file), ...moverArgs(st).map(shq)].join(" ");
+    const commit = commitEach ? { subject: `migrate: ${name}  ${path.basename(file)} -> ${st.dest}`, body: comment.slice(1).map(l => l.replace(/^#\s+/, "")).join("\n") || `Moved: ${name}` } : null;
+    lines.push(...scriptStepBlock(scriptOpts(), slot, steps.length, { name, destLabel: st.dest, destFile, argsLine, commit }));
+  });
+  lines.push(`log "Migration complete: $STEP_DONE/${steps.length} steps"`);
+  lines.push(`log "Rollback with: $0 rollback"`);
+  lines.push("");
+  return lines.join("\n");
+}
+
+function runPlanSpec() {
+  const model = buildPlanModel();
+  if(modelOutFile) {
+    fs.writeFileSync(modelOutFile, JSON.stringify(model, null, 2) + "\n");
+    console.error(`wrote model: ${modelOutFile} (${Object.keys(model.items).length} items, ${Object.keys(model.decls).length} top-level decls)`);
+  }
+  if(!planSpecFile) return;
+  const spec = normalizeSpec(JSON.parse(fs.readFileSync(planSpecFile, "utf8")));
+  const resolved = resolvePlan(model, spec);
+  outLine(bold(`Plan from ${planSpecFile}: ${resolved.steps.length} steps`));
+  resolved.steps.forEach((st, i) => {
+    const how = Object.entries({ arg: st.liftArg, state: st.liftState, helper: st.liftHelper })
+      .flatMap(([k, m]) => Object.entries(m).map(([f, v]) => `${k} ${f}: ${v.join(",")}`))
+      .join("; ");
+    outLine(`  ${String(i + 1).padStart(2)}. ${st.kind === "state" ? dim("state   ") : "function"} ${st.names.join(", ")}  ->  ${st.dest}${how ? dim(`   [${how}]`) : ""}`);
+  });
+  for(const [n, f] of Object.entries(resolved.decls)) outLine(dim(`  decl ${n}: ${f.mode === "arg" ? "argument" : `move to ${f.dest}${f.along ? " (along)" : ""}`}${f.defaulted ? " (default)" : ""}`));
+  for(const w of resolved.warnings) outLine(`  warning: ${w}`);
+  for(const e of resolved.errors) outLine(`  ERROR: ${e}`);
+  if(resolved.errors.length) process.exit(1);
+  if(planOutFile) {
+    fs.writeFileSync(planOutFile, buildScriptFromSteps(resolved) + "\n");
+    console.error(`wrote migration script: ${planOutFile} (${resolved.steps.length} steps)`);
+  }
+}
+
 function renderExplain() {
   outLine("");
   outLine(bold("Migration needs"));
@@ -2958,7 +3095,8 @@ outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`
     if(explain) renderExplain();
     if(outFile) writeOutFile();
   }
-  if(planPct !== null) {
+  if(planSpecFile || modelOutFile) runPlanSpec();
+  if(planPct !== null && !planSpecFile) {
     const plan = buildMigrationPlan(planPct);
     renderPlanSummary(plan);
     if(planOutFile) {
@@ -3379,7 +3517,7 @@ async function runTui() {
   }
 
   /* ---- Pane layout -------------------------------------------------------- */
-  const ALL_PANES = ["closures", "imports", "semantic", "deps"];
+  const ALL_PANES = ["needs", "plan", "closures", "imports", "semantic", "deps"];
 
   function panesToShow() {
     if(Array.isArray(state.openPanes)) return state.openPanes;
@@ -3704,6 +3842,13 @@ async function runTui() {
     if(!dp) return;
     const choice = dp.candidates[dp.cursor];
     if(!choice) return;
+    state.destPopover = null;
+
+    if(dp.target?.type === "decl") {
+      state.plan.decls[dp.target.name] = { mode: "move", dest: relPath(choice.destFile) };
+      flash(`${dp.target.name} -> ${relPath(choice.destFile)}`);
+      return replan();
+    }
 
     dp.item.classification = {
       ...dp.item.classification,
@@ -3715,8 +3860,14 @@ async function runTui() {
       reasons: [...(choice.reasons || []), "manual-override"],
     };
     dp.item.destLabel = choice.label;
-    state.destPopover = null;
-    runMoveForItem(dp.item); /* never returns: foreground mover, then process.exit */
+    /* the step of this function (if it is in the plan) follows */
+    const own = dp.item.rawName || dp.item.name;
+    const i = dp.target?.type === "step" ? dp.target.index : state.plan.steps.findIndex(st => st.names.includes(own));
+    if(i >= 0) setStepDest(i, choice.destFile);
+    else {
+      flash(`${own} -> ${relPath(choice.destFile)}`);
+      scheduleRender();
+    }
   }
 
   /* ---- Actions ------------------------------------------------------------ */
@@ -3780,13 +3931,11 @@ async function runTui() {
   }
 
   function toggleSelect() {
-    const list = activeList();
-    const it = list[state.cursor];
-    if(!it) return;
-    if(state.selected.has(it)) state.selected.delete(it);
-    else state.selected.add(it);
-    flash(state.selected.has(it) ? `selected ${it.name}` : `deselected ${it.name}`);
-    queueSemanticForSelected();
+    const it = activeList()[state.cursor];
+    const m = planItemOf(it);
+    if(!m) return flash(`${it?.name ?? "?"} is not migratable here`);
+    if(planPos().has(m.name)) removeName(m.name);
+    else addCurrent(false);
   }
 
   function jumpToItem(item, push = true) {
@@ -3876,6 +4025,258 @@ async function runTui() {
   }
 
   /* ---- Input handling ----------------------------------------------------- */
+  /* ---- Migration planner: plan state, "needs" rows, actions --------------- */
+  const planModel = buildPlanModel();
+  const PLAN_FILE = path.resolve(".migration-plan.json");
+  const PLAN_SCRIPT = path.resolve(".migration-plan.sh");
+  const relPath = f => path.relative(process.cwd(), f);
+  const itemByRaw = new Map(navigableItems.map(i => [i.rawName || i.name, i]));
+  const planItemOf = it => planModel.items[it?.rawName || it?.name] ?? null;
+  let planResolved = null;
+  state.plan = (() => {
+    try {
+      const s = normalizeSpec(JSON.parse(fs.readFileSync(PLAN_FILE, "utf8")));
+      if(s.source && path.resolve(s.source) !== path.resolve(file)) return normalizeSpec({ source: file });
+      return s;
+    } catch {
+      return normalizeSpec({ source: file });
+    }
+  })();
+  state.plan.source = file;
+  state.openPanes = ["needs", "plan"];
+  state.needsCursor = 0;
+  state.planCursor = 0;
+  state.confirmRun = 0;
+
+  function resolveNow() {
+    planResolved = resolvePlan(planModel, state.plan);
+    state.selected = new Set(state.plan.steps.flatMap(s => s.names).map(n => itemByRaw.get(n)).filter(Boolean));
+  }
+  function replan() {
+    resolveNow();
+    try {
+      fs.writeFileSync(PLAN_FILE, JSON.stringify(state.plan, null, 2) + "\n");
+    } catch {}
+    scheduleRender();
+  }
+  resolveNow();
+
+  const planPos = () => {
+    const pos = new Map();
+    state.plan.steps.forEach((s, i) => s.names.forEach(n => pos.set(n, i)));
+    return pos;
+  };
+
+  /* what the migration of one function needs, as rows; rows with `act` take decisions */
+  function needsRows(it) {
+    const m = planItemOf(it);
+    const rows = [];
+    const B = C.bold;
+    const R = C.reset;
+    const D = C.dim;
+    const head = t => rows.push({ text: B + t + R, blank: rows.length > 0 });
+    if(!m) {
+      rows.push({ text: D + "not migratable here (it has migratable children, or its name is not unique)" + R });
+      return rows;
+    }
+    const pos = planPos();
+    const at = pos.get(m.name);
+    rows.push({ text: at !== undefined ? `${C.green}in the plan${R}: step ${at + 1} -> ${state.plan.steps[at].dest}` : `${D}not in the plan: Space adds it, Alt-a adds it with its dependencies${R}` });
+    rows.push({ text: `${D}destination: ${R}${at !== undefined ? state.plan.steps[at].dest : m.dest}${D}  (Enter in the source list changes it)${R}` });
+    if(m.fnDeps.length) {
+      head("Migrate first");
+      for(const d of m.fnDeps) {
+        const dp = pos.get(d);
+        rows.push({ text: dp !== undefined && (at === undefined || dp < at) ? `  ${C.green}✓${R} ${d}  ${D}step ${dp + 1}${R}` : `  ${C.red}✗${R} ${d}  ${D}${dp === undefined ? "not in the plan" : `step ${dp + 1}, after this one`}${R}` });
+      }
+    }
+    /* top-level declarations the function needs, with what they need */
+    const names = [];
+    const queue = [...m.topDeps];
+    while(queue.length) {
+      const t = queue.shift();
+      if(names.includes(t) || !planModel.decls[t]) continue;
+      names.push(t);
+      for(const n of planModel.decls[t].needs) if(planModel.decls[n]) queue.push(n);
+    }
+    if(names.length) {
+      head("Top-level declarations  (a argument · m move to… · r default)");
+      for(const t of names) {
+        const dc = planModel.decls[t];
+        const chosen = state.plan.decls[t];
+        const eff = planResolved?.decls[t];
+        const fate = chosen ? (chosen.mode === "arg" ? "argument" : `move -> ${chosen.dest}`) : eff ? `${eff.mode === "arg" ? "argument" : `move -> ${eff.dest}${eff.along ? " (along)" : ""}`} (default)` : "default: moves along";
+        const wr = dc.writes.simple || dc.writes.complex ? ` · writes ${dc.writes.simple} "=" ${dc.writes.complex} "++/+="` : "";
+        rows.push({ text: `  ${C.cyan}${t}${R}  ${D}${dc.isVar ? "variable" : "function"} · ${dc.users.length} user(s)${wr}${R}`, act: { kind: "decl", name: t } });
+        rows.push({ text: `      ${chosen ? C.yellow : D}${fate}${R}`, cont: true });
+      }
+    }
+    const cl = Object.entries(m.closures);
+    if(cl.length) {
+      head("Closure variables  (a arg · s state · h helper · r default)");
+      for(const [v, strat] of cl) {
+        const key = `${m.name}.${v}`;
+        const chosen = state.plan.closures[key];
+        rows.push({ text: `  ${C.cyan}${v}${R}  ${chosen ? C.yellow + chosen + R : D + strat + " (default)" + R}`, act: { kind: "closure", name: v, key, strat } });
+      }
+    }
+    const errs = (planResolved?.errors ?? []).filter(e => e.includes(m.name) || names.some(t => e.startsWith(t)));
+    if(errs.length) {
+      head("Problems");
+      for(const e of errs) rows.push({ text: `  ${C.red}${e}${R}` });
+    }
+    return rows;
+  }
+  const needsActionable = it => needsRows(it).filter(r => r.act);
+
+  function planLines() {
+    const R = C.reset;
+    const D = C.dim;
+    const lines = [];
+    const steps = planResolved?.steps ?? [];
+    lines.push(`${C.bold}Plan${R}  ${D}${state.plan.steps.length} chosen · ${steps.length} steps${(planResolved?.errors.length ?? 0) ? ` · ${C.red}${planResolved.errors.length} problem(s)${R}${D}` : ""}${R}`);
+    if(!steps.length) lines.push(D + "  empty: Space on a function adds it" + R);
+    steps.forEach((st, i) => {
+      const own = st.kind === "fn" ? state.plan.steps.findIndex(s => s.names[0] === st.names[0]) : -1;
+      const cur = own >= 0 && own === state.planCursor && state.focus === "plan";
+      const how = [...Object.entries(st.liftArg).map(([f, v]) => `arg ${v.join(",")}`), ...Object.entries(st.liftHelper).map(([f, v]) => `helper ${v.join(",")}`), ...Object.entries(st.liftState).map(([f, v]) => `state ${v.join(",")}`)].join("; ");
+      const line = `${String(i + 1).padStart(2)}. ${st.kind === "state" ? C.magenta + "state " + R : ""}${C.cyan}${st.names.join("+")}${R} ${D}-> ${st.dest}${how ? `  [${how}]` : ""}${R}`;
+      lines.push((cur ? C.bgCursor : "") + (own >= 0 ? "▶ " : "  ") + line + (cur ? R : ""));
+    });
+    for(const w of planResolved?.warnings ?? []) lines.push(`${C.yellow}warning: ${w}${R}`);
+    for(const e of planResolved?.errors ?? []) lines.push(`${C.red}${e}${R}`);
+    lines.push("");
+    lines.push(D + "Plan keys: ↑↓ step · [ ] move · x remove · Enter dest · j jump · w write · g run" + R);
+    return lines;
+  }
+
+  /* ---- plan actions ---- */
+  function destOfItem(name) {
+    const it = itemByRaw.get(name);
+    return it ? relPath(it.classification.destFile) : planModel.items[name]?.dest;
+  }
+  function addCurrent(withDeps) {
+    const it = activeList()[state.cursor];
+    const m = planItemOf(it);
+    if(!m) return flash(`${it?.name ?? "?"} is not migratable here`);
+    if(planPos().has(m.name)) return flash(`${m.name} is in the plan already`);
+    if(withDeps) {
+      const r = addWithDeps(planModel, state.plan, m.name, destOfItem);
+      state.plan = r.spec;
+      flash(`added ${r.added.join(" → ")}`);
+    } else {
+      const c = canSelect(planModel, state.plan, m.name);
+      if(!c.ok) return flash(`${m.name} ${c.why}; Alt-a adds them first`);
+      state.plan.steps.push({ names: [m.name], dest: destOfItem(m.name) });
+      flash(`added ${m.name}`);
+    }
+    replan();
+  }
+  function removeName(name) {
+    const r = removeWithDependents(planModel, state.plan, name);
+    state.plan = r.spec;
+    flash(r.dropped.length > 1 ? `removed ${r.dropped.join(", ")} (they depend on ${name})` : `removed ${name}`);
+    state.planCursor = Math.max(0, Math.min(state.planCursor, state.plan.steps.length - 1));
+    replan();
+  }
+  function setStepDest(i, destAbs) {
+    state.plan.steps[i].dest = relPath(destAbs);
+    replan();
+  }
+  function writePlan() {
+    replan();
+    if(planResolved.errors.length) return flash(`${planResolved.errors.length} problem(s): ${planResolved.errors[0]}`);
+    fs.writeFileSync(PLAN_SCRIPT, buildScriptFromSteps(planResolved) + "\n");
+    flash(`wrote ${relPath(PLAN_FILE)} and ${relPath(PLAN_SCRIPT)} (${planResolved.steps.length} steps)`);
+    return true;
+  }
+  function runPlan() {
+    if(!planResolved.steps.length) return flash("the plan is empty");
+    if(state.confirmRun < Date.now()) {
+      state.confirmRun = Date.now() + 5000;
+      return flash(`press g again within 5 s to run ${planResolved.steps.length} steps on ${path.basename(file)} (backups; rollback: sh ${relPath(PLAN_SCRIPT)} rollback)`);
+    }
+    if(!writePlan()) return;
+    restore();
+    stdout.write(CLEAR);
+    const res = spawnSync("sh", [PLAN_SCRIPT], { stdio: "inherit" });
+    process.exit(res.error ? 1 : (res.status ?? 1));
+  }
+  function openDeclDestPopover(name) {
+    const dc = planModel.decls[name];
+    const stmt = topLevelDeclNodes.get(name);
+    if(!dc || !stmt) return;
+    const firstUser = state.plan.steps.find(s => s.names.some(n => planModel.items[n]?.topDeps.includes(name)));
+    const pseudo = {
+      name,
+      rawName: name,
+      start: stmt.start,
+      end: stmt.end,
+      node: stmt,
+      deps: { imports: new Set(), closures: new Map(), globals: new Set(), topDeps: new Set(), referencedOneliners: new Set() },
+      classification: { label: firstUser ? `${firstUser.dest} (ex)` : "(choose)", destFile: firstUser ? path.resolve(firstUser.dest) : "", destDir: "", isNewFile: false, score: 0, reasons: ["first user"] },
+    };
+    const candidates = destinationCandidates(pseudo);
+    state.destPopover = { item: pseudo, candidates, cursor: 0, scroll: 0, target: { type: "decl", name } };
+    scheduleRender();
+  }
+
+  /* keys of the "needs" and "plan" panes; true when consumed */
+  function plannerKey(s) {
+    if(state.focus === "needs") {
+      const it = activeList()[state.cursor];
+      const rows = needsActionable(it);
+      const row = rows[state.needsCursor];
+      if(s === "\x1b[A" || s === "\x1bOA") return (state.needsCursor = Math.max(0, state.needsCursor - 1), scheduleRender(), true);
+      if(s === "\x1b[B" || s === "\x1bOB") return (state.needsCursor = Math.min(rows.length - 1, state.needsCursor + 1), scheduleRender(), true);
+      if(!row) return false;
+      const { act } = row;
+      if(act.kind === "decl") {
+        if(s === "a") return ((state.plan.decls[act.name] = { mode: "arg" }), replan(), true);
+        if(s === "m" || s === "\r") return (openDeclDestPopover(act.name), true);
+        if(s === "r") return (delete state.plan.decls[act.name], replan(), true);
+      } else {
+        const set = v => ((state.plan.closures[act.key] = v), replan(), true);
+        if(s === "a") return set("arg");
+        if(s === "s") return set("state");
+        if(s === "h") return set("helper");
+        if(s === "r") return (delete state.plan.closures[act.key], replan(), true);
+      }
+      return false;
+    }
+    if(state.focus === "plan") {
+      const n = state.plan.steps.length;
+      if(s === "\x1b[A" || s === "\x1bOA") return (state.planCursor = Math.max(0, state.planCursor - 1), scheduleRender(), true);
+      if(s === "\x1b[B" || s === "\x1bOB") return (state.planCursor = Math.min(n - 1, state.planCursor + 1), scheduleRender(), true);
+      const step = state.plan.steps[state.planCursor];
+      if(s === "w") return (writePlan(), true);
+      if(s === "g") return (runPlan(), true);
+      if(!step) return false;
+      if(s === "[" || s === "]") {
+        const r = moveStep(planModel, state.plan, state.planCursor, s === "[" ? -1 : 1);
+        if(!r.ok) return (flash(r.why), true);
+        state.plan = r.spec;
+        state.planCursor += s === "[" ? -1 : 1;
+        return (replan(), true);
+      }
+      if(s === "x" || s === "\x1b[3~") return (removeName(step.names[0]), true);
+      if(s === "j") {
+        const it = itemByRaw.get(step.names[0]);
+        if(it) jumpToItem(it);
+        return true;
+      }
+      if(s === "\r") {
+        const it = itemByRaw.get(step.names[0]);
+        if(!it) return true;
+        const candidates = destinationCandidates(it);
+        state.destPopover = { item: it, candidates, cursor: 0, scroll: 0, target: { type: "step", index: state.planCursor } };
+        scheduleRender();
+        return true;
+      }
+    }
+    return false;
+  }
+
   function handleKey(buf) {
     const s = buf.toString("utf8");
 
@@ -3925,6 +4326,9 @@ async function runTui() {
       }
       return;
     }
+
+    /* the planner panes take their own keys (before the list and search handling) */
+    if((state.focus === "needs" || state.focus === "plan") && plannerKey(s)) return;
 
     /* While the search popover is active, ↑/↓ navigate the matches and keep
        the highlighted row visible inside the popover. */
@@ -4051,6 +4455,8 @@ async function runTui() {
       scheduleRender();
       return;
     }
+    /* the planner panes take their own keys */
+    if((state.focus === "needs" || state.focus === "plan") && plannerKey(s)) return;
     /* Scroll focused pane */
     if((s === "\x1b[5~" || s === "\x1b[6~" || s === "\x1b[A" || s === "\x1b[B") && state.focus !== "source") {
       const step = s === "\x1b[5~" || s === "\x1b[6~" ? Math.max(1, viewportRows() - 2) : 1;
@@ -4071,6 +4477,11 @@ async function runTui() {
     }
 
     if(s === "\x1b") {
+      if(state.focus === "needs" || state.focus === "plan") {
+        state.focus = "source";
+        scheduleRender();
+        return;
+      }
       if(state.popover) {
         closePopover();
         return;
@@ -4099,12 +4510,7 @@ async function runTui() {
 
     /* Modifier chords for actions */
     if(s === "\x13" || s === "\x1bs") {
-      const list = activeList();
-      if(list[state.cursor]) {
-        state.selected.add(list[state.cursor]);
-        flash(`selected ${list[state.cursor].name}`);
-        queueSemanticForSelected();
-      }
+      addCurrent(false);
       return;
     }
     if(s === "\x1bm") {
@@ -4116,6 +4522,23 @@ async function runTui() {
         if(!state.selected.has(it)) state.selected.add(it);
         queueSemanticForSelected();
       }
+      return;
+    }
+    if(s === "\x1ba") {
+      addCurrent(true);
+      return;
+    }
+    if(s === "\x1br") {
+      const it = activeList()[state.cursor];
+      if(it) runMoveForItem(it); /* never returns */
+      return;
+    }
+    if(s === "\x1bw") {
+      writePlan();
+      return;
+    }
+    if(s === "\x1bg") {
+      runPlan();
       return;
     }
     if(s === "\x1b1") {
@@ -4429,7 +4852,19 @@ async function runTui() {
       lines.push(B + title + R);
     };
 
-    if(name === "closures") {
+    if(name === "needs") {
+      const rows = needsRows(it);
+      const act = needsActionable(it);
+      const cur = state.focus === "needs" ? act[state.needsCursor] : null;
+      for(const r of rows) {
+        if(r.blank) lines.push("");
+        const hit = cur && r.act === cur.act;
+        lines.push(hit ? C.bgCursor + "▶" + r.text + C.reset : (r.act ? " " : "") + r.text);
+      }
+      return lines;
+    } else if(name === "plan") {
+      return planLines();
+    } else if(name === "closures") {
       pushSection(`Closures (${deps.closures.size})`);
       for(const [n, info] of deps.closures) {
         lines.push(`  ${CY}${n}${R} ${D}-> ${info.strategy}${R}`);
@@ -4781,7 +5216,10 @@ async function runTui() {
       .map(i => i.name)
       .slice(0, 6)
       .join(", ");
-    const selLine = selCount ? ` selected: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}` : " selection: (none — Space to toggle)";
+    const nErr = planResolved?.errors.length ?? 0;
+    const selLine = selCount
+      ? ` plan: ${selNames}${selCount > 6 ? ` …+${selCount - 6}` : ""}  (${planResolved?.steps.length ?? 0} steps${nErr ? `, ${nErr} problem(s)` : ""})`
+      : " plan: (empty — Space adds a function, Alt-a adds it with what it needs)";
     out.push(C.yellow + padTo(selLine, cols) + C.reset);
 
     if(state.searchActive || state.search.length > 0) {
@@ -4789,8 +5227,12 @@ async function runTui() {
     } else {
       const hint =
         state.focus !== "source"
-          ? ` ↑↓/PgUp/PgDn scroll "${state.focus}" pane · Tab cycle panes · Esc back to source `
-          : " type to search · ↑↓ move · Space toggle · Ctrl+S/Alt+S select · Enter move-to… · Tab into panes · Ctrl-C quit ";
+          ? state.focus === "needs"
+            ? " needs: ↑↓ row · a argument · m move to… · s state · h helper · r default · Tab next pane · Esc source "
+            : state.focus === "plan"
+              ? " plan: ↑↓ step · [ ] move · x remove · Enter dest · j jump · w write · g run · Tab next pane · Esc source "
+              : ` ↑↓/PgUp/PgDn scroll "${state.focus}" pane · Tab cycle panes · Esc back to source `
+          : " type to search · ↑↓ move · Space add/remove · Alt-a add+deps · Enter dest · Tab needs/plan · Alt-w write · Alt-g run · Ctrl-C quit ";
       out.push(C.dim + padTo(hint, cols) + C.reset);
     }
 
