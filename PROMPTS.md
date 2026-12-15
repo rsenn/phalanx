@@ -1277,3 +1277,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 00:15 - roman
 
 > plan the work that's described in improve-41-local-models-for-move.tmp improve-45-incremental-migration.tmp
+
+## 2026-12-16 00:50 - roman
+
+> i often just get "⚠ the model returned no text (finish=?)"  .. is  that really an empty message coming from the openai-endpoint resp. freellm gateway? or is it a bug? please investigate
+
+## 2026-12-16 00:52 - roman
+
+> write a bounded handoff prompt to fix this in improve-48-fix-empty-reply.tmp
+
+## 2026-12-16 00:54 - roman
+
+> you can use tools/triage.js to find a failing response..  search for these "no text" events and investigate further
+
+## 2026-12-16 00:56 - roman
+
+> update the improve-48-fix-empty-reply.tmp  instructions with what you know now

@@ -1,0 +1,144 @@
+# improve-48-fix-empty-reply: "the model returned no text (finish=?)" is a swallowed gateway error frame
+
+Target repo `/home/roman/Sources/phalanx`. Line numbers are for the working tree as of 2026-12-16; re-find the anchor
+text if they drifted. Do not call `spawn_agent`; pass an explicit `path` to every `grep`. Reply and write in English.
+
+## 0. Root cause (CONFIRMED live, 2026-12-16)
+
+`finish=?` means the stream had **no chunk with `finish_reason`**. Chain, verified end to end:
+
+1. 57 `the model returned no text (finish=?)` notes in `~/.cache/phalanx/sessions/*/transcript.jsonl`, joined by timestamp
+   to `~/.cache/phalanx/usage.jsonl` (the row ends 25-80 ms before the note): 25 are `agnes-2.5-flash`, 7
+   `nemotron-3-ultra:free`, 6 `Qwen3.8-27B`, rest various. Every one has `status 200`, **no `usage`**, no `error`, and
+   `ttfbMs` of about **15.0-17 s** (15023, 15067, 15098, 16768 ...).
+2. 15 s is the gateway's `REASONING_HOLD_MAX_MS` (`~/Sources/freellmapi/server/src/lib/fallback-loop.ts:245`): a model that
+   reasons 15 s with no text gets its headers flushed (`routes/proxy.ts:3017`, "#1642 long reasoning ... commit"), so
+   the client sees 200 and the gateway can no longer fail over.
+3. When the stream then ends with no content and no tool call, the gateway throws `empty completion from ...
+   (stream produced no content and no tool calls)` (`proxy.ts:3135`). Headers are already out, so the catch
+   (`proxy.ts:3282-3286`) writes `{"error":{"message":"Provider error (<route>): stream interrupted","type":"stream_error"}}`
+   plus `data: [DONE]` (`writeOpenAiSseError`, `:1436`). The real reason is replaced by "stream interrupted".
+   `docker logs freellmapi-freellmapi-1` shows it: `23:29:02 [Proxy] Mid-stream error from Agnes 2.5 Flash: empty
+   completion from Agnes 2.5 Flash (stream produced no content and no tool calls)`, 21 s after
+   `23:28:41 start 2d69bb ... agnes-2.5-flash req=auto` (6 of these in 24 h; the `Qwen3.8-27B: aborted` ones are client stops).
+4. `lib/clients/openai-client.js` `#readEvents` (`:755`) does `const delta = chunk?.choices?.[0]?.delta; if(!delta) continue;`
+   (`:795-796`). The error frame has no `choices`, so it is dropped; `[DONE]` sets `sawDone` (`:786-788`); at stream end
+   (`:831-836`) it returns `{ content: '', toolCalls: undefined }` as a success. `emptyReplyNote`
+   (`lib/session/usage-stats.js:161`) prints `the model returned no text (finish=?)`, and failover never sees an error.
+
+5. **Why failover would not run even for a thrown error** (checked in `repl.js`): sessions here use `--model auto`, and
+   `Failover.applies` is skipped for auto models (`repl.js:1955`, `!/^auto(:|$)/.test(client.model)`). For auto the
+   retry is `autoSkipHook` (`repl.js:1926-1936`, defined at `:6397`): it runs `/model skip` (benches the model that
+   served, picks the next) but only when the error **text** matches `isExhaustedError(text) || isUpstreamFailure(text) ||
+   isGone(e) || e.code === "timeout" || fail?.kind === "limit"`. `isUpstreamFailure(text)` (`repl.js:3965`) is the regex
+   `/upstream_failed|routed attempt\(s\) failed|upstream provider errors/i`; "stream interrupted" does not match it, so
+   a plain `throw` would print the error and stop the turn instead of skipping `agnes-2.5-flash`.
+
+So: the gateway **does** send an empty answer (a reasoning model that thinks and never answers, `agnes-2.5-flash` most),
+but it announces it as an error frame; phalanx swallows the frame. A phalanx bug on top of a gateway/model weakness.
+
+## 1. Decisions (write them into `doc/ARCHITECTURE.md` first, in the OpenAI client section)
+
+1. An SSE chunk with an `error` object ends the request with an error, never with an empty success. The error carries
+   the gateway's `message`, `type` and `code` (shown to the user and to the failover logic).
+2. A stream that ends with `[DONE]` but has no text, no tool call, no reasoning and no `finish_reason` is an error
+   too: `OpenAI: stream ended with no content and no finish_reason`.
+3. Both errors count as an upstream failure in **both** places that decide a retry: `Failover.isUpstreamFailure(err)`
+   (pinned sites; the 502 status does it) and the text test `isUpstreamFailure(text)` in `repl.js` (auto sessions,
+   `autoSkipHook` -> `/model skip`; add `stream interrupted|stream ended with no content` to its regex).
+   Effect for auto: the turn is asked again on the next model and the empty one is skipped for the session.
+4. Not changed: a reply that has a `finish_reason` but no text (that is a real model answer, `emptyReplyNote` keeps
+   handling it); the gateway; `emptyReplyNote` wording.
+
+## 2. Implementation, in order
+
+### Step 1: `lib/clients/openai-client.js`
+
+1. **Error frame, in `#readEvents` after `this.#bodyMeta(meta, chunk);` (`:~795`), before `if(!delta) continue;`:**
+   ```js
+   if(chunk?.error) throw new OpenAIError(chunk.error.status ?? (chunk.error.code === 'rate_limit_exceeded' ? 429 : 502), {}, JSON.stringify({ error: chunk.error }));
+   ```
+   `OpenAIError` (`:106`) builds the one-line message from `error.message` and sets `.code`, `.type`, `.detail`;
+   status 502 makes `Failover.isUpstreamFailure` (`lib/failover/failover.js:29`, `err.status >= 500`) true and 429
+   makes `isRateLimit` true. `chatStream` already catches, calls `#finishMeta(meta, e)` (sets `meta.error`) and
+   rethrows, so nothing else changes. Comment above it, in the project style (lowercase, 75 columns):
+   `/* the gateway reports a failure after the headers as a data: {"error":...} frame, then [DONE] */`
+2. **Empty-stream guard, in the `if(done)` block (`:~827-836`):** after the existing `if(!sawDone) throw ...` line add
+   ```js
+   if(!full && !toolCallsByIndex.size && !meta.reasoning && !meta.finish) throw new OpenAIError(502, {}, JSON.stringify({ error: { message: 'stream ended with no content and no finish_reason', type: 'stream_error' } }));
+   ```
+   (`meta.finish` is set by `#bodyMeta` from `choice.finish_reason`, `:439`; `meta.reasoning` is set at `:807`.)
+3. Check the non-stream path `#toResult` / `chat()` (`:~598-640`) for the same hole: a 200 JSON body with a top-level
+   `error` and no `choices`. If `chat()` does not throw on it, throw the same `OpenAIError(…, JSON.stringify({ error: data.error }))`.
+   If it already does, leave it and say so in the ChangeLog entry.
+
+4. **`repl.js:3965` `isUpstreamFailure(error)`** (and `isExhaustedError` `:3961`, same block): CLAUDE.md says a function
+   you edit in `repl.js` that is not boot wiring moves to `lib/`. Plan with `bun tools/extract-js.js`, move with
+   `bun tools/move-function.js` to `lib/failover/gateway-errors.js` (both functions, exported, imported back; record
+   the destination in `tools/dest-map.json`), then add the alternation
+   `|stream interrupted|stream ended with no content` to the regex. If the tool refuses (the working tree has
+   another migration in flight), do only the one-token regex edit in place (it does not grow `repl.js`), and add a
+   `TODO.md` line "move isUpstreamFailure/isExhaustedError to lib/failover/". Do not hand-copy.
+5. **Do not retry blindly.** A text with only `stream interrupted` after real content went out (a partial answer was
+   printed) must not re-ask silently: check that `#readEvents` has not yet passed any `onToken` text when the error
+   frame arrives (`full === ''`). If `full` is non-empty, throw the same error but add `err.partial = true`; do not
+   special-case it anywhere else in this task (record it in `TODO.md`).
+
+### Step 2: tests
+
+- `tests/test-openai-stream.js` (python3 server, helper `check`): it serves one fixed response. Make the handler pick
+  its answer from a path suffix or a `?case=` of the request line (`self.path`), and add three cases next to the
+  existing one (`OPENAI_API_URL` stays `http://127.0.0.1:${port}/v1`; use a new `OpenAIClient` per case):
+  - `error-frame`: `data: {"error":{"message":"Provider error (x/y): stream interrupted","type":"stream_error"}}`, then `data: [DONE]`.
+    Expect `chatStream` rejects, `e.name === 'OpenAIError'`, `e.message.includes('stream interrupted')`,
+    `e.type === 'stream_error'`, `Failover.applies(e) === true` (import from `../lib/failover/failover.js`).
+  - `empty`: only `data: [DONE]`. Expect rejects with message containing `no content and no finish_reason`.
+  - `empty-with-finish`: `data: {"choices":[{"delta":{},"finish_reason":"stop"}]}` then `[DONE]`. Expect it **resolves**
+    with `content === ''` and `meta.finish === 'stop'` (a real empty answer must still reach `emptyReplyNote`).
+  - keep the existing split-UTF-8 case and the abort check unchanged.
+  The model name is sent in the request body; to choose the case without changing the client, put it in the model
+  field (`new OpenAIClient({ model: 'error-frame' })`) and have the handler read it from the JSON body.
+- New `tests/test-gateway-errors.js` (after step 1.4): `isUpstreamFailure('OpenAI HTTP 502: Provider error (Agnes 2.5 Flash): stream interrupted') === true`,
+  the same for `OpenAI HTTP 502: stream ended with no content and no finish_reason`, and `=== false` for
+  `OpenAI HTTP 401: invalid api key`. If the move was refused, test through whatever the file exports, or skip this file
+  and say so in the ChangeLog entry.
+- `tests/test-empty-reply.js` stays as it is (the note is unchanged).
+
+### Step 3: docs and ChangeLog (same task)
+
+- `doc/ARCHITECTURE.md`: in the OpenAI client / failover text add the two rules of section 1 (error frame, empty stream
+  = upstream failure). Short, descending importance.
+- `ChangeLog` (GNU format, newest first, header per day and author, TAB before `* file (function):`, 75 columns):
+  `* lib/clients/openai-client.js (#readEvents): an error frame or an empty stream is an error, not an empty reply.`
+  and `* tests/test-openai-stream.js: cases for the error frame, the empty stream and an empty stop.`
+  and `* lib/failover/gateway-errors.js (isUpstreamFailure): ...` (or `repl.js (isUpstreamFailure)` if not moved).
+- `BUGS`: no entry needed unless Step 1.3 finds a hole you do not fix.
+
+## 3. Verify
+
+```
+qjsm tests/test-openai-stream.js && qjsm tests/test-empty-reply.js && qjsm tests/test-failover.js
+for t in tests/test-*.js; do qjsm "$t" >/dev/null 2>&1 || echo "FAIL $t"; done   # tty tests: script -qec
+cmake -S . -B build && sudo -n cmake --install build && sudo -n sv restart phalanxd
+```
+
+(If `tests/test-failover.js` does not exist, `ls tests | grep -i failover` and run what is there.)
+After the install say that running TUI sessions still need `/restart`. Live check once restarted (auto session on the gateway): when a long-reasoning model ends empty, the transcript must show
+`stream interrupted` and the `/model skip` note, then the same turn answered by another model; no `finish=?`. To find
+more cases later: join the transcripts' `returned no text` notes to `~/.cache/phalanx/usage.jsonl` by timestamp
+(rows with status 200, no usage, ttfbMs ~15000), or `docker logs freellmapi-freellmapi-1 | grep "Mid-stream error"`.
+
+## 4. Out of scope
+
+The gateway (`~/Sources/freellmapi`; follow-ups for the user: it should fail over or send a `finish_reason`/real message instead of the generic "stream interrupted" after a #1642 commit, and `agnes-2.5-flash` empties after long reasoning are worth a gateway cooldown), `emptyReplyNote` wording, `result.reasoning` for streamed replies (the stream
+returns only `{ content, toolCalls }`; reasoning is in `meta.reasoning`, separate task), retry counts, other clients
+(`ollama-client.js`, `gemini-client.js`: check only whether they swallow an error frame the same way and, if so, add a
+line to `TODO.md`, do not fix here). No bare `/tmp` paths: use repo temp files you delete.
+
+## 5. Working tree warning
+
+`lib/clients/ollama-client.js`, `lib/project/*`, `lib/agent/loop-control.js`, `tools/extract-js.js`, `ChangeLog`,
+`PROMPTS.md` and `doc/ARCHITECTURE.md` already carry **uncommitted changes from other tasks**. Do not revert them.
+Stage only this task's hunks (`git add -p ChangeLog doc/ARCHITECTURE.md`; `lib/clients/openai-client.js` and the test
+by name) or leave committing to the user. Commit rules: `commit-and-push.tmp`; no `Co-Authored-By` / `Claude-Session`
+trailers.
