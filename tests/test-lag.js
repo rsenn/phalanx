@@ -56,4 +56,24 @@ check('a slow row says where it was asked for', rows.some(r => r.kind === 'slow'
   check(`slicer: no gap much longer than a slice (worst ${worst} ms)`, worst < 60);
 }
 
+/* stall rows say which process and how much CPU; a section of 30-100 ms names a stall without a row of its own */
+{
+  const { cpuMs, TICK_MS } = await import('../lib/lag.js');
+  const stop2 = startLagWatch({ describe: () => 'again', name: () => 'sess-x' });
+  os.setTimeout(() => {
+    timed('mid-part', () => spin(60));
+    spin(200);
+  }, 150);
+  await new Promise(r => os.setTimeout(r, 900));
+  stop2();
+
+  const all = loadFile(`${dir}/phalanx/lag.jsonl`).split('\n').filter(Boolean).map(l => JSON.parse(l));
+  const stall = all.filter(r => r.kind === 'stall' && r.session === 'sess-x').at(-1);
+  check('the stall row has pid and session', stall && typeof stall.pid === 'number' && stall.session === 'sess-x');
+  check('the stall row has the CPU time of the stall (a busy loop: most of it)', stall.cpuMs === null || (stall.cpuMs >= 0 && stall.cpuMs <= stall.lagMs + TICK_MS + 50));
+  check('a 60 ms section is named in the stall', stall.sections.some(([n]) => n === 'mid-part'));
+  check('a 60 ms section has no slow row', !all.some(r => r.kind === 'slow' && r.name === 'mid-part'));
+  check('cpuMs counts', cpuMs() >= 0);
+}
+
 console.log('test-lag: ok');

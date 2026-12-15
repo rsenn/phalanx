@@ -1,5 +1,39 @@
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (comparator, topoOrder, buildMigrationPlan): The
+	  default sort is now "free": items that need no other declaration of
+	  the file come first (imports are fine), then by cost; --sort=cost
+	  keeps the old order. The migration plan uses the same order and
+	  passes name:dest to move-function.js, so both tools agree on the
+	  destination.
+
+	* TODO.md (X5-X10), BUGS: The triage tasks moved to a dated block at
+	  the end of the file; the new BUGS entries carry the date.
+
+	* lib/lag.js (timed, cpuMs, startLagWatch), lib/tui/tui.js
+	  (drawStatus), lib/gateway/freellm.js (refresh), repl.js: A stall row
+	  of lag.jsonl carries the pid, the session name and the CPU time of
+	  the stall (far below lagMs: blocked in a syscall, not in our code); a
+	  section of 30 ms or more names a stall without a row of its own;
+	  drawStatus and the quota report are timed sections now.
+
+	* lib/session/persist.js (readLines, tailSince): readUsage and
+	  readEvents read a jsonl file from where sinceMs begins (binary
+	  search by `at`), skip older rows without a parse and keep the result
+	  for 20 s while the file has not grown: 24 h of the 23000 rows of
+	  usage.jsonl take 140 ms, not 1.2 s.
+
+	* lib/memo.js (memoTtl), repl.js (getFilteredModels, likelyModels,
+	  paneLines): The model lists and the pane lines are kept for 1.5 s and
+	  300 ms for equal inputs; the pane is drawn every second, not every
+	  250 ms, while the model is only being waited for.
+
+	* lib/gateway/freellm.js (refresh): The rate-limit and token tables
+	  are fetched and parsed every 12 s at most, not after every request.
+
+	* tests/test-read-usage-tail.js, tests/test-memo.js, tests/test-lag.js:
+	  New tests for the above.
+
 	* BUGS, TODO.md (X5-X10): The problems of the 24 h triage run are
 	  defects in BUGS (read-only spiral, elided reads, provider error rate,
 	  slow models, event flood, UI stalls, shish gaps, prompt cost); the

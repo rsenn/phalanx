@@ -32,7 +32,7 @@ let minLines = 0;
 let maxLines = Infinity;
 let grep = null;
 let kind = null;
-let sortBy = "cost";
+let sortBy = "free";
 let colsOverride = null;
 let libRoot = "lib";
 let classThresh = 20;
@@ -55,6 +55,7 @@ let showHelp = false;
 let callerBiasThresh = 3;
 let excludePatterns = [];
 let onlyExisting = false;
+let maxBlockers = Infinity;
 const CATCHALL_FILES = new Set(["look", "util", "utils", "helpers", "misc", "common"]);
 let semanticAllowAnchoredOverride = true;
 
@@ -106,6 +107,7 @@ for(const a of argv) {
   else if(a.startsWith("--grep=")) grep = a.slice(7);
   else if(a.startsWith("--kind=")) kind = a.slice(7);
   else if(a.startsWith("--sort=")) sortBy = a.slice(7);
+  else if(a.startsWith("--max-blockers=")) maxBlockers = Number(a.slice(15));
   else if(a.startsWith("--cols=")) colsOverride = parseInt(a.slice(7), 10);
   else if(a.startsWith("--lib-dir=")) libRoot = a.slice(10);
   else if(a.startsWith("--thresh=")) classThresh = parseInt(a.slice(9), 10);
@@ -182,7 +184,8 @@ Selection & display
   --max=N                   Maximum line span
   --grep=PATTERN            Name filter (substring or /regex/flags)
   --kind=fn|class           Only functions or classes
-  --sort=KEY                Sort by: cost|gain|net|lines|hardness|score|name
+  --max-blockers=N          Plan only items needing at most N decls of this file (0 = free)
+  --sort=KEY                Sort by: free (default; fewest local deps first)|cost|gain|net|lines|hardness|score|name
                             (default: cost, cheapest first)
   --exclude=SPEC            Exclude matching items from display and plan.
                             SPEC forms:
@@ -291,7 +294,7 @@ if(showHelp || argv.includes("--help") || argv.includes("-h")) {
 
 if(!file) {
   console.error(
-    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--existing] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75] [--semantic] [--semantic-index=FILE] [--semantic-script=FILE] [--semantic-model=DIR] [--semantic-thresh=N] [--semantic-top=N] [--qjsm=CMD] [--semantic-margin=N] [--semantic-strong-thresh=N] [--semantic-strong-margin=N] [--semantic-no-override] [--semantic-no-anchored-override]",
+    "Usage: extract-js.js <file.js> [--all] [--top-only] [--depth=N] [--parent=NAME] [--exclude=SPEC] [--min=N] [--max=N] [--grep=PAT] [--kind=fn|class] [--sort=free|cost|gain|net|lines|hardness|score|name] [--cols=N] [--lib-dir=DIR] [--thresh=N] [--closures] [--code] [--json] [--out=FILE] [--plan[=PCT]] [--plan-out=FILE] [--existing] [--mover=PATH] [--smoke-test=CMD] [--commit] [--commit-msg=TPL] [--require-clean] [--no-rollback-on-fail] [--dep-order|--no-dep-order] [--no-color] [--thresholds=25,50,75] [--semantic] [--semantic-index=FILE] [--semantic-script=FILE] [--semantic-model=DIR] [--semantic-thresh=N] [--semantic-top=N] [--qjsm=CMD] [--semantic-margin=N] [--semantic-strong-thresh=N] [--semantic-strong-margin=N] [--semantic-no-override] [--semantic-no-anchored-override]",
   );
   process.exit(1);
 }
@@ -2035,6 +2038,8 @@ for(const it of migratableItems) {
     globalCount: deps.globals.size,
     closureCount: deps.closures.size,
     topDepCount: deps.topDeps.size,
+    /* decls of this file it needs: top-level names + enclosing-scope bindings */
+    blockers: deps.topDeps.size + deps.closures.size,
   };
 
   const isEntrypoint = it.name === "main" || it.rawName === "main" || (it.kind === "fn" && it.parent === null && /^main$|^run$|^cli$/.test(it.rawName || ""));
@@ -2200,7 +2205,7 @@ function topoOrder(items) {
 
   const ready = [];
   for(const it of items) if(inDeg.get(it) === 0) ready.push(it);
-  const sortReady = () => ready.sort((a, b) => a.cost - b.cost || b.net - a.net);
+  const sortReady = () => ready.sort((a, b) => a.blockers - b.blockers || a.cost - b.cost || b.net - a.net);
   sortReady();
 
   const out = [];
@@ -2310,7 +2315,9 @@ const comparator = (a, b) => {
   if(sortBy === "score") return b.score - a.score;
   if(sortBy === "net") return b.net - a.net || a.cost - b.cost;
   if(sortBy === "gain") return b.gain - a.gain || a.cost - b.cost;
-  return a.cost - b.cost || b.net - a.net;
+  if(sortBy === "cost") return a.cost - b.cost || b.net - a.net;
+  /* free (default): nothing local to migrate first, imports are fine */
+  return a.blockers - b.blockers || a.cost - b.cost || b.net - a.net;
 };
 
 shown.sort(comparator);
@@ -2373,6 +2380,7 @@ function buildMigrationPlan(targetPercent) {
   const eligible = enriched.filter(it => {
     if(it.hasNestedMigratableChildren) return false;
     if(it.isEntrypoint || it.name === "main" || it.rawName === "main") return false;
+    if(it.blockers > maxBlockers) return false;
     if(onlyExisting) {
       if(it.classification.isNewFile) return false;
       if((it.classification.score ?? 0) < classThresh) return false;
@@ -2387,7 +2395,7 @@ function buildMigrationPlan(targetPercent) {
     orderedItems = topo.order;
     cyclicItems = topo.leftover;
   } else {
-    orderedItems = [...eligible].sort((a, b) => a.cost - b.cost || b.net - a.net);
+    orderedItems = [...eligible].sort((a, b) => a.blockers - b.blockers || a.cost - b.cost || b.net - a.net);
   }
 
   const selected = [];
@@ -2557,7 +2565,10 @@ function buildMigrationPlan(targetPercent) {
   selected.forEach((it, i) => {
     const slot = i + 1;
     const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
-    const args = ["bun", shq(moverScript), shq(file), shq(it.name)];
+    /* name:dest so the mover uses the destination graded here */
+    const destFile = it.classification?.destFile;
+    const spec = destFile ? `${it.rawName || it.name}:${path.relative(process.cwd(), destFile)}` : it.name;
+    const args = ["bun", shq(moverScript), shq(file), shq(spec)];
     if(it.argClosures.length > 0) args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
     if(it.helperClosures?.length > 0) args.push(`--lift-helper=${shq(`${it.name}:${it.helperClosures.join(",")}`)}`);
     if(it.stateClosures.length > 0) args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
@@ -2845,7 +2856,7 @@ function renderTable() {
   const fixed = 4 + 6 + 6 + 4 + 4 + 4 + 7 + 7 + 6; /* idx kind lines imp top fun cost gain net */
   const nameW = Math.max(14, Math.min(40, termCols - fixed - 34));
   const destW = Math.max(12, Math.min(36, termCols - fixed - nameW - 3));
-  outLine(bold(`Migratable declarations in ${file} — sort=${sortBy} (cheapest first by default)`));
+  outLine(bold(`Migratable declarations in ${file} — sort=${sortBy} (no local deps first by default)`));
   outLine(dim(`${shown.length} shown of ${enriched.length} migratable · ${totalExtractable} extractable lines · thresholds ${thresholds.join("/")}% · lib=${effectiveLibRoot}`));
   outLine(
     dim(

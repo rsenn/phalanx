@@ -1189,3 +1189,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-15 20:25 - roman
 
 > back to the 8 problems and 8 improvements... please record them in BUGS and TODO.md
+
+## 2026-12-15 20:45 - roman
+
+> investigate the UI stalls, how could they be mitigated?
+
+## 2026-12-15 21:10 - roman
+
+> do steps 1-4
+
+## 2026-12-15 21:40 - roman
+
+> the previous 8 problems and improvements, are they recorded in BUGS and TODO.md?
+
+## 2026-12-15 21:55 - roman
+
+> do both

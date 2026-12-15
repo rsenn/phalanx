@@ -118,6 +118,7 @@ import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from "./lib/gatew
 import { externalIp } from "./lib/gateway/ip-check.js";
 import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from "./lib/events.js";
 import { startLagWatch, timed } from "./lib/lag.js";
+import { memoTtl } from "./lib/memo.js";
 import { contextUsage, renderContextUsage } from "./lib/tui/context-usage.js";
 import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from "./lib/tui/context-view.js";
 import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from "./lib/session/persist.js";
@@ -773,12 +774,13 @@ function setPhase(name, extra = {}) {
 
 /* the status pane is redrawn at most every PANE_MS: a fast model changes the phase several times a second */
 const PANE_MS = 250;
+const PANE_WAIT_MS = 1000; /* waiting for the first token nothing but the clock moves */
 let paneAt = 0;
 let paneTimer = null;
 function paneSoon() {
   if(!tui || paneTimer) return;
 
-  const wait = paneAt + PANE_MS - Date.now();
+  const wait = paneAt + (phase.name === "waiting" ? PANE_WAIT_MS : PANE_MS) - Date.now();
   const run = () => {
     paneTimer = null;
     paneAt = Date.now();
@@ -1204,7 +1206,14 @@ function netRoute(sock, rec) {
 }
 
 /** lines of the pane, width cells wide (Tui clips them) */
-const paneLines = (...args) => timed("paneLines", () => paneLinesNow(...args));
+/* the pane is drawn from several places in a burst (poll, phase change, resize): one build serves them for 300 ms */
+const paneLinesMemo = memoTtl(
+  (...args) => timed("paneLines", () => paneLinesNow(...args)),
+  (width, height) => [split.mode, width, height, phase.name, phase.tool, changes.length, split.git, split.sockets, paneAgent, subAgentInfo],
+  300,
+  2,
+);
+const paneLines = (...args) => paneLinesMemo(...args);
 function paneLinesNow(width, height) {
   const head = t => `\x1b[1;38;2;45;212;191m${t}\x1b[0m`;
 
@@ -1582,7 +1591,12 @@ function leftCell(id, now = Date.now()) {
  * the picks of /model next and /model skip: warm standby first, then by rating; the short list (default) holds the
  * models rated well or verified lately, `all` every candidate (the chooser scrolls)
  */
-const likelyModels = (...args) => timed("likelyModels", () => likelyModelsNow(...args));
+const likelyMemo = memoTtl(
+  (...args) => likelyModelsNow(...args),
+  (list, limit = 8, now, all = false, reserve = 3) => [list.map(m => m.name).join("\n"), limit, all, reserve, availability, exploration, standby.id, standby.state],
+  1500,
+);
+const likelyModels = (...args) => timed("likelyModels", () => likelyMemo(...args).slice());
 function likelyModelsNow(list, limit = 8, now = Date.now(), all = false, reserve = 3) {
   const capCache = loadModalities();
 
@@ -3867,7 +3881,14 @@ function providerText(m, avail) {
 }
 
 /** Returns all available models with metadata, filtering out skipped ones. */
-const getFilteredModels = (...args) => timed("getFilteredModels", () => getFilteredModelsNow(...args));
+/* the same inputs give the same list for 1.5 s: it costs about 100 ms and is asked for by every pane draw and failover check */
+const skippedSig = () => [...skippedModels].map(([k, v]) => `${k}:${v.until}`).join();
+const filteredMemo = memoTtl(
+  (...args) => getFilteredModelsNow(...args),
+  (known, remote, avail = availability) => [known, remote, avail, skippedSig(), keyScope.models, modelScope.set],
+  1500,
+);
+const getFilteredModels = (...args) => timed("getFilteredModels", () => filteredMemo(...args).slice());
 function getFilteredModelsNow(known, remote, avail = availability) {
   const now = Date.now();
   const models = [];
@@ -9012,7 +9033,7 @@ async function main() {
   for(const sig of [15, 1]) signal(sig, () => (flushState(), repl.exit(128 + sig)));
 
   /* where the loop stalls: /events lag, ~/.cache/phalanx/lag.jsonl (lib/lag.js) */
-  startLagWatch({ describe: () => `${phase.name}${phase.tool ? ` ${phase.tool}` : ""}` });
+  startLagWatch({ describe: () => `${phase.name}${phase.tool ? ` ${phase.tool}` : ""}`, name: () => opts.name });
   await repl.run();
   flushState();
 }
