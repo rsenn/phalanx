@@ -48,124 +48,125 @@
  *     independent of `TRAFFIC`.
  */
 
-import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
-import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from 'os';
-import { rmSync } from 'fs';
-import { OllamaClient } from './lib/clients/ollama-client.js';
-import { GeminiClient } from './lib/clients/gemini-client.js';
-import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-client.js';
-import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
-import { ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
-import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from './lib/failover/handoff.js';
-import { buildBrief, briefSize, lastBrief, storeBrief } from './lib/project/project-brief.js';
-import { exploreProject } from './lib/project/explore.js';
-import { briefFrom } from './lib/project/brief-from.js';
-import { Estimator, barLine } from './lib/tui/fluent-progress.js';
-import { startBridge, pickModel } from './lib/gateway/bridge-process.js';
-import { attachLimits, extractFileRefs, formatFileBlocks, formatFileRefs, SOURCE_EXT } from './lib/project/file-refs.js';
-import { saveAllBlocks } from './lib/project/file-blocks.js';
-import { ShellUi } from './lib/tui/shell-ui.js';
-import { startShellUi } from './lib/tui/shell-ui-server.js';
-import { astDetail, harnessAvailable } from './lib/agent/shell-ast.js';
-import { directEdit } from './lib/agent/direct-edit.js';
-import { elideOldTurns, elideToBudget } from './lib/agent/context-trim.js';
-import { AttachStore } from './lib/attach/attachments.js';
-import { readClipboardImage, readAttachmentFile } from './lib/attach/clipboard.js';
-import { modalityOf, loadModalities, capabilitiesOf } from './lib/gateway/modalities.js';
-import { Transcript } from './lib/session/transcript.js';
-import { replayChunks } from './lib/session/replay.js';
-import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
-import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
-import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
-import { fileMode, SKIP_DIRS } from './lib/match.js';
-import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
-import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
-import { SessionLog } from './lib/session/session-log.js';
-import { SessionStore } from './lib/session/session-store.js';
-import { Agent } from './lib/agent/agent.js';
-import { runCommand } from './lib/run-command.js';
-import { collectIngestFiles, ingestPrompt, foldNotes } from './lib/agent/ingest.js';
-import { isInterrupt, cooldownLeft } from './lib/failover/retry-gate.js';
-import { readingPrompt, parseReading, buildTriageHandoff } from './lib/triage-handoff.js';
-import { extractTextToolCalls } from './lib/clients/text-tool-calls.js';
-import { formatUsage } from './lib/session/usage.js';
-import { estimateCost } from './lib/clients/pricing.js';
-import { ageText } from './lib/tui/session-browser.js';
-import { shareSpinner } from './lib/tui/shared-spinner.js';
-import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
-import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from './lib/session/usage-stats.js';
-import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
-import { expandHome, toRelativePath, unquote } from './lib/paths.js';
-import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
-import { pickNext, probeModel, isTransient } from './lib/failover/standby.js';
-import { shouldAskAgain, withContinuation } from './lib/failover/continuation.js';
-import { diagnose } from './lib/agent/diagnose.js';
-import { modelHeadroom, platformShares } from './lib/gateway/headroom.js';
-import { editRejection, isCommentOnly, repeatsChange, asksForChange } from './lib/agent/edit-check.js';
-import { contextPaneLines } from './lib/tui/context-pane.js';
-import { quotaPaneLines } from './lib/tui/quota-pane.js';
-import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
-import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
-import { deepBudget } from './lib/gateway/probe-context.js';
-import { proxyLatency } from './lib/session/usage-baseline.js';
-import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from './lib/gateway/exploration.js';
-import { funnyName } from './lib/session/session-name.js';
-import { NetActivity } from './lib/tui/net-activity.js';
-import { traceChat } from './lib/clients/trace-chat.js';
-import { betterReason, stepText } from './lib/failover/takeover.js';
-import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from './lib/gateway/key-models.js';
-import { externalIp } from './lib/gateway/ip-check.js';
-import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
-import { startLagWatch, timed } from './lib/lag.js';
-import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
-import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
-import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from './lib/session/persist.js';
-import { hopLine, hopStyle } from './lib/failover/hop-line.js';
-import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
-import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
-import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
-import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
-import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pane.js';
-import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from './lib/config.js';
-import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings } from './lib/session/session-cache.js';
-import { findPeers, askPeer, peerAnswer } from './lib/agent/peer.js';
-import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from './lib/agent/skills.js';
-import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
-import { DelegateLocks } from './lib/agent/delegate-locks.js';
-import { checkNote } from './lib/agent/delegate-check.js';
-import { BackgroundAgents } from './lib/agent/background-agents.js';
-import { Delegates, KINDS, DELEGATE_NOTES, DELEGATE_REQUIRED, discoverGateway, memoryLines, plainModel } from './lib/agent/delegates.js';
-import { gatewayReport, reportText } from './lib/gateway/gateway-report.js';
-import { releaseRecovered } from './lib/gateway/skips.js';
-import { routingHealth } from './lib/gateway/routing-health.js';
-import { repairTurn } from './lib/failover/turn-repair.js';
-import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
-import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
-import { modelStatusTable } from './lib/gateway/model-status.js';
-import { recordLatency } from './lib/gateway/latency.js';
-import { Tui, listWidth } from './lib/tui/tui.js';
-import { siblingsOf } from './lib/gateway/siblings.js';
-import { loadRouteQueue } from './lib/gateway/route-queue.js';
-import { namedFiles } from './lib/agent/attach-files.js';
-import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
-import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from './lib/gateway/command-views.js';
-import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
-import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from './lib/project/resources.js';
-import { MarkdownStream } from './lib/tui/markdown.js';
-import { replyTrimmer, callHider } from './lib/reply-trim.js';
-import { isHarnessError } from './lib/agent/harness-error.js';
-import { done as doneQuip, slotQuip } from './lib/tui/quips.js';
-import { setDisplayRoot, relPaths, paintMarks } from './lib/rel-path.js';
-import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from './lib/tui/rawcolor.js';
-import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath } from './lib/look.js';
-import { stripAnsi } from 'terminal';
-import { enableCapabilities, queryCapabilities } from 'terminal/capabilities';
-import { keyValue, statusBar } from 'terminal/widgets';
-import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from './lib/ansi.js';
-import { keySectionTitles, keysText } from './lib/tui/keys-help.js';
-import { themeListLine } from './lib/tui/theme-editor.js';
-import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
+import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from "std";
+import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from "os";
+import { rmSync } from "fs";
+import { OllamaClient } from "./lib/clients/ollama-client.js";
+import { GeminiClient } from "./lib/clients/gemini-client.js";
+import { OpenAIClient, PROVIDERS, resolveProvider } from "./lib/clients/openai-client.js";
+import { Failover, failoverNote, skipNote } from "./lib/failover/failover.js";
+import { ProviderFallback, classify, isGone } from "./lib/clients/provider-fallback.js";
+import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from "./lib/failover/handoff.js";
+import { buildBrief, briefSize, lastBrief, storeBrief } from "./lib/project/project-brief.js";
+import { exploreProject } from "./lib/project/explore.js";
+import { briefFrom } from "./lib/project/brief-from.js";
+import { Estimator, barLine } from "./lib/tui/fluent-progress.js";
+import { startBridge, pickModel } from "./lib/gateway/bridge-process.js";
+import { attachLimits, extractFileRefs, formatFileBlocks, formatFileRefs, SOURCE_EXT } from "./lib/project/file-refs.js";
+import { saveAllBlocks } from "./lib/project/file-blocks.js";
+import { ShellUi } from "./lib/tui/shell-ui.js";
+import { startShellUi } from "./lib/tui/shell-ui-server.js";
+import { astDetail, harnessAvailable } from "./lib/agent/shell-ast.js";
+import { directEdit } from "./lib/agent/direct-edit.js";
+import { elideOldTurns, elideToBudget } from "./lib/agent/context-trim.js";
+import { AttachStore } from "./lib/attach/attachments.js";
+import { readClipboardImage, readAttachmentFile } from "./lib/attach/clipboard.js";
+import { modalityOf, loadModalities, capabilitiesOf } from "./lib/gateway/modalities.js";
+import { Transcript } from "./lib/session/transcript.js";
+import { replayChunks, renderExport } from "./lib/session/replay.js";
+import { agentColor, agentConsole, agentLines, AGENT_INK } from "./lib/agent-colors.js";
+import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from "./lib/agent/tool-requests.js";
+import { looksLikeBindingPrompt, bindingContext } from "./lib/project/binding-context.js";
+import { fileMode, SKIP_DIRS } from "./lib/match.js";
+import { ChatREPL, PrintError } from "./lib/tui/chat-repl.js";
+import { ControlSocket, controlDir, listSessions } from "./lib/agent/control-socket.js";
+import { SessionLog } from "./lib/session/session-log.js";
+import { SessionStore } from "./lib/session/session-store.js";
+import { Agent } from "./lib/agent/agent.js";
+import { runCommand } from "./lib/run-command.js";
+import { collectIngestFiles, ingestPrompt, foldNotes } from "./lib/agent/ingest.js";
+import { isInterrupt, cooldownLeft } from "./lib/failover/retry-gate.js";
+import { readingPrompt, parseReading, buildTriageHandoff } from "./lib/triage-handoff.js";
+import { extractTextToolCalls } from "./lib/clients/text-tool-calls.js";
+import { formatUsage } from "./lib/session/usage.js";
+import { estimateCost } from "./lib/clients/pricing.js";
+import { ageText } from "./lib/tui/session-browser.js";
+import { shareSpinner } from "./lib/tui/shared-spinner.js";
+import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from "./lib/session/session-env.js";
+import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from "./lib/session/usage-stats.js";
+import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from "./lib/agent/modes.js";
+import { expandHome, toRelativePath, unquote } from "./lib/paths.js";
+import { Gateway, FREELLM_URL } from "./lib/gateway/freellm.js";
+import { pickNext, probeModel, isTransient } from "./lib/failover/standby.js";
+import { shouldAskAgain, withContinuation } from "./lib/failover/continuation.js";
+import { diagnose } from "./lib/agent/diagnose.js";
+import { modelHeadroom, platformShares } from "./lib/gateway/headroom.js";
+import { editRejection, isCommentOnly, repeatsChange, asksForChange } from "./lib/agent/edit-check.js";
+import { contextPaneLines } from "./lib/tui/context-pane.js";
+import { quotaPaneLines } from "./lib/tui/quota-pane.js";
+import { changedKeys, inspectPayload } from "./lib/agent/inspect.js";
+import { PROFILE_NOTES, profileFor, toolLimits } from "./lib/agent/model-profiles.js";
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange, } from "./lib/agent/loop-control.js";
+import { deepBudget } from "./lib/gateway/probe-context.js";
+import { proxyLatency } from "./lib/session/usage-baseline.js";
+import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from "./lib/gateway/exploration.js";
+import { funnyName } from "./lib/session/session-name.js";
+import { NetActivity } from "./lib/tui/net-activity.js";
+import { traceChat } from "./lib/clients/trace-chat.js";
+import { betterReason, stepText } from "./lib/failover/takeover.js";
+import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from "./lib/gateway/key-models.js";
+import { externalIp } from "./lib/gateway/ip-check.js";
+import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from "./lib/events.js";
+import { startLagWatch, timed } from "./lib/lag.js";
+import { contextUsage, renderContextUsage } from "./lib/tui/context-usage.js";
+import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from "./lib/tui/context-view.js";
+import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from "./lib/session/persist.js";
+import { hopLine, hopStyle } from "./lib/failover/hop-line.js";
+import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from "./lib/tui/transcript-text.js";
+import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from "./lib/gateway/rating.js";
+import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress, } from "./lib/gateway/ip-fix.js";
+import { ipGroups, ipChangePanel, ipChangeParts } from "./lib/tui/ip-pane.js";
+import { netPaneLines, netCards, annotateRates, kindOf } from "./lib/tui/net-pane.js";
+import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from "./lib/config.js";
+import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings, } from "./lib/session/session-cache.js";
+import { findPeers, askPeer, peerAnswer } from "./lib/agent/peer.js";
+import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from "./lib/agent/skills.js";
+import { aboutRows as aboutRowsOf } from "./lib/session/about-rows.js";
+import { DelegateLocks } from "./lib/agent/delegate-locks.js";
+import { checkNote } from "./lib/agent/delegate-check.js";
+import { BackgroundAgents } from "./lib/agent/background-agents.js";
+import { Delegates, KINDS, DELEGATE_NOTES, DELEGATE_REQUIRED, discoverGateway, memoryLines, plainModel } from "./lib/agent/delegates.js";
+import { gatewayReport, reportText } from "./lib/gateway/gateway-report.js";
+import { releaseRecovered } from "./lib/gateway/skips.js";
+import { routingHealth } from "./lib/gateway/routing-health.js";
+import { repairTurn } from "./lib/failover/turn-repair.js";
+import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from "./lib/failover/fallback-trail.js";
+import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf, } from "./lib/gateway/availability.js";
+import { modelStatusTable } from "./lib/gateway/model-status.js";
+import { recordLatency } from "./lib/gateway/latency.js";
+import { Tui, listWidth } from "./lib/tui/tui.js";
+import { siblingsOf } from "./lib/gateway/siblings.js";
+import { loadRouteQueue } from "./lib/gateway/route-queue.js";
+import { namedFiles } from "./lib/agent/attach-files.js";
+import { paceWindows, recentRate, spanShort } from "./lib/gateway/pace.js";
+import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from "./lib/gateway/command-views.js";
+import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from "./lib/gateway/proxy-probe.js";
+import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from "./lib/project/resources.js";
+import { MarkdownStream } from "./lib/tui/markdown.js";
+import { replyTrimmer, callHider } from "./lib/reply-trim.js";
+import { isHarnessError } from "./lib/agent/harness-error.js";
+import { done as doneQuip, slotQuip } from "./lib/tui/quips.js";
+import { setDisplayRoot, relPaths, paintMarks } from "./lib/rel-path.js";
+import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from "./lib/tui/rawcolor.js";
+import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath, } from "./lib/look.js";
+import { stripAnsi } from "terminal";
+import { enableCapabilities, queryCapabilities } from "terminal/capabilities";
+import { keyValue, statusBar } from "terminal/widgets";
+import { piped, dim, red, green, wrapHanging, bgSgr, fgSgr } from "./lib/ansi.js";
+import { keySectionTitles, keysText } from "./lib/tui/keys-help.js";
+import { themeListLine } from "./lib/tui/theme-editor.js";
+import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE, } from "./lib/palette.js";
+import { wrapTask } from "./lib/tui/rewrap.js";
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -185,96 +186,151 @@ const DEFAULT_MAX_STALE = 4;
    response, even if no file was written. */
 const MAX_NUDGES = 2;
 
-
-const THINK_VALUES = ['detect', 'on', 'off', 'true', 'false', 'auto', 'low', 'medium', 'high'];
+const THINK_VALUES = ["detect", "on", "off", "true", "false", "auto", "low", "medium", "high"];
 
 const USAGE = [
-  'Usage: qjsm repl.js [OPTIONS]',
-  '',
-  'A Claude-Code-style REPL for a local Ollama model, Gemini, any OpenAI-compatible API or the chat-bridge.',
-  '',
-  '@Provider and model',
-  ['--provider NAME', 'freellm (default), ollama, gemini, openai, a curated OpenAI-compatible alias (cerebras, groq, mistral, together, openrouter), openai:NAME or bridge. An alias or openai:NAME reads NAME_API_KEY and NAME_API_URL (the URL defaults for curated ones) and needs --model. freellm is a freellmapi gateway (FREELLMAPI_URL, else http://localhost:3001/v1, key FREELLMAPI_KEY, else OPENAI_API_KEY), model auto. ollama without --model takes the first model `ollama list` shows. bridge starts examples/chat-bridge itself on a free port and uses it (models = the chat sites).'],
-  ['--model NAME', 'model to talk to; with bridge one is picked in turn unless given.'],
-  ['--model list', 'list the available chat models and exit (gemini, openai-compatible /models incl. chat-bridge; ollama via `ollama list`).'],
-  ['--sessions', 'list the saved sessions (key, age, messages, model, project, title) and exit.'],
-  ['--prune-sessions DAYS', 'delete the saved sessions not used for DAYS days (default 30) and exit; one that is running is kept.'],
-  ['--host HOST', 'API host (default localhost).'],
-  ['--port PORT', 'API port (default 11434).'],
-  ['--root DIR', 'project directory the model works in (default .).'],
-  '',
-  '@Conversation',
-  ['--no-takeover', 'the async exploration never offers a better model to take over the running task (it only logs it).'],
-  ['--no-auto-proxy', 'do not send the keys of keyless providers, and of providers with several keys while they are limited per IP address, through the socks proxy by itself (other keys go direct) (also /proxy auto off); it also keeps the exit address as it is when every keyless provider is exhausted (otherwise changed by itself, at most every 10 minutes).'],
-  ['--no-stream', 'wait for the whole reply instead of printing it as it arrives (streaming is the default; also /stream off).'],
-  ['--temperature T', 'sampling temperature (default 0.2).'],
-  ['--num-ctx N', 'context window requested from Ollama (default 16384; Ollama itself defaults to 4096).'],
+  "Usage: qjsm repl.js [OPTIONS]",
+  "",
+  "A Claude-Code-style REPL for a local Ollama model, Gemini, any OpenAI-compatible API or the chat-bridge.",
+  "",
+  "@Provider and model",
   [
-    '--think [MODE]',
+    "--provider NAME",
+    "freellm (default), ollama, gemini, openai, a curated OpenAI-compatible alias (cerebras, groq, mistral, together, openrouter), openai:NAME or bridge. An alias or openai:NAME reads NAME_API_KEY and NAME_API_URL (the URL defaults for curated ones) and needs --model. freellm is a freellmapi gateway (FREELLMAPI_URL, else http://localhost:3001/v1, key FREELLMAPI_KEY, else OPENAI_API_KEY), model auto. ollama without --model takes the first model `ollama list` shows. bridge starts examples/chat-bridge itself on a free port and uses it (models = the chat sites).",
+  ],
+  ["--model NAME", "model to talk to; with bridge one is picked in turn unless given."],
+  ["--model list", "list the available chat models and exit (gemini, openai-compatible /models incl. chat-bridge; ollama via `ollama list`)."],
+  ["--sessions", "list the saved sessions (key, age, messages, model, project, title) and exit."],
+  ["--prune-sessions DAYS", "delete the saved sessions not used for DAYS days (default 30) and exit; one that is running is kept."],
+  ["--host HOST", "API host (default localhost)."],
+  ["--port PORT", "API port (default 11434)."],
+  ["--root DIR", "project directory the model works in (default .)."],
+  "",
+  "@Conversation",
+  ["--no-takeover", "the async exploration never offers a better model to take over the running task (it only logs it)."],
+  [
+    "--no-auto-proxy",
+    "do not send the keys of keyless providers, and of providers with several keys while they are limited per IP address, through the socks proxy by itself (other keys go direct) (also /proxy auto off); it also keeps the exit address as it is when every keyless provider is exhausted (otherwise changed by itself, at most every 10 minutes).",
+  ],
+  ["--no-stream", "wait for the whole reply instead of printing it as it arrives (streaming is the default; also /stream off)."],
+  ["--temperature T", "sampling temperature (default 0.2)."],
+  ["--num-ctx N", "context window requested from Ollama (default 16384; Ollama itself defaults to 4096)."],
+  [
+    "--think [MODE]",
     'ollama: let the model think before answering. MODE is detect (default: on if `ollama show` lists the "thinking" capability, else off), on (default when the flag has no MODE), off, auto (send nothing, the model decides) or low|medium|high (gpt-oss). `on` errors on models without that capability; thinking is much slower on a model running partly on the CPU.',
   ],
-  ['--max-rounds N', 'tool-calling rounds per prompt (default 40).'],
-  ['--shell-ui PORT', 'serve the 3-pane view of shell_execute_harness (reasoning, AST with blocked nodes, execution) on http://127.0.0.1:PORT; display only, the y/n dialog stays in the terminal.'],
-  ['--max-stale N', 'rounds in a row that bring nothing new (no write, under 20% new result lines) after which the tools are withdrawn and the model answers from what it has (default 4, 0 = off).'],
-  ['--token-budget N', 'prompt+completion tokens one run may spend, checked before every model round (default 1000000 for a direct hosted provider: cerebras, gemini, openai:NAME; 0 = no limit, and the default for ollama and the freellm gateway). /budget shows and changes it.'],
-  ['--no-system', 'start without the built-in system prompt (tools and project scan stay); set one later with /system. For controllers that bring their own.'],
-  ['--no-tui', 'plain scrolling output instead of the full-terminal interface (input box and status line at the bottom). The TUI is used only when stdin and stdout are a terminal.'],
-  ['--failsafe', 'no system prompt, project scan, file attachment, tool loop or File: auto-write: just the bare conversation.'],
-  ['--mode MODE', `what the model may do without asking: ${MODES.join(', ')} (default ${DEFAULT_MODE}). plan: read-only, answers with a plan. auto: nothing asks. manual: every file change and command asks. edits: file changes run, commands ask. Shift-Tab (or Alt-Tab) cycles them.`],
-  ['--yes, -y', 'same as --mode auto: run_command and file changes without asking (unattended agents).'],
-  ['--fallback-model NAME', 'model to switch to when the current one fails (also /fallback).'],
-  ['--resume FILE', 'continue the session saved in FILE by /restart or the restart_harness tool (the file is deleted after loading).'],
-  ['--verbose', 'start with the verbose view on (Ctrl-O toggles it): full tool results, every request and response with the gateway headers.'],
-  '',
-  '@Chat sites (--provider bridge)',
-  ['--no-tools', 'offer the model no tools: files named in the prompt are attached as text and the model answers with whole `File: path` blocks, which are written to disk. For chat sites that ignore tool calls (chatgpt, duck, deepai).'],
-  ['--scan', 'also send the project scan at session start (off by default, the chat sites take limited messages).'],
-  ['--allow-paid', 'also use pay-as-you-go sites (openrouter); refused and skipped by default, they can cost money.'],
-  ['--cdp-host HOST', 'browser to drive (default 127.0.0.1).'],
-  ['--cdp-port PORT', 'browser debugging port (default 9222).'],
-  '',
-  '@Failover (when a chat model hits its limit)',
-  ['--no-failover', 'stay on the chosen model instead of switching to another.'],
-['--local-model NAME', 'local Ollama model as the last-resort failover when the endpoint refuses (bad key), is out of quota or down. Without it a failure never falls back to a local model.'],
-  ['--self-edit', 'let the model change phalanx\'s own files (when it runs from the source tree) without asking, even in auto mode; without it every such edit asks and is never remembered.'],
-  ['--worker', 'run as a worker for other phalanx instances: listens (--listen), never delegates itself; a session on the same --root may hand it tasks (spawn_agent kind ..., /delegate), so jobs can run on another --provider'],
-  ['--no-delegate', 'do not tell the model it may hand documentation, build wiring, summaries and repetitive jobs to weaker sub-agent models (/delegate)'],
-  ['--standby', 'with a freellmapi gateway: keep the model the gateway would use next probed and warm, as a switch-over target and sub-agent model (/standby)'],
-  ['--compact-at PCT', 'compact the conversation (older turns summarized by a local model, as for a failover) when it uses this percent of the context window (default 80, 0 = never). /compact does it at once.'],
-  ['--first-token-timeout SECS', 'a streamed request that shows no first token or reasoning within SECS seconds is cancelled and fails over like an error (default 90, 0 = off).'],
-  ['--no-handoff', 'replay the whole conversation to the next model instead of compacting it.'],
-  ['--handoff-turns N', 'turns kept verbatim when compacting (default 3); older ones are summarized.'],
-  ['--handoff-model NAME', 'local ollama model that writes the summary (default qwen3:4b-instruct).'],
-  '',
-  '@Control and debugging',
-  ['--listen [PATH]', 'open a control socket so another process (phalanx-ctl, Claude Code) can type into this session and read its output.'],
-  ['--name NAME', 'session name for --listen (default: the model name, made unique); phalanx-ctl -s NAME picks it among several.'],
-  ['-x, --debug', 'log raw request/response JSON to ~/.cache/phalanx/logs/DATE-TIME-NAME-PROVIDER.log (same as setting DEBUG=1).'],
-  ['-h, --help', 'show this help and exit.'],
-  '',
-  '@Web console (phalanxd, a separate program)',
-  ['phalanxd', 'the web page for the --listen sessions of one user: a runit service that runs web/server.js on qjsm (127.0.0.1:8099 by default; `sv status phalanxd`, `sv restart phalanxd`); installed with the harness, see README "Web console".'],
-  '',
-  '@Environment',
-  ['DEBUG=1', 'same as --debug; also prints lws ERR/WARN/USER lines to the terminal.'],
-  ['TRAFFIC=PATH', 'log native socket-level RX/TX traffic to that file.'],
-  ['GEMINI_API_KEY', 'API key for --provider gemini.'],
-  ['OPENAI_API_KEY', 'API key for --provider openai (and freellm, unless FREELLMAPI_KEY is set).'],
-  ['OPENAI_API_URL', 'base URL for --provider openai.'],
-['NAME_API_KEY, NAME_API_URL', 'key and base URL for --provider NAME (cerebras, groq, mistral, together, openrouter) or openai:NAME; the URL has a default for the listed ones.'],
-  ['FREELLMAPI_KEY, FREELLMAPI_URL', 'unified key and base URL of a freellmapi gateway, for --provider freellm.'],
-  ['FREELLMAPI_DASHBOARD_TOKEN', 'dashboard session token of the gateway; with it /gateway quota and the status line show per-model quotas (requests and tokens per minute/day, monthly budget). FREELLMAPI_EMAIL + FREELLMAPI_PASSWORD log in instead.'],
-  '',
-  '@Examples',
-  ['qjsm repl.js', 'chat with the default local Ollama model.'],
-  ['qjsm repl.js --provider gemini --no-stream', 'Gemini, the whole reply printed at once.'],
-  ['qjsm repl.js --provider freellm --model auto:smart', 'free models behind a local freellmapi; /usage and /gateway show where each request went.'],
-  ['qjsm repl.js --provider bridge --no-tools', 'free chat sites through chat-bridge.'],
+  ["--max-rounds N", "tool-calling rounds per prompt (default 40)."],
+  ["--shell-ui PORT", "serve the 3-pane view of shell_execute_harness (reasoning, AST with blocked nodes, execution) on http://127.0.0.1:PORT; display only, the y/n dialog stays in the terminal."],
+  ["--max-stale N", "rounds in a row that bring nothing new (no write, under 20% new result lines) after which the tools are withdrawn and the model answers from what it has (default 4, 0 = off)."],
+  [
+    "--token-budget N",
+    "prompt+completion tokens one run may spend, checked before every model round (default 1000000 for a direct hosted provider: cerebras, gemini, openai:NAME; 0 = no limit, and the default for ollama and the freellm gateway). /budget shows and changes it.",
+  ],
+  ["--no-system", "start without the built-in system prompt (tools and project scan stay); set one later with /system. For controllers that bring their own."],
+  ["--no-tui", "plain scrolling output instead of the full-terminal interface (input box and status line at the bottom). The TUI is used only when stdin and stdout are a terminal."],
+  ["--failsafe", "no system prompt, project scan, file attachment, tool loop or File: auto-write: just the bare conversation."],
+  [
+    "--mode MODE",
+    `what the model may do without asking: ${MODES.join(", ")} (default ${DEFAULT_MODE}). plan: read-only, answers with a plan. auto: nothing asks. manual: every file change and command asks. edits: file changes run, commands ask. Shift-Tab (or Alt-Tab) cycles them.`,
+  ],
+  ["--yes, -y", "same as --mode auto: run_command and file changes without asking (unattended agents)."],
+  ["--fallback-model NAME", "model to switch to when the current one fails (also /fallback)."],
+  ["--resume FILE", "continue the session saved in FILE by /restart or the restart_harness tool (the file is deleted after loading)."],
+  ["--verbose", "start with the verbose view on (Ctrl-O toggles it): full tool results, every request and response with the gateway headers."],
+  "",
+  "@Chat sites (--provider bridge)",
+  [
+    "--no-tools",
+    "offer the model no tools: files named in the prompt are attached as text and the model answers with whole `File: path` blocks, which are written to disk. For chat sites that ignore tool calls (chatgpt, duck, deepai).",
+  ],
+  ["--scan", "also send the project scan at session start (off by default, the chat sites take limited messages)."],
+  ["--allow-paid", "also use pay-as-you-go sites (openrouter); refused and skipped by default, they can cost money."],
+  ["--cdp-host HOST", "browser to drive (default 127.0.0.1)."],
+  ["--cdp-port PORT", "browser debugging port (default 9222)."],
+  "",
+  "@Failover (when a chat model hits its limit)",
+  ["--no-failover", "stay on the chosen model instead of switching to another."],
+  ["--local-model NAME", "local Ollama model as the last-resort failover when the endpoint refuses (bad key), is out of quota or down. Without it a failure never falls back to a local model."],
+  ["--self-edit", "let the model change phalanx's own files (when it runs from the source tree) without asking, even in auto mode; without it every such edit asks and is never remembered."],
+  [
+    "--worker",
+    "run as a worker for other phalanx instances: listens (--listen), never delegates itself; a session on the same --root may hand it tasks (spawn_agent kind ..., /delegate), so jobs can run on another --provider",
+  ],
+  ["--no-delegate", "do not tell the model it may hand documentation, build wiring, summaries and repetitive jobs to weaker sub-agent models (/delegate)"],
+  ["--standby", "with a freellmapi gateway: keep the model the gateway would use next probed and warm, as a switch-over target and sub-agent model (/standby)"],
+  [
+    "--compact-at PCT",
+    "compact the conversation (older turns summarized by a local model, as for a failover) when it uses this percent of the context window (default 80, 0 = never). /compact does it at once.",
+  ],
+  ["--first-token-timeout SECS", "a streamed request that shows no first token or reasoning within SECS seconds is cancelled and fails over like an error (default 90, 0 = off)."],
+  ["--no-handoff", "replay the whole conversation to the next model instead of compacting it."],
+  ["--handoff-turns N", "turns kept verbatim when compacting (default 3); older ones are summarized."],
+  ["--handoff-model NAME", "local ollama model that writes the summary (default qwen3:4b-instruct)."],
+  "",
+  "@Control and debugging",
+  ["--listen [PATH]", "open a control socket so another process (phalanx-ctl, Claude Code) can type into this session and read its output."],
+  ["--name NAME", "session name for --listen (default: the model name, made unique); phalanx-ctl -s NAME picks it among several."],
+  ["-x, --debug", "log raw request/response JSON to ~/.cache/phalanx/logs/DATE-TIME-NAME-PROVIDER.log (same as setting DEBUG=1)."],
+  ["-h, --help", "show this help and exit."],
+  "",
+  "@Web console (phalanxd, a separate program)",
+  [
+    "phalanxd",
+    'the web page for the --listen sessions of one user: a runit service that runs web/server.js on qjsm (127.0.0.1:8099 by default; `sv status phalanxd`, `sv restart phalanxd`); installed with the harness, see README "Web console".',
+  ],
+  "",
+  "@Environment",
+  ["DEBUG=1", "same as --debug; also prints lws ERR/WARN/USER lines to the terminal."],
+  ["TRAFFIC=PATH", "log native socket-level RX/TX traffic to that file."],
+  ["GEMINI_API_KEY", "API key for --provider gemini."],
+  ["OPENAI_API_KEY", "API key for --provider openai (and freellm, unless FREELLMAPI_KEY is set)."],
+  ["OPENAI_API_URL", "base URL for --provider openai."],
+  ["NAME_API_KEY, NAME_API_URL", "key and base URL for --provider NAME (cerebras, groq, mistral, together, openrouter) or openai:NAME; the URL has a default for the listed ones."],
+  ["FREELLMAPI_KEY, FREELLMAPI_URL", "unified key and base URL of a freellmapi gateway, for --provider freellm."],
+  [
+    "FREELLMAPI_DASHBOARD_TOKEN",
+    "dashboard session token of the gateway; with it /gateway quota and the status line show per-model quotas (requests and tokens per minute/day, monthly budget). FREELLMAPI_EMAIL + FREELLMAPI_PASSWORD log in instead.",
+  ],
+  "",
+  "@Examples",
+  ["qjsm repl.js", "chat with the default local Ollama model."],
+  ["qjsm repl.js --provider gemini --no-stream", "Gemini, the whole reply printed at once."],
+  ["qjsm repl.js --provider freellm --model auto:smart", "free models behind a local freellmapi; /usage and /gateway show where each request went."],
+  ["qjsm repl.js --provider bridge --no-tools", "free chat sites through chat-bridge."],
 ];
 
 function parseArgs(argv) {
   loadEnvFile(); /* ~/.config/phalanx/env, before anything reads FREELLMAPI_* */
-  const base = { ...{ requestReserve: 3, waitOnLimit: true, maxWaitMs: 24 * 3600e3, mode: DEFAULT_MODE, provider: 'freellm', model: undefined, host: 'localhost', port: 11434, root: '.', stream: true, debug: false, failsafe: false, numCtx: 16384, temperature: 0.2, maxRounds: DEFAULT_MAX_ROUNDS, maxStale: DEFAULT_MAX_STALE, yes: false, listen: undefined, noSystem: false, name: undefined, think: 'detect', resume: undefined, fallbackModel: undefined, compactAt: 80, sessionId: undefined }, ...globalSettings() };
+  const base = {
+    ...{
+      requestReserve: 3,
+      waitOnLimit: true,
+      maxWaitMs: 24 * 3600e3,
+      mode: DEFAULT_MODE,
+      provider: "freellm",
+      model: undefined,
+      host: "localhost",
+      port: 11434,
+      root: ".",
+      stream: true,
+      debug: false,
+      failsafe: false,
+      numCtx: 16384,
+      temperature: 0.2,
+      maxRounds: DEFAULT_MAX_ROUNDS,
+      maxStale: DEFAULT_MAX_STALE,
+      yes: false,
+      listen: undefined,
+      noSystem: false,
+      name: undefined,
+      think: "detect",
+      resume: undefined,
+      fallbackModel: undefined,
+      compactAt: 80,
+      sessionId: undefined,
+    },
+    ...globalSettings(),
+  };
   /* the options the command line sets (not the defaults or settings.json): saved session settings never override them */
   const given = new Set();
   const opts = new Proxy(base, { set: (t, k, v) => (given.add(k), (t[k] = v), true) });
@@ -282,58 +338,59 @@ function parseArgs(argv) {
 
   for(let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if(arg === '--provider') opts.provider = argv[++i];
-    else if(arg === '--model') opts.model = argv[++i]?.trim(); // trim() also drops a pasted no-break space
-    else if(arg === '--host') opts.host = argv[++i];
-    else if(arg === '--port') opts.port = +argv[++i];
-    else if(arg === '--root') opts.root = argv[++i];
-    else if(arg === '--no-failover') opts.noFailover = true;
-    else if(arg === '--local-model') opts.localModel = argv[++i];
-    else if(arg === '--no-delegate') opts.noDelegate = true;
-    else if(arg === '--worker') opts.worker = true;
-    else if(arg === '--no-tools') opts.noTools = true;
-    else if(arg === '--no-tui') opts.noTui = true;
-    else if(arg === '--scan') opts.scan = true;
-    else if(arg === '--allow-paid') opts.allowPaid = true;
-    else if(arg === '--first-token-timeout') opts.firstTokenSecs = +argv[++i];
-    else if(arg === '--no-handoff') opts.noHandoff = true;
-    else if(arg === '--self-edit') opts.selfEdit = true;
-    else if(arg === '--compact-at') opts.compactAt = +argv[++i];
-    else if(arg === '--standby') opts.standby = true;
-    else if(arg === '--handoff-turns') opts.handoffTurns = +argv[++i];
-    else if(arg === '--handoff-model') opts.handoffModel = argv[++i];
-    else if(arg === '--cdp-host') opts.cdpHost = argv[++i];
-    else if(arg === '--cdp-port') opts.cdpPort = +argv[++i];
-    else if(arg === '--stream') opts.stream = true;
-    else if(arg === '--no-stream') opts.stream = false;
-    else if(arg === '--no-takeover') opts.noTakeover = true;
-    else if(arg === '--no-auto-proxy') opts.noAutoProxy = true;
-    else if(arg === '-x' || arg === '--debug') opts.debug = true;
-    else if(arg === '--failsafe') opts.failsafe = true;
-    else if(arg === '--no-system') opts.noSystem = true;
-    else if(arg === '--name') opts.name = argv[++i]?.trim();
-    else if(arg === '--think') {
+    if(arg === "--provider") opts.provider = argv[++i];
+    else if(arg === "--model")
+      opts.model = argv[++i]?.trim(); // trim() also drops a pasted no-break space
+    else if(arg === "--host") opts.host = argv[++i];
+    else if(arg === "--port") opts.port = +argv[++i];
+    else if(arg === "--root") opts.root = argv[++i];
+    else if(arg === "--no-failover") opts.noFailover = true;
+    else if(arg === "--local-model") opts.localModel = argv[++i];
+    else if(arg === "--no-delegate") opts.noDelegate = true;
+    else if(arg === "--worker") opts.worker = true;
+    else if(arg === "--no-tools") opts.noTools = true;
+    else if(arg === "--no-tui") opts.noTui = true;
+    else if(arg === "--scan") opts.scan = true;
+    else if(arg === "--allow-paid") opts.allowPaid = true;
+    else if(arg === "--first-token-timeout") opts.firstTokenSecs = +argv[++i];
+    else if(arg === "--no-handoff") opts.noHandoff = true;
+    else if(arg === "--self-edit") opts.selfEdit = true;
+    else if(arg === "--compact-at") opts.compactAt = +argv[++i];
+    else if(arg === "--standby") opts.standby = true;
+    else if(arg === "--handoff-turns") opts.handoffTurns = +argv[++i];
+    else if(arg === "--handoff-model") opts.handoffModel = argv[++i];
+    else if(arg === "--cdp-host") opts.cdpHost = argv[++i];
+    else if(arg === "--cdp-port") opts.cdpPort = +argv[++i];
+    else if(arg === "--stream") opts.stream = true;
+    else if(arg === "--no-stream") opts.stream = false;
+    else if(arg === "--no-takeover") opts.noTakeover = true;
+    else if(arg === "--no-auto-proxy") opts.noAutoProxy = true;
+    else if(arg === "-x" || arg === "--debug") opts.debug = true;
+    else if(arg === "--failsafe") opts.failsafe = true;
+    else if(arg === "--no-system") opts.noSystem = true;
+    else if(arg === "--name") opts.name = argv[++i]?.trim();
+    else if(arg === "--think") {
       const v = argv[i + 1];
       if(v !== undefined && THINK_VALUES.includes(v)) i++;
-      opts.think = v !== undefined && THINK_VALUES.includes(v) ? (v === 'on' || v === 'true' ? true : v === 'off' || v === 'false' ? false : v) : true;
-    } else if(arg === '--num-ctx') opts.numCtx = +argv[++i];
-    else if(arg === '--temperature') opts.temperature = +argv[++i];
-    else if(arg === '--max-rounds') opts.maxRounds = +argv[++i];
-    else if(arg === '--request-reserve') opts.requestReserve = +argv[++i];
-    else if(arg === '--no-wait-on-limit') opts.waitOnLimit = false;
-    else if(arg === '--no-sibling-fallback') opts.siblingFallback = false;
-    else if(arg === '--max-stale') opts.maxStale = +argv[++i];
-    else if(arg === '--shell-ui') opts.shellUi = +argv[++i];
-    else if(arg === '--token-budget') opts.tokenBudget = +argv[++i];
-    else if(arg === '--yes' || arg === '-y') opts.mode = 'auto';
-    else if(arg === '--mode') opts.mode = argv[++i];
-    else if(arg === '--verbose') (ui.verbose = true), (opts.verbose = true);
-    else if(arg === '--listen') opts.listen = argv[i + 1] && !argv[i + 1].startsWith('-') ? argv[++i] : '';
-    else if(arg === '--resume') opts.resume = argv[++i];
-    else if(arg === '--fallback-model') opts.fallbackModel = argv[++i];
-    else if(arg === '--sessions') opts.listSessions = true;
-    else if(arg === '--prune-sessions') opts.pruneSessions = +argv[++i] || 30;
-    else if(arg === '--help' || arg === '-h') {
+      opts.think = v !== undefined && THINK_VALUES.includes(v) ? (v === "on" || v === "true" ? true : v === "off" || v === "false" ? false : v) : true;
+    } else if(arg === "--num-ctx") opts.numCtx = +argv[++i];
+    else if(arg === "--temperature") opts.temperature = +argv[++i];
+    else if(arg === "--max-rounds") opts.maxRounds = +argv[++i];
+    else if(arg === "--request-reserve") opts.requestReserve = +argv[++i];
+    else if(arg === "--no-wait-on-limit") opts.waitOnLimit = false;
+    else if(arg === "--no-sibling-fallback") opts.siblingFallback = false;
+    else if(arg === "--max-stale") opts.maxStale = +argv[++i];
+    else if(arg === "--shell-ui") opts.shellUi = +argv[++i];
+    else if(arg === "--token-budget") opts.tokenBudget = +argv[++i];
+    else if(arg === "--yes" || arg === "-y") opts.mode = "auto";
+    else if(arg === "--mode") opts.mode = argv[++i];
+    else if(arg === "--verbose") ((ui.verbose = true), (opts.verbose = true));
+    else if(arg === "--listen") opts.listen = argv[i + 1] && !argv[i + 1].startsWith("-") ? argv[++i] : "";
+    else if(arg === "--resume") opts.resume = argv[++i];
+    else if(arg === "--fallback-model") opts.fallbackModel = argv[++i];
+    else if(arg === "--sessions") opts.listSessions = true;
+    else if(arg === "--prune-sessions") opts.pruneSessions = +argv[++i] || 30;
+    else if(arg === "--help" || arg === "-h") {
       console.log(formatUsage(USAGE));
       exit(0);
     }
@@ -343,28 +400,35 @@ function parseArgs(argv) {
 
   /* openai, a curated alias (cerebras) or openai:NAME: an OpenAI-compatible
      endpoint reading NAME_API_KEY / NAME_API_URL (see lib/clients/openai-client.js) */
-  const alias = ['ollama', 'gemini', 'freellm', 'bridge'].includes(opts.provider) ? null : resolveProvider(opts.provider);
+  const alias = ["ollama", "gemini", "freellm", "bridge"].includes(opts.provider) ? null : resolveProvider(opts.provider);
   if(alias) {
-    opts.provider = 'openai';
-    if(alias.name !== 'openai') {
+    opts.provider = "openai";
+    if(alias.name !== "openai") {
       opts.label = alias.name;
       opts.apiKeyEnv = alias.apiKeyEnv;
       opts.apiUrlEnv = alias.apiUrlEnv;
       opts.defaultBaseUrl = alias.defaultBaseUrl;
     }
-  } else if(!['ollama', 'gemini', 'freellm', 'bridge'].includes(opts.provider)) {
-    console.log(red(`error: --provider must be "ollama", "gemini", "openai", "openai:NAME", ${Object.keys(PROVIDERS).filter(n => n !== 'openai').map(n => `"${n}"`).join(', ')}, "freellm" or "bridge", got "${opts.provider}"`));
+  } else if(!["ollama", "gemini", "freellm", "bridge"].includes(opts.provider)) {
+    console.log(
+      red(
+        `error: --provider must be "ollama", "gemini", "openai", "openai:NAME", ${Object.keys(PROVIDERS)
+          .filter(n => n !== "openai")
+          .map(n => `"${n}"`)
+          .join(", ")}, "freellm" or "bridge", got "${opts.provider}"`,
+      ),
+    );
     exit(1);
   }
 
   if(!MODES.includes(opts.mode)) {
-    console.log(red(`error: --mode must be one of ${MODES.join(', ')}, got "${opts.mode}"`));
+    console.log(red(`error: --mode must be one of ${MODES.join(", ")}, got "${opts.mode}"`));
     exit(1);
   }
 
   if(opts.worker) {
     opts.noDelegate = true;
-    opts.listen ??= '';
+    opts.listen ??= "";
     opts.name ??= `worker-${opts.provider}`;
   }
 
@@ -372,28 +436,28 @@ function parseArgs(argv) {
   if(opts.resume) opts.resume = expandHome(opts.resume);
 
   /* freellm: an OpenAI-compatible endpoint, found out to be a gateway in main() */
-  if(opts.provider === 'freellm') {
-    opts.provider = 'openai';
-    opts.label = 'freellm';
-    opts.baseUrl = getenv('FREELLMAPI_URL') ?? FREELLM_URL; // OPENAI_API_URL may name another service
-    if(getenv('FREELLMAPI_KEY')) opts.apiKeyEnv = 'FREELLMAPI_KEY';
-    opts.model ??= 'auto';
+  if(opts.provider === "freellm") {
+    opts.provider = "openai";
+    opts.label = "freellm";
+    opts.baseUrl = getenv("FREELLMAPI_URL") ?? FREELLM_URL; // OPENAI_API_URL may name another service
+    if(getenv("FREELLMAPI_KEY")) opts.apiKeyEnv = "FREELLMAPI_KEY";
+    opts.model ??= "auto";
   }
 
   /* bridge: undefined = picked from the bridge's models, see main() */
-  if(opts.provider === 'openai' && opts.label && opts.label !== 'freellm' && !opts.model) {
+  if(opts.provider === "openai" && opts.label && opts.label !== "freellm" && !opts.model) {
     console.log(red(`error: --provider ${opts.label} has no default model: pass --model NAME (or --model list)`));
     exit(1);
   }
 
   /* a hosted provider reached directly has no gateway pool behind it: its quota is the user's own, so a run is bounded by default */
-  opts.direct = opts.provider === 'gemini' || (opts.provider === 'openai' && opts.label !== 'freellm');
+  opts.direct = opts.provider === "gemini" || (opts.provider === "openai" && opts.label !== "freellm");
   opts.tokenBudget ??= opts.direct ? DIRECT_TOKEN_BUDGET : 0;
 
-  opts.model ??= opts.provider === 'gemini' ? 'gemini-flash-latest' : opts.provider === 'openai' ? 'gpt-4o-mini' : opts.provider === 'bridge' ? undefined : (ollamaModels() ?? [])[0];
+  opts.model ??= opts.provider === "gemini" ? "gemini-flash-latest" : opts.provider === "openai" ? "gpt-4o-mini" : opts.provider === "bridge" ? undefined : (ollamaModels() ?? [])[0];
 
-  if(opts.provider === 'ollama' && !opts.model) {
-    console.log(red('error: no model: `ollama list` shows none, pull one (ollama pull MODEL) or pass --model NAME'));
+  if(opts.provider === "ollama" && !opts.model) {
+    console.log(red("error: no model: `ollama list` shows none, pull one (ollama pull MODEL) or pass --model NAME"));
     exit(1);
   }
 
@@ -552,7 +616,7 @@ const NUDGE = `You have not changed anything yet. Do not print file contents or 
    drops or duplicates the declarations in it (path_parentlen/path_dirlen
    vanished from a header); insert_above cannot destroy anything. */
 function omitToolsFor(task) {
-  return isCommentOnly(task) ? ['edit_file', 'write_file', 'run_command', 'yield_control'] : ['yield_control'];
+  return isCommentOnly(task) ? ["edit_file", "write_file", "run_command", "yield_control"] : ["yield_control"];
 }
 
 /** Absolute, normalised directory for `/cd arg`: ~ is the home directory, a relative arg is taken from the current root (not the process cwd), . and .. are folded. */
@@ -560,22 +624,22 @@ function resolveDir(root, arg) {
   arg = expandHome(unquote(arg));
 
   const cwd = getcwd()[0];
-  const base = root.startsWith('/') ? root : root === '.' ? cwd : `${cwd}/${root}`;
+  const base = root.startsWith("/") ? root : root === "." ? cwd : `${cwd}/${root}`;
   const parts = [];
 
-  for(const part of (arg.startsWith('/') ? arg : `${base}/${arg}`).split('/')) {
-    if(part === '' || part === '.') continue;
-    if(part === '..') parts.pop();
+  for(const part of (arg.startsWith("/") ? arg : `${base}/${arg}`).split("/")) {
+    if(part === "" || part === ".") continue;
+    if(part === "..") parts.pop();
     else parts.push(part);
   }
 
-  return '/' + parts.join('/');
+  return "/" + parts.join("/");
 }
 
 /** True if the project's top-level build files mention QuickJS. */
 function isQuickJsProject(root) {
-  for(const f of ['CMakeLists.txt', 'README.md', 'package.json']) {
-    const text = loadFile(root === '.' ? f : `${root}/${f}`);
+  for(const f of ["CMakeLists.txt", "README.md", "package.json"]) {
+    const text = loadFile(root === "." ? f : `${root}/${f}`);
     if(text && /quickjs|qjsm?\b/i.test(text)) return true;
   }
   return false;
@@ -584,21 +648,21 @@ function isQuickJsProject(root) {
 /** `window`: the model's context window in tokens, the attachments are limited to a share of it (attachLimits) */
 function attachFiles(prompt, root, fileExchange, window) {
   const { files, skipped, large, broad } = extractFileRefs(prompt, root, attachLimits(window));
-  const few = (list, n = 6) => (list.length > n ? [...list.slice(0, n), `... ${list.length - n} more`] : list).join(', ');
+  const few = (list, n = 6) => (list.length > n ? [...list.slice(0, n), `... ${list.length - n} more`] : list).join(", ");
 
-  if(skipped.length) console.log(note(`skipped, binary or unreadable: ${few(skipped)}`, 'skip'));
-  if(broad.length) console.log(note(`too broad, nothing attached: ${broad.map(b => `${b.pattern} (${b.count} files)`).join(', ')}`, 'skip'));
-  if(large.length) console.log(note(`not attached, the model reads them on demand: ${few(large.map(f => `${f.path} (${Math.round(f.size / 1024)}k)`))}`, 'skip'));
+  if(skipped.length) console.log(note(`skipped, binary or unreadable: ${few(skipped)}`, "skip"));
+  if(broad.length) console.log(note(`too broad, nothing attached: ${broad.map(b => `${b.pattern} (${b.count} files)`).join(", ")}`, "skip"));
+  if(large.length) console.log(note(`not attached, the model reads them on demand: ${few(large.map(f => `${f.path} (${Math.round(f.size / 1024)}k)`))}`, "skip"));
   if(!files.length && !large.length && !broad.length) return { text: prompt, attached: [] };
 
   const attached = files.map(f => f.path);
 
   if(attached.length) {
-    console.log(note(`attached: ${attached.join(', ')}`, 'attach'));
+    console.log(note(`attached: ${attached.join(", ")}`, "attach"));
     fileExchange.recordSent(attached);
   }
 
-  return { text: [prompt, files.length ? formatFileBlocks(files, root) : '', formatFileRefs(large, broad)].filter(Boolean).join('\n\n'), attached };
+  return { text: [prompt, files.length ? formatFileBlocks(files, root) : "", formatFileRefs(large, broad)].filter(Boolean).join("\n\n"), attached };
 }
 
 /** @returns {string[]} paths actually written (named "File:" blocks and auto-named anonymous ones alike) */
@@ -616,7 +680,7 @@ async function applyFileBlocks(reply, root, sentFiles, fileExchange) {
    Unicode block-elements table), cycled to animate a spinner while
    waiting for the model - stopped the moment there's something to show
    for it (the first streamed token, or the whole non-streamed reply). */
-const SPINNER_FRAMES = ['▘', '▝', '▗', '▖'];
+const SPINNER_FRAMES = ["▘", "▝", "▗", "▖"];
 const SPINNER_MS = 120;
 
 /** "1m 5s"/"42s" - only shown once a call has been running long enough
@@ -644,11 +708,11 @@ function plainSpinner(label) {
   const nextQuip = slotQuip();
   let timer;
   let lastLen = 0;
-  let lastText = '';
+  let lastText = "";
 
   const tick = () => {
     const elapsed = Date.now() - t0;
-    const suffix = elapsed >= SPINNER_ELAPSED_THRESHOLD_MS ? ` (${formatElapsed(elapsed)})` : '';
+    const suffix = elapsed >= SPINNER_ELAPSED_THRESHOLD_MS ? ` (${formatElapsed(elapsed)})` : "";
     const text = `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${label ?? nextQuip(phase.name, elapsed)}...${suffix}`;
 
     /* \r and clear-to-end-of-line: the frame is overwritten in place, only when it differs */
@@ -677,7 +741,7 @@ function plainSpinner(label) {
 
     clearTimeout(timer);
     timer = null;
-    stdout.puts(`\r${' '.repeat(lastLen)}\r`);
+    stdout.puts(`\r${" ".repeat(lastLen)}\r`);
     stdout.flush();
   };
 }
@@ -691,7 +755,7 @@ function startSpinner(label) {
 
 /* the TUI shows the spinner in the rule above the input, elapsed time always */
 /* what the session does right now: the rule above the input says it, the status pane shows it */
-const phase = { name: 'idle', since: Date.now(), meta: null, tool: null };
+const phase = { name: "idle", since: Date.now(), meta: null, tool: null };
 
 function setPhase(name, extra = {}) {
   Object.assign(phase, { name, since: Date.now(), tool: null }, extra);
@@ -717,10 +781,10 @@ function paneSoon() {
 }
 
 /** 900 -> '900B', 12345 -> '12.1KB' */
-const fmtBytes = n => (n == null ? '-' : n < 1024 ? `${n}B` : n < 1048576 ? `${(n / 1024).toFixed(1)}KB` : `${(n / 1048576).toFixed(1)}MB`);
+const fmtBytes = n => (n == null ? "-" : n < 1024 ? `${n}B` : n < 1048576 ? `${(n / 1024).toFixed(1)}KB` : `${(n / 1048576).toFixed(1)}MB`);
 
 /** "sub-agent: MODEL @ endpoint" while a sub-agent runs (spawnAgent), else '': every phase text carries it */
-let subAgentInfo = '';
+let subAgentInfo = "";
 
 /** the phase in words, null when idle */
 function phaseText() {
@@ -733,26 +797,26 @@ function phaseTextBase() {
   const secs = Math.max(0.001, (Date.now() - phase.since) / 1000);
 
   switch (phase.name) {
-    case 'sending':
+    case "sending":
       return `sending the request, ${fmtBytes(m.bytesOut)}`;
-    case 'waiting':
-      return `waiting for the model${proxyInfo.settings?.active ? ', upstream through the proxy' : ''}`;
-    case 'headers':
-      return `waiting for the first token (headers in, ${m.status ?? '-'}${m.routedVia ? ` from ${m.routedVia}` : ''})`;
-    case 'receiving':
-      return `receiving the reply${m.routedVia ? ` from ${m.routedVia}` : ''}`;
-    case 'reasoning':
+    case "waiting":
+      return `waiting for the model${proxyInfo.settings?.active ? ", upstream through the proxy" : ""}`;
+    case "headers":
+      return `waiting for the first token (headers in, ${m.status ?? "-"}${m.routedVia ? ` from ${m.routedVia}` : ""})`;
+    case "receiving":
+      return `receiving the reply${m.routedVia ? ` from ${m.routedVia}` : ""}`;
+    case "reasoning":
       return `model reasoning, ${fmtBytes(m.bytesIn)} in`;
-    case 'streaming':
+    case "streaming":
       return `streaming the reply, ${m.chunks} chunks ${(m.chunks / secs).toFixed(1)}/s, ${fmtBytes(m.bytesIn)} in`;
-    case 'tool-call':
+    case "tool-call":
       return `receiving a tool call, ${fmtBytes(m.bytesIn)} in`;
-    case 'tool':
+    case "tool":
       return `running ${phase.tool}`;
-    case 'sub-agent':
+    case "sub-agent":
       return phase.tool;
-    case 'you':
-      return 'waiting for you';
+    case "you":
+      return "waiting for you";
   }
 
   return null;
@@ -763,9 +827,9 @@ function tuiSpinner(label) {
   const t0 = Date.now();
   const nextQuip = slotQuip();
   let timer;
-  let facts = '';
+  let facts = "";
   let factsAt = -Infinity;
-  let lastText = '';
+  let lastText = "";
 
   const tick = () => {
     const now = Date.now();
@@ -778,9 +842,10 @@ function tuiSpinner(label) {
     }
 
     /* waiting for the user: no animation, no quip; the time is how long the question has been open */
-    const text = phase.name === 'you'
-      ? `✎ waiting for you · ${formatElapsed(now - phase.since)}`
-      : `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${nextQuip(phase.name, elapsed)}…${facts ? ` · ${facts}` : ''} ${formatElapsed(elapsed)}`;
+    const text =
+      phase.name === "you"
+        ? `✎ waiting for you · ${formatElapsed(now - phase.since)}`
+        : `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${nextQuip(phase.name, elapsed)}…${facts ? ` · ${facts}` : ""} ${formatElapsed(elapsed)}`;
 
     if(text !== lastText) {
       lastText = text;
@@ -797,7 +862,7 @@ function tuiSpinner(label) {
 
     clearTimeout(timer);
     timer = null;
-    tui.setActivity('');
+    tui.setActivity("");
     tui.drawStatus();
   };
 }
@@ -832,11 +897,11 @@ const AUTO_SKIPS = 8;
 /* Esc three times (lib/tui/chat-repl.js): the whole turn stops. Every loop of the turn looks at this and ends; it is
    cleared when a turn starts and when it ends (doc/ARCHITECTURE.md, "Interrupting") */
 let stopRequested = false;
-let stopKeys = 'Esc ×3 or Ctrl-C ×2'; /* what ended the loop, for the closing line */
+let stopKeys = "Esc ×3 or Ctrl-C ×2"; /* what ended the loop, for the closing line */
 
 /** throws the interrupt that ends a stopped turn (the turn says "stopped", not an error) */
 function checkStop() {
-  if(stopRequested) throw Object.assign(new Error('interrupted'), { stopped: true });
+  if(stopRequested) throw Object.assign(new Error("interrupted"), { stopped: true });
 }
 
 /* which try of its round the request now being made is (chatRound), written into the usage row by the main client's onMeta */
@@ -846,7 +911,7 @@ let usageAttempt = 0;
 let control = null;
 /* { ip, at } of the last automatic exit change, shown in the status bar */
 let lastExit = null;
-let instantSources = [];   /* the sources of the INSTANT patterns (commands that run at once while the model works), told to the web console */
+let instantSources = []; /* the sources of the INSTANT patterns (commands that run at once while the model works), told to the web console */
 
 /* lib/tui/tui.js layout, set by main() on a terminal unless --no-tui */
 let tui = null;
@@ -857,13 +922,13 @@ const ui = { verbose: false };
 
 /* background events (lib/events.js) in the verbose view: one line each, kept in the transcript tagged verbose-only, so Ctrl+O shows the past ones too */
 setNamer(id => (id && !/\s/.test(id) ? strengthColor(tierOf(id)) : null));
-  setSink(ev => {
+setSink(ev => {
   appendEvent(ev); /* quota, failover and proxy events outlive the session (events.jsonl) */
   const always = showAlways(ev);
   if(tui?.active) tui.write(`${eventLine(ev)}\n`, always ? 0 : 1);
   else if(always || ui.verbose) console.log(eventLine(ev));
   /* the web console shows them too, except the chatter of the exploration and the lag log */
-  if(control && !['explore', 'lag', 'rating'].includes(ev.kind)) control.event({ type: 'bg', kind: ev.kind, level: ev.level, text: ev.text, at: ev.at, always });
+  if(control && !["explore", "lag", "rating"].includes(ev.kind)) control.event({ type: "bg", kind: ev.kind, level: ev.level, text: ev.text, at: ev.at, always });
 });
 
 /* set by main(): asks the user to allow a file change (manual mode) */
@@ -876,7 +941,7 @@ let confirmAst = null;
 /* the 3-pane web view (--shell-ui), the current run in it, and the round's reasoning for its left pane */
 let shellUi = null;
 let shellRun = 0;
-let shellLeft = '';
+let shellLeft = "";
 
 /* context window of the model that answers (tokens), set by main(); undefined when unknown */
 let ctxWindowNow;
@@ -900,55 +965,67 @@ const estimateTokens = msgs => Math.round(totalChars(msgs) / 3.5) + 1500;
 /* the gateway's upstream proxy: settings (dashboard), last measure(), whether one runs */
 const proxyInfo = { settings: null, probe: null, measuring: false, exits: [] };
 
-
 /** the /proxy report: settings, the last measurement, time to first byte per platform */
 export function proxyText(stats) {
   const p = proxyInfo.settings;
-  if(!p) return '(proxy settings need a dashboard session: /gateway login)';
+  if(!p) return "(proxy settings need a dashboard session: /gateway login)";
 
   const out = [
-    `proxy:     ${p.url || '(none)'} ${p.active ? 'active' : p.enabled ? 'enabled, not active' : 'off'}${p.mode && p.mode !== 'forward' ? ` (${p.mode})` : ''}`,
-    `bypassed:  ${p.bypass.length ? p.bypass.join(', ') : '(no platform, all go through it)'}`,
+    `proxy:     ${p.url || "(none)"} ${p.active ? "active" : p.enabled ? "enabled, not active" : "off"}${p.mode && p.mode !== "forward" ? ` (${p.mode})` : ""}`,
+    `bypassed:  ${p.bypass.length ? p.bypass.join(", ") : "(no platform, all go through it)"}`,
   ];
 
-  if(p.keyProxies.size) out.push(`own proxy: ${[...p.keyProxies].map(([k, u]) => `${k} ${u}`).join(', ')}`);
-  if(proxyInfo.exits.length) out.push(`exit:      ${proxyInfo.exits.join(' -> ')}`);
+  if(p.keyProxies.size) out.push(`own proxy: ${[...p.keyProxies].map(([k, u]) => `${k} ${u}`).join(", ")}`);
+  if(proxyInfo.exits.length) out.push(`exit:      ${proxyInfo.exits.join(" -> ")}`);
 
   const m = proxyInfo.probe;
   if(m) {
-    const row = (name, t) => [name, ...(t ? [fmtMs(t.connect), fmtMs(t.tls), fmtMs(t.ttfb), fmtMs(t.total)] : ['failed', '', '', ''])];
-    out.push('', `measured ${new Date(m.at).toTimeString().slice(0, 8)} against ${m.url}:`, formatTable([['', 'connect', 'tls', 'first byte', 'total'], row('direct', m.direct), row('proxy', m.proxy)]));
+    const row = (name, t) => [name, ...(t ? [fmtMs(t.connect), fmtMs(t.tls), fmtMs(t.ttfb), fmtMs(t.total)] : ["failed", "", "", ""])];
+    out.push(
+      "",
+      `measured ${new Date(m.at).toTimeString().slice(0, 8)} against ${m.url}:`,
+      formatTable([["", "connect", "tls", "first byte", "total"], row("direct", m.direct), row("proxy", m.proxy)]),
+    );
     if(m.overhead != null) out.push(`overhead:  ${signedMs(m.overhead)} to the first byte of each request (proxy connect is the hop to the proxy, the circuit shows in tls)`);
-  } else out.push('', proxyInfo.measuring ? '(measuring...)' : '(not measured yet: /proxy probe)');
+  } else out.push("", proxyInfo.measuring ? "(measuring...)" : "(not measured yet: /proxy probe)");
 
   /* what the requests of this session saw, per platform */
   const groups = new Map();
   for(const r of stats.records) if(r.platform && r.ttfbMs != null) (groups.get(r.platform) ?? groups.set(r.platform, []).get(r.platform)).push(r);
   if(groups.size) {
-    out.push('', 'this session, time to the response headers:');
-    out.push(formatTable([['platform', 'proxied', 'requests', 'median', 'max'], ...[...groups].map(([k, rs]) => [k, proxied(p, k) ? 'yes' : 'no', rs.length, fmtMs(median(rs.map(r => r.ttfbMs))), fmtMs(Math.max(...rs.map(r => r.ttfbMs)))])]));
+    out.push("", "this session, time to the response headers:");
+    out.push(
+      formatTable([
+        ["platform", "proxied", "requests", "median", "max"],
+        ...[...groups].map(([k, rs]) => [k, proxied(p, k) ? "yes" : "no", rs.length, fmtMs(median(rs.map(r => r.ttfbMs))), fmtMs(Math.max(...rs.map(r => r.ttfbMs)))]),
+      ]),
+    );
   }
 
   /* what the proxy added, from the usage of the last 7 days: the same platform proxied and direct */
   try {
     const cost = proxyLatency(readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - 7 * 86400e3 }));
-    if(cost.length) out.push('', 'what the proxy adds per platform (usage of the last 7 days, median time to the response headers):', formatTable([['platform', 'direct', 'proxied', 'added', 'requests'], ...cost.map(c => [c.platform, fmtMs(c.direct), fmtMs(c.proxied), signedMs(c.added), `${c.nDirect} / ${c.nProxied}`])]));
+    if(cost.length)
+      out.push(
+        "",
+        "what the proxy adds per platform (usage of the last 7 days, median time to the response headers):",
+        formatTable([["platform", "direct", "proxied", "added", "requests"], ...cost.map(c => [c.platform, fmtMs(c.direct), fmtMs(c.proxied), signedMs(c.added), `${c.nDirect} / ${c.nProxied}`])]),
+      );
   } catch(e) {}
 
-  return out.join('\n');
+  return out.join("\n");
 }
 
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 /** 520 -> '+520ms', -90 -> '-90ms' */
-const signedMs = ms => (ms < 0 ? '-' : '+') + fmtMs(Math.abs(ms));
+const signedMs = ms => (ms < 0 ? "-" : "+") + fmtMs(Math.abs(ms));
 
 /* every file change of the session, newest last, for the diff pane */
 const changes = [];
 
 /* the right-hand pane (/split): mode diff, git, status or net, and what it shows */
-const split = { mode: null, git: '', sockets: [], timer: null };
-
+const split = { mode: null, git: "", sockets: [], timer: null };
 
 /**
  * the log of a long local-model job (/brief): one pane titled `title`, a line per step (a file condensed, an explore
@@ -962,9 +1039,9 @@ function stepLog(title) {
   let running = null; /* the text of the running step */
   let pane = null;
   let timer = null;
-  const strip = t => String(t).replace(/^brief:\s*/, '');
+  const strip = t => String(t).replace(/^brief:\s*/, "");
 
-  const body = () => [...lines.map(l => dim(l)), ...(running !== null ? [barLine(running, est, Math.max(20, tui.width - 8), ARROWS)] : [])].join('\n');
+  const body = () => [...lines.map(l => dim(l)), ...(running !== null ? [barLine(running, est, Math.max(20, tui.width - 8), ARROWS)] : [])].join("\n");
 
   const paint = () => {
     if(!tui?.active) return;
@@ -991,7 +1068,7 @@ function stepLog(title) {
 
     onStep(ev) {
       freeze();
-      if(ev.type === 'end') return void paint();
+      if(ev.type === "end") return void paint();
 
       running = strip(ev.text);
       est.begin(ev.weight);
@@ -1018,8 +1095,8 @@ const net = new NetActivity();
 /* running work projection: context of the routed model x prompts finished x a 20% overhead, shown against
    the route's tightest day window; the prompt count resets when the routed model changes */
 const projFactor = 1.2;
-let projTurns = 0;      /* prompts finished while the routed model stayed */
-let projRoute = null;   /* the routed model the count belongs to */
+let projTurns = 0; /* prompts finished while the routed model stayed */
+let projRoute = null; /* the routed model the count belongs to */
 
 /**
  * the traffic of a local-model call the REPL does not drive itself (/brief) as verbose panels: in the TUI always
@@ -1029,23 +1106,23 @@ function localTrace(label) {
   return ev => {
     const n = ev.messages?.length;
 
-    if(ev.dir === 'out') {
+    if(ev.dir === "out") {
       const title = `→ ${ev.model} (${label}) · ${n} messages, ${fmtNum(totalChars(ev.messages))} chars`;
-      if(tui?.active) showPanel(title, messagesText(ev.messages), { type: 'request', kind: 1 });
+      if(tui?.active) showPanel(title, messagesText(ev.messages), { type: "request", kind: 1 });
       else if(ui.verbose) console.log(dim(`${title}\n${stripAnsi(messagesText(ev.messages))}`));
       return;
     }
 
-    const title = `← ${ev.model} (${label}) · ${fmtMs(ev.ms)}${ev.error ? ' · failed' : ''}`;
-    const text = ev.error ? `\x1b[31m${ev.error}\x1b[0m` : colorContent(ev.content || '(empty)');
-    if(tui?.active) showPanel(title, text, { type: ev.error ? 'error' : 'request', kind: 1 });
+    const title = `← ${ev.model} (${label}) · ${fmtMs(ev.ms)}${ev.error ? " · failed" : ""}`;
+    const text = ev.error ? `\x1b[31m${ev.error}\x1b[0m` : colorContent(ev.content || "(empty)");
+    if(tui?.active) showPanel(title, text, { type: ev.error ? "error" : "request", kind: 1 });
     else if(ui.verbose) console.log(dim(`${title}\n${stripAnsi(text)}`));
   };
 }
 
 /** a client reports to the network pane: OpenAI clients by their phases, the others by wrapping their calls */
 let usageSession = null; /* the session key of the usage rows, set by main() */
-let usageProvider = ''; /* the provider name of the rows of a direct (no gateway) run, set by main() */
+let usageProvider = ""; /* the provider name of the rows of a direct (no gateway) run, set by main() */
 
 /* a request goes into usage.jsonl whichever way it went: through the gateway (its origin), or straight to a provider
    (cerebras, gemini, a local ollama: the endpoint of the client as origin, the provider name as platform), so /usage history
@@ -1060,38 +1137,37 @@ function logUsage(client, session, meta, label) {
 
 function watchNet(client, label) {
   /* the other clients (explore, standby, sub-agent) log their requests too, with the label; the main client's onMeta does it itself */
-  if(label !== 'main' && label !== 'local fallback' && 'onMeta' in client) {
+  if(label !== "main" && label !== "local fallback" && "onMeta" in client) {
     const prev = client.onMeta;
     client.onMeta = meta => {
       prev?.(meta);
       logUsage(client, usageSession, meta, label);
     };
   }
-  if('onPhase' in client) {
+  if("onPhase" in client) {
     const prev = client.onPhase;
     const lend = new Map(); /* meta -> stop of the spinner this request started */
-    const own = !['main', 'sub-agent'].includes(label); /* the main client and sub-agents show their own phase and spinner */
+    const own = !["main", "sub-agent"].includes(label); /* the main client and sub-agents show their own phase and spinner */
     client.onPhase = (name, meta) => {
       prev?.(name, meta);
       net.phase(label, name, meta);
 
       /* local-model work outside a turn (/brief, exploration, standby): the same spinner and quips as a turn */
       if(own && tui?.active) {
-        if(name === 'idle') {
+        if(name === "idle") {
           lend.get(meta)?.();
           lend.delete(meta);
-          if(phase.meta === meta) setPhase('idle');
+          if(phase.meta === meta) setPhase("idle");
         } else {
           if(!lend.has(meta)) lend.set(meta, startSpinner());
-          if(phase.name === 'idle' || phase.meta === meta) setPhase(name, { meta });
+          if(phase.name === "idle" || phase.meta === meta) setPhase(name, { meta });
         }
       }
-      if(split.mode === 'net') tui?.drawPane();
+      if(split.mode === "net") tui?.drawPane();
     };
   } else net.wrap(client, label);
   return client;
 }
-
 
 /**
  * how a connection of the network pane leaves: a socket to the SOCKS proxy itself is socks; a request the gateway serves
@@ -1101,44 +1177,56 @@ function watchNet(client, label) {
  */
 function netRoute(sock, rec) {
   const st = proxyInfo.settings;
-  const socksPort = /:(\d+)\/?$/.exec(st?.url ?? '')?.[1] ?? '9050';
-  const peerPort = /:(\d+)$/.exec(sock?.peer ?? '')?.[1];
-  if(peerPort && /^socks/.test(st?.url ?? 'socks') && peerPort === socksPort) return 'socks';
+  const socksPort = /:(\d+)\/?$/.exec(st?.url ?? "")?.[1] ?? "9050";
+  const peerPort = /:(\d+)$/.exec(sock?.peer ?? "")?.[1];
+  if(peerPort && /^socks/.test(st?.url ?? "socks") && peerPort === socksPort) return "socks";
 
-  const platform = rec?.meta?.platform ?? rec?.meta?.routedVia?.split('/')[0];
+  const platform = rec?.meta?.platform ?? rec?.meta?.routedVia?.split("/")[0];
   if(st && platform) {
     const p = proxied(st, platform);
-    if(p != null) return p ? 'socks' : 'direct';
+    if(p != null) return p ? "socks" : "direct";
   }
 
-  const url = rec?.meta?.url ?? '';
-  const gatewayPort = /:(\d+)/.exec(gatewayRef?.origin ?? '')?.[1];
-  if(!(peerPort && peerPort === gatewayPort) && !(url && gatewayPort && url.includes(`:${gatewayPort}`))) return 'direct';
+  const url = rec?.meta?.url ?? "";
+  const gatewayPort = /:(\d+)/.exec(gatewayRef?.origin ?? "")?.[1];
+  if(!(peerPort && peerPort === gatewayPort) && !(url && gatewayPort && url.includes(`:${gatewayPort}`))) return "direct";
   if(!st) return null;
-  return st.active || st.keyProxies.size ? (st.active && !st.bypass.length && !st.keyProxies.size ? 'socks' : 'mixed') : 'direct';
+  return st.active || st.keyProxies.size ? (st.active && !st.bypass.length && !st.keyProxies.size ? "socks" : "mixed") : "direct";
 }
 
-
 /** lines of the pane, width cells wide (Tui clips them) */
-const paneLines = (...args) => timed('paneLines', () => paneLinesNow(...args));
+const paneLines = (...args) => timed("paneLines", () => paneLinesNow(...args));
 function paneLinesNow(width, height) {
   const head = t => `\x1b[1;38;2;45;212;191m${t}\x1b[0m`;
 
-  if(split.mode === 'diff') {
-    if(!changes.length) return [head('changes'), '', '\x1b[2m(no file changed yet in this session)\x1b[0m'];
-    return [head(`changes (${changes.length}), newest first`), ...changes.slice().reverse().flatMap(c => ['', `\x1b[1m${c.title}\x1b[0m \x1b[2m${new Date(c.at).toTimeString().slice(0, 8)}\x1b[0m`, ...c.diff.split('\n')])];
+  if(split.mode === "diff") {
+    if(!changes.length) return [head("changes"), "", "\x1b[2m(no file changed yet in this session)\x1b[0m"];
+    return [
+      head(`changes (${changes.length}), newest first`),
+      ...changes
+        .slice()
+        .reverse()
+        .flatMap(c => ["", `\x1b[1m${c.title}\x1b[0m \x1b[2m${new Date(c.at).toTimeString().slice(0, 8)}\x1b[0m`, ...c.diff.split("\n")]),
+    ];
   }
 
-  if(split.mode === 'git') return [head('git diff'), ...(split.git ? split.git.split('\n') : ['', '\x1b[2m(no changes)\x1b[0m'])];
+  if(split.mode === "git") return [head("git diff"), ...(split.git ? split.git.split("\n") : ["", "\x1b[2m(no changes)\x1b[0m"])];
 
-  if(split.mode === 'context' && paneAgent) {
-    const u = inspectPayload({ messages: paneAgent.messages, baseMessageCount: paneAgent.baseMessageCount, tools: TOOLS.filter(x => toolAllowed(paneOpts?.mode ?? opts.mode, x.name)), window: ctxWindowNow ?? 0, compactAt: paneOpts?.compactAt ?? opts.compactAt, last: paneAgent.stats?.last() });
+  if(split.mode === "context" && paneAgent) {
+    const u = inspectPayload({
+      messages: paneAgent.messages,
+      baseMessageCount: paneAgent.baseMessageCount,
+      tools: TOOLS.filter(x => toolAllowed(paneOpts?.mode ?? opts.mode, x.name)),
+      window: ctxWindowNow ?? 0,
+      compactAt: paneOpts?.compactAt ?? opts.compactAt,
+      last: paneAgent.stats?.last(),
+    });
     return contextPaneLines(width, u.context);
   }
 
-  if(split.mode === 'quota') return [...routingLines(width), ...quotaPaneLines(width, gatewayRef?.enabled ? gatewayRef.quotaData() : null, routeMeta()?.routedVia ?? null)];
+  if(split.mode === "quota") return [...routingLines(width), ...quotaPaneLines(width, gatewayRef?.enabled ? gatewayRef.quotaData() : null, routeMeta()?.routedVia ?? null)];
 
-  if(split.mode === 'net') return netPaneLines(width, split.sockets, net.records, Date.now(), netRoute);
+  if(split.mode === "net") return netPaneLines(width, split.sockets, net.records, Date.now(), netRoute);
 
   return statusPane(width);
 }
@@ -1161,52 +1249,43 @@ function contextLines(width, kv) {
   const msgs = paneAgent.messages ?? [];
   const win = ctxWindowNow ?? paneAgent.ctxWindow;
   const used = last?.usage ? (last.usage.prompt ?? 0) + (last.usage.completion ?? 0) : Math.round(totalChars(msgs) / 4);
-  const out = [head('▤', 'context')];
+  const out = [head("▤", "context")];
 
-  out.push(win ? kv('window', `${meter(used / win, Math.max(10, Math.min(28, width - 34)))} ${num(`${Math.round((100 * used) / win)}%`)} ${toks(fmtNum(used))}\x1b[2m/${fmtNum(win)}\x1b[0m`) : kv('window', `${last?.usage ? '' : '~'}${toks(fmtNum(used))} tok \x1b[2m(window ?)\x1b[0m`));
-  out.push(kv('messages', `${num(msgs.length)} \x1b[2m(~${fmtNum(estimateTokens(msgs))} tok next request)\x1b[0m`));
-  if(win && paneOpts?.compactAt) out.push(kv('compact', `at ${num(`${paneOpts.compactAt}%`)} \x1b[2m(${fmtNum(Math.round((win * paneOpts.compactAt) / 100))} tok)\x1b[0m`));
+  out.push(
+    win
+      ? kv("window", `${meter(used / win, Math.max(10, Math.min(28, width - 34)))} ${num(`${Math.round((100 * used) / win)}%`)} ${toks(fmtNum(used))}\x1b[2m/${fmtNum(win)}\x1b[0m`)
+      : kv("window", `${last?.usage ? "" : "~"}${toks(fmtNum(used))} tok \x1b[2m(window ?)\x1b[0m`),
+  );
+  out.push(kv("messages", `${num(msgs.length)} \x1b[2m(~${fmtNum(estimateTokens(msgs))} tok next request)\x1b[0m`));
+  if(win && paneOpts?.compactAt) out.push(kv("compact", `at ${num(`${paneOpts.compactAt}%`)} \x1b[2m(${fmtNum(Math.round((win * paneOpts.compactAt) / 100))} tok)\x1b[0m`));
 
-  out.push('', head('◈', 'session'));
-  out.push(kv('name', `\x1b[1m${paneOpts?.name ?? usageSession ?? '-'}\x1b[0m`));
-  out.push(kv('pid', num(getpid())));
-  out.push(kv('up', time(fmtMs(Date.now() - SESSION_T0))));
-  out.push(kv('requests', `${num(t.requests)}${t.failed ? ` ${tint(ERROR, `(${t.failed} failed)`)}` : ''}${t.fallbacks ? ` \x1b[2m${t.fallbacks} fallbacks\x1b[0m` : ''}`));
-  out.push(kv('tokens', `${toks(`↑ ${fmtNum(t.prompt)}`)}  ${toks(`↓ ${fmtNum(t.completion)}`)}${t.cached ? ` \x1b[2m${fmtNum(t.cached)} cached\x1b[0m` : ''}`));
+  out.push("", head("◈", "session"));
+  out.push(kv("name", `\x1b[1m${paneOpts?.name ?? usageSession ?? "-"}\x1b[0m`));
+  out.push(kv("pid", num(getpid())));
+  out.push(kv("up", time(fmtMs(Date.now() - SESSION_T0))));
+  out.push(kv("requests", `${num(t.requests)}${t.failed ? ` ${tint(ERROR, `(${t.failed} failed)`)}` : ""}${t.fallbacks ? ` \x1b[2m${t.fallbacks} fallbacks\x1b[0m` : ""}`));
+  out.push(kv("tokens", `${toks(`↑ ${fmtNum(t.prompt)}`)}  ${toks(`↓ ${fmtNum(t.completion)}`)}${t.cached ? ` \x1b[2m${fmtNum(t.cached)} cached\x1b[0m` : ""}`));
   return out;
 }
 
 /** an agent's id on its own colour, as a chip: agent-3 in dark ink on the agent's pastel */
 const agentChip = id => `${bgSgr(agentColor(/\d+/.exec(id)?.[0]))}${fgSgr(AGENT_INK)} ${id} \x1b[0m`;
 
-/** task text wrapped at word breaks to `w` columns, at most `max` lines, the last ending in … when cut */
-function wrapTask(text, w, max) {
-  const lines = [];
-  let line = '';
-  for(const word of text.split(/\s+/).filter(Boolean)) {
-    if(line && line.length + 1 + word.length > w) lines.push(line), (line = '');
-    line = line ? `${line} ${word}` : word;
-    while(line.length > w) lines.push(line.slice(0, w)), (line = line.slice(w));
-  }
-  if(line) lines.push(line);
-  if(lines.length <= max) return lines;
-  const cut = lines.slice(0, max);
-  cut[max - 1] = `${cut[max - 1].slice(0, w - 1)}…`;
-  return cut;
-}
-
 /* sub-agents for the status pane: the one running in the foreground, then the background ones (newest 5) */
 function subAgentLines(kv, width = 40) {
   const rows = bgAgents.list();
   if(!subAgentInfo && !rows.length) return [];
 
-  const out = ['', head('☍', 'sub-agents')];
+  const out = ["", head("☍", "sub-agents")];
   /* the colour of the sub-agent cards of the net pane (theme key net.sub), not the green of "running" below */
-  if(subAgentInfo) out.push(`${fgSgr(getColor('PANEL.net.sub'))}● ${subAgentInfo}\x1b[0m`);
+  if(subAgentInfo) out.push(`${fgSgr(getColor("PANEL.net.sub"))}● ${subAgentInfo}\x1b[0m`);
 
   for(const r of rows.slice(-5).reverse()) {
-    const state = r.state === 'running' ? `${fgSgr(OK)}● running\x1b[0m` : r.ok ? `${fgSgr(OK)}✓ done\x1b[0m` : `${fgSgr(ERROR)}✗ failed\x1b[0m`;
-    out.push(`${agentChip(r.id)} \x1b[2m${r.kind}\x1b[0m ${state} \x1b[38;2;251;191;36m${fmtMs(r.ms)}\x1b[0m`, ...paintMarks(wrapTask(relPaths(r.task, true), width - 2, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, '\x1b[39;2m').map(l => `  \x1b[2m${l}\x1b[0m`));
+    const state = r.state === "running" ? `${fgSgr(OK)}● running\x1b[0m` : r.ok ? `${fgSgr(OK)}✓ done\x1b[0m` : `${fgSgr(ERROR)}✗ failed\x1b[0m`;
+    out.push(
+      `${agentChip(r.id)} \x1b[2m${r.kind}\x1b[0m ${state} \x1b[38;2;251;191;36m${fmtMs(r.ms)}\x1b[0m`,
+      ...paintMarks(wrapTask(relPaths(r.task, true), width - 2, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, "\x1b[39;2m").map(l => `  \x1b[2m${l}\x1b[0m`),
+    );
   }
 
   if(rows.length > 5) out.push(`\x1b[2m(${rows.length - 5} older: /agents)\x1b[0m`);
@@ -1238,12 +1317,19 @@ function routingLines(width) {
 
   const grey = s => `\x1b[2m${s}\x1b[0m`;
   const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
-  const out = [head('🧭', 'routing')];
+  const out = [head("🧭", "routing")];
 
-  out.push(kv('model', `\x1b[1m${rq.model}\x1b[0m${rq.route ? ` → ${rq.route.routedVia}${statsRef?.last() ? '' : grey(' (expected)')}` : grey(' (the gateway picks per request)')}`));
-  rq.queue.forEach((x, i) => out.push(kv(i === 0 ? 'queue' : '', `${grey(`${i + 1}`)} ${(x.name ?? x.id).slice(0, Math.max(10, width - 24))} ${x.q ? quotaMark(x.q) : ''}${x.state === 'limited' ? ' \x1b[33m⏸ limited\x1b[0m' : ''}`.trimEnd())));
-  if(!rq.queue.length) out.push(kv('queue', grey('(nothing known yet)')));
-  out.push('');
+  out.push(kv("model", `\x1b[1m${rq.model}\x1b[0m${rq.route ? ` → ${rq.route.routedVia}${statsRef?.last() ? "" : grey(" (expected)")}` : grey(" (the gateway picks per request)")}`));
+  rq.queue.forEach((x, i) =>
+    out.push(
+      kv(
+        i === 0 ? "queue" : "",
+        `${grey(`${i + 1}`)} ${(x.name ?? x.id).slice(0, Math.max(10, width - 24))} ${x.q ? quotaMark(x.q) : ""}${x.state === "limited" ? " \x1b[33m⏸ limited\x1b[0m" : ""}`.trimEnd(),
+      ),
+    ),
+  );
+  if(!rq.queue.length) out.push(kv("queue", grey("(nothing known yet)")));
+  out.push("");
 
   return out;
 }
@@ -1265,26 +1351,37 @@ function workLines(width, kv) {
     if(exploration.pending.size) {
       const f = exploration.total ? exploration.done / exploration.total : 0;
       const ids = [...exploration.pending].slice(0, 3);
-      out.push(head('🔎', 'exploration'), kv('◌ probing', `${bar(f)} ${exploration.done}/${exploration.total} ${grey(`${Math.round(100 * f)}%`)}`));
+      out.push(head("🔎", "exploration"), kv("◌ probing", `${bar(f)} ${exploration.done}/${exploration.total} ${grey(`${Math.round(100 * f)}%`)}`));
       for(const id of ids) out.push(`  \x1b[36m◌\x1b[0m ${id.slice(0, Math.max(10, width - 6))}`);
       if(exploration.pending.size > ids.length) out.push(grey(`  … ${exploration.pending.size - ids.length} more`));
-      if(live.verified) out.push(kv('✔ live', `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}`));
-      out.push('');
-    } else if(live.verified) out.push(head('🔎', 'exploration'), kv('✔ live', `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}${live.at ? grey(`, looked ${fmtMs(Date.now() - live.at)} ago`) : ''}`), '');
+      if(live.verified) out.push(kv("✔ live", `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}`));
+      out.push("");
+    } else if(live.verified)
+      out.push(
+        head("🔎", "exploration"),
+        kv("✔ live", `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}${live.at ? grey(`, looked ${fmtMs(Date.now() - live.at)} ago`) : ""}`),
+        "",
+      );
   }
 
   const q = gatewayRef?.enabled ? gatewayRef.modelQuota(routeMeta()) : null;
   const wins = q ? paceWindows(q, recentRate(statsRef?.records ?? [])) : [];
   if(wins.length) {
-    out.push(head('◔', 'quota of the route'));
-    wins.forEach((w, i) => out.push(kv(`${w.tag}${i === 0 ? ' ▲' : ''}`, `${bar(w.f)} ${Math.round(100 * w.f)}%${w.hit ? grey(` ⏱${spanShort(w.ttxMs)}`) : ''}`)));
-    out.push('');
+    out.push(head("◔", "quota of the route"));
+    wins.forEach((w, i) => out.push(kv(`${w.tag}${i === 0 ? " ▲" : ""}`, `${bar(w.f)} ${Math.round(100 * w.f)}%${w.hit ? grey(` ⏱${spanShort(w.ttxMs)}`) : ""}`)));
+    out.push("");
   }
 
   const bits = [];
-  if(standby.on) bits.push(kv('⏻ standby', standby.state === 'ready' ? `${standby.id} ${tint(OK, '✓')} ${grey(fmtMs(standby.ms))}` : standby.state === 'probing' ? '\x1b[36mprobing…\x1b[0m' : `\x1b[33m${standby.state}\x1b[0m`));
-  if(skippedModels.size) bits.push(kv('⏸ skipped', `${skippedModels.size} model${skippedModels.size > 1 ? 's' : ''} ${grey('/model unskip')}`));
-  if(lastExit) bits.push(kv('🧅 exit', `${lastExit.ip} ${grey(`${fmtMs(Date.now() - lastExit.at)} ago`)}`));
+  if(standby.on)
+    bits.push(
+      kv(
+        "⏻ standby",
+        standby.state === "ready" ? `${standby.id} ${tint(OK, "✓")} ${grey(fmtMs(standby.ms))}` : standby.state === "probing" ? "\x1b[36mprobing…\x1b[0m" : `\x1b[33m${standby.state}\x1b[0m`,
+      ),
+    );
+  if(skippedModels.size) bits.push(kv("⏸ skipped", `${skippedModels.size} model${skippedModels.size > 1 ? "s" : ""} ${grey("/model unskip")}`));
+  if(lastExit) bits.push(kv("🧅 exit", `${lastExit.ip} ${grey(`${fmtMs(Date.now() - lastExit.at)} ago`)}`));
   /* running work projection: context of the routed model x prompts finished x 1.2 overhead, against
      the route's tightest day window; the count resets when the routed model changes */
   {
@@ -1294,12 +1391,12 @@ function workLines(width, kv) {
       if(ctx && projTurns > 0) {
         const projected = Math.round(ctx * projTurns * projFactor);
         const win = requestWindow();
-        bits.push(kv('📊 proj', `~${fmtNum(projected)} tok ${win ? `(${Math.min(999, Math.round(projected / win.limit * 100))}% rpd)` : grey('no day limit')}`));
+        bits.push(kv("📊 proj", `~${fmtNum(projected)} tok ${win ? `(${Math.min(999, Math.round((projected / win.limit) * 100))}% rpd)` : grey("no day limit")}`));
       }
     }
   }
-  if(directTrials?.size) bits.push(kv('↪ direct', `${[...directTrials.keys()].join(', ')} ${grey('without the proxy')}`));
-  if(bits.length) out.push(head('🛰', 'mechanisms'), ...bits, '');
+  if(directTrials?.size) bits.push(kv("↪ direct", `${[...directTrials.keys()].join(", ")} ${grey("without the proxy")}`));
+  if(bits.length) out.push(head("🛰", "mechanisms"), ...bits, "");
 
   return out;
 }
@@ -1315,7 +1412,7 @@ function tightestLimitModel(rest) {
   let best = null;
   for(const [model, cap] of Object.entries(rest)) {
     if(cap.month == null || cap.month <= 0) continue; /* no month cap: no pct, not a candidate */
-    const pct = Math.round((cap.used ?? 0) / cap.month * 100);
+    const pct = Math.round(((cap.used ?? 0) / cap.month) * 100);
     if(best == null || pct < best.pct) best = { model, pct };
   }
   return best;
@@ -1324,48 +1421,49 @@ function tightestLimitModel(rest) {
 function statusPane(width) {
   const m = phase.meta;
   const p = processInfo();
-  const color = { idle: '2', you: '33', tool: '35' }[phase.name] ?? '32';
+  const color = { idle: "2", you: "33", tool: "35" }[phase.name] ?? "32";
   const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
-  const sgr = phase.name === 'sub-agent' ? `\x1b[1m${fgSgr(getColor('PANEL.net.sub'))}` : `\x1b[1;${color}m`;
-  const glyph = phase.name === 'idle' ? '◌' : phase.name === 'you' ? '✎' : phase.name === 'tool' ? '⚒' : '◉';
-  const out = [`${sgr}${glyph} ${phaseText() ?? 'idle'}\x1b[0m`, kv('⏱ for', time(fmtMs(Date.now() - phase.since))), ''];
+  const sgr = phase.name === "sub-agent" ? `\x1b[1m${fgSgr(getColor("PANEL.net.sub"))}` : `\x1b[1;${color}m`;
+  const glyph = phase.name === "idle" ? "◌" : phase.name === "you" ? "✎" : phase.name === "tool" ? "⚒" : "◉";
+  const out = [`${sgr}${glyph} ${phaseText() ?? "idle"}\x1b[0m`, kv("⏱ for", time(fmtMs(Date.now() - phase.since))), ""];
 
   if(m) {
-    out.push(kv('⇄ request', `\x1b[1m${m.requested ?? '?'}\x1b[0m${m.routedVia ? ` ${tint(ARROWS, '→')} ${m.routedVia}` : ''}`));
-    out.push(kv('⇅ traffic', `${size(`↑ ${fmtBytes(m.bytesOut)}`)}  ${size(`↓ ${fmtBytes(m.bytesIn)}`)}  \x1b[2m${m.chunks ?? 0} chunks\x1b[0m`));
-    if(m.ttfbMs != null) out.push(kv('⚡ headers', `after ${time(fmtMs(m.ttfbMs))}${m.firstTokenMs != null ? `, first token ${time(fmtMs(m.firstTokenMs))}` : ''}`));
-    if(m.proxied != null) out.push(kv('⛨ proxy', m.proxied ? `${tint(OK, 'yes')}${proxyInfo.probe?.overhead != null ? `, ${time(signedMs(proxyInfo.probe.overhead))} measured` : ''}` : tint(GREY, 'no')));
-    out.push('');
+    out.push(kv("⇄ request", `\x1b[1m${m.requested ?? "?"}\x1b[0m${m.routedVia ? ` ${tint(ARROWS, "→")} ${m.routedVia}` : ""}`));
+    out.push(kv("⇅ traffic", `${size(`↑ ${fmtBytes(m.bytesOut)}`)}  ${size(`↓ ${fmtBytes(m.bytesIn)}`)}  \x1b[2m${m.chunks ?? 0} chunks\x1b[0m`));
+    if(m.ttfbMs != null) out.push(kv("⚡ headers", `after ${time(fmtMs(m.ttfbMs))}${m.firstTokenMs != null ? `, first token ${time(fmtMs(m.firstTokenMs))}` : ""}`));
+    if(m.proxied != null)
+      out.push(kv("⛨ proxy", m.proxied ? `${tint(OK, "yes")}${proxyInfo.probe?.overhead != null ? `, ${time(signedMs(proxyInfo.probe.overhead))} measured` : ""}` : tint(GREY, "no")));
+    out.push("");
   }
 
   /* local-model work in flight (/brief, compaction, exploration): what it is and how long, no bar */
-  const jobs = net.active.filter(r => !['main', 'sub-agent'].includes(r.label));
+  const jobs = net.active.filter(r => !["main", "sub-agent"].includes(r.label));
   if(jobs.length) {
-    out.push(head('⚙', 'local work'));
+    out.push(head("⚙", "local work"));
     for(const r of jobs) {
-      const k = kindOf(/:(\d+)/.exec(r.meta.url ?? '')?.[1], r.label);
-      out.push(`${fgSgr(getColor(`PANEL.net.${k}`))}● \x1b[1m${r.label}\x1b[0m ${r.phase ?? 'waiting'} \x1b[1m${r.meta.requested ?? '?'}\x1b[0m ${time(fmtMs(Date.now() - r.t0))}`);
-      if(r.meta.subject) out.push(...paintMarks(wrapTask(relPaths(r.meta.subject, true), width - 4, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, '\x1b[39;2m').map(l => `  \x1b[2m↑ ${l}\x1b[0m`));
+      const k = kindOf(/:(\d+)/.exec(r.meta.url ?? "")?.[1], r.label);
+      out.push(`${fgSgr(getColor(`PANEL.net.${k}`))}● \x1b[1m${r.label}\x1b[0m ${r.phase ?? "waiting"} \x1b[1m${r.meta.requested ?? "?"}\x1b[0m ${time(fmtMs(Date.now() - r.t0))}`);
+      if(r.meta.subject) out.push(...paintMarks(wrapTask(relPaths(r.meta.subject, true), width - 4, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, "\x1b[39;2m").map(l => `  \x1b[2m↑ ${l}\x1b[0m`));
     }
-    out.push('');
+    out.push("");
   }
 
   out.push(...routingLines(width), ...workLines(width, kv));
   out.push(...contextLines(width, kv), ...subAgentLines(kv, width));
-  out.push('', head('▦', 'process'), kv('memory', size(p.rssKB ? fmtBytes(p.rssKB * 1024) : '-')), kv('fds', num(p.fds ?? '-')));
+  out.push("", head("▦", "process"), kv("memory", size(p.rssKB ? fmtBytes(p.rssKB * 1024) : "-")), kv("fds", num(p.fds ?? "-")));
   /* per‑key breakdown: monthly cap utilization of each active key */
-  if(phase.name === 'you' && rest) {
-    out.push(head('🔑', 'keys & route'));
+  if(phase.name === "you" && rest) {
+    out.push(head("🔑", "keys & route"));
     for(const [k, cap] of Object.entries(rest)) {
       const used = cap.used ?? 0;
-      const pct = Math.round(used / cap.month * 100);
+      const pct = Math.round((used / cap.month) * 100);
       out.push(kv(k, `${pct}% quota (${fmtBytes(used)}/${fmtBytes(cap.month)})`));
     }
     /* next likely candidate model and its tightest limit */
     const next = tightestLimitModel(rest);
-    if(next) out.push(kv('next', `${next.model} (${next.pct}% month)`));
+    if(next) out.push(kv("next", `${next.model} (${next.pct}% month)`));
     /* ratings block */
-    if(ratings) out.push(kv('rating', ratings.current));
+    if(ratings) out.push(kv("rating", ratings.current));
   }
   return out;
 }
@@ -1394,7 +1492,7 @@ const panelEvent = (title, text, kind, id) => ({ n: journalN(), ...(id ? { id } 
 /** a finished panel: sent and kept */
 function mirrorPanel(title, text, kind = 0) {
   const ev = panelEvent(title, text, kind);
-  control?.activity('panel', ev);
+  control?.activity("panel", ev);
   journal?.add(ev);
 }
 
@@ -1410,15 +1508,15 @@ function mirrorLive(id, title, text, kind) {
     const e = livePending.get(id);
     if(!e) return;
     e.sending = false;
-    control?.activity('panel', e.ev);
+    control?.activity("panel", e.ev);
   }, 250);
-  control?.activity('panel', ev);
+  control?.activity("panel", ev);
 }
 
 /** writes the live panels' last states to the journal (the turn is over) */
 function flushLive() {
   for(const [id, e] of livePending) {
-    control?.activity('panel', e.ev);
+    control?.activity("panel", e.ev);
     journal?.add(e.ev);
   }
   livePending.clear();
@@ -1430,7 +1528,7 @@ let capturing = false;
 setNoteSink((text, kind) => {
   if(capturing) return;
   const ev = { n: journalN(), note: true, text, kind };
-  control?.activity('note', ev);
+  control?.activity("note", ev);
   journal?.add(ev);
 });
 
@@ -1457,67 +1555,96 @@ function showPanel(title, text, { kind = 0, mirror = true, ...opts } = {}) {
 /** what is left of a model: a limit that is on now (with its end), or the share of its monthly token budget */
 function leftCell(id, now = Date.now()) {
   const e = availability?.byModel.get(id);
-  if(e?.blocked) return fgHex(ERROR, `⏸ ${kindsText(e)}${e.until != null ? `, back in ${fmtAgo(Math.max(0, e.until - now))}` : ''}`);
+  if(e?.blocked) return fgHex(ERROR, `⏸ ${kindsText(e)}${e.until != null ? `, back in ${fmtAgo(Math.max(0, e.until - now))}` : ""}`);
   if(e?.until != null) return fgHex(WARN, `◔ cooling, ${fmtAgo(Math.max(0, e.until - now))}`);
 
   const i = modelInfo(id, gatewayRef);
   if(i.budget > 0) {
     const left = Math.max(0, 1 - i.used / i.budget);
-    return fgHex(left > 0.3 ? OK : left > 0.1 ? WARN : ERROR, `${fgHex(WARN, `${Math.round(left * 100)}%`)}${'\x1b[38;2;' + (left > 0.3 ? '74;222;128' : left > 0.1 ? '251;191;36' : '248;113;113') + 'm'} tokens left (${fmtNum(Math.max(0, i.budget - i.used))})`);
+    return fgHex(
+      left > 0.3 ? OK : left > 0.1 ? WARN : ERROR,
+      `${fgHex(WARN, `${Math.round(left * 100)}%`)}${"\x1b[38;2;" + (left > 0.3 ? "74;222;128" : left > 0.1 ? "251;191;36" : "248;113;113") + "m"} tokens left (${fmtNum(Math.max(0, i.budget - i.used))})`,
+    );
   }
-  return dim('no token cap known');
+  return dim("no token cap known");
 }
 
 /**
  * the picks of /model next and /model skip: warm standby first, then by rating; the short list (default) holds the
  * models rated well or verified lately, `all` every candidate (the chooser scrolls)
  */
-const likelyModels = (...args) => timed('likelyModels', () => likelyModelsNow(...args));
+const likelyModels = (...args) => timed("likelyModels", () => likelyModelsNow(...args));
 function likelyModelsNow(list, limit = 8, now = Date.now(), all = false, reserve = 3) {
   const capCache = loadModalities();
 
-  return list
-    .map(m => {
-      const e = exploration?.get(m.name);
-      const warm = standbyReady() && standby.id === m.name && !standby.bad.has(m.name);
-      const seenAt = e?.ok ? (e.live?.servedAt ?? e.at) : 0;
-      const info = modelInfo(m.name);
-      const caps = [...(e?.toolOk || m.tools === true || info.tools === true ? ['tools'] : []), ...capabilitiesOf(capCache, m.name).filter(t => t === 'img' || t === 'aud')];
-      const entry = availability?.byModel.get(m.name);
-      return { m, e, warm, caps, ctx: m.inputTokens || info.ctx, rating: rateOf(m.name), seenAt, recent: !!seenAt && now - seenAt < 24 * 3600e3, q: availability ? tightestLimit(availability, entry) : null, left: availability ? requestsLeftOf(availability, entry) : null };
-    })
-    .filter(x => all || x.warm || x.recent || (x.rating ?? 0) >= 55)
-    /* a route whose freest key is nearly out of its day requests is not suggested (the warm standby stays) */
-    .filter(x => x.warm || x.left == null || x.left > reserve)
-    .sort((a, b) => b.warm - a.warm || (b.rating ?? -1) - (a.rating ?? -1) || a.m.name.localeCompare(b.m.name))
-    .slice(0, limit)
-    .map(x => ({
-      name: x.m.name,
-      /* the same as plain data, for the web table (models event) */
-      row: { name: x.m.name, rating: x.rating ?? null, warm: x.warm, seenAt: x.seenAt || null, ctx: x.ctx || null, platforms: availability?.byModel.get(x.m.name)?.platforms ?? [], caps: x.caps, tier: x.m.strength, likely: x.warm || x.recent || (x.rating ?? 0) >= 55 },
-      /* the same as columns, for the chooser to align */
-      cells: [
-        `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
-        x.rating != null ? ratingCell(x.rating) : '',
-        (x.warm ? fgHex(ACCENT, 'warm standby') : x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago`) : fgHex(SPENT, 'not verified')) + (x.q ? ` ${quotaMark(x.q)}` : ''),
-        leftCell(x.m.name, now),
-        x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : '',
-        /* the providers that serve it, the first column to go when the terminal is narrow */
-        dim((availability?.byModel.get(x.m.name)?.platforms ?? []).join(',') || '-'),
-        /* what it can do besides text, the last column: tools (declared or seen working), img, aud */
-        fgHex(ACCENT, x.caps.join(' ')),
-      ],
-      /* the name in its strength colour (the rainbow of /model list), the rating by its level, verified green, not verified orange */
-      label: [
-        `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
-        x.rating != null ? `rating ${ratingCell(x.rating).trim()}` : '',
-        x.warm ? fgHex(ACCENT, 'warm standby') : '',
-        x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago${x.e.toolOk ? ', tools' : ''}`) : fgHex(SPENT, 'not verified'),
-        leftCell(x.m.name, now),
-        x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : '',
-        x.caps.length ? fgHex(ACCENT, x.caps.join(' ')) : '',
-      ].filter(Boolean).join(dim(' · ')),
-    }));
+  return (
+    list
+      .map(m => {
+        const e = exploration?.get(m.name);
+        const warm = standbyReady() && standby.id === m.name && !standby.bad.has(m.name);
+        const seenAt = e?.ok ? (e.live?.servedAt ?? e.at) : 0;
+        const info = modelInfo(m.name);
+        const caps = [...(e?.toolOk || m.tools === true || info.tools === true ? ["tools"] : []), ...capabilitiesOf(capCache, m.name).filter(t => t === "img" || t === "aud")];
+        const entry = availability?.byModel.get(m.name);
+        return {
+          m,
+          e,
+          warm,
+          caps,
+          ctx: m.inputTokens || info.ctx,
+          rating: rateOf(m.name),
+          seenAt,
+          recent: !!seenAt && now - seenAt < 24 * 3600e3,
+          q: availability ? tightestLimit(availability, entry) : null,
+          left: availability ? requestsLeftOf(availability, entry) : null,
+        };
+      })
+      .filter(x => all || x.warm || x.recent || (x.rating ?? 0) >= 55)
+      /* a route whose freest key is nearly out of its day requests is not suggested (the warm standby stays) */
+      .filter(x => x.warm || x.left == null || x.left > reserve)
+      .sort((a, b) => b.warm - a.warm || (b.rating ?? -1) - (a.rating ?? -1) || a.m.name.localeCompare(b.m.name))
+      .slice(0, limit)
+      .map(x => ({
+        name: x.m.name,
+        /* the same as plain data, for the web table (models event) */
+        row: {
+          name: x.m.name,
+          rating: x.rating ?? null,
+          warm: x.warm,
+          seenAt: x.seenAt || null,
+          ctx: x.ctx || null,
+          platforms: availability?.byModel.get(x.m.name)?.platforms ?? [],
+          caps: x.caps,
+          tier: x.m.strength,
+          likely: x.warm || x.recent || (x.rating ?? 0) >= 55,
+        },
+        /* the same as columns, for the chooser to align */
+        cells: [
+          `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
+          x.rating != null ? ratingCell(x.rating) : "",
+          (x.warm ? fgHex(ACCENT, "warm standby") : x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago`) : fgHex(SPENT, "not verified")) +
+            (x.q ? ` ${quotaMark(x.q)}` : ""),
+          leftCell(x.m.name, now),
+          x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : "",
+          /* the providers that serve it, the first column to go when the terminal is narrow */
+          dim((availability?.byModel.get(x.m.name)?.platforms ?? []).join(",") || "-"),
+          /* what it can do besides text, the last column: tools (declared or seen working), img, aud */
+          fgHex(ACCENT, x.caps.join(" ")),
+        ],
+        /* the name in its strength colour (the rainbow of /model list), the rating by its level, verified green, not verified orange */
+        label: [
+          `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
+          x.rating != null ? `rating ${ratingCell(x.rating).trim()}` : "",
+          x.warm ? fgHex(ACCENT, "warm standby") : "",
+          x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago${x.e.toolOk ? ", tools" : ""}`) : fgHex(SPENT, "not verified"),
+          leftCell(x.m.name, now),
+          x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : "",
+          x.caps.length ? fgHex(ACCENT, x.caps.join(" ")) : "",
+        ]
+          .filter(Boolean)
+          .join(dim(" · ")),
+      }))
+  );
 }
 
 const fmtAgo = ms => (ms < 90e3 ? `${Math.round(ms / 1e3)}s` : ms < 5400e3 ? `${Math.round(ms / 60e3)}m` : `${Math.round(ms / 3600e3)}h`);
@@ -1536,7 +1663,7 @@ function livePanel(title, text, { kind = 0, tail = false, ...opts } = {}) {
   let last = [title, text];
   const render = (t, x, o = {}) => {
     last = [t, x, o];
-    const lines = String(x).replace(/\n+$/, '').split('\n');
+    const lines = String(x).replace(/\n+$/, "").split("\n");
     const m = max();
     total = lines.length;
     if(lines.length <= m) return panel(t, x, tui.width, { max: Infinity, ...opts, ...o });
@@ -1544,7 +1671,7 @@ function livePanel(title, text, { kind = 0, tail = false, ...opts } = {}) {
     const top = Math.max(0, Math.min(off ?? Infinity, lines.length - m));
     const above = top ? [`${fg(HINT)}… ${top} earlier lines · wheel scrolls · /view ${n} shows all`] : [];
     const below = top + m < lines.length ? [`${fg(HINT)}… ${lines.length - top - m} more lines · wheel scrolls · /view ${n} shows all`] : [];
-    return panel(t, [...above, ...lines.slice(top, top + m), ...below].join('\n'), tui.width, { max: Infinity, ...opts, ...o });
+    return panel(t, [...above, ...lines.slice(top, top + m), ...below].join("\n"), tui.width, { max: Infinity, ...opts, ...o });
   };
   const id = tui.openPanel(render(title, text), kind);
   const pid = `p${processTag}-${++panelSeq}`;
@@ -1603,43 +1730,53 @@ function callText(tc) {
   const args = tc.args ?? tc.function?.arguments ?? {};
   const arrow = k => `\x1b[38;2;192;132;252m→ ${k}:\x1b[0m`;
   const lime = s => `\x1b[38;2;163;230;53m${s}\x1b[0m`;
-  if(typeof args !== 'object' || args === null) return `${arrow('arguments')} ${colorJson(JSON.stringify(args))}`;
+  if(typeof args !== "object" || args === null) return `${arrow("arguments")} ${colorJson(JSON.stringify(args))}`;
 
   const entries = Object.entries(args);
-  if(!entries.length) return `${arrow('(no arguments)')}`;
+  if(!entries.length) return `${arrow("(no arguments)")}`;
 
   return entries
     .map(([k, v]) => {
-      if(typeof v !== 'string') return `${arrow(k)} ${colorJson(JSON.stringify(v))}`;
-      if(k === 'command' && !v.includes('\n')) return `${arrow(k)} ${lime(`\`\`\`${v}\`\`\``)}`;
-      if(v.includes('\n') || v.length > 120) return `${arrow(k)}\n${lime(`\`\`\`\n${v}\n\`\`\``)}`;
+      if(typeof v !== "string") return `${arrow(k)} ${colorJson(JSON.stringify(v))}`;
+      if(k === "command" && !v.includes("\n")) return `${arrow(k)} ${lime(`\`\`\`${v}\`\`\``)}`;
+      if(v.includes("\n") || v.length > 120) return `${arrow(k)}\n${lime(`\`\`\`\n${v}\n\`\`\``)}`;
       return `${arrow(k)} ${lime(v)}`;
     })
-    .join('\n');
+    .join("\n");
 }
 
 function messagesText(msgs) {
   return msgs
     .map(m => {
-      const head = `\x1b[1;38;2;${(ROLE_COLOR[m.role] ?? WHITE).match(/\w\w/g).map(h => parseInt(h, 16)).join(';')}m${m.role}${m.name ? ` ${m.name}` : ''}\x1b[0m`;
+      const head = `\x1b[1;38;2;${(ROLE_COLOR[m.role] ?? WHITE)
+        .match(/\w\w/g)
+        .map(h => parseInt(h, 16))
+        .join(";")}m${m.role}${m.name ? ` ${m.name}` : ""}\x1b[0m`;
       const calls = (m.toolCalls ?? m.tool_calls ?? []).map(callText);
       /* the system prompt is long and known: dim; everything else by what each line is */
-      const body = typeof m.content == 'string' ? (m.role === 'system' ? `\x1b[2m${m.content}\x1b[0m` : colorContent(m.content, { code: m.role === 'tool' && m.name === 'read_file' })) : m.content ? colorJson(JSON.stringify(m.content)) : null;
+      const body =
+        typeof m.content == "string"
+          ? m.role === "system"
+            ? `\x1b[2m${m.content}\x1b[0m`
+            : colorContent(m.content, { code: m.role === "tool" && m.name === "read_file" })
+          : m.content
+            ? colorJson(JSON.stringify(m.content))
+            : null;
       /* an assistant turn that calls tools needs no "assistant" label: its text, then the calls, then the results */
-      return [...(m.role === 'assistant' && calls.length ? [] : [head]), ...(body === null ? [] : [body]), ...(calls.length && body !== null ? [''] : []), ...calls].join('\n');
+      return [...(m.role === "assistant" && calls.length ? [] : [head]), ...(body === null ? [] : [body]), ...(calls.length && body !== null ? [""] : []), ...calls].join("\n");
     })
-    .join('\n\n');
+    .join("\n\n");
 }
 
 /** a path the model gave, relative to root */
-const underRoot = (root, p) => (String(p ?? '').startsWith('/') ? p : `${root}/${p}`);
+const underRoot = (root, p) => (String(p ?? "").startsWith("/") ? p : `${root}/${p}`);
 
 /* set by main(): { keys(client), label(client), pf: ProviderFallback, next(tried), switched(candidate) }, see lib/clients/provider-fallback.js */
 let providerHook = null;
-let providerNoted = '';
+let providerNoted = "";
 
 /**
- * A failure no other model of the same endpoint can make up for (a bad key, a spent quota, an outage, a
+ * A failure no other model of the same endpoint can make up for(a bad key, a spent quota, an outage, a
  * dead connection): cool the route down and return the client of the next viable provider, null when none is left.
  */
 async function providerFallback(e, active, tried, attempts, opts) {
@@ -1648,13 +1785,13 @@ async function providerFallback(e, active, tried, attempts, opts) {
 
   const [endpoint, route] = providerHook.keys(active);
   const from = providerHook.label(active);
-  providerHook.pf.mark(fail.kind === 'auth' ? endpoint : route, fail);
+  providerHook.pf.mark(fail.kind === "auth" ? endpoint : route, fail);
   attempts.push([from, fail.reason]);
   tried.add(endpoint);
   tried.add(route);
 
   const to = await providerHook.next(tried);
-  emit('failover', to ? `${from} failed (${fail.reason}): provider fallback to ${to.label}` : `${from} failed (${fail.reason}): no other provider to fall back to`, to ? 'warn' : 'bad');
+  emit("failover", to ? `${from} failed (${fail.reason}): provider fallback to ${to.label}` : `${from} failed (${fail.reason}): no other provider to fall back to`, to ? "warn" : "bad");
   if(!to) return null;
 
   providerHook.announce(from, fail.reason, to, opts);
@@ -1669,10 +1806,13 @@ async function waitUntil(untilMs, abortRef) {
       clearTimeout(timer);
       resolve(false);
     };
-    timer = setTimeout(() => {
-      abortRef.current = null;
-      resolve(true);
-    }, Math.max(0, untilMs - Date.now()));
+    timer = setTimeout(
+      () => {
+        abortRef.current = null;
+        resolve(true);
+      },
+      Math.max(0, untilMs - Date.now()),
+    );
   });
 }
 
@@ -1697,7 +1837,7 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
   let backoffs = 0;
   let pass = 0;
   let dropRetried = false;
-  let carried = ''; /* the answer text already shown by failed attempts of this round */
+  let carried = ""; /* the answer text already shown by failed attempts of this round */
   let lastFailAt = 0;
 
   for(;;) {
@@ -1705,13 +1845,13 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
 
     /* a retry comes at least MIN_RETRY_MS after the failure: an instant refusal is not asked again back to back */
     const gap = cooldownLeft(lastFailAt);
-    if(gap > 0 && !(await waitUntil(Date.now() + gap, abortRef))) throw Object.assign(new Error('interrupted'), { stopped: true });
+    if(gap > 0 && !(await waitUntil(Date.now() + gap, abortRef))) throw Object.assign(new Error("interrupted"), { stopped: true });
 
     /* a route that is cooling down is not asked again: go straight to the next one */
     if(providerHook && providerHook.keys(client).some(k => providerHook.pf.cooling(k))) {
       const to = await providerHook.next(new Set(providerHook.keys(client)));
       if(to) {
-        providerHook.announce(providerHook.label(client), providerHook.pf.cooling(providerHook.keys(client).find(k => providerHook.pf.cooling(k)))?.reason ?? 'unviable', to, opts);
+        providerHook.announce(providerHook.label(client), providerHook.pf.cooling(providerHook.keys(client).find(k => providerHook.pf.cooling(k)))?.reason ?? "unviable", to, opts);
         client = to.client;
       }
     }
@@ -1720,7 +1860,7 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
 
     try {
       const result = await chatRoundOnce(client, messages, opts, abortRef, carried ? { ...chatOptions, continuation: carried } : chatOptions);
-      return carried ? { ...result, content: carried + (result.content ?? '') } : result;
+      return carried ? { ...result, content: carried + (result.content ?? "") } : result;
     } catch(e) {
       if(stopRequested || isInterrupt(e)) throw e; /* no failover, no wait, no retry: the user stopped it */
       lastFailAt = Date.now();
@@ -1730,27 +1870,27 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
          asked once more, continuing after the partial reply (D9); not past the token budget, a second cut falls through to the failover */
       if(shouldAskAgain(e, { asked: dropRetried, spent: spentTokens(), budget: opts.tokenBudget })) {
         dropRetried = true;
-        if(!opts.quiet) console.log(note(`${client.model}: ${e.message}, asking once more${carried ? ' (continuing the reply)' : ''}`, 'skip'));
+        if(!opts.quiet) console.log(note(`${client.model}: ${e.message}, asking once more${carried ? " (continuing the reply)" : ""}`, "skip"));
         continue;
       }
-      if(ui.verbose && e.headers && !opts.quiet) console.log(dim(`${e.message}\nheaders: ${JSON.stringify(e.headers, null, 2)}\nbody: ${e.body ?? ''}`));
+      if(ui.verbose && e.headers && !opts.quiet) console.log(dim(`${e.message}\nheaders: ${JSON.stringify(e.headers, null, 2)}\nbody: ${e.body ?? ""}`));
 
       /* nothing can serve the request on this route: skip the spent model(s), switch to the next ready one, retry */
-      const text = `${e.message ?? ''}\n${e.detail ?? ''}\n${e.body ?? ''}`;
+      const text = `${e.message ?? ""}\n${e.detail ?? ""}\n${e.body ?? ""}`;
       const fail = classify(e);
-      if (fail?.kind === 'limit' || fail?.kind === 'upstream' || fail?.kind === 'network') {
+      if(fail?.kind === "limit" || fail?.kind === "upstream" || fail?.kind === "network") {
         recordLocalFailure(client.model, e);
       }
 
       /* a rate-limited model whose limit ends soon: wait on it, reusing the prefix cache, instead of switching models and
          re-sending everything. A model the user pinned (not auto) with every key at its limit is waited for up to
          opts.maxWaitMs (a day limit ends at 00:00 UTC): the work stays on one model; Esc cancels the wait */
-      if(fail?.kind === 'limit' && !opts.quiet) {
+      if(fail?.kind === "limit" && !opts.quiet) {
         const now = Date.now();
         const entry = availability?.byModel.get(client.model);
         let back = null;
         try {
-          back = JSON.parse(e.body ?? '{}')?.error?.retryAtMs ?? null; /* the gateway: "N keys are paused ... first back in ..." */
+          back = JSON.parse(e.body ?? "{}")?.error?.retryAtMs ?? null; /* the gateway: "N keys are paused ... first back in ..." */
         } catch(err) {}
         const until = back ?? entry?.until ?? null;
         const pinned = !/^auto(:|$)/.test(client.model);
@@ -1762,8 +1902,10 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
           if(sib) {
             const from = client.model;
             tried.add(sib.id);
-            console.log(note(`${from} is at its limit on every key: continuing on its sibling ${sib.id} (same provider ${sib.platform}${sib.left != null ? `, ${sib.left} requests left today` : ''})`, 'skip'));
-            emit('failover', `${from} at its limit on every key: sibling ${sib.id} on ${sib.platform} takes the turn`, 'warn');
+            console.log(
+              note(`${from} is at its limit on every key: continuing on its sibling ${sib.id} (same provider ${sib.platform}${sib.left != null ? `, ${sib.left} requests left today` : ""})`, "skip"),
+            );
+            emit("failover", `${from} at its limit on every key: sibling ${sib.id} on ${sib.platform} takes the turn`, "warn");
             siblingHook.switchTo(sib.id);
             continue;
           }
@@ -1772,26 +1914,40 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
         if(until != null && until - now > 0 && until - now <= limit) {
           const waitMs = until - now;
           const when = new Date(until).toTimeString().slice(0, 5);
-          const left = waitMs >= 3600e3 ? `${Math.floor(waitMs / 3600e3)}h ${Math.round((waitMs % 3600e3) / 60e3)}min` : waitMs >= 90e3 ? `${Math.round(waitMs / 60e3)}min` : `${Math.round(waitMs / 1000)}s`;
-          console.log(note(`${client.model} is at its limit on every key, back at ${when} (${left}) - waiting on the same model, Esc cancels (/model switches)`, 'skip'));
-          if(waitMs > 120000) emit('quota', `${client.model}: every key at its limit, waiting until ${when} (${left}) instead of switching models`, 'warn');
+          const left =
+            waitMs >= 3600e3 ? `${Math.floor(waitMs / 3600e3)}h ${Math.round((waitMs % 3600e3) / 60e3)}min` : waitMs >= 90e3 ? `${Math.round(waitMs / 60e3)}min` : `${Math.round(waitMs / 1000)}s`;
+          console.log(note(`${client.model} is at its limit on every key, back at ${when} (${left}) - waiting on the same model, Esc cancels (/model switches)`, "skip"));
+          if(waitMs > 120000) emit("quota", `${client.model}: every key at its limit, waiting until ${when} (${left}) instead of switching models`, "warn");
           if(await waitUntil(until, abortRef)) continue;
-          if(waitMs > 120000) throw Object.assign(new Error('interrupted'), { stopped: true }); /* Esc ends the turn, it does not switch the model */
+          if(waitMs > 120000) throw Object.assign(new Error("interrupted"), { stopped: true }); /* Esc ends the turn, it does not switch the model */
         }
       }
 
-      if(autoSkipHook && skips < AUTO_SKIPS && !opts.quiet && client === autoSkipHook.client() && (isExhaustedError(text) || isUpstreamFailure(text) || isGone(e) || e.code === 'timeout' || fail?.kind === 'limit')) {
+      if(
+        autoSkipHook &&
+        skips < AUTO_SKIPS &&
+        !opts.quiet &&
+        client === autoSkipHook.client() &&
+        (isExhaustedError(text) || isUpstreamFailure(text) || isGone(e) || e.code === "timeout" || fail?.kind === "limit")
+      ) {
         const from = client.model;
         skips++;
-        if(await autoSkipHook.skip(text, e) && client.model !== from) continue;
+        if((await autoSkipHook.skip(text, e)) && client.model !== from) continue;
       }
 
       /* a gateway model that fails with a limit or an outage: the warm standby takes the turn */
       if(!failoverHook && standbyHook && standbyReady() && isTransient(e) && !tried.has(standby.id) && client === standbyHook.client()) {
         const to = standby.id;
         tried.add(to);
-        if(!opts.quiet) console.log(waveNote(`${client.model} failed (${String(e.detail ?? e.message).split('\n')[0].slice(0, 80)}), the standby ${to} takes over`));
-        emit('failover', `${client.model} failed, the standby ${to} takes the turn`, 'warn');
+        if(!opts.quiet)
+          console.log(
+            waveNote(
+              `${client.model} failed (${String(e.detail ?? e.message)
+                .split("\n")[0]
+                .slice(0, 80)}), the standby ${to} takes over`,
+            ),
+          );
+        emit("failover", `${client.model} failed, the standby ${to} takes the turn`, "warn");
         standbyHook.switchTo(to);
         continue;
       }
@@ -1802,7 +1958,7 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
         if(to) {
           /* the refusal came back before any reply text, so nothing was
              printed for this attempt: switch and ask the same question again */
-          if(!opts.quiet) console.log(note(failoverNote(e, client.model, to), 'skip'));
+          if(!opts.quiet) console.log(note(failoverNote(e, client.model, to), "skip"));
           tried.add(to);
           /* the next site starts from nothing: send it a compacted conversation, not all of it */
           if(failoverHook.handoff && !opts.noHandoff) await failoverHook.handoff(messages, opts);
@@ -1819,16 +1975,16 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
       }
 
       /* everything failed: a limit or an outage is waited out, a few times, before the error is surfaced */
-      if(providerHook && fail && ['limit', 'upstream', 'network'].includes(fail.kind) && !opts.quiet && backoffs < BACKOFF_SECS.length) {
+      if(providerHook && fail && ["limit", "upstream", "network"].includes(fail.kind) && !opts.quiet && backoffs < BACKOFF_SECS.length) {
         const secs = backoffSecs(attempts, BACKOFF_SECS[backoffs++]);
         const lines = attempts.length ? attempts.map(([r, why]) => routeFailure(r, why)) : [fail.reason];
         const earliest = earliestReset(attempts);
         if(earliest) lines.push(`\x1b[2m${earliest}\x1b[0m`);
         const title = `every route failed · waiting ${secs}s · retry ${backoffs}/${BACKOFF_SECS.length}`;
-        if(tui?.active) console.log(panel(title, lines.join('\n'), tui.width, { type: 'warn' }));
-        else console.log(card('⤼', `every route failed: waiting ${secs}s, retry ${backoffs}/${BACKOFF_SECS.length}`, lines, ARROWS));
+        if(tui?.active) console.log(panel(title, lines.join("\n"), tui.width, { type: "warn" }));
+        else console.log(card("⤼", `every route failed: waiting ${secs}s, retry ${backoffs}/${BACKOFF_SECS.length}`, lines, ARROWS));
         if(await backoff(secs, abortRef)) {
-          providerHook.pf.release(['limit', 'upstream', 'network']);
+          providerHook.pf.release(["limit", "upstream", "network"]);
           tried.clear();
           tried.add(client.model);
           attempts.length = 0;
@@ -1838,7 +1994,7 @@ async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
       }
 
       /* one line naming each route and why */
-      if(attempts.length > 1) throw Object.assign(new Error(`every route failed: ${attempts.map(([r, why]) => `${r} ${why}`).join(', ')}`), { status: e.status, cause: e });
+      if(attempts.length > 1) throw Object.assign(new Error(`every route failed: ${attempts.map(([r, why]) => `${r} ${why}`).join(", ")}`), { status: e.status, cause: e });
       throw e;
     }
   }
@@ -1849,7 +2005,7 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
   const t0 = Date.now();
   const stopSpinner = piped || opts.quiet ? () => {} : startSpinner();
   /* closing line of a round: time, and with a gateway's metadata where it went and the tokens */
-  const cogitated = result => opts.quiet || console.log(highlight(`${doneQuip((Date.now() - t0) / 1000)}${result?.meta ? ` - ${routeLine(result.meta)}` : ''}`, { fg: GREY }) + '\n');
+  const cogitated = result => opts.quiet || console.log(highlight(`${doneQuip((Date.now() - t0) / 1000)}${result?.meta ? ` - ${routeLine(result.meta)}` : ""}`, { fg: GREY }) + "\n");
 
   abortRef.current = () => client.abort();
 
@@ -1857,7 +2013,7 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
   const panes = !!tui?.active && !opts.quiet;
   const verbose = ui.verbose && !opts.quiet;
 
-  control?.activity('request', { model: client.model, messages: messages.length });
+  control?.activity("request", { model: client.model, messages: messages.length });
 
   /* TUI verbose: what goes out, the messages new since the last request */
   const from = shownMessages.get(messages) ?? 0;
@@ -1866,22 +2022,33 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
   if(panes) {
     /* a round of tool calls is titled by them, the stats of a plain request are in the title otherwise */
     const called = [...new Set(messages.slice(from).flatMap(m => (m.toolCalls ?? m.tool_calls ?? []).map(tc => tc.name ?? tc.function?.name)))];
-    showPanel(called.length ? `→ ${client.model} · tool call ${called.map(n => `\`${n}\``).join(', ')}` : `→ ${client.model} · ${messages.length} messages, ${fmtNum(totalChars(messages))} chars, ${chatOptions.tools?.length ?? 0} tools${from ? `, ${messages.length - from} new` : ''}`, messagesText(messages.slice(from)) || '(nothing new)', { type: 'request', kind: 1, mirror: false });
-  } else if(verbose) console.log(dim(`-> ${client.model}: ${messages.length} messages, ${fmtNum(totalChars(messages))} chars, ${chatOptions.tools?.length ?? 0} tools${opts.stream ? ', streamed' : ''}${chatOptions.toolChoice ? `, tool_choice ${chatOptions.toolChoice}` : ''}`));
+    showPanel(
+      called.length
+        ? `→ ${client.model} · tool call ${called.map(n => `\`${n}\``).join(", ")}`
+        : `→ ${client.model} · ${messages.length} messages, ${fmtNum(totalChars(messages))} chars, ${chatOptions.tools?.length ?? 0} tools${from ? `, ${messages.length - from} new` : ""}`,
+      messagesText(messages.slice(from)) || "(nothing new)",
+      { type: "request", kind: 1, mirror: false },
+    );
+  } else if(verbose)
+    console.log(
+      dim(
+        `-> ${client.model}: ${messages.length} messages, ${fmtNum(totalChars(messages))} chars, ${chatOptions.tools?.length ?? 0} tools${opts.stream ? ", streamed" : ""}${chatOptions.toolChoice ? `, tool_choice ${chatOptions.toolChoice}` : ""}`,
+      ),
+    );
 
   /* verbose: reasoning text as it streams, dim, before the reply */
   let thinking = false;
-  let reasoning = '';
+  let reasoning = "";
 
   /* TUI: the reasoning as one panel, before the reply (kind 0: not verbose only); it grows while the model thinks */
   let liveReasoning = null;
   const showReasoning = () => {
     if(reasoning) {
       const body = colorReasoning(reasoning.trim());
-      if(liveReasoning) liveReasoning.update('◌ reasoning', body);
-      else showPanel('◌ reasoning', body, { type: 'thinking' });
+      if(liveReasoning) liveReasoning.update("◌ reasoning", body);
+      else showPanel("◌ reasoning", body, { type: "thinking" });
     }
-    reasoning = '';
+    reasoning = "";
     liveReasoning = null;
   };
 
@@ -1891,11 +2058,11 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
       ...chatOptions,
       onReasoning: text => {
         reasoning += text;
-        control?.activity('reasoning', { text });
+        control?.activity("reasoning", { text });
         /* the panel shows the tail: colouring all of it on every chunk made a long reasoning block the loop (350 KB: 400 ms
            per chunk); the whole text is coloured once when the reply starts (showReasoning) */
-        if(!liveReasoning) liveReasoning = livePanel('◌ reasoning', colorReasoning(lastLines(reasoning).trim()), { type: 'thinking', tail: true });
-        else if(Date.now() - reasonAt >= 100) liveReasoning.update('◌ reasoning', colorReasoning(lastLines(reasoning).trim()));
+        if(!liveReasoning) liveReasoning = livePanel("◌ reasoning", colorReasoning(lastLines(reasoning).trim()), { type: "thinking", tail: true });
+        else if(Date.now() - reasonAt >= 100) liveReasoning.update("◌ reasoning", colorReasoning(lastLines(reasoning).trim()));
         reasonAt = Date.now();
       },
     };
@@ -1903,10 +2070,10 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
     chatOptions = {
       ...chatOptions,
       onReasoning: text => {
-        control?.activity('reasoning', { text });
+        control?.activity("reasoning", { text });
         if(!thinking) {
           if(!tui?.active) stopSpinner();
-          stdout.puts(dim('\nthinking: '));
+          stdout.puts(dim("\nthinking: "));
           thinking = true;
         }
 
@@ -1916,25 +2083,33 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
     };
 
   /* verbose: what came back, with every gateway header; the panel is there from the start and shows the progress until the answer is complete */
-  let liveResponse = panes ? livePanel('← waiting for the first token', dim('request sent'), { type: 'request', kind: 1 }) : null;
+  let liveResponse = panes ? livePanel("← waiting for the first token", dim("request sent"), { type: "request", kind: 1 }) : null;
   let responseAt = 0;
   const progress = (chars, chunks) => {
     if(!liveResponse || Date.now() - responseAt < 150) return;
     responseAt = Date.now();
-    liveResponse.update(`← streaming · ${fmtMs(Date.now() - t0)}`, dim(`${fmtNum(chars)} chars in ${chunks} chunks${reasoning ? `, ${fmtNum(reasoning.length)} chars of reasoning` : ''}`));
+    liveResponse.update(`← streaming · ${fmtMs(Date.now() - t0)}`, dim(`${fmtNum(chars)} chars in ${chunks} chunks${reasoning ? `, ${fmtNum(reasoning.length)} chars of reasoning` : ""}`));
   };
   const response = result => {
     const m = result?.meta;
     if(!m) return;
     if(panes) {
-      const title = `← ${m.status ?? '-'} ${routeName(m)}${m.provider ? ` via ${m.provider}` : ''} · ${fmtMs(m.ms)}`;
+      const title = `← ${m.status ?? "-"} ${routeName(m)}${m.provider ? ` via ${m.provider}` : ""} · ${fmtMs(m.ms)}`;
       const body = colorMeta(formatMeta({ ...m, reasoning: result.reasoning }));
       if(liveResponse) liveResponse.update(title, body);
-      else showPanel(title, body, { type: 'request', kind: 1 });
+      else showPanel(title, body, { type: "request", kind: 1 });
       liveResponse = null;
       return;
     }
-    if(verbose) console.log(dim([`<- ${m.status ?? '-'} ${routeName(m)}${m.provider ? ` (${m.provider})` : ''} ${fmtMs(m.ms)}, finish ${m.finish ?? '-'}${m.usage ? `, ${m.usage.prompt}+${m.usage.completion} tok` : ''}`, ...Object.entries(m.headers ?? {}).map(([k, v]) => `   ${k}: ${v}`)].join('\n')));
+    if(verbose)
+      console.log(
+        dim(
+          [
+            `<- ${m.status ?? "-"} ${routeName(m)}${m.provider ? ` (${m.provider})` : ""} ${fmtMs(m.ms)}, finish ${m.finish ?? "-"}${m.usage ? `, ${m.usage.prompt}+${m.usage.completion} tok` : ""}`,
+            ...Object.entries(m.headers ?? {}).map(([k, v]) => `   ${k}: ${v}`),
+          ].join("\n"),
+        ),
+      );
   };
 
   // `finally` (not just the explicit stopSpinner() calls below, which only
@@ -1945,7 +2120,7 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
   /* a request that shows no token (nor reasoning) within firstTokenSecs is cancelled: a stuck route fails over like an error */
   const waitSecs = opts.firstTokenSecs ?? 90;
   let stalled = false;
-  let partial = () => '';
+  let partial = () => "";
   let watchdog = null;
   const disarm = () => {
     if(watchdog !== null) clearTimeout(watchdog);
@@ -1974,7 +2149,7 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
       const trim = replyTrimmer(!!chatOptions.continuation);
       /* a call written as XML text is not printed: it runs (or is refused with a note) as a tool line */
       const hide = callHider();
-      let answered = '';
+      let answered = "";
       let chars = 0;
       let chunks = 0;
       const md = piped ? null : new MarkdownStream();
@@ -1986,14 +2161,14 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
         answered += token;
         chars += token.length;
         progress(chars, ++chunks);
-        control?.activity('answer', { text: token });
+        control?.activity("answer", { text: token });
         const visible = hide.push(token);
         /* blank tokens before the text (a model that opens with "\n" and then calls a tool) draw nothing: no lone reply mark */
         if(first && !visible.trim()) return;
         if(first) {
           if(panes) showReasoning();
           if(!tui?.active) stopSpinner(); // in the TUI it runs on in its own row until the round is done
-          if(thinking) stdout.puts('\n');
+          if(thinking) stdout.puts("\n");
           /* a continuation goes on right after the text already shown: no new reply mark */
           if(!chatOptions.continuation) stdout.puts(`\n${piped ? `${opts.label ?? opts.provider}> ` : replyMark()}`);
           first = false;
@@ -2006,7 +2181,7 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
         stdout.flush();
       });
 
-      const held = !first ? trim(hide.flush()) : '';
+      const held = !first ? trim(hide.flush()) : "";
       if(held) stdout.puts(md ? md.push(held) : held);
       if(md && !first) stdout.puts(md.end());
 
@@ -2014,39 +2189,40 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
       if(panes) showReasoning();
 
       if(!first) {
-        stdout.puts('\n\n');
+        stdout.puts("\n\n");
         stdout.flush();
       }
 
       response(result);
       cogitated(result);
       recordLatency(client.model, Date.now() - t0);
-      if(!opts.quiet && emptyReplyNote(result)) console.log(note(emptyReplyNote(result), 'warn'));
+      if(!opts.quiet && emptyReplyNote(result)) console.log(note(emptyReplyNote(result), "warn"));
       return result;
     }
 
     const result = await client.chat(messages, chatOptions);
     stopSpinner();
-    if(result.reasoning) control?.activity('reasoning', { text: result.reasoning });
-    if(result.content) control?.activity('answer', { text: result.content });
+    if(result.reasoning) control?.activity("reasoning", { text: result.reasoning });
+    if(result.content) control?.activity("answer", { text: result.content });
     if(panes) {
-      reasoning = result.reasoning ?? '';
+      reasoning = result.reasoning ?? "";
       showReasoning();
     } else if(!piped && result.reasoning) console.log(dim(`\nthinking: ${result.reasoning}`));
-    if(result.content?.trim() && !opts.quiet) console.log(`\n${piped ? `${opts.label ?? opts.provider}> ` : replyMark()}${piped ? result.content : new MarkdownStream().push(result.content.trim() + '\n')}\n`);
+    if(result.content?.trim() && !opts.quiet)
+      console.log(`\n${piped ? `${opts.label ?? opts.provider}> ` : replyMark()}${piped ? result.content : new MarkdownStream().push(result.content.trim() + "\n")}\n`);
     response(result);
     cogitated(result);
     recordLatency(client.model, Date.now() - t0);
-    if(!opts.quiet && emptyReplyNote(result)) console.log(note(emptyReplyNote(result), 'warn'));
+    if(!opts.quiet && emptyReplyNote(result)) console.log(note(emptyReplyNote(result), "warn"));
     return result;
   } catch(e) {
-    liveResponse?.update(`← failed · ${fmtMs(Date.now() - t0)}`, `\x1b[31m${String(e.detail ?? e.message ?? e).split('\n')[0]}\x1b[0m`, { border: ERROR });
+    liveResponse?.update(`← failed · ${fmtMs(Date.now() - t0)}`, `\x1b[31m${String(e.detail ?? e.message ?? e).split("\n")[0]}\x1b[0m`, { border: ERROR });
     liveResponse = null;
-    if(stalled) throw Object.assign(new Error(`no response after ${waitSecs}s (no first token)`), { code: 'timeout' });
-    if(partial() && e && typeof e === 'object') e.partial = partial(); /* the answer text shown before the failure, see chatRound */
+    if(stalled) throw Object.assign(new Error(`no response after ${waitSecs}s (no first token)`), { code: "timeout" });
+    if(partial() && e && typeof e === "object") e.partial = partial(); /* the answer text shown before the failure, see chatRound */
     throw e;
   } finally {
-    liveResponse?.update(`← ${fmtMs(Date.now() - t0)} · no metadata`, dim('the endpoint reported none'));
+    liveResponse?.update(`← ${fmtMs(Date.now() - t0)} · no metadata`, dim("the endpoint reported none"));
     liveResponse = null;
     disarm();
     abortRef.current = null;
@@ -2058,16 +2234,16 @@ async function chatRoundOnce(client, messages, opts, abortRef, chatOptions = {})
    the installed copy in bin/ has none), and its `target`: the source tree edits and restarts are about. That is
    the running one when it is a source tree, else the examples/phalanx found at or above the project root
    (the installed copy is run from a checkout to work on it). `snap` is the startup snapshot. */
-const harness = { script: '', dir: '', source: false, target: null, snap: null, snapDir: null };
+const harness = { script: "", dir: "", source: false, target: null, snap: null, snapDir: null };
 
 const isSourceTree = dir => stat(`${dir}/smoke.sh`)[1] === 0 && stat(`${dir}/repl.js`)[1] === 0 && stat(`${dir}/lib`)[1] === 0;
 
 /** the source tree of the harness at or above `root`, or null */
 function findSourceTree(root) {
-  for(let dir = realpath(root)[0] ?? root; dir; dir = dir.replace(/\/[^/]*$/, '')) {
+  for(let dir = realpath(root)[0] ?? root; dir; dir = dir.replace(/\/[^/]*$/, "")) {
     if(isSourceTree(dir)) return dir;
     if(isSourceTree(`${dir}/examples/phalanx`)) return `${dir}/examples/phalanx`;
-    if(!dir.includes('/', 1)) break;
+    if(!dir.includes("/", 1)) break;
   }
 
   return null;
@@ -2075,7 +2251,7 @@ function findSourceTree(root) {
 
 function initHarness(root) {
   harness.script = realpath(scriptArgs[0])[0] ?? scriptArgs[0];
-  harness.dir = harness.script.replace(/\/[^/]*$/, '') || '.';
+  harness.dir = harness.script.replace(/\/[^/]*$/, "") || ".";
   harness.source = isSourceTree(harness.dir);
   retargetHarness(root);
 }
@@ -2096,23 +2272,25 @@ function snapshotHarness() {
   purgeSnapshots();
 
   /* installed: bin/phalanx imports ../lib/phalanx, so the copy keeps that shape (snap/bin/phalanx, snap/lib/phalanx) */
-  const snap = harness.source ? `${harness.dir.replace(/\/[^/]*$/, '') || '.'}/.phalanx-snap-${getpid()}` : `${controlDir()}/snap-${getpid()}`;
+  const snap = harness.source ? `${harness.dir.replace(/\/[^/]*$/, "") || "."}/.phalanx-snap-${getpid()}` : `${controlDir()}/snap-${getpid()}`;
   const libDir = `${harness.dir}/../lib/phalanx`;
-  const copy = harness.source ? `cp -r '${harness.dir}/repl.js' '${harness.dir}/ctl.js' '${harness.dir}/lib' '${snap}/'` : `mkdir -p '${snap}/bin' '${snap}/lib' && cp '${harness.script}' '${snap}/bin/' && cp -r '${libDir}' '${snap}/lib/'`;
-  const pipe = popen(`mkdir -p '${snap}' && ${copy} 2>&1`, 'r');
+  const copy = harness.source
+    ? `cp -r '${harness.dir}/repl.js' '${harness.dir}/ctl.js' '${harness.dir}/lib' '${snap}/'`
+    : `mkdir -p '${snap}/bin' '${snap}/lib' && cp '${harness.script}' '${snap}/bin/' && cp -r '${libDir}' '${snap}/lib/'`;
+  const pipe = popen(`mkdir -p '${snap}' && ${copy} 2>&1`, "r");
   if(!pipe) return;
   pipe.readAsString();
 
   if(pipe.close() === 0) {
     harness.snapDir = snap;
-    harness.snap = harness.source ? `${snap}/repl.js` : `${snap}/bin/${harness.script.replace(/^.*\//, '')}`;
+    harness.snap = harness.source ? `${snap}/repl.js` : `${snap}/bin/${harness.script.replace(/^.*\//, "")}`;
   }
 }
 
 /** removes the snapshots of processes that are gone (a crash does not clean up) */
 function purgeSnapshots() {
   for(const [dir, re] of [
-    [harness.dir.replace(/\/[^/]*$/, '') || '.', /^\.phalanx-snap-(\d+)$/],
+    [harness.dir.replace(/\/[^/]*$/, "") || ".", /^\.phalanx-snap-(\d+)$/],
     [controlDir(), /^snap-(\d+)$/],
   ]) {
     const [names] = readdir(dir);
@@ -2132,15 +2310,17 @@ function removeSnapshot() {
 /** an absolute path without . and .. segments (the file need not exist) */
 function normalizePath(path) {
   const out = [];
-  for(const part of path.split('/')) if(part === '..') out.pop(); else if(part && part !== '.') out.push(part);
-  return `/${out.join('/')}`;
+  for(const part of path.split("/"))
+    if(part === "..") out.pop();
+    else if(part && part !== ".") out.push(part);
+  return `/${out.join("/")}`;
 }
 
 /** whether a write tool call would change a file of the running harness (only when it runs from source) */
 function touchesHarness(root, args) {
-  if(!harness.target || typeof args?.path !== 'string') return false;
+  if(!harness.target || typeof args?.path !== "string") return false;
 
-  const full = normalizePath(args.path.startsWith('/') ? args.path : `${realpath(root)[0] ?? root}/${args.path}`);
+  const full = normalizePath(args.path.startsWith("/") ? args.path : `${realpath(root)[0] ?? root}/${args.path}`);
   return full === harness.target || full.startsWith(`${harness.target}/`);
 }
 
@@ -2160,19 +2340,19 @@ The program that runs you is part of this project: ${harness.target}. Changes to
    auto = its active fallback chain, auto:AXIS = every enabled model sorted by one axis, auto:NAME = a named
    profile (chain), anything else = that one model, pinned */
 const ROUTE_AXES = [
-  ['smart', 'most capable first (intelligence)'],
-  ['fast', 'fastest first (latency, tokens/s)'],
-  ['cheap', 'budget-leaning, all of it is free tier anyway'],
-  ['reliable', 'models that fail least first'],
-  ['balanced', 'a blend of all axes'],
+  ["smart", "most capable first (intelligence)"],
+  ["fast", "fastest first (latency, tokens/s)"],
+  ["cheap", "budget-leaning, all of it is free tier anyway"],
+  ["reliable", "models that fail least first"],
+  ["balanced", "a blend of all axes"],
 ];
 
 /** `/route` argument -> the model string sent: smart -> auto:smart, auto -> auto, profile NAME -> auto:NAME */
 function routeTarget(arg) {
   const a = arg.trim();
-  if(a === 'auto' || a === 'fusion') return a;
+  if(a === "auto" || a === "fusion") return a;
   if(ROUTE_AXES.some(([name]) => name === a)) return `auto:${a}`;
-  if(a.startsWith('profile ')) return `auto:${a.slice(8).trim()}`;
+  if(a.startsWith("profile ")) return `auto:${a.slice(8).trim()}`;
   return a;
 }
 
@@ -2184,7 +2364,7 @@ let delegateNotesOn = false;
 let skillNotesOn = false;
 const skillsApply = o => !o.failsafe && !o.noSystem && !o.noTools;
 /** whether this run tells the model it may delegate (and routes spawn_agent by kind): not in failsafe, no-system or no-tools runs */
-const delegationApplies = o => !o.noDelegate && !o.failsafe && !o.noSystem && !o.noTools && (o.provider === 'openai' || o.provider === 'ollama');
+const delegationApplies = o => !o.noDelegate && !o.failsafe && !o.noSystem && !o.noTools && (o.provider === "openai" || o.provider === "ollama");
 let statsRef = null; /* main()'s stats, for the helpers outside it */
 let paneAgent = null; /* main()'s agent and options, for the status pane */
 let paneOpts = null;
@@ -2192,16 +2372,26 @@ const SESSION_T0 = Date.now();
 let lastDelegate = null; /* { id, kind } of the newest delegated run, for /delegate good|bad */
 let delegateCache = { at: 0, ids: [] };
 
-const systemNotes = (root, model) => (isQuickJsProject(root) ? QJS_NOTES : '') + (editsHarness(root) ? SELF_NOTES() : '') + (delegateNotesOn && delegates.enabled ? delegateNote() : '') + (profileFor(model)?.notes ?? '') + (skillNotesOn ? skillNotes() : '');
+const systemNotes = (root, model) =>
+  (isQuickJsProject(root) ? QJS_NOTES : "") +
+  (editsHarness(root) ? SELF_NOTES() : "") +
+  (delegateNotesOn && delegates.enabled ? delegateNote() : "") +
+  (profileFor(model)?.notes ?? "") +
+  (skillNotesOn ? skillNotes() : "");
 
 /** Replace [INSERT_ROOT_HERE] placeholder with actual root in SYSTEM_PROMPT */
-const formatSystemPrompt = root => SYSTEM_PROMPT.replace('[INSERT_ROOT_HERE]', root);
+const formatSystemPrompt = root => SYSTEM_PROMPT.replace("[INSERT_ROOT_HERE]", root);
 
 /**
  * Whether a system message is exactly the built-in prompt for `root`, untouched by /system.
  * Only the built-in notes may follow it: a /system +text addition must survive.
  */
-const isDefaultSystem = (m, root) => m?.role === 'system' && m.content.startsWith(formatSystemPrompt(root)) && ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, DELEGATE_REQUIRED, ...PROFILE_NOTES].reduce((rest, n) => rest.replace(n, ''), m.content.slice(formatSystemPrompt(root).length).split(SKILL_NOTES_HEAD)[0]).trim();
+const isDefaultSystem = (m, root) =>
+  m?.role === "system" &&
+  m.content.startsWith(formatSystemPrompt(root)) &&
+  ![QJS_NOTES, SELF_NOTES(), DELEGATE_NOTES, DELEGATE_REQUIRED, ...PROFILE_NOTES]
+    .reduce((rest, n) => rest.replace(n, ""), m.content.slice(formatSystemPrompt(root).length).split(SKILL_NOTES_HEAD)[0])
+    .trim();
 
 /**
  * A custom /system text replaces the built-in prompt, and with it the note that a sub-agent may take a job (DELEGATE_NOTES)
@@ -2210,13 +2400,13 @@ const isDefaultSystem = (m, root) => m?.role === 'system' && m.content.startsWit
  */
 const withDelegateNote = (text, model) => {
   const on = delegateNotesOn && delegates.enabled;
-  const bare = [DELEGATE_REQUIRED, DELEGATE_NOTES, ...PROFILE_NOTES].reduce((t, n) => t.replace(n, ''), String(text ?? ''));
+  const bare = [DELEGATE_REQUIRED, DELEGATE_NOTES, ...PROFILE_NOTES].reduce((t, n) => t.replace(n, ""), String(text ?? ""));
 
-  return on ? `${bare.trimEnd()}${delegateNote()}${profileFor(model)?.notes ?? ''}` : bare;
+  return on ? `${bare.trimEnd()}${delegateNote()}${profileFor(model)?.notes ?? ""}` : bare;
 };
 
 /** the delegation note: the permission, plus the rule when a delegate was set by hand */
-const delegateNote = () => DELEGATE_NOTES + (delegates.data.added.length ? DELEGATE_REQUIRED : '');
+const delegateNote = () => DELEGATE_NOTES + (delegates.data.added.length ? DELEGATE_REQUIRED : "");
 
 /** the memory's key of a model: the provider keeps a gateway's name apart from an Ollama one */
 const delegateKey = (opts, id) => `${opts.label ?? opts.provider}:${id}`;
@@ -2229,10 +2419,10 @@ async function delegateCandidates(opts) {
   const exclude = [opts.model, statsRef?.last()?.routedVia, statsRef?.last()?.model].filter(Boolean);
 
   try {
-    if(opts.provider === 'openai' && gatewayRef?.enabled) {
+    if(opts.provider === "openai" && gatewayRef?.enabled) {
       if(gatewayRef.hasLimits) availability = await loadAvailability(gatewayRef).catch(() => availability);
       ids = await discoverGateway(gatewayRef, gatewayRef.hasLimits ? availability : null, { exclude });
-    } else if(opts.provider === 'ollama') {
+    } else if(opts.provider === "ollama") {
       const mine = modelStrength(opts.model).tier;
       ids = (ollamaModels() ?? []).filter(m => m !== opts.model && !/embed/i.test(m) && modelStrength(m).tier >= mine);
     }
@@ -2257,10 +2447,10 @@ async function prepareRestart(opts, messages, baseMessageCount, overrides = {}) 
   const script = harness.target ? `${harness.target}/repl.js` : harness.script;
   const check = harness.target ? `sh '${harness.target}/smoke.sh' '${script}'` : `qjsm '${script}' --help`;
   /* force: no check, a harness that fails at startup is replaced by the previous version (restartHook) */
-  const { output, status } = overrides.force ? { output: '', status: 0 } : await runCommand(check, { cwd: opts.root, timeout: harness.target ? 180000 : 10000 });
-  if(status !== 0) return `error: the harness failed its check (${harness.target ? 'smoke.sh' : '--help'}), so it was not restarted and this session is unchanged:\n${output}`;
+  const { output, status } = overrides.force ? { output: "", status: 0 } : await runCommand(check, { cwd: opts.root, timeout: harness.target ? 180000 : 10000 });
+  if(status !== 0) return `error: the harness failed its check (${harness.target ? "smoke.sh" : "--help"}), so it was not restarted and this session is unchanged:\n${output}`;
 
-  const tempPath = `${getenv('TMPDIR') || '/tmp'}/phalanx-resume-${Date.now()}-${Math.random().toString(36).slice(2)}.json`;
+  const tempPath = `${getenv("TMPDIR") || "/tmp"}/phalanx-resume-${Date.now()}-${Math.random().toString(36).slice(2)}.json`;
   const now = Date.now();
   const skipped = [];
   for(const [name, info] of skippedModels) if(info.until > now) skipped.push({ name, until: info.until, reason: info.reason });
@@ -2295,32 +2485,32 @@ async function prepareRestart(opts, messages, baseMessageCount, overrides = {}) 
     skippedModels: skipped,
   };
 
-  const f = fopen(tempPath, 'w');
+  const f = fopen(tempPath, "w");
   if(!f) return `error: cannot write temp file ${tempPath}`;
   f.puts(JSON.stringify(state, null, 2));
   f.close();
 
   /* the new process deletes its --resume file once it has loaded it; this copy is for the fallback */
   const backup = `${tempPath}.bak`;
-  const g = fopen(backup, 'w');
+  const g = fopen(backup, "w");
   g?.puts(JSON.stringify(state, null, 2));
   g?.close();
 
   const args = [];
   const given = scriptArgs.slice(1);
   for(let i = 0; i < given.length; i++) {
-    if(given[i] === '--resume' || (providerChange && (given[i] === '--model' || given[i] === '--provider'))) i++;
+    if(given[i] === "--resume" || (providerChange && (given[i] === "--model" || given[i] === "--provider"))) i++;
     else args.push(given[i]);
   }
-  if(providerChange) args.push('--provider', overrides.provider);
+  if(providerChange) args.push("--provider", overrides.provider);
   const rest = args.slice();
-  args.push('--resume', tempPath);
+  args.push("--resume", tempPath);
 
   return {
-    argv: ['qjsm', script, ...args],
+    argv: ["qjsm", script, ...args],
     moved: script !== harness.script ? script : null,
     /* the startup snapshot, resuming from the backup: when the edited harness dies right away */
-    fallback: harness.snap ? ['qjsm', `${harness.snap}/repl.js`, ...rest, '--resume', backup] : null,
+    fallback: harness.snap ? ["qjsm", `${harness.snap}/repl.js`, ...rest, "--resume", backup] : null,
     backup,
   };
 }
@@ -2350,17 +2540,17 @@ function prepareSwitch(opts, key, saved = {}) {
   let hadModel = false;
 
   for(let i = 0; i < given.length; i++) {
-    if(given[i] === '--resume' || given[i] === '--name' || given[i] === '--root') i++;
-    else if(given[i] === '--model' && sameProvider) {
-      args.push('--model', saved.model);
+    if(given[i] === "--resume" || given[i] === "--name" || given[i] === "--root") i++;
+    else if(given[i] === "--model" && sameProvider) {
+      args.push("--model", saved.model);
       hadModel = true;
       i++;
     } else args.push(given[i]);
   }
 
-  if(sameProvider && !hadModel) args.push('--model', saved.model);
-  args.push('--name', key);
-  return { argv: ['qjsm', script, ...args], moved: script !== harness.script ? script : null, fallback: null, backup: `${getenv('TMPDIR') || '/tmp'}/phalanx-switch-${getpid()}.none` };
+  if(sameProvider && !hadModel) args.push("--model", saved.model);
+  args.push("--name", key);
+  return { argv: ["qjsm", script, ...args], moved: script !== harness.script ? script : null, fallback: null, backup: `${getenv("TMPDIR") || "/tmp"}/phalanx-switch-${getpid()}.none` };
 }
 
 let restartHook = null;
@@ -2369,7 +2559,7 @@ const RESTART_EXIT = 75;
 /** the pid of this process's parent (os has no getppid): the PPid line of /proc/self/status */
 function parentPid() {
   try {
-    const f = fopen('/proc/self/status', 'r');
+    const f = fopen("/proc/self/status", "r");
     const text = f.readAsString();
     f.close();
     return +/^PPid:\s*(\d+)/m.exec(text)[1];
@@ -2396,12 +2586,12 @@ async function ingestRun(client, task, paths, root, abortRef, base) {
     subAgentInfo = `${base} · ingest ${i + 1}/${files.length}`;
     abortRef.current = () => client.abort();
 
-    let answer = '';
+    let answer = "";
     try {
-      answer = (await client.chat([{ role: 'user', content: ingestPrompt(task, file) }], { max_tokens: 300 }))?.content ?? '';
+      answer = (await client.chat([{ role: "user", content: ingestPrompt(task, file) }], { max_tokens: 300 }))?.content ?? "";
     } catch(e) {
       if(/interrupted/i.test(e.message)) throw e;
-      answer = ''; /* one file the model cannot answer is a file with nothing */
+      answer = ""; /* one file the model cannot answer is a file with nothing */
     }
 
     notes.push({ path: file.path, answer });
@@ -2439,7 +2629,7 @@ function abortSubAgents() {
     delegateLocks.release(id);
   }
 
-  if(ended.length) subAgentInfo = '';
+  if(ended.length) subAgentInfo = "";
   return any || ended.length > 0;
 }
 
@@ -2453,9 +2643,11 @@ function deliverBackground(messages, spawnable, opts) {
   const done = bgAgents.takeDone();
   if(!done.length) return false;
 
-  const text = done.map(r => `[harness] background sub-agent ${r.id} (${r.kind}, ${(r.ms / 1000).toFixed(0)}s) ${r.ok ? 'finished' : 'did not finish'} the task "${r.task.slice(0, 80)}":\n\n${r.text}`).join('\n\n');
-  messages.push({ role: 'user', content: text });
-  if(!opts.quiet) console.log(note(`${done.length} background sub-agent result${done.length === 1 ? '' : 's'} delivered`));
+  const text = done
+    .map(r => `[harness] background sub-agent ${r.id} (${r.kind}, ${(r.ms / 1000).toFixed(0)}s) ${r.ok ? "finished" : "did not finish"} the task "${r.task.slice(0, 80)}":\n\n${r.text}`)
+    .join("\n\n");
+  messages.push({ role: "user", content: text });
+  if(!opts.quiet) console.log(note(`${done.length} background sub-agent result${done.length === 1 ? "" : "s"} delivered`));
   return true;
 }
 
@@ -2466,7 +2658,7 @@ const SUB_LINE_CAPS = { list_directory: 100, run_command: 50 };
 const DOCS_BRIEF = `Documentation job. Find the files yourself: list_directory lists the Markdown files and README* of a directory recursively (run_command with find . -name '*.md' also works). Use targeted paths (one directory, grep -m, head): never list or grep the whole repository, results are cut and commands time out. Your task is to read the specified documentation files and return a concise summary of the project's architecture, purpose, and key modules. DO NOT return the raw contents of the files. Maximize information density. With more than 5 files, summarize them with one for_each call (one item per file, the task asks for 3 lines on that file), then merge the lines into the answer. Keep the final answer under 300 words.`;
 
 /** the automatic check for the kinds that return notes: cited files must exist */
-const notesCheck = (kind, text, root) => (kind === 'docs' || kind === 'summary' ? checkNote(text, root) : '');
+const notesCheck = (kind, text, root) => (kind === "docs" || kind === "summary" ? checkNote(text, root) : "");
 
 const delegateLocks = new DelegateLocks();
 /** sub-agents started with `background: true`; their results reach the parent as a message (runToolLoop) */
@@ -2478,7 +2670,7 @@ async function spawnAgent(parentClient, parentMessages, opts, log, confirmRun, a
 
   const id = args.agentId ?? bgAgents.nextId();
   args = { ...args, agentId: id };
-  const hit = delegateLocks.claim(id, Array.isArray(args.files) ? args.files.filter(p => typeof p === 'string') : []);
+  const hit = delegateLocks.claim(id, Array.isArray(args.files) ? args.files.filter(p => typeof p === "string") : []);
   if(hit) return `Sub-agent not run: ${hit.id} is still changing ${hit.path} - wait for it, give this task other files, or do it yourself.`;
 
   try {
@@ -2497,10 +2689,10 @@ async function spawnAgent(parentClient, parentMessages, opts, log, confirmRun, a
  *   returns  the directory (absolute where `root` is), else null
  */
 function subAgentDir(files, root) {
-  if(!Array.isArray(files) || files.length !== 1 || typeof files[0] !== 'string') return null;
+  if(!Array.isArray(files) || files.length !== 1 || typeof files[0] !== "string") return null;
   const p = expandHome(files[0]);
-  const dir = p.startsWith('/') || root === '.' ? p : `${root.replace(/\/$/, '')}/${p.replace(/^\.\//, '')}`;
-  return fileMode(dir) === S_IFDIR ? dir.replace(/(.)\/+$/, '$1') : null;
+  const dir = p.startsWith("/") || root === "." ? p : `${root.replace(/\/$/, "")}/${p.replace(/^\.\//, "")}`;
+  return fileMode(dir) === S_IFDIR ? dir.replace(/(.)\/+$/, "$1") : null;
 }
 
 /**
@@ -2523,10 +2715,10 @@ function taskDir(files, task, root) {
   const re = /~\/[\w.@-]+(?:\/[\w.@-]+)*|\/[\w.@-]+(?:\/[\w.@-]+)*|[\w.@-]+(?:\/[\w.@-]+)*/g;
   let m;
   while((m = re.exec(task))) {
-    const p = expandHome(m[0].replace(/[.,;]$/, ''));
+    const p = expandHome(m[0].replace(/[.,;]$/, ""));
     if(!p || !/\w/.test(p)) continue;
-    const dir = (p.startsWith('/') || root === '.' ? p : `${root.replace(/\/$/, '')}/${p}`).replace(/(.)\/+$/, '$1');
-    cands.push({ dir, bare: !p.includes('/') });
+    const dir = (p.startsWith("/") || root === "." ? p : `${root.replace(/\/$/, "")}/${p}`).replace(/(.)\/+$/, "$1");
+    cands.push({ dir, bare: !p.includes("/") });
   }
   let found = cands.filter(c => fileMode(c.dir) === S_IFDIR);
   /* when a path with a slash names a directory, the bare words in the task are ordinary English
@@ -2537,40 +2729,42 @@ function taskDir(files, task, root) {
 
 async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun, askUser, abortRef, forEach, args) {
   const { task, max_turns = 10, read_only = false } = args;
-  const kind = KINDS.includes(args.kind) ? args.kind : 'other';
+  const kind = KINDS.includes(args.kind) ? args.kind : "other";
   /* "standby" names the warm standby model, when there is one */
-  let subModel = args.model === 'standby' ? (standbyReady() ? standby.id : undefined) : typeof args.model === 'string' ? plainModel(args.model) : args.model;
+  let subModel = args.model === "standby" ? (standbyReady() ? standby.id : undefined) : typeof args.model === "string" ? plainModel(args.model) : args.model;
   let chosen = null;
   /* `ollama/MODEL` (or a delegate keyed `ollama:MODEL`) runs on the local Ollama server whatever the primary's provider */
-  let viaOllama = typeof args.model === 'string' && /^ollama\//.test(args.model) && opts.provider !== 'ollama';
+  let viaOllama = typeof args.model === "string" && /^ollama\//.test(args.model) && opts.provider !== "ollama";
 
   let peer = null;
 
   /* no model named: the one that worked best for this kind of job, among the discovered and the set ones;
      workers (other phalanx instances, maybe on another provider) come first in the order of discovery */
-  if((!subModel || subModel === 'auto') && delegates.enabled && delegateNotesOn) {
-    const prefix = delegateKey(opts, '');
+  if((!subModel || subModel === "auto") && delegates.enabled && delegateNotesOn) {
+    const prefix = delegateKey(opts, "");
     const peers = findPeers({ root: opts.root, selfPid: getpid() }).filter(p => !p.busy);
-    const ranked = delegates.rank(kind, [...peers.map(p => `peer:${p.name}`), ...(await delegateCandidates(opts)).map(id => delegateKey(opts, id))]).filter(r => r.id.startsWith(prefix) || r.id.startsWith('peer:') || (opts.provider !== 'ollama' && r.id.startsWith('ollama:')));
+    const ranked = delegates
+      .rank(kind, [...peers.map(p => `peer:${p.name}`), ...(await delegateCandidates(opts)).map(id => delegateKey(opts, id))])
+      .filter(r => r.id.startsWith(prefix) || r.id.startsWith("peer:") || (opts.provider !== "ollama" && r.id.startsWith("ollama:")));
     const best = ranked[0]?.id;
 
-    if(best?.startsWith('peer:')) peer = peers.find(p => `peer:${p.name}` === best) ?? null;
-    else if(best && !best.startsWith(prefix) && best.startsWith('ollama:')) {
+    if(best?.startsWith("peer:")) peer = peers.find(p => `peer:${p.name}` === best) ?? null;
+    else if(best && !best.startsWith(prefix) && best.startsWith("ollama:")) {
       viaOllama = true;
-      subModel = best.slice('ollama:'.length);
+      subModel = best.slice("ollama:".length);
       chosen = best;
     } else subModel = best?.slice(prefix.length);
     if(subModel && !viaOllama && subModel !== opts.model) chosen = delegateKey(opts, subModel);
-  } else if(typeof subModel === 'string' && subModel.startsWith('peer:')) {
+  } else if(typeof subModel === "string" && subModel.startsWith("peer:")) {
     peer = findPeers({ root: opts.root, selfPid: getpid(), all: true }).find(p => `peer:${p.name}` === subModel);
     if(!peer) return `Sub-agent failed: no phalanx session "${subModel.slice(5)}" listens on this project (phalanx-ctl list)`;
   } else if(viaOllama) chosen = `ollama:${subModel}`;
   else if(subModel && subModel !== opts.model) chosen = delegateKey(opts, subModel);
-  if(subModel === 'auto') subModel = undefined;
+  if(subModel === "auto") subModel = undefined;
 
   /* a name the gateway does not list but the local Ollama server has: asked of Ollama directly, never sent to the gateway
      (it would hang there, the model is not in its catalog) */
-  if(!viaOllama && !peer && subModel && opts.provider === 'openai' && gatewayRef?.enabled && !gatewayRef.modelsCached().some(m => m.id === subModel) && (ollamaModels() ?? []).includes(subModel)) {
+  if(!viaOllama && !peer && subModel && opts.provider === "openai" && gatewayRef?.enabled && !gatewayRef.modelsCached().some(m => m.id === subModel) && (ollamaModels() ?? []).includes(subModel)) {
     viaOllama = true;
     chosen = `ollama:${subModel}`;
   }
@@ -2580,15 +2774,15 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
   /* another phalanx instance does the job: its own provider, model and tools, isolated by /reset when it is a worker */
   if(peer) {
     const id = `peer:${peer.name}`;
-    if(tui?.active) setPhase('sub-agent', { tool: `spawn_agent via ${peer.name}: ${task.slice(0, 40)}` });
+    if(tui?.active) setPhase("sub-agent", { tool: `spawn_agent via ${peer.name}: ${task.slice(0, 40)}` });
 
     try {
-      const pre = [...(peer.worker ? ['/reset'] : []), ...(read_only && peer.mode !== 'plan' ? ['/mode plan'] : [])];
-      const line = `[task delegated by phalanx ${opts.name ?? 'primary'}: do it yourself, never delegate it further, finish with a short summary of what you did and changed] ${read_only ? '(read-only: change nothing) ' : ''}${task}`;
+      const pre = [...(peer.worker ? ["/reset"] : []), ...(read_only && peer.mode !== "plan" ? ["/mode plan"] : [])];
+      const line = `[task delegated by phalanx ${opts.name ?? "primary"}: do it yourself, never delegate it further, finish with a short summary of what you did and changed] ${read_only ? "(read-only: change nothing) " : ""}${task}`;
       const handle = {};
       activePeerHandles.add(handle);
       const r = await askPeer(peer, pre, line, { timeoutMs: (max_turns * 90 + 120) * 1000, handle }).finally(() => activePeerHandles.delete(handle));
-      if(read_only && peer.mode !== 'plan') await askPeer(peer, [], `/mode ${peer.mode}`, { timeoutMs: 20000 });
+      if(read_only && peer.mode !== "plan") await askPeer(peer, [], `/mode ${peer.mode}`, { timeoutMs: 20000 });
 
       /* the peer waiting for its user, or busy: not the model's fault, nothing is remembered */
       if(r.waiting || r.busy) return `Sub-agent not run (${peer.name}): ${r.error}. Do the task yourself or use another model.`;
@@ -2597,25 +2791,25 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
       const ok = r.ok && answer.length > 0;
       delegates.record(id, kind, { ok, ms: Date.now() - t0 });
       lastDelegate = { id, kind };
-      if(!ok) return `Sub-agent failed (${peer.name}): ${r.error ?? 'empty answer'}`;
+      if(!ok) return `Sub-agent failed (${peer.name}): ${r.error ?? "empty answer"}`;
       return `Sub-agent (${peer.name}: ${peer.provider}/${peer.model}, ${kind}, ${((Date.now() - t0) / 1000).toFixed(0)}s) completed task "${task}":\n\n${answer}\n\n(Another instance did this, possibly a weaker model: check it before relying on it.)${notesCheck(kind, answer, opts.root)}`;
     } finally {
-      if(tui?.active) setPhase('idle');
+      if(tui?.active) setPhase("idle");
     }
   }
-  
+
   // Create a new client for the sub-agent (or reuse parent if same model)
   let subClient = parentClient;
   let originalModel = opts.model;
-  
+
   if(subModel && (viaOllama || subModel !== opts.model)) {
     // Need to create a new client with the specified model
     const subOpts = { ...opts, model: subModel };
-    if(viaOllama) subClient = new (await import('./lib/clients/ollama-client.js')).OllamaClient({ ...subOpts, host: 'localhost', port: 11434 });
-    else if(opts.provider === 'gemini') subClient = new (await import('./lib/clients/gemini-client.js')).GeminiClient(subOpts);
-    else if(opts.provider === 'openai') subClient = new (await import('./lib/clients/openai-client.js')).OpenAIClient(subOpts);
-    else subClient = new (await import('./lib/clients/ollama-client.js')).OllamaClient(subOpts);
-    watchNet(subClient, 'sub-agent');
+    if(viaOllama) subClient = new (await import("./lib/clients/ollama-client.js")).OllamaClient({ ...subOpts, host: "localhost", port: 11434 });
+    else if(opts.provider === "gemini") subClient = new (await import("./lib/clients/gemini-client.js")).GeminiClient(subOpts);
+    else if(opts.provider === "openai") subClient = new (await import("./lib/clients/openai-client.js")).OpenAIClient(subOpts);
+    else subClient = new (await import("./lib/clients/ollama-client.js")).OllamaClient(subOpts);
+    watchNet(subClient, "sub-agent");
   }
 
   const trackedSub = subClient !== parentClient;
@@ -2626,15 +2820,18 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
   const projectDir = subAgentDir(args.files, opts.root) ?? taskDir(args.files, task, opts.root);
 
   // Build isolated messages for sub-agent
-  const systemPrompt = parentMessages[0]?.role === 'system' ? parentMessages[0].content : SYSTEM_PROMPT + systemNotes(opts.root, opts.model);
-  
+  const systemPrompt = parentMessages[0]?.role === "system" ? parentMessages[0].content : SYSTEM_PROMPT + systemNotes(opts.root, opts.model);
+
   const subMessages = [
-    { role: 'system', content: systemPrompt },
-    { role: 'user', content: `You are a sub-agent handling this task: ${task}\n\n${projectDir ? `Your working directory is ${projectDir}: relative paths (README.md, src/...) are inside it.\n\n` : Array.isArray(args.files) && args.files.length ? `Start from these paths: ${args.files.join(', ')}\n\n` : ''}${kind === 'docs' ? DOCS_BRIEF + '\n\n' : ''}${read_only ? 'You are in READ-ONLY mode. You may only use inspection tools (list_directory, read_file, grep). Do not make any changes.' : 'You have full access to all tools. Complete the task and provide a summary.'}` }
+    { role: "system", content: systemPrompt },
+    {
+      role: "user",
+      content: `You are a sub-agent handling this task: ${task}\n\n${projectDir ? `Your working directory is ${projectDir}: relative paths (README.md, src/...) are inside it.\n\n` : Array.isArray(args.files) && args.files.length ? `Start from these paths: ${args.files.join(", ")}\n\n` : ""}${kind === "docs" ? DOCS_BRIEF + "\n\n" : ""}${read_only ? "You are in READ-ONLY mode. You may only use inspection tools (list_directory, read_file, grep). Do not make any changes." : "You have full access to all tools. Complete the task and provide a summary."}`,
+    },
   ];
 
   // Filter tools if read_only
-  const subOpts = { 
+  const subOpts = {
     ...opts,
     root: projectDir ?? opts.root,
     maxRounds: max_turns,
@@ -2642,34 +2839,47 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
     /* a small model drowns in a long result: list_directory is cut at 100 lines, run_command at 50 */
     lineCaps: SUB_LINE_CAPS,
     /* a sub-agent never spawns agents or restarts the harness itself */
-    omitTools: ['spawn_agent', 'restart_harness', 'yield_control', 'load_skill', ...(read_only ? ['edit_file', 'write_file', 'insert_above', 'run_command', ...(kind === 'docs' ? [] : ['for_each']), 'ask_user'] : [])]
+    omitTools: [
+      "spawn_agent",
+      "restart_harness",
+      "yield_control",
+      "load_skill",
+      ...(read_only ? ["edit_file", "write_file", "insert_above", "run_command", ...(kind === "docs" ? [] : ["for_each"]), "ask_user"] : []),
+    ],
   };
 
   // Update status to show sub-agent activity
   /* the status names the sub-agent's model and the endpoint it is really asked at, so a local model is seen not to go through the gateway */
-  const where = subClient.baseUrl ? subClient.baseUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '') : `${subClient.host ?? 'localhost'}:${subClient.port ?? 11434}`;
+  const where = subClient.baseUrl ? subClient.baseUrl.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : `${subClient.host ?? "localhost"}:${subClient.port ?? 11434}`;
   subAgentInfo = `sub-agent: ${subModel ?? opts.model} @ ${where}`;
-  if(tui?.active) setPhase('sub-agent', { tool: `${subAgentInfo} - ${task.slice(0, 40)}` });
+  if(tui?.active) setPhase("sub-agent", { tool: `${subAgentInfo} - ${task.slice(0, 40)}` });
 
   try {
     /* `stateless` with `files`: no tools, one plain request per file, the harness folds the answers (doc/ARCHITECTURE.md, "Ingest") */
     if(args.stateless === true && Array.isArray(args.files) && args.files.length) {
-      const got = await ingestRun(subClient, task, args.files.filter(p => typeof p === 'string'), opts.root, abortRef, subAgentInfo);
+      const got = await ingestRun(
+        subClient,
+        task,
+        args.files.filter(p => typeof p === "string"),
+        opts.root,
+        abortRef,
+        subAgentInfo,
+      );
       if(chosen) {
         delegates.record(chosen, kind, { ok: got.read > 0, ms: Date.now() - t0 });
         lastDelegate = { id: chosen, kind };
       }
-      if(!got.read) return `Sub-agent ingest (${subModel ?? opts.model}): no readable file in ${JSON.stringify(args.files)}${got.skipped.length ? `: ${got.skipped.join(', ')}` : ''}`;
-      return `Sub-agent (${subModel ?? opts.model} @ ${where}, ${kind}, ${((Date.now() - t0) / 1000).toFixed(0)}s) read ${got.read} files for "${task}" - ${got.found} had findings${got.more ? `, ${got.more} more files were left out (limit)` : ''}${got.skipped.length ? `, skipped: ${got.skipped.slice(0, 5).join(', ')}` : ''}:\n\n${got.text || '(nothing found)'}\n\n(A small model read the files without tools. Do not redo the search or the reading yourself; read at most one cited file to spot-check.)${notesCheck(kind, got.text, opts.root)}`;
+      if(!got.read) return `Sub-agent ingest (${subModel ?? opts.model}): no readable file in ${JSON.stringify(args.files)}${got.skipped.length ? `: ${got.skipped.join(", ")}` : ""}`;
+      return `Sub-agent (${subModel ?? opts.model} @ ${where}, ${kind}, ${((Date.now() - t0) / 1000).toFixed(0)}s) read ${got.read} files for "${task}" - ${got.found} had findings${got.more ? `, ${got.more} more files were left out (limit)` : ""}${got.skipped.length ? `, skipped: ${got.skipped.slice(0, 5).join(", ")}` : ""}:\n\n${got.text || "(nothing found)"}\n\n(A small model read the files without tools. Do not redo the search or the reading yourself; read at most one cited file to spot-check.)${notesCheck(kind, got.text, opts.root)}`;
     }
 
     const reply = await runToolLoop(subClient, subMessages, subOpts, log, confirmRun, askUser, abortRef, forEach);
     /* a model that finished and said something did its job; whether the work was good is for the user's /delegate good|bad */
     if(chosen) {
-      delegates.record(chosen, kind, { ok: String(reply ?? '').trim().length > 0, ms: Date.now() - t0 });
+      delegates.record(chosen, kind, { ok: String(reply ?? "").trim().length > 0, ms: Date.now() - t0 });
       lastDelegate = { id: chosen, kind };
     }
-    return `Sub-agent (${subModel ?? opts.model}, ${kind}, ${((Date.now() - t0) / 1000).toFixed(0)}s) completed task "${task}":\n\n${reply}${chosen ? '\n\n(A weaker model did this: check it before relying on it.)' : ''}${notesCheck(kind, reply, opts.root)}`;
+    return `Sub-agent (${subModel ?? opts.model}, ${kind}, ${((Date.now() - t0) / 1000).toFixed(0)}s) completed task "${task}":\n\n${reply}${chosen ? "\n\n(A weaker model did this: check it before relying on it.)" : ""}${notesCheck(kind, reply, opts.root)}`;
   } catch(e) {
     if(chosen) {
       delegates.record(chosen, kind, { ok: false, ms: Date.now() - t0 });
@@ -2677,18 +2887,18 @@ async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun
     }
     return `Sub-agent failed (${subModel ?? opts.model}): ${e.message}`;
   } finally {
-    subAgentInfo = '';
+    subAgentInfo = "";
     activeSubClients.delete(subClient);
     // Restore original model if we switched
     if(subClient !== parentClient) {
       subClient.destroy();
     }
-    if(tui?.active) setPhase('idle');
+    if(tui?.active) setPhase("idle");
   }
 }
 
 /* tools whose repeat is never short-circuited by the duplicate-call guard: they act on the session */
-const NEVER_CACHED = new Set(['restart_harness', 'spawn_agent']);
+const NEVER_CACHED = new Set(["restart_harness", "spawn_agent"]);
 
 /* tokens one run may spend on a direct hosted provider unless --token-budget says otherwise, see doc/ARCHITECTURE.md "Spend on direct providers" */
 const DIRECT_TOKEN_BUDGET = 1000000;
@@ -2725,12 +2935,14 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   if(opts.noTools) {
     /* chat-only model: one plain round, the reply carries File: blocks */
     const result = await chatRound(client, messages, opts, abortRef, {});
-    messages.push({ role: 'assistant', content: result.content });
+    messages.push({ role: "assistant", content: result.content });
     log.reply(result.content, client.model);
     return result.content;
   }
 
-  const tools = (forEach ? TOOLS : TOOLS.filter(t => t.name !== 'for_each' && t.name !== 'ask_user')).filter(t => !opts.omitTools?.includes(t.name) && toolAllowed(opts.mode, t.name) && (t.name !== 'shell_execute_harness' || harnessAvailable()));
+  const tools = (forEach ? TOOLS : TOOLS.filter(t => t.name !== "for_each" && t.name !== "ask_user")).filter(
+    t => !opts.omitTools?.includes(t.name) && toolAllowed(opts.mode, t.name) && (t.name !== "shell_execute_harness" || harnessAvailable()),
+  );
 
   let nudges = 0;
   let graceUsed = 0;
@@ -2755,15 +2967,15 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   let gateTripped = null;
   /* the pre-write rules of lib/agent/edit-check.js: the request of this turn, whether for_each was used, whether it was asked for */
   const request = messages.findLast(m => m.request)?.request;
-  const canForEach = tools.some(t => t.name === 'for_each');
+  const canForEach = tools.some(t => t.name === "for_each");
   let usedForEach = false;
   let forEachNudged = false;
   let yielded = null; // { summary, next } once the model calls yield_control
-  const spawnable = tools.some(t => t.name === 'spawn_agent');
+  const spawnable = tools.some(t => t.name === "spawn_agent");
 
   for(let round = 0; ; round++) {
     checkStop();
-    if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error('interrupted'), { stopped: true });
+    if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error("interrupted"), { stopped: true });
     deliverBackground(messages, spawnable, opts);
     /* a takeover candidate is being assessed (considerTakeover): the running model pauses at this step */
     await takeoverHook?.hold(messages);
@@ -2773,7 +2985,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     if(stopText && !stopNoted) {
       stopNoted = true;
       if(!opts.quiet) console.log(note(stopText));
-      emit('loop', stopText, 'warn');
+      emit("loop", stopText, "warn");
     }
     /* the budget of the run is spent: no request goes out, not even for a `continue` (a prompt restarts maxRounds, the budget stays) */
     if(opts.tokenBudget > 0 && spentTokens() >= opts.tokenBudget) {
@@ -2791,11 +3003,11 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       if(left <= opts.requestReserve && !reserveAsked) {
         reserveAsked = true;
         const text = `request reserve reached: the freest key of ${win.route} has ${Math.max(0, left)} of ${win.limit} requests left today`;
-        emit('quota', text, 'warn');
-        const k = chooseRef && !opts.agentId && !opts.quiet ? await chooseRef(`${text} - go on?`, ['Go on', 'Stop here']) : 1;
+        emit("quota", text, "warn");
+        const k = chooseRef && !opts.agentId && !opts.quiet ? await chooseRef(`${text} - go on?`, ["Go on", "Stop here"]) : 1;
         if(k !== 0) {
           const stopped = `${text}: stopped before the next request - /budget requests N changes the reserve, /budget requests off removes it, /model switches the route`;
-          if(!opts.quiet) console.log(note(stopped, 'warn'));
+          if(!opts.quiet) console.log(note(stopped, "warn"));
           return stopped;
         }
       }
@@ -2803,8 +3015,8 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
     await compactHook?.(messages);
     elideToBudget(messages, ctxWindowNow ?? opts.numCtx);
-    const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: 'none' } : { tools });
-    shellLeft = result.reasoning || result.content || '';
+    const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools });
+    shellLeft = result.reasoning || result.content || "";
 
     /* models that write the call as text (qwen2.5-coder) - see lib/clients/text-tool-calls.js */
     if(!result.toolCalls?.length && !final) {
@@ -2817,22 +3029,35 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         /* a guard withdrew the tools: the call the model wrote as text runs anyway, one more round (at most ROUND_GRACE times) */
         graceUsed++;
         Object.assign(result, text);
-        if(!opts.quiet) console.log(note(`${repeatRounds >= MAX_REPEAT_ROUNDS ? 'repeat guard' : stalled ? 'stall guard' : 'round limit'}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(', ')}) runs, extra round ${graceUsed} of ${ROUND_GRACE}`));
+        if(!opts.quiet)
+          console.log(
+            note(
+              `${repeatRounds >= MAX_REPEAT_ROUNDS ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${ROUND_GRACE}`,
+            ),
+          );
       } else if(text.toolCalls) {
         result.content = text.content;
         /* each refused call as the tool line it would have been (name and arguments), in the warning colour */
-        if(!opts.quiet) for(const tc of text.toolCalls) console.log(note(`tool call not run (tools withdrawn): ${stripAnsi(toolCallLine(tc.name, tc.args, Math.max(40, (tui?.active ? tui.width : 100) - 40)))}`, 'warn'));
+        if(!opts.quiet)
+          for(const tc of text.toolCalls)
+            console.log(note(`tool call not run (tools withdrawn): ${stripAnsi(toolCallLine(tc.name, tc.args, Math.max(40, (tui?.active ? tui.width : 100) - 40)))}`, "warn"));
       }
     }
     /* the XML of a text call is not printed while streaming: one that could not be read must not vanish */
-    if(!result.toolCalls?.length && /<tool_call>|<function=[\w.-]+>/.test(result.content ?? '') && !opts.quiet) console.log(note(`tool call not run: the model wrote ${[...result.content.matchAll(/<function=([\w.-]+)>/g)].map(m => m[1]).join(', ') || 'a call'} as text, but the tool is not offered or the format is broken`, 'warn'));
+    if(!result.toolCalls?.length && /<tool_call>|<function=[\w.-]+>/.test(result.content ?? "") && !opts.quiet)
+      console.log(
+        note(
+          `tool call not run: the model wrote ${[...result.content.matchAll(/<function=([\w.-]+)>/g)].map(m => m[1]).join(", ") || "a call"} as text, but the tool is not offered or the format is broken`,
+          "warn",
+        ),
+      );
 
-    messages.push({ role: 'assistant', content: result.content, ...(result.toolCalls ? { toolCalls: result.toolCalls } : {}) });
+    messages.push({ role: "assistant", content: result.content, ...(result.toolCalls ? { toolCalls: result.toolCalls } : {}) });
     log.reply(result.content, client.model);
 
-    if(!result.toolCalls?.length && spawnable && (bgAgents.running() > 0 || bgAgents.list().some(r => r.state === 'done' && !r.taken))) {
+    if(!result.toolCalls?.length && spawnable && (bgAgents.running() > 0 || bgAgents.list().some(r => r.state === "done" && !r.taken))) {
       /* the parent is done talking, a background sub-agent is not: wait for it and hand its result over */
-      if(!opts.quiet) console.log(note(`waiting for ${bgAgents.running()} background sub-agent${bgAgents.running() === 1 ? '' : 's'}`));
+      if(!opts.quiet) console.log(note(`waiting for ${bgAgents.running()} background sub-agent${bgAgents.running() === 1 ? "" : "s"}`));
       await bgAgents.waitAny();
       checkStop();
       if(deliverBackground(messages, spawnable, opts)) continue;
@@ -2842,39 +3067,52 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       /* A change was asked for, but the model answered in prose (typically by
          printing the "updated" file) without touching anything - qwen2.5-coder
          does this. Send it back to work, up to MAX_NUDGES times. */
-      const last = messages.filter(m => m.role === 'user' && m.content !== NUDGE).at(-1);
-      if(shouldNudge({ request: last?.request ?? last?.content ?? '', reply: result.content, nudges, max: profileNow()?.maxNudges ?? MAX_NUDGES, wrote: writeCount !== writesAtStart, final, mode: opts.mode })) {
+      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE).at(-1);
+      if(
+        shouldNudge({
+          request: last?.request ?? last?.content ?? "",
+          reply: result.content,
+          nudges,
+          max: profileNow()?.maxNudges ?? MAX_NUDGES,
+          wrote: writeCount !== writesAtStart,
+          final,
+          mode: opts.mode,
+        })
+      ) {
         nudges++;
         if(!opts.quiet) console.log(note(`nudge: ${NUDGE}`));
-        messages.push({ role: 'user', content: NUDGE });
+        messages.push({ role: "user", content: NUDGE });
         continue;
       }
 
       /* the nudges are used up and the model still answered in prose: say so instead of ending silently */
-      if(nudges >= (profileNow()?.maxNudges ?? MAX_NUDGES) && shouldNudge({ request: last?.request ?? last?.content ?? '', reply: result.content, nudges: 0, max: MAX_NUDGES, wrote: writeCount !== writesAtStart, final, mode: opts.mode })) {
+      if(
+        nudges >= (profileNow()?.maxNudges ?? MAX_NUDGES) &&
+        shouldNudge({ request: last?.request ?? last?.content ?? "", reply: result.content, nudges: 0, max: MAX_NUDGES, wrote: writeCount !== writesAtStart, final, mode: opts.mode })
+      ) {
         const text = `stopped: no change after ${nudges} nudges, the model answered in prose`;
         if(!opts.quiet) console.log(note(text));
-        emit('loop', text, 'warn');
+        emit("loop", text, "warn");
       }
 
       return result.content;
     }
 
-    if(!opts.quiet && !tui?.active) console.log(dim(result.toolCalls.map(tc => `(${tc.name} ${JSON.stringify(tc.args).slice(0, 160)})`).join('\n')));
+    if(!opts.quiet && !tui?.active) console.log(dim(result.toolCalls.map(tc => `(${tc.name} ${JSON.stringify(tc.args).slice(0, 160)})`).join("\n")));
 
     let repeats = 0;
 
     for(const tc of result.toolCalls) {
       if(yielded) {
-        messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: '(skipped: the turn was yielded to the user)' });
+        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: "(skipped: the turn was yielded to the user)" });
         continue;
       }
 
       /* yield_control: the turn ends here instead of a 40-round loop ending in an interrupt, see doc/TRIAGE.md (failure mode 5) */
-      if(tc.name === 'yield_control') {
-        yielded = { summary: String(tc.args?.summary ?? '').trim(), next: String(tc.args?.suggested_next_prompt ?? '').trim() };
-        control?.activity('toolcall', { name: tc.name, args: tc.args });
-        messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: 'yielded: the user sees your summary and decides the next step' });
+      if(tc.name === "yield_control") {
+        yielded = { summary: String(tc.args?.summary ?? "").trim(), next: String(tc.args?.suggested_next_prompt ?? "").trim() };
+        control?.activity("toolcall", { name: tc.name, args: tc.args });
+        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: "yielded: the user sees your summary and decides the next step" });
         continue;
       }
 
@@ -2888,61 +3126,66 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         const output = cached
           ? `(cached result from earlier ${tc.name} call): ${cached.output}`
           : `error: you already made this exact ${tc.name} call (${seen}x) - repeating it will not change the result. Try a different approach (different arguments, read_file to re-check the current contents first) or stop and explain what is blocking you.`;
-        if(!opts.quiet) console.log(note(`repeated ${tc.name} call - ${cached ? 'returned cached result' : 'skipped'}`));
+        if(!opts.quiet) console.log(note(`repeated ${tc.name} call - ${cached ? "returned cached result" : "skipped"}`));
         log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
         progress.result(output, { repeat: true });
         gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
-        messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
+        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
         continue;
       }
 
       /* lines it already has: a repeat for the loop guard, the tool still runs (see "Loop control" in doc/ARCHITECTURE.md) */
-      const covered = tc.name === 'read_file' && coverage.covers(tc.args ?? {});
+      const covered = tc.name === "read_file" && coverage.covers(tc.args ?? {});
       let output;
-      const selfEdit = WRITE_TOOLS.has(tc.name) && !opts.selfEdit && opts.mode !== 'plan' && touchesHarness(opts.root, tc.args);
+      const selfEdit = WRITE_TOOLS.has(tc.name) && !opts.selfEdit && opts.mode !== "plan" && touchesHarness(opts.root, tc.args);
       const asked = needsApproval(opts.mode, tc.name) || selfEdit;
 
-      control?.activity('toolcall', { name: tc.name, args: tc.args });
+      control?.activity("toolcall", { name: tc.name, args: tc.args });
 
       /* the ⚙ panel shows the arguments, then the result and the time in the same place (TUI verbose view) */
       let toolPanel = null;
       const toolT0 = Date.now();
       const finishTool = out => {
         if(!toolPanel) return;
-        const text = String(out ?? '');
+        const text = String(out ?? "");
         const bad = /^(error|\(declined)/.test(text);
-        toolPanel.update(`⚙ ${tc.name} · ${bad ? '✗' : '✔'} ${text.split('\n').length} lines, ${text.length} chars · ${fmtMs(Date.now() - toolT0)}`, `${colorArgs(tc.args)}\n${dim('─'.repeat(20))}\n${text ? colorResult(tc.name, tc.name === 'read_file' ? text : relPaths(text), { code: tc.name === 'read_file' }) : '(empty)'}`, { border: bad ? ERROR : SHELL_VAR });
+        toolPanel.update(
+          `⚙ ${tc.name} · ${bad ? "✗" : "✔"} ${text.split("\n").length} lines, ${text.length} chars · ${fmtMs(Date.now() - toolT0)}`,
+          `${colorArgs(tc.args)}\n${dim("─".repeat(20))}\n${text ? colorResult(tc.name, tc.name === "read_file" ? text : relPaths(text), { code: tc.name === "read_file" }) : "(empty)"}`,
+          { border: bad ? ERROR : SHELL_VAR },
+        );
         toolPanel = null;
       };
 
       if(!opts.quiet) {
         if(tui?.active) {
-          toolPanel = livePanel(`⚙ ${tc.name} · running`, colorArgs(tc.args), { type: 'tool', kind: 1 });
+          toolPanel = livePanel(`⚙ ${tc.name} · running`, colorArgs(tc.args), { type: "tool", kind: 1 });
           inKind(2, () => callLine(toolCallLine(tc.name, tc.args, tui.width - tagWidth)));
-        }
-        else callLine(toolLine(tc.name, tc.args ?? {}));
+        } else callLine(toolLine(tc.name, tc.args ?? {}));
       }
 
       /* Handle special tools that need access to repl.js context */
-      if(tc.name === 'restart_harness') {
-        output = (await restartHook?.()) ?? 'error: restart is not available here';
+      if(tc.name === "restart_harness") {
+        output = (await restartHook?.()) ?? "error: restart is not available here";
         finishTool(output);
         toolCache.set(sig, { output, round });
         // a successful restart exits the process, only an error gets here
-        messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
+        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
         continue;
       }
 
-      if(tc.name === 'spawn_agent') {
-        setPhase('tool', { tool: tc.name });
+      if(tc.name === "spawn_agent") {
+        setPhase("tool", { tool: tc.name });
         if(tc.args.background === true) {
           const args = { ...tc.args, background: false };
-          const id = bgAgents.start(String(args.task ?? ''), KINDS.includes(args.kind) ? args.kind : 'other', id => spawnAgent(client, messages, opts, log, confirmRun, askUser, abortRef, forEach, { ...args, agentId: id }));
+          const id = bgAgents.start(String(args.task ?? ""), KINDS.includes(args.kind) ? args.kind : "other", id =>
+            spawnAgent(client, messages, opts, log, confirmRun, askUser, abortRef, forEach, { ...args, agentId: id }),
+          );
           output = `${id} started in the background; its result arrives as a message when it is done. Keep working on something else, do not poll for it. Your answer waits until it has finished.`;
           finishTool(output);
           progress.result(output);
-          messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
-          setPhase('idle');
+          messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
+          setPhase("idle");
           continue;
         }
 
@@ -2953,10 +3196,10 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           toolCache.set(sig, { output, round });
         } finally {
           stop();
-          setPhase('idle');
+          setPhase("idle");
         }
         progress.result(output);
-        messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
+        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
         continue;
       }
 
@@ -2966,87 +3209,94 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
       if(refused && toolAllowed(opts.mode, tc.name)) output = refused.text;
       else if(!toolAllowed(opts.mode, tc.name)) output = `error: ${tc.name} is not available in ${opts.mode} mode - only read the code and answer with a plan`;
-      else if(selfEdit && !(await approveSelf?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {}))) output = '(declined by the user - nothing was changed)';
-      else if(!selfEdit && needsApproval(opts.mode, tc.name) && tc.name !== 'run_command' && !(await approveWrite?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {}))) output = '(declined by the user - nothing was changed)';
+      else if(selfEdit && !(await approveSelf?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {}))) output = "(declined by the user - nothing was changed)";
+      else if(!selfEdit && needsApproval(opts.mode, tc.name) && tc.name !== "run_command" && !(await approveWrite?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {})))
+        output = "(declined by the user - nothing was changed)";
       else {
-        setPhase('tool', { tool: tc.name });
+        setPhase("tool", { tool: tc.name });
         const stop = tui?.active && !opts.quiet ? startSpinner(`running ${tc.name}`) : () => {};
         try {
-          if(tc.name === 'for_each') usedForEach = true;
-          if(tc.name === 'shell_execute_harness') shellRun = shellUi?.begin(String(tc.args?.script ?? ''), shellLeft) ?? 0;
+          if(tc.name === "for_each") usedForEach = true;
+          if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
           output = await executeTool(tc.name, tc.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId });
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
-          if(tc.name === 'shell_execute_harness' && shellRun) shellUi.finish(shellRun, output);
+          if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
           // cache the result for duplicate detection
           toolCache.set(sig, { output, round });
         } finally {
           stop();
-          setPhase('idle');
-          if(output === undefined) finishTool('error: the tool failed');
+          setPhase("idle");
+          if(output === undefined) finishTool("error: the tool failed");
         }
       }
 
       /* an edit or a command may have changed what earlier reads and runs returned: the same call is a new call again
          (edit, run smoke.sh, edit, run smoke.sh) - only an immediate repeat of the command itself is still caught */
-      if((WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? '')) || tc.name === 'run_command') {
+      if((WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? "")) || tc.name === "run_command") {
         seenCalls.clear();
         toolCache.clear();
         coverage.clear();
-        if(tc.name === 'run_command') {
+        if(tc.name === "run_command") {
           seenCalls.set(sig, 1);
           toolCache.set(sig, { output, round });
         }
       }
 
-      if(WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? '')) {
-        changes.push({ title: `${tc.name} ${tc.args?.path ?? ''}`, diff: numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), at: Date.now() });
-        if(split.mode === 'diff') tui?.drawPane();
+      if(WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? "")) {
+        changes.push({ title: `${tc.name} ${tc.args?.path ?? ""}`, diff: numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), at: Date.now() });
+        if(split.mode === "diff") tui?.drawPane();
       }
 
       /* TUI: a file change as a numbered diff, anything else as one summary line */
       if(tui?.active && !opts.quiet) {
-        if(WRITE_TOOLS.has(tc.name) && !asked && !/^(error|\(declined)/.test(output)) showPanel(`✔ ${tc.name} ${tc.args?.path ?? ''}`, numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), { type: 'tool', kind: 1 });
+        if(WRITE_TOOLS.has(tc.name) && !asked && !/^(error|\(declined)/.test(output))
+          showPanel(`✔ ${tc.name} ${tc.args?.path ?? ""}`, numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), { type: "tool", kind: 1 });
         else inKind(1, () => console.log(toolResult(output)));
         inKind(2, () => console.log(toolResult(output)));
       }
 
       if(toolPanel) finishTool(output);
-      else if(!opts.quiet && tui?.active) showPanel(`⎿ ${tc.name} result · ${output.split('\n').length} lines, ${output.length} chars`, output ? colorResult(tc.name, tc.name === 'read_file' ? output : relPaths(output), { code: tc.name === 'read_file' }) : '(empty)', { type: /^error/.test(output) ? 'error' : 'tool', kind: 1 });
+      else if(!opts.quiet && tui?.active)
+        showPanel(
+          `⎿ ${tc.name} result · ${output.split("\n").length} lines, ${output.length} chars`,
+          output ? colorResult(tc.name, tc.name === "read_file" ? output : relPaths(output), { code: tc.name === "read_file" }) : "(empty)",
+          { type: /^error/.test(output) ? "error" : "tool", kind: 1 },
+        );
       else if(ui.verbose && !opts.quiet) {
-        const lines = output.split('\n');
-        const shown = lines.slice(0, 200).join('\n');
+        const lines = output.split("\n");
+        const shown = lines.slice(0, 200).join("\n");
         console.log(dim(`[${tc.name} result, ${output.length} chars]`));
-        console.log(piped ? shown : colorContent(shown, { code: tc.name === 'read_file' }));
+        console.log(piped ? shown : colorContent(shown, { code: tc.name === "read_file" }));
         if(lines.length > 200) console.log(dim(`... (${lines.length - 200} more lines)`));
       } else if(!opts.quiet) {
         console.log(toolResult(output));
       }
       {
-        const cut = String(output).slice(0, 2000);   // the web paints the same colours as the TUI
-        control?.activity('toolresult', { name: tc.name, text: cut, ansi: colorResult(tc.name, tc.name === 'read_file' ? cut : relPaths(cut), { code: tc.name === 'read_file' }) });
+        const cut = String(output).slice(0, 2000); // the web paints the same colours as the TUI
+        control?.activity("toolresult", { name: tc.name, text: cut, ansi: colorResult(tc.name, tc.name === "read_file" ? cut : relPaths(cut), { code: tc.name === "read_file" }) });
       }
-      if(tc.name === 'shell_parse' && control?.hasClients && !/^error/.test(output)) {
+      if(tc.name === "shell_parse" && control?.hasClients && !/^error/.test(output)) {
         /* the web inspector's AST tab: the tree the model just asked for */
         try {
-          control.inspect({ ast: { source: 'parse', script: String(tc.args?.script ?? ''), ast: JSON.parse(output), blocked: [], at: Date.now() } });
+          control.inspect({ ast: { source: "parse", script: String(tc.args?.script ?? ""), ast: JSON.parse(output), blocked: [], at: Date.now() } });
         } catch(e) {}
       }
       log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
-      if(tc.name === 'read_file') coverage.add(tc.args ?? {}, output);
+      if(tc.name === "read_file") coverage.add(tc.args ?? {}, output);
 
       if(covered) {
         repeats++;
-        if(!opts.quiet) console.log(note('read_file overlaps an earlier read - counted as a repeat'));
+        if(!opts.quiet) console.log(note("read_file overlaps an earlier read - counted as a repeat"));
       }
 
-      progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ''), repeat: covered });
+      progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered });
       gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
-      messages.push({ role: 'tool', name: tc.name, toolCallId: tc.id, content: output });
+      messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
     }
 
     /* yield_control: the turn ends, the summary and the suggested prompt go to the user, the input line holds the prompt */
     if(yielded) {
-      const text = `${yielded.summary}${yielded.next ? `\n\nNext: ${yielded.next}` : ''}`;
+      const text = `${yielded.summary}${yielded.next ? `\n\nNext: ${yielded.next}` : ""}`;
       if(!opts.quiet) console.log(`\n${text}`);
       if(yielded.next) prefillHook?.(yielded.next);
       return text;
@@ -3055,9 +3305,9 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     /* every call of the round has its result now: the turn ends here, the model gets the reason for the next one */
     if(gateTripped) {
       const text = stopGateText(gateTripped);
-      messages.push({ role: 'system', content: text });
-      if(!opts.quiet) console.log(note(text, 'warn'));
-      emit('loop', text, 'warn');
+      messages.push({ role: "system", content: text });
+      if(!opts.quiet) console.log(note(text, "warn"));
+      emit("loop", text, "warn");
       return text;
     }
 
@@ -3066,12 +3316,12 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       if(!opts.quiet) console.log(note(`the last request sent ${fmtNum(statsRef.last().usage.prompt)} prompt tokens: /compact shrinks the conversation`));
     }
 
-    const hint = streak.round(result.toolCalls, { change: opts.mode === 'plan' || wantsChange(request ?? ''), spawn: tools.some(t => t.name === 'spawn_agent') });
+    const hint = streak.round(result.toolCalls, { change: opts.mode === "plan" || wantsChange(request ?? ""), spawn: tools.some(t => t.name === "spawn_agent") });
     if(hint && !final && nudges < (profileNow()?.maxNudges ?? MAX_NUDGES)) {
       nudges++;
       const last = messages.at(-1);
-      if(last?.role === 'tool' && typeof last.content === 'string') last.content += `\n\n${hint}`;
-      if(!opts.quiet) console.log(note(hint.replace('[harness] ', 'nudge: ')));
+      if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${hint}`;
+      if(!opts.quiet) console.log(note(hint.replace("[harness] ", "nudge: ")));
     }
 
     progress.endRound();
@@ -3089,14 +3339,14 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
  * root that isn't a git repo at all.
  */
 async function gitIgnoredTopLevel(root) {
-  const { output, status } = await runCommand('git ls-files --others --ignored --exclude-standard --directory -- .', { cwd: root });
+  const { output, status } = await runCommand("git ls-files --others --ignored --exclude-standard --directory -- .", { cwd: root });
   if(status !== 0) return new Set();
 
   return new Set(
     output
-      .split('\n')
+      .split("\n")
       .filter(Boolean)
-      .map(p => (p.indexOf('/') === -1 ? p : p.slice(0, p.indexOf('/')))),
+      .map(p => (p.indexOf("/") === -1 ? p : p.slice(0, p.indexOf("/")))),
   );
 }
 
@@ -3129,44 +3379,31 @@ async function gatherProjectContext(root) {
   const ignored = await gitIgnoredTopLevel(root);
 
   const layout = (names ?? [])
-    .filter(name => name !== '.' && name !== '..' && !SKIP_DIRS.has(name) && !ignored.has(name))
-    .map(name => ({ name, isDir: fileMode(root === '.' ? name : `${root}/${name}`) === S_IFDIR }))
-    .filter(({ name, isDir }) => isDir || SOURCE_EXT.has(name.slice(name.lastIndexOf('.') + 1).toLowerCase()))
+    .filter(name => name !== "." && name !== ".." && !SKIP_DIRS.has(name) && !ignored.has(name))
+    .map(name => ({ name, isDir: fileMode(root === "." ? name : `${root}/${name}`) === S_IFDIR }))
+    .filter(({ name, isDir }) => isDir || SOURCE_EXT.has(name.slice(name.lastIndexOf(".") + 1).toLowerCase()))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     .map(({ name, isDir }) => {
-      const fullPath = root === '.' ? name : `${root}/${name}`;
+      const fullPath = root === "." ? name : `${root}/${name}`;
       return isDir ? `${name}/` : toRelativePath(fullPath, root);
     })
-    .join('\n');
+    .join("\n");
 
   /* Capped per file: a small model's context is precious, and the full
      text is one read_file away. */
   const reads = [];
 
-  for(const [name, cap] of [['README.md', 3000], ['CLAUDE.md', 3000], ['AGENTS.md', 3000], ['CMakeLists.txt', 1500]]) {
-    const text = loadFile(root === '.' ? name : `${root}/${name}`);
-    if(text) reads.push(`${name}${text.length > cap ? ` (first ${cap} of ${text.length} chars)` : ''}\n${text.slice(0, cap)}`);
+  for(const [name, cap] of [
+    ["README.md", 3000],
+    ["CLAUDE.md", 3000],
+    ["AGENTS.md", 3000],
+    ["CMakeLists.txt", 1500],
+  ]) {
+    const text = loadFile(root === "." ? name : `${root}/${name}`);
+    if(text) reads.push(`${name}${text.length > cap ? ` (first ${cap} of ${text.length} chars)` : ""}\n${text.slice(0, cap)}`);
   }
 
-  return `Project layout (top-level only):\n${layout || '(empty)'}${reads.length ? `\n\n${reads.join('\n\n')}` : ''}`;
-}
-
-/* A clean, plain-text full transcript of the conversation for /export -
-   each message with its speaker label and any tool calls alongside, no
-   clipping (unlike handoff's renderTranscript, which truncates for a
-   context summary). */
-function renderExport(msgs) {
-  const out = [];
-
-  for(const m of msgs) {
-    const content = typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '');
-    const calls = (m.toolCalls ?? []).map(tc => `  [called ${tc.name} ${JSON.stringify(tc.args ?? {})}]`);
-    const label = m.role === 'user' ? 'You' : m.role === 'tool' ? `Tool${m.name ? ` (${m.name})` : ''}` : `${m.role[0].toUpperCase()}${m.role.slice(1)}`;
-    out.push(`${label}: ${content}`);
-    if(calls.length) out.push(calls.join('\n'));
-  }
-
-  return out.join('\n\n');
+  return `Project layout (top-level only):\n${layout || "(empty)"}${reads.length ? `\n\n${reads.join("\n\n")}` : ""}`;
 }
 
 /** Total char count across `msgs` - a rough proxy for outgoing request
@@ -3175,8 +3412,8 @@ function renderExport(msgs) {
 /** The first installed clipboard tool (`wl-copy`, `xclip`, `xsel`,
     `pbcopy`), or null if none - for /export's "Copy to clipboard". */
 function pickClipboardTool() {
-  for(const n of ['wl-copy', 'xclip', 'xsel', 'pbcopy']) {
-    const probe = popen(`command -v ${n} 2>/dev/null`, 'r');
+  for(const n of ["wl-copy", "xclip", "xsel", "pbcopy"]) {
+    const probe = popen(`command -v ${n} 2>/dev/null`, "r");
     const found = probe?.readAsString().trim();
     probe?.close();
     if(found) return n;
@@ -3185,7 +3422,7 @@ function pickClipboardTool() {
 }
 
 function totalChars(msgs) {
-  return msgs.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : JSON.stringify(m.content).length), 0);
+  return msgs.reduce((n, m) => n + (typeof m.content === "string" ? m.content.length : JSON.stringify(m.content).length), 0);
 }
 
 const HELP_TEXT = `/reset          - clear conversation history (keeps the initial project scan)
@@ -3205,7 +3442,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /undo           - restore every file the model changed during the last prompt
 /diff           - git diff of the project (what has been changed so far)
 /each <cmd> :: <task> - run <task> once per output line of <cmd> ({} = the item), each in a fresh conversation
-/mode [NAME]    - show or set the mode: ${MODES.map(m => `${m} (${MODE_INFO[m]})`).join(', ')}. Shift-Tab or Alt-Tab cycles it
+/mode [NAME]    - show or set the mode: ${MODES.map(m => `${m} (${MODE_INFO[m]})`).join(", ")}. Shift-Tab or Alt-Tab cycles it
 /verbose [on|off] - show full tool results, every request and response with all gateway headers (Ctrl-O toggles)
 /remote-control [PATH|off] - open the control socket now (like --listen), so phalanx-ctl or Claude Code can type into this session; off closes it. /listen is the same command
 /queue [list|clear|drop N] - the prompts waiting behind the running request (Enter queues one while the model works, Ctrl-X Ctrl-S sends the typed one now and cancels the running request); the queue is saved with the session and runs again after a restart
@@ -3258,25 +3495,129 @@ Anything else is sent to the model as a prompt.`;
 
 /** /help sections in the TUI: title, the commands under it (the rest go under "more") */
 const HELP_SECTIONS = [
-  ['conversation', ['/reset', '/clear', '/undo', '/each', '/system', '/context', '/log', '/files']],
-  ['project', ['/cd', '/run', '/diff']],
-  ['model and gateway', ['/model', '/events', '/route', '/provider', '/fallback', '/compact', '/handoff', '/handoff-model', '/brief', '/standby', '/delegate', '/agents', '/config', '/skill', '/restart', '/stream', '/tools', '/usage', '/triage', '/budget', '/quota', '/last', '/requests', '/gateway', '/proxy', '/status', '/model health']],
-  ['session', ['/mode', '/verbose', '/view', '/split', '/mouse', '/redraw', '/remote-control', '/queue', '/stop', '/rename', '/sessions', '/theme', '/env', '/about', '/uptime', '/js', '/help', '/keys', '/exit', '/export']],
+  ["conversation", ["/reset", "/clear", "/undo", "/each", "/system", "/context", "/log", "/files"]],
+  ["project", ["/cd", "/run", "/diff"]],
+  [
+    "model and gateway",
+    [
+      "/model",
+      "/events",
+      "/route",
+      "/provider",
+      "/fallback",
+      "/compact",
+      "/handoff",
+      "/handoff-model",
+      "/brief",
+      "/standby",
+      "/delegate",
+      "/agents",
+      "/config",
+      "/skill",
+      "/restart",
+      "/stream",
+      "/tools",
+      "/usage",
+      "/triage",
+      "/budget",
+      "/quota",
+      "/last",
+      "/requests",
+      "/gateway",
+      "/proxy",
+      "/status",
+      "/model health",
+    ],
+  ],
+  [
+    "session",
+    [
+      "/mode",
+      "/verbose",
+      "/view",
+      "/split",
+      "/mouse",
+      "/redraw",
+      "/remote-control",
+      "/queue",
+      "/stop",
+      "/rename",
+      "/sessions",
+      "/theme",
+      "/env",
+      "/about",
+      "/uptime",
+      "/js",
+      "/help",
+      "/keys",
+      "/exit",
+      "/export",
+    ],
+  ],
 ];
 
 /** commands whose output the TUI shows as a panel (/js writes past std.out, /each talks to the model) */
-const REPORT_COMMANDS = new Set(['/queue', '/mouse', '/proxy', '/reset', '/clear', '/undo', '/diff', '/cd', '/status', '/mode', '/verbose', '/remote-control', '/listen', '/model', '/provider', '/fallback', '/compact', '/handoff-model', '/route', '/standby', '/delegate', '/agents', '/config', '/restart', '/sessions', '/theme', '/env', '/usage', '/quota', '/last', '/requests', '/gateway', '/tools', '/system', '/stream', '/files', '/context', '/log', '/run', '/model health']);
+const REPORT_COMMANDS = new Set([
+  "/queue",
+  "/mouse",
+  "/proxy",
+  "/reset",
+  "/clear",
+  "/undo",
+  "/diff",
+  "/cd",
+  "/status",
+  "/mode",
+  "/verbose",
+  "/remote-control",
+  "/listen",
+  "/model",
+  "/provider",
+  "/fallback",
+  "/compact",
+  "/handoff-model",
+  "/route",
+  "/standby",
+  "/delegate",
+  "/agents",
+  "/config",
+  "/restart",
+  "/sessions",
+  "/theme",
+  "/env",
+  "/usage",
+  "/quota",
+  "/last",
+  "/requests",
+  "/gateway",
+  "/tools",
+  "/system",
+  "/stream",
+  "/files",
+  "/context",
+  "/log",
+  "/run",
+  "/model health",
+]);
 
-const TIPS = ['Ask questions, edit files, or run commands. Name files or globs (src/*.js) to attach them.', 'Shift-Tab cycles the modes plan, auto, manual, edits. Ctrl-O shows everything the model gets and says.', '/help lists the commands, /keys the keyboard shortcuts, /about shows this panel again.'];
+const TIPS = [
+  "Ask questions, edit files, or run commands. Name files or globs (src/*.js) to attach them.",
+  "Shift-Tab cycles the modes plan, auto, manual, edits. Ctrl-O shows everything the model gets and says.",
+  "/help lists the commands, /keys the keyboard shortcuts, /about shows this panel again.",
+];
 
 /** @returns {string[]|null} names `ollama list` shows, null if it cannot be run */
 function ollamaModels() {
-  const pipe = popen('ollama list', 'r');
+  const pipe = popen("ollama list", "r");
   if(!pipe) return null;
 
   const out = pipe.readAsString();
   pipe.close();
-  return out.split('\n').slice(1).map(l => l.split(/\s+/)[0]).filter(Boolean);
+  return out
+    .split("\n")
+    .slice(1)
+    .map(l => l.split(/\s+/)[0])
+    .filter(Boolean);
 }
 
 /** the models `ollama list` shows, for Tab completion: asked again after 30 s, not at every Tab */
@@ -3295,7 +3636,6 @@ let modelCycle = null;
    Models in this map are excluded from auto-selection and marked in /model list. */
 const skippedModels = new Map();
 const SKIP_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
-
 
 /** the strength tier of a model id as /model list has it: the gateway's intelligence score when it has one, else the name */
 /**
@@ -3316,21 +3656,25 @@ const tierOf = id => modelStrength(id, availability?.byModel.get(id)?.intelligen
 
 /** Rainbow gradient colors for model strength: purple (strongest) through red (weakest). */
 const STRENGTH_COLORS = [
-  '#8b5cf6', // violet (tier 0)
-  '#a855f7', // purple
-  '#d946ef', // fuchsia
-  '#ec4899', // pink
-  '#f43f5e', // rose
-  '#ef4444', // red
-  '#f97316', // orange
-  '#eab308', // yellow
-  '#84cc16', // lime
-  '#22c55e', // green (tier 9)
+  "#8b5cf6", // violet (tier 0)
+  "#a855f7", // purple
+  "#d946ef", // fuchsia
+  "#ec4899", // pink
+  "#f43f5e", // rose
+  "#ef4444", // red
+  "#f97316", // orange
+  "#eab308", // yellow
+  "#84cc16", // lime
+  "#22c55e", // green (tier 9)
 ];
 
 /** ANSI color for a model's strength tier. */
 const bold = s => `\x1b[1m${s}\x1b[22m`;
-const oneLine = (s, n = 90) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const oneLine = (s, n = 90) =>
+  String(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, n);
 
 function strengthColor(tier) {
   const clamped = Math.max(0, Math.min(9, tier));
@@ -3345,17 +3689,17 @@ function isModelGlob(name) {
 /* Glob pattern -> RegExp matched against a full model name. `*` matches any
    run of characters (model names may contain `/` and `:`), `?` any one. */
 function modelGlobRe(pattern) {
-  let re = '';
+  let re = "";
 
   for(let i = 0; i < pattern.length; i++) {
     const c = pattern[i];
-    if(c === '*') re += '.*';
-    else if(c === '?') re += '.';
-    else if('.+^$()|{}[]\\'.includes(c)) re += '\\' + c;
+    if(c === "*") re += ".*";
+    else if(c === "?") re += ".";
+    else if(".+^$()|{}[]\\".includes(c)) re += "\\" + c;
     else re += c;
   }
 
-  return new RegExp('^' + re + '$');
+  return new RegExp("^" + re + "$");
 }
 
 /** The model names in `known` matching glob `pattern`, in `known`'s order. */
@@ -3366,12 +3710,12 @@ function modelsForGlob(pattern, known) {
 
 /* what the gateway limits right now (lib/gateway/availability.js), loaded by /model and /gateway; null without a dashboard session */
 let availability = null;
-let keysSort = 'use'; /* order of /gateway keys, changed by sort:NAME */
+let keysSort = "use"; /* order of /gateway keys, changed by sort:NAME */
 let unavailableModels = new Set(); /* names the endpoint lists as unavailable (no key, disabled): hidden, not selectable */
 let gatewayRef = null;
 
 /* the standby model (lib/failover/standby.js): probed and warm, ready to take over or to run a sub-agent */
-const standby = { on: false, id: null, name: '', state: 'off', ms: 0, toolOk: false, servedBy: '', error: '', at: 0, busy: false, pinned: null, bad: new Map(), switchedAt: 0 };
+const standby = { on: false, id: null, name: "", state: "off", ms: 0, toolOk: false, servedBy: "", error: "", at: 0, busy: false, pinned: null, bad: new Map(), switchedAt: 0 };
 const STANDBY_TTL_MS = 10 * 60_000;
 
 /* the gateway keys the model selection is restricted to (/model key:ID,key:ID): their ids and the catalog ids they reach, null models = no restriction */
@@ -3396,7 +3740,7 @@ let ratings = null;
 function catalogId(name) {
   const ids = (gatewayRef?.modelsCached() ?? []).map(m => m.id);
   if(!name || ids.includes(name)) return name;
-  return ids.find(n => name.includes(`/${n}`)) ?? ids.find(n => String(name).split('/').pop().startsWith(n)) ?? name;
+  return ids.find(n => name.includes(`/${n}`)) ?? ids.find(n => String(name).split("/").pop().startsWith(n)) ?? name;
 }
 
 /**
@@ -3453,21 +3797,23 @@ setProviderRater(platform => {
       if(r == null) continue;
       for(const p of e.platforms ?? []) (by.get(p) ?? by.set(p, []).get(p)).push(r);
     }
-    c.providers = new Map([...by].map(([p, rs]) => {
-      const top = rs.sort((a, b) => b - a).slice(0, 3);
-      return [p, Math.round(top.reduce((a, b) => a + b, 0) / top.length)];
-    }));
+    c.providers = new Map(
+      [...by].map(([p, rs]) => {
+        const top = rs.sort((a, b) => b - a).slice(0, 3);
+        return [p, Math.round(top.reduce((a, b) => a + b, 0) / top.length)];
+      }),
+    );
   }
 
   return c.providers.get(platform) ?? null;
 });
 let takeoverHook = null; /* set by main(): { hold(messages) } */
 let standbyHook = null; /* set by main(): { switchTo(id) } */
-const standbyReady = () => standby.on && standby.state === 'ready' && standby.id; /* main()'s gateway, for the helpers outside it */
+const standbyReady = () => standby.on && standby.state === "ready" && standby.id; /* main()'s gateway, for the helpers outside it */
 
 /** runs fn on fresh availability data of the gateway (needs a dashboard session) */
 async function withAvailability(fn) {
-  if(!gatewayRef?.hasLimits) return '(limits need a dashboard session: /gateway login)';
+  if(!gatewayRef?.hasLimits) return "(limits need a dashboard session: /gateway login)";
   availability = await loadAvailability(gatewayRef);
   return fn(availability);
 }
@@ -3475,16 +3821,16 @@ async function withAvailability(fn) {
 /** the providers behind a model id: the gateway's platforms (a unified id may have several), else the owner it names */
 function providerText(m, avail) {
   const p = avail?.byModel.get(m.name)?.platforms ?? [];
-  if(p.length) return p.length > 2 ? `${p.slice(0, 2).join(',')}+${p.length - 2}` : p.join(',');
-  return m.ownedBy && m.ownedBy !== 'freellmapi' ? m.ownedBy : m.provider || '-';
+  if(p.length) return p.length > 2 ? `${p.slice(0, 2).join(",")}+${p.length - 2}` : p.join(",");
+  return m.ownedBy && m.ownedBy !== "freellmapi" ? m.ownedBy : m.provider || "-";
 }
 
 /** Returns all available models with metadata, filtering out skipped ones. */
-const getFilteredModels = (...args) => timed('getFilteredModels', () => getFilteredModelsNow(...args));
+const getFilteredModels = (...args) => timed("getFilteredModels", () => getFilteredModelsNow(...args));
 function getFilteredModelsNow(known, remote, avail = availability) {
   const now = Date.now();
   const models = [];
-  
+
   if(remote) {
     for(const m of remote) {
       const skipped = skippedModels.get(m.name);
@@ -3493,7 +3839,7 @@ function getFilteredModelsNow(known, remote, avail = availability) {
       const strength = modelStrength(m.name, avail?.byModel.get(m.name)?.intelligence);
       models.push({
         name: m.name,
-        displayName: m.displayName || '',
+        displayName: m.displayName || "",
         provider: providerText(m, avail),
         available: m.available !== false,
         status: m.status,
@@ -3514,8 +3860,8 @@ function getFilteredModelsNow(known, remote, avail = availability) {
       const strength = modelStrength(name);
       models.push({
         name,
-        displayName: '',
-        provider: 'ollama',
+        displayName: "",
+        provider: "ollama",
         available: true,
         strength: strength.tier,
         strengthLabel: strength.label,
@@ -3526,7 +3872,7 @@ function getFilteredModelsNow(known, remote, avail = availability) {
       });
     }
   }
-  
+
   /* best rating first (gateway models), else strongest first; then by name. The rating is looked up once per model, not
      twice per comparison: rateOf runs through the catalog and took 20 s in all of one session's 176 calls (lag.jsonl) */
   const rate = new Map(models.map(m => [m, rateOf(m.name) ?? -1]));
@@ -3540,24 +3886,24 @@ function resolveModel(pattern, known, remote) {
     const models = getFilteredModels(known, remote).filter(m => m.available && !m.limited?.blocked);
     return models[idx]?.name;
   }
-  
+
   if(isModelGlob(pattern)) {
     const matches = modelsForGlob(pattern, known);
     return matches[0];
   }
-  
+
   // Exact match
   const models = getFilteredModels(known, remote);
   return models.find(m => m.name === pattern)?.name;
 }
 
 /** Marks a model as skipped with cooldown. */
-function skipModel(name, reason = 'manual', ms = SKIP_COOLDOWN_MS) {
+function skipModel(name, reason = "manual", ms = SKIP_COOLDOWN_MS) {
   /* a skip that is already longer stays, with its reason: a short Retry-After must not unskip a model that was dry for longer */
   const until = Date.now() + ms;
   if(skippedModels.get(name)?.until >= until) return;
   skippedModels.set(name, { until, reason, since: Date.now() });
-  emit('failover', `${name} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, 'warn');
+  emit("failover", `${name} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
 }
 
 /** how long a gateway error says to stay away, in ms (Retry-After header or the body's retryAtMs, plus a
@@ -3570,24 +3916,24 @@ function retryMs(e) {
 /** the providers named in a gateway's "all models exhausted" error (its attempt trail), [] for any other error */
 /** a gateway error that says no model could serve the request (429 routing_exhausted and the like) */
 function isExhaustedError(error) {
-  return /all models (rate-limited|exhausted|unavailable)|routing_exhausted/i.test(error ?? '');
+  return /all models (rate-limited|exhausted|unavailable)|routing_exhausted/i.test(error ?? "");
 }
 
 /** the gateway tried its routes and every one failed upstream (502 provider_error / upstream_failed, empty completions and the like) */
 function isUpstreamFailure(error) {
-  return /upstream_failed|routed attempt\(s\) failed|upstream provider errors/i.test(error ?? '');
+  return /upstream_failed|routed attempt\(s\) failed|upstream provider errors/i.test(error ?? "");
 }
 
 function exhaustedPlatforms(error) {
   if(!isExhaustedError(error)) return [];
-  const trail = /Attempt trail:([^]*?)(?:\. Last error|$)/.exec(error)?.[1] ?? '';
+  const trail = /Attempt trail:([^]*?)(?:\. Last error|$)/.exec(error)?.[1] ?? "";
   return [...new Set([...trail.matchAll(/(?:^|;)\s*([\w.-]+)\/\S+ key\d+:/g)].map(m => m[1]))];
 }
 
 /** Skips every model whose name matches `pattern` (exact or glob). Returns the
     number skipped - used by `/model skip <pattern>` to batch-skip a failing
     provider family. */
-function skipModels(pattern, reason = 'manual', known = null, ms = SKIP_COOLDOWN_MS) {
+function skipModels(pattern, reason = "manual", known = null, ms = SKIP_COOLDOWN_MS) {
   const re = isModelGlob(pattern) ? modelGlobRe(pattern) : null;
   let n = 0;
 
@@ -3639,12 +3985,17 @@ const servedVia = model => {
   const last = statsRef?.last();
   if(last?.platform && (last.model === model || last.routedVia === model)) return last.platform;
   const ps = availability?.byModel.get(model)?.platforms ?? [];
-  return ps.length === 1 ? ps[0] : '';
+  return ps.length === 1 ? ps[0] : "";
 };
 const hopText = hop => hopLine(hop, hopStyle({ piped, dim, fgHex: (hex, text) => fgHex(hex, text), modelName }));
 
 /** 38;2;r;g;b text from a #rrggbb color */
-const fgHex = (hex, text) => `\x1b[38;2;${hex.slice(1).match(/.{2}/g).map(h => parseInt(h, 16)).join(';')}m${text}\x1b[0m`;
+const fgHex = (hex, text) =>
+  `\x1b[38;2;${hex
+    .slice(1)
+    .match(/.{2}/g)
+    .map(h => parseInt(h, 16))
+    .join(";")}m${text}\x1b[0m`;
 
 /**
  * Lines of a table that fits `width` columns: every column as wide as its widest cell up to its cap
@@ -3653,7 +4004,7 @@ const fgHex = (hex, text) => `\x1b[38;2;${hex.slice(1).match(/.{2}/g).map(h => p
  */
 function compactTable(rows, width, flex, caps, paint) {
   const n = rows[0].length;
-  const visibleLen = s => s.replace(/\x1b\[[0-9;]*m/g, '').length;
+  const visibleLen = s => s.replace(/\x1b\[[0-9;]*m/g, "").length;
   const w = rows[0].map((_, c) => Math.min(...[caps[c] || Infinity, Math.max(...rows.map(r => visibleLen(r[c])))]));
   const fixed = w.reduce((a, x, c) => a + (c === flex ? 0 : x), 0) + (n - 1);
   w[flex] = Math.max(10, Math.min(w[flex], width - fixed));
@@ -3661,11 +4012,11 @@ function compactTable(rows, width, flex, caps, paint) {
   return rows.map((row, r) =>
     row
       .map((cell, c) => {
-        const vis = cell.replace(/\x1b\[[0-9;]*m/g, '');
+        const vis = cell.replace(/\x1b\[[0-9;]*m/g, "");
         const t = vis.length > w[c] ? `${vis.slice(0, w[c] - 1)}…` : cell;
         return c === n - 1 ? paint(r, c, t) : paint(r, c, t.padEnd(w[c]));
       })
-      .join(' ')
+      .join(" ")
       .trimEnd(),
   );
 }
@@ -3676,7 +4027,11 @@ let modelNamesCache = null; /* names of /model list or the Ollama host, for the 
 
 /** model names that can be chosen now: the gateway's ready models, else what /model last listed, else the Ollama host */
 function completionModels() {
-  if(gatewayRef?.enabled) return gatewayRef.modelsCached().filter(m => (m.execution_status ?? 'ready') === 'ready' && !availability?.byModel.get(m.id)?.blocked && inKeyScope(m.id)).map(m => m.id);
+  if(gatewayRef?.enabled)
+    return gatewayRef
+      .modelsCached()
+      .filter(m => (m.execution_status ?? "ready") === "ready" && !availability?.byModel.get(m.id)?.blocked && inKeyScope(m.id))
+      .map(m => m.id);
   if(modelNamesCache) return modelNamesCache;
   return completionOllama ? (ollamaModelsCache ??= ollamaModels() ?? []) : [];
 }
@@ -3686,126 +4041,131 @@ let ollamaModelsCache = null;
 function completeArgs(cmd, args, word) {
   const n = args.length;
   const MODE_NAMES = MODES;
-  const onoff = ['on', 'off'];
+  const onoff = ["on", "off"];
   const kinds = KINDS;
 
-  switch(cmd) {
-    case '/mode':
+  switch (cmd) {
+    case "/mode":
       return n === 0 ? MODE_NAMES : [];
-    case '/verbose':
-    case '/stream':
-    case '/mouse':
+    case "/verbose":
+    case "/stream":
+    case "/mouse":
       return n === 0 ? onoff : [];
-    case '/usage':
+    case "/usage":
       /* which key regains quota in the next days; day is the default granularity, week a 7-day matrix, month scrolled-back */
-      return n === 0 ? ['day', 'week', 'month', 'stats', 'history'] : [];
-    case '/proxy':
-      if(n === 0) return ['on', 'off', 'auto', 'probe', 'exit', 'keyless'];
-      return n === 1 && args[0] === 'keyless' ? ['apply', 'clear', 'fix'] : n === 1 && args[0] === 'auto' ? ['on', 'off'] : [];
-    case '/split':
-      return n === 0 ? ['diff', 'git', 'status', 'net', 'quota', 'context', 'off'] : [];
-    case '/provider':
-      return n === 0 ? ['ollama', 'gemini', 'openai', 'freellm', 'bridge'] : [];
-    case '/fallback':
-      return n === 0 ? ['off', ...completionModels()] : [];
-    case '/model':
+      return n === 0 ? ["day", "week", "month", "stats", "history"] : [];
+    case "/proxy":
+      if(n === 0) return ["on", "off", "auto", "probe", "exit", "keyless"];
+      return n === 1 && args[0] === "keyless" ? ["apply", "clear", "fix"] : n === 1 && args[0] === "auto" ? ["on", "off"] : [];
+    case "/split":
+      return n === 0 ? ["diff", "git", "status", "net", "quota", "context", "off"] : [];
+    case "/provider":
+      return n === 0 ? ["ollama", "gemini", "openai", "freellm", "bridge"] : [];
+    case "/fallback":
+      return n === 0 ? ["off", ...completionModels()] : [];
+    case "/model":
       if(n === 0) {
-        if(gatewayRef?.dashboard && !keyIdsCache.length) loadKeyData(gatewayRef).then(d => (keyIdsCache = d.keys.map(k => k.id))).catch(() => {});
-        return ['when', 'list', 'health', 'next', 'skip', 'unskip', 'key:off', ...keyIdsCache.map(id => `key:${id}`), ...completionModels()];
+        if(gatewayRef?.dashboard && !keyIdsCache.length)
+          loadKeyData(gatewayRef)
+            .then(d => (keyIdsCache = d.keys.map(k => k.id)))
+            .catch(() => {});
+        return ["when", "list", "health", "next", "skip", "unskip", "key:off", ...keyIdsCache.map(id => `key:${id}`), ...completionModels()];
       }
-      if(n === 1 && args[0] === 'list') return ['all'];
-      if(n === 1 && (args[0] === 'skip' || args[0] === 'unskip')) return completionModels();
-      if(n === 1 && args[0] === 'when') return completionModels();
+      if(n === 1 && args[0] === "list") return ["all"];
+      if(n === 1 && (args[0] === "skip" || args[0] === "unskip")) return completionModels();
+      if(n === 1 && args[0] === "when") return completionModels();
       return [];
-    case '/route':
-      if(n === 0) return ['list', ...ROUTE_AXES.map(a => a[0]), 'auto', 'profile', 'new', ...completionModels()];
+    case "/route":
+      if(n === 0) return ["list", ...ROUTE_AXES.map(a => a[0]), "auto", "profile", "new", ...completionModels()];
       return [];
-    case '/standby':
-      return n === 0 ? ['on', 'off', 'probe', 'switch', 'auto', ...completionModels()] : [];
-    case '/agents':
-      if(n === 0) return ['list', 'show'];
-      if(n === 1 && args[0] === 'list') return ['running', 'done', 'failed'];
-      if(n === 1 && args[0] === 'show') return bgAgents.list().map(r => r.id);
+    case "/standby":
+      return n === 0 ? ["on", "off", "probe", "switch", "auto", ...completionModels()] : [];
+    case "/agents":
+      if(n === 0) return ["list", "show"];
+      if(n === 1 && args[0] === "list") return ["running", "done", "failed"];
+      if(n === 1 && args[0] === "show") return bgAgents.list().map(r => r.id);
       return [];
-    case '/delegate':
-      if(n === 0) return ['on', 'off', 'add', 'remove', 'pin', 'ban', 'unban', 'good', 'bad', 'forget'];
-      if(n === 1 && ['add', 'remove', 'ban', 'unban', 'good', 'bad'].includes(args[0])) return completionModels();
-      if(n === 1 && args[0] === 'pin') return kinds;
-      if(n === 2 && args[0] === 'pin') return completionModels();
-      if(n >= 2 && (args[0] === 'add' || args[0] === 'good' || args[0] === 'bad')) return kinds;
+    case "/delegate":
+      if(n === 0) return ["on", "off", "add", "remove", "pin", "ban", "unban", "good", "bad", "forget"];
+      if(n === 1 && ["add", "remove", "ban", "unban", "good", "bad"].includes(args[0])) return completionModels();
+      if(n === 1 && args[0] === "pin") return kinds;
+      if(n === 2 && args[0] === "pin") return completionModels();
+      if(n >= 2 && (args[0] === "add" || args[0] === "good" || args[0] === "bad")) return kinds;
       return [];
-    case '/config':
-      if(n === 0) return ['set', 'unset'];
+    case "/config":
+      if(n === 0) return ["set", "unset"];
       if(n === 1) return Object.keys(SETTINGS);
-      if(n === 2 && args[0] === 'set') {
+      if(n === 2 && args[0] === "set") {
         const type = SETTINGS[args[1]];
-        if(args[1] === 'mode') return MODE_NAMES;
-        if(args[1] === 'provider') return ['ollama', 'gemini', 'openai', 'freellm', 'bridge'];
-        if(type === 'boolean') return ['true', 'false'];
+        if(args[1] === "mode") return MODE_NAMES;
+        if(args[1] === "provider") return ["ollama", "gemini", "openai", "freellm", "bridge"];
+        if(type === "boolean") return ["true", "false"];
       }
       return [];
-    case '/skill':
-      if(n === 0) return ['off', 'loaded', ...listSkills().map(sk => sk.name)];
-      if(n === 1 && args[0] === 'off') return listSkills().map(sk => sk.name);
+    case "/skill":
+      if(n === 0) return ["off", "loaded", ...listSkills().map(sk => sk.name)];
+      if(n === 1 && args[0] === "off") return listSkills().map(sk => sk.name);
       return [];
-    case '/gateway':
-      if(n === 0) return ['can', 'usage', 'status', 'providers', 'keys', 'forecast', 'quota', 'limits', 'limited', 'models', 'login'];
-      if(n >= 1 && args[0] === 'providers') return ['sort:rating', 'sort:use'];
-      if(n >= 1 && args[0] === 'keys') return ['all', 'sort:use', 'sort:requests', 'sort:quota', 'sort:ok', 'sort:status', 'sort:provider', 'sort:id'];
-      if(n === 1 && ['quota', 'limits', 'limited', 'models'].includes(args[0])) return completionModels();
+    case "/gateway":
+      if(n === 0) return ["can", "usage", "status", "providers", "keys", "forecast", "quota", "limits", "limited", "models", "login"];
+      if(n >= 1 && args[0] === "providers") return ["sort:rating", "sort:use"];
+      if(n >= 1 && args[0] === "keys") return ["all", "sort:use", "sort:requests", "sort:quota", "sort:ok", "sort:status", "sort:provider", "sort:id"];
+      if(n === 1 && ["quota", "limits", "limited", "models"].includes(args[0])) return completionModels();
       return [];
-    case '/system':
-      if(n === 0) return ['default', 'file', 'off'];
-      return n === 1 && args[0] === 'file' ? null : [];
-    case '/remote-control':
-    case '/listen':
-      return n === 0 && !/^[/.~]/.test(word) ? ['off'] : null;
-    case '/help':
+    case "/system":
+      if(n === 0) return ["default", "file", "off"];
+      return n === 1 && args[0] === "file" ? null : [];
+    case "/remote-control":
+    case "/listen":
+      return n === 0 && !/^[/.~]/.test(word) ? ["off"] : null;
+    case "/help":
       return n === 0 ? HELP_TEXT.match(/^\/[a-z-]+/gm).map(c => c.slice(1)) : [];
-    case '/brief':
-      return n === 0 ? ['refresh', 'show', 'save', 'explore'] : [];
-    case '/handoff-model':
-      return n === 0 ? ['default', ...localOllamaModels()] : [];
-    case '/handoff':
-      return word.startsWith('-') ? ['--local', '--size', '--replace'] : [];
-    case '/view':
+    case "/brief":
+      return n === 0 ? ["refresh", "show", "save", "explore"] : [];
+    case "/handoff-model":
+      return n === 0 ? ["default", ...localOllamaModels()] : [];
+    case "/handoff":
+      return word.startsWith("-") ? ["--local", "--size", "--replace"] : [];
+    case "/view":
       return n === 0 ? panels.map((_, i) => String(i + 1)) : [];
-    case '/queue':
-      return n === 0 ? ['list', 'clear', 'drop'] : [];
-    case '/compact':
-    case '/quota':
-    case '/last':
-    case '/requests':
-    case '/sessions':
-      return n === 0 ? ['list', 'prune'] : [];
-    case '/theme':
-      return n === 0 ? ['list', 'reset'] : [];
-    case '/env':
-      return n === 0 ? ['forget'] : [];
-    case '/restart':
-      return n === 0 ? ['force'] : [];
-    case '/rename':
-    case '/undo':
-    case '/diff':
-    case '/status':
-    case '/usage':
-    case '/tools':
-    case '/about':
-    case '/uptime':
-    case '/reset':
-    case '/clear':
-    case '/stop':
-    case '/exit':
-    case '/quit':
-    case '/files':
-    case '/triage':
-      if(args[n - 1] === '--sort') return ['edits', '-edits', 'score'];
-      return n === 0 ? ['here', 'handoff', '--min-edits', '--max-edits', '--sort', '--family', '--model', '--session', '--since'] : ['--min-edits', '--max-edits', '--sort', '--family', '--model', '--session', '--since', '--incidents'];
-    case '/context':
-      return n === 0 ? ['show', 'save', 'copy', 'all', 'tools', 'usage'] : [];
-    case '/log':
-      return n === 0 ? ['tools'] : [];
-    case '/export':
+    case "/queue":
+      return n === 0 ? ["list", "clear", "drop"] : [];
+    case "/compact":
+    case "/quota":
+    case "/last":
+    case "/requests":
+    case "/sessions":
+      return n === 0 ? ["list", "prune"] : [];
+    case "/theme":
+      return n === 0 ? ["list", "reset"] : [];
+    case "/env":
+      return n === 0 ? ["forget"] : [];
+    case "/restart":
+      return n === 0 ? ["force"] : [];
+    case "/rename":
+    case "/undo":
+    case "/diff":
+    case "/status":
+    case "/usage":
+    case "/tools":
+    case "/about":
+    case "/uptime":
+    case "/reset":
+    case "/clear":
+    case "/stop":
+    case "/exit":
+    case "/quit":
+    case "/files":
+    case "/triage":
+      if(args[n - 1] === "--sort") return ["edits", "-edits", "score"];
+      return n === 0
+        ? ["here", "handoff", "--min-edits", "--max-edits", "--sort", "--family", "--model", "--session", "--since"]
+        : ["--min-edits", "--max-edits", "--sort", "--family", "--model", "--session", "--since", "--incidents"];
+    case "/context":
+      return n === 0 ? ["show", "save", "copy", "all", "tools", "usage"] : [];
+    case "/log":
+      return n === 0 ? ["tools"] : [];
+    case "/export":
       return [];
     default:
       return null; /* /cd, /run, /each, /js, an unknown command: file names */
@@ -3816,24 +4176,26 @@ function completeArgs(cmd, args, word) {
 async function showModelList(remote, known, provider, showAll = false) {
   if(gatewayRef?.hasLimits) availability = await loadAvailability(gatewayRef).catch(() => availability);
   const released = cleanupSkips();
-  if(released.length) console.log(dim(`the gateway says ${released.length} skipped model(s) are usable again, skip ended: ${released.join(', ')}`));
+  if(released.length) console.log(dim(`the gateway says ${released.length} skipped model(s) are usable again, skip ended: ${released.join(", ")}`));
   const all = getFilteredModels(known, remote);
   const models = all.filter(m => m.available && !m.limited?.blocked);
   const hidden = all.filter(m => !m.available && !m.limited?.blocked);
   const limited = all.filter(m => m.limited?.blocked).sort((a, b) => (a.limited.until ?? Infinity) - (b.limited.until ?? Infinity) || a.name.localeCompare(b.name));
-  
+
   if(!models.length) {
-    return console.log(note('no models available', 'warn'));
+    return console.log(note("no models available", "warn"));
   }
-  
-  console.log(`Models for ${provider} (${models.length} available${limited.length ? `, ${limited.length} limited` : ''}${hidden.length ? `, ${hidden.length} ${showAll ? 'without key or disabled' : 'hidden: /model list all'}` : ''}):`);
+
+  console.log(
+    `Models for ${provider} (${models.length} available${limited.length ? `, ${limited.length} limited` : ""}${hidden.length ? `, ${hidden.length} ${showAll ? "without key or disabled" : "hidden: /model list all"}` : ""}):`,
+  );
 
   /* one line per model: a column is as wide as its longest cell (up to its cap), the name takes what is left,
      so a window of 80 columns or more never wraps */
   const width = listWidth();
   const hasCaps = models.some(m => m.inputTokens || m.outputTokens) && width >= 100;
-  const mark = m => (m.skipped ? `⏸ ${Math.ceil((m.skipUntil - Date.now()) / 60000)}m` : m.available ? '✓' : '✗');
-  const caps = m => [m.inputTokens && `${m.inputTokens} in`, m.outputTokens && `${m.outputTokens} out`].filter(Boolean).join(' ');
+  const mark = m => (m.skipped ? `⏸ ${Math.ceil((m.skipUntil - Date.now()) / 60000)}m` : m.available ? "✓" : "✗");
+  const caps = m => [m.inputTokens && `${m.inputTokens} in`, m.outputTokens && `${m.outputTokens} out`].filter(Boolean).join(" ");
 
   /* the name column is as wide as 90% of the names need (at least 18, at most 34): a few very long ids are cut, not the whole column widened */
   const lens = models.map(m => m.name.length).sort((a, b) => a - b);
@@ -3845,7 +4207,7 @@ async function showModelList(remote, known, provider, showAll = false) {
     return i?.budget > 0 ? Math.max(0, Math.round(100 * (1 - (i.used ?? 0) / i.budget))) : null;
   };
   const capCache = loadModalities();
-  const capsOf = m => capabilitiesOf(capCache, m.name).join(' ');
+  const capsOf = m => capabilitiesOf(capCache, m.name).join(" ");
   const anyCaps = models.some(m => capsOf(m));
   const anyQuota = models.some(m => leftPct(m) !== null);
   /* green plenty, yellow less, orange little, red (nearly) depleted */
@@ -3853,26 +4215,39 @@ async function showModelList(remote, known, provider, showAll = false) {
 
   /* narrow windows lose columns, strength first, then the provider; the name and the mark stay */
   const spec = [
-    ['#', m => 0, 4, true],
-    ['name', m => m.name, nameWidth, true],
-    ['provider', m => m.provider, 28, width >= 56],
-    ['rate', m => (rateOf(m.name) != null ? String(rateOf(m.name)) : '-'), 5, width >= 64 && !!gatewayRef?.enabled],
-    ['strength', m => m.strengthLabel, 8, width >= 72],
+    ["#", m => 0, 4, true],
+    ["name", m => m.name, nameWidth, true],
+    ["provider", m => m.provider, 28, width >= 56],
+    ["rate", m => (rateOf(m.name) != null ? String(rateOf(m.name)) : "-"), 5, width >= 64 && !!gatewayRef?.enabled],
+    ["strength", m => m.strengthLabel, 8, width >= 72],
     /* two trailing blanks in the header make the column two cells wider than its title: room before the next one */
-    ['quota  ', m => (leftPct(m) !== null ? `${leftPct(m)}%` : '-'), 7, anyQuota && width >= 78],
-    ['capabilities  ', capsOf, 29, anyCaps && width >= 96],
-    ['probe', m => probeBrief(exploration, m.name), 30, !!exploration?.any && width >= 84],
-    ['limits', caps, 16, hasCaps],
-    ['', mark, 8, true],
+    ["quota  ", m => (leftPct(m) !== null ? `${leftPct(m)}%` : "-"), 7, anyQuota && width >= 78],
+    ["capabilities  ", capsOf, 29, anyCaps && width >= 96],
+    ["probe", m => probeBrief(exploration, m.name), 30, !!exploration?.any && width >= 84],
+    ["limits", caps, 16, hasCaps],
+    ["", mark, 8, true],
   ].filter(c => c[3]);
 
-  const idx = spec.findIndex(c => c[0] === 'name');
+  const idx = spec.findIndex(c => c[0] === "name");
   const lines = compactTable(
-    [spec.map(c => c[0]), ...models.map((m, i) => spec.map(c => (c[0] === '#' ? String(i + 1) : c[1](m))))],
+    [spec.map(c => c[0]), ...models.map((m, i) => spec.map(c => (c[0] === "#" ? String(i + 1) : c[1](m))))],
     width,
     idx,
     spec.map(c => c[2]),
-    (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : c === idx ? fgHex(strengthColor(models[r - 1].strength), text) : spec[c][0] === '#' || spec[c][0] === 'provider' ? dim(text) : spec[c][0] === 'quota  ' ? (leftPct(models[r - 1]) === null ? dim(text) : fgHex(leftColor(leftPct(models[r - 1])), text)) : spec[c][0] === 'capabilities  ' ? fgHex(CYAN, text) : text),
+    (r, c, text) =>
+      r === 0
+        ? `\x1b[1m${text}\x1b[0m`
+        : c === idx
+          ? fgHex(strengthColor(models[r - 1].strength), text)
+          : spec[c][0] === "#" || spec[c][0] === "provider"
+            ? dim(text)
+            : spec[c][0] === "quota  "
+              ? leftPct(models[r - 1]) === null
+                ? dim(text)
+                : fgHex(leftColor(leftPct(models[r - 1])), text)
+              : spec[c][0] === "capabilities  "
+                ? fgHex(CYAN, text)
+                : text,
   );
   for(const l of lines) console.log(l);
 
@@ -3881,29 +4256,52 @@ async function showModelList(remote, known, provider, showAll = false) {
     console.log(`\n${waveNote(`${limited.length} limited right now, not selectable until they recover`)}`);
     const wide = width >= 70;
     const rows = limited.map(m => [m.name, ...(wide ? [m.provider] : []), kindsText(m.limited), backText(m.limited, now)]);
-    for(const l of compactTable([['name', ...(wide ? ['provider'] : []), 'limit', 'back'], ...rows], width, 0, [0, ...(wide ? [14] : []), 13, 18], (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : c === 0 ? dim(text) : text))) console.log(l);
+    for(const l of compactTable([["name", ...(wide ? ["provider"] : []), "limit", "back"], ...rows], width, 0, [0, ...(wide ? [14] : []), 13, 18], (r, c, text) =>
+      r === 0 ? `\x1b[1m${text}\x1b[0m` : c === 0 ? dim(text) : text,
+    ))
+      console.log(l);
   }
 
   /* skipped here: getFilteredModels leaves them out of the list above, so they would just vanish */
   const mine = [...skippedModels].filter(([, k]) => k.until > Date.now());
   if(mine.length) {
     console.log(`\n${waveNote(`${mine.length} skipped in this session, not selectable until the skip ends (/model unskip <name>)`)}`);
-    for(const l of compactTable([['name', 'why', 'back'], ...mine.sort((a, b) => a[1].until - b[1].until).slice(0, 12).map(([n, k]) => [n, k.reason, untilText(k.until)])], width, 0, [0, 24, 18], (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : dim(text)))) console.log(l);
+    for(const l of compactTable(
+      [
+        ["name", "why", "back"],
+        ...mine
+          .sort((a, b) => a[1].until - b[1].until)
+          .slice(0, 12)
+          .map(([n, k]) => [n, k.reason, untilText(k.until)]),
+      ],
+      width,
+      0,
+      [0, 24, 18],
+      (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : dim(text)),
+    ))
+      console.log(l);
   }
 
   if(showAll && hidden.length) {
     console.log(`\n${waveNote(`${hidden.length} without a key or disabled in the gateway, not selectable`)}`);
     const wide = width >= 56;
-    for(const l of compactTable([['name', ...(wide ? ['provider'] : [])], ...hidden.map(m => [m.name, ...(wide ? [m.provider] : [])])], width, 0, [0, 14], (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : dim(text)))) console.log(l);
+    for(const l of compactTable([["name", ...(wide ? ["provider"] : [])], ...hidden.map(m => [m.name, ...(wide ? [m.provider] : [])])], width, 0, [0, 14], (r, c, text) =>
+      r === 0 ? `\x1b[1m${text}\x1b[0m` : dim(text),
+    ))
+      console.log(l);
   }
 
-  console.log('\nUsage: /model <number|name|pattern|skip|unskip>  (list all: also the unavailable ones)');
+  console.log("\nUsage: /model <number|name|pattern|skip|unskip>  (list all: also the unavailable ones)");
 }
 
 /** --name, else the model name; made unique among the live sessions (name, name-2, ...). */
 function sessionName(opts) {
   const base = opts.name ?? opts.model;
-  const taken = new Set(listSessions().filter(s => s.pid !== getpid()).map(s => s.name));
+  const taken = new Set(
+    listSessions()
+      .filter(s => s.pid !== getpid())
+      .map(s => s.name),
+  );
   let name = base;
   for(let n = 2; taken.has(name); n++) name = `${base}-${n}`;
   return name;
@@ -3913,10 +4311,10 @@ function sessionName(opts) {
 async function thinkNote(client) {
   const mode = client.think;
   /* asked once: a lookup that times out is not cached, a second question would wait again */
-  const can = mode === 'detect' ? await client.canThink() : undefined;
-  const value = mode === 'detect' ? can : mode;
-  const why = mode === 'detect' ? (can ? 'model has the thinking capability' : 'model has no thinking capability') : `--think ${mode}`;
-  return `(think: ${mode === 'auto' ? 'not sent' : value} - ${why})`;
+  const can = mode === "detect" ? await client.canThink() : undefined;
+  const value = mode === "detect" ? can : mode;
+  const why = mode === "detect" ? (can ? "model has the thinking capability" : "model has no thinking capability") : `--think ${mode}`;
+  return `(think: ${mode === "auto" ? "not sent" : value} - ${why})`;
 }
 
 /**
@@ -3926,7 +4324,7 @@ async function thinkNote(client) {
  *    edits  ~/src/x          qwen3-coder via Cerebras        ctx ███····· 34% 44k/128k
  *   last 1.2k+300 · session 5 req 20k tok · req/min ██·· 3/10 · ... · Shift-Tab mode
  */
-const statusLines = (...args) => timed('statusLines', () => statusLinesNow(...args));
+const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 function statusLinesNow(opts, stats, messages, ctxWindow, busy, gateway, remote, cols, queued = 0) {
   const t = stats.totals();
   const last = stats.last();
@@ -3937,61 +4335,74 @@ function statusLinesNow(opts, stats, messages, ctxWindow, busy, gateway, remote,
   const fileFg = file;
   const lime = s => `\x1b[38;2;163;230;53m${s}\x1b[39m`;
 
-  const left = `${modeBadge(opts.mode, MODE_COLOR[opts.mode])} ${tc('⌂')} ${fileFg(shortPath(realpath(opts.root)[0] ?? opts.root, Math.max(12, Math.floor(cols / 4))))}${ui.verbose ? ' \x1b[38;5;124m◉ verbose\x1b[0m' : ''}${remote ? ` ${tc('⇄')} \x1b[36m${remote}\x1b[0m` : ''}`;
+  const left = `${modeBadge(opts.mode, MODE_COLOR[opts.mode])} ${tc("⌂")} ${fileFg(shortPath(realpath(opts.root)[0] ?? opts.root, Math.max(12, Math.floor(cols / 4))))}${ui.verbose ? " \x1b[38;5;124m◉ verbose\x1b[0m" : ""}${remote ? ` ${tc("⇄")} \x1b[36m${remote}\x1b[0m` : ""}`;
   const center = effective
-    ? `${lime('◆')} \x1b[1m${effective}\x1b[22m${routedVia && routedVia !== effective ? dimmed(` → ${routedVia}`) : ''}${last.provider ? dimmed(` via ${last.provider}`) : ''}${effective !== opts.model && !effective.endsWith(opts.model) ? dimmed(` (asked ${opts.model})`) : ''}`
-    : `${lime('◇')} ${gateway?.enabled && !gateway.isBridge ? `${opts.model}${(prov => (prov === '-' || /^auto(:|$)/.test(opts.model) ? '' : dimmed(` via ${prov}`)))(providerText({ name: opts.model }, availability))}` : `${opts.label ?? opts.provider}/${opts.model}`}${dimmed(' (no reply yet)')}`;
+    ? `${lime("◆")} \x1b[1m${effective}\x1b[22m${routedVia && routedVia !== effective ? dimmed(` → ${routedVia}`) : ""}${last.provider ? dimmed(` via ${last.provider}`) : ""}${effective !== opts.model && !effective.endsWith(opts.model) ? dimmed(` (asked ${opts.model})`) : ""}`
+    : `${lime("◇")} ${gateway?.enabled && !gateway.isBridge ? `${opts.model}${(prov => (prov === "-" || /^auto(:|$)/.test(opts.model) ? "" : dimmed(` via ${prov}`)))(providerText({ name: opts.model }, availability))}` : `${opts.label ?? opts.provider}/${opts.model}`}${dimmed(" (no reply yet)")}`;
 
   /* context in use after the last reply: its prompt plus its answer, else a chars/4 estimate */
   const used = last?.usage ? (last.usage.prompt ?? 0) + (last.usage.completion ?? 0) : Math.round(totalChars(messages ?? []) / 4);
-  const right = ctxWindow ? `${tc('▤')} ctx ${meter(used / ctxWindow, 8)} ${Math.round((100 * used) / ctxWindow)}% ${dimmed(`${fmtNum(used)}/${fmtNum(ctxWindow)}`)}` : `ctx ${last?.usage ? '' : '~'}${fmtNum(used)} tok${dimmed(' (window ?)')}`;
+  const right = ctxWindow
+    ? `${tc("▤")} ctx ${meter(used / ctxWindow, 8)} ${Math.round((100 * used) / ctxWindow)}% ${dimmed(`${fmtNum(used)}/${fmtNum(ctxWindow)}`)}`
+    : `ctx ${last?.usage ? "" : "~"}${fmtNum(used)} tok${dimmed(" (window ?)")}`;
 
   const two = [];
-  if(last?.usage) two.push(`${tc('↯')} ${fmtNum(last.usage.prompt)}+${fmtNum(last.usage.completion)}${last.usage.reasoning ? ` (${fmtNum(last.usage.reasoning)} reasoning)` : ''}${last.usage.cached ? ` ${fmtNum(last.usage.cached)} cached` : ''}`);
+  if(last?.usage)
+    two.push(
+      `${tc("↯")} ${fmtNum(last.usage.prompt)}+${fmtNum(last.usage.completion)}${last.usage.reasoning ? ` (${fmtNum(last.usage.reasoning)} reasoning)` : ""}${last.usage.cached ? ` ${fmtNum(last.usage.cached)} cached` : ""}`,
+    );
   /* the last error shows for a minute and a half, then only a count of the failures stays */
   if(last?.error && Date.now() - (last.at ?? 0) < 90e3) two.push(`\x1b[31m✗ last failed: ${last.error.slice(0, 60)}\x1b[39m`);
   else if(t.failed) two.push(dimmed(`✗ ${t.failed} failed`));
-  two.push(`${tc('Σ')} ${t.requests} req ${fmtNum(t.total)} tok`);
+  two.push(`${tc("Σ")} ${t.requests} req ${fmtNum(t.total)} tok`);
 
   /* the quota of the routed model as one segment: the month budget and the limit this pace hits first */
   const q = gateway?.modelQuota(last ?? routeMeta());
   const wins = q ? paceWindows(q, recentRate(stats.records)) : [];
   if(wins.length) {
     /* the month budget on the upper half in violet; the limit this pace hits first (else the fullest other one) on the lower half in orange, tags rpm rpd tpm mo */
-    const month = wins.find(w => w.tag === 'mo');
+    const month = wins.find(w => w.tag === "mo");
     const other = wins.filter(w => w !== month)[0];
     const [top, low] = month ? [month, other] : [wins[0], wins[1]];
     const VIOLET = [167, 139, 250];
     const ORANGE = [251, 146, 60];
-    const paint = (rgb, s) => `\x1b[38;2;${rgb.join(';')}m${s}\x1b[39m`;
-    const pc = w => `${w.tag} ${Math.round(100 * w.f)}%${w.hit ? ` ⏱${spanShort(w.ttxMs)}` : ''}`;
+    const paint = (rgb, s) => `\x1b[38;2;${rgb.join(";")}m${s}\x1b[39m`;
+    const pc = w => `${w.tag} ${Math.round(100 * w.f)}%${w.hit ? ` ⏱${spanShort(w.ttxMs)}` : ""}`;
 
-    two.push(`${tc('◔')} ${dualMeter(Math.min(top.f, 1), Math.min(low?.f ?? 0, 1), 8, VIOLET, ORANGE)} ${paint(VIOLET, pc(top))}${low ? ` ${paint(ORANGE, pc(low))}` : ''}`);
-  } else if(gateway?.enabled) two.push(dimmed(`${tc('◔')} quota unknown`));
+    two.push(`${tc("◔")} ${dualMeter(Math.min(top.f, 1), Math.min(low?.f ?? 0, 1), 8, VIOLET, ORANGE)} ${paint(VIOLET, pc(top))}${low ? ` ${paint(ORANGE, pc(low))}` : ""}`);
+  } else if(gateway?.enabled) two.push(dimmed(`${tc("◔")} quota unknown`));
 
   if(last?.rateLimit) two.push(`gw ${last.rateLimit.remaining}/${last.rateLimit.limit}/min`);
   if(proxyInfo.settings?.active) {
     const o = proxyInfo.probe?.overhead;
-    two.push(`${tc('⇆')} proxy${lastExit ? ` exit ${lastExit.ip}` : ''} ${proxyInfo.measuring ? 'measuring…' : o == null ? 'on' : `${o > 1000 ? '\x1b[33m' : ''}${signedMs(o)}\x1b[39m`}${last && last.proxied === false ? ' (last direct)' : ''}`);
+    two.push(
+      `${tc("⇆")} proxy${lastExit ? ` exit ${lastExit.ip}` : ""} ${proxyInfo.measuring ? "measuring…" : o == null ? "on" : `${o > 1000 ? "\x1b[33m" : ""}${signedMs(o)}\x1b[39m`}${last && last.proxied === false ? " (last direct)" : ""}`,
+    );
   }
-  if(standby.on) two.push(standby.state === 'ready' ? `${tc('⏻')} standby ${standby.id} ✓ ${fmtMs(standby.ms)}${standby.toolOk ? '' : ' (no tools)'}` : standby.state === 'probing' ? `${tc('⏻')} standby probing…` : `\x1b[33m⏻ standby ${standby.state}\x1b[39m`);
+  if(standby.on)
+    two.push(
+      standby.state === "ready"
+        ? `${tc("⏻")} standby ${standby.id} ✓ ${fmtMs(standby.ms)}${standby.toolOk ? "" : " (no tools)"}`
+        : standby.state === "probing"
+          ? `${tc("⏻")} standby probing…`
+          : `\x1b[33m⏻ standby ${standby.state}\x1b[39m`,
+    );
   const health = gateway?.enabled ? routingHealth({ skips: skippedModels.values(), av: availability }) : null;
-  if(health) two.push(`\x1b[${health.level === 'bad' ? 31 : 33}m⚠ ${health.text}\x1b[39m`);
-  if(keyScope.models) two.push(`${tc('⚿')} keys ${keyScope.ids.join(',')}`);
-  if(modelScope.set) two.push(`${tc('📋')} ${modelScope.names.length} models`);
+  if(health) two.push(`\x1b[${health.level === "bad" ? 31 : 33}m⚠ ${health.text}\x1b[39m`);
+  if(keyScope.models) two.push(`${tc("⚿")} keys ${keyScope.ids.join(",")}`);
+  if(modelScope.set) two.push(`${tc("📋")} ${modelScope.names.length} models`);
   if(exploration?.pending.size) two.push(`\x1b[36m⌕ ${exploration.done}/${exploration.total}\x1b[39m`);
   else if(exploration) {
     /* the verified models that are usable right now, as the last live check saw them */
     const live = exploration.liveSummary();
     if(live.verified) two.push(`\x1b[2m⌕ ${live.usable}/${live.verified} live\x1b[22m`);
   }
-  if(last?.fallbacks) two.push(`\x1b[33m⚑ ${last.fallbacks} fallback${last.fallbacks > 1 ? 's' : ''}\x1b[39m`);
+  if(last?.fallbacks) two.push(`\x1b[33m⚑ ${last.fallbacks} fallback${last.fallbacks > 1 ? "s" : ""}\x1b[39m`);
   if(queued) two.push(`\x1b[33m⏳ ${queued} queued\x1b[39m`);
-  two.push(busy ? dimmed(`${lime('⎋')} Esc cancels · ^X^S sends now`) : dimmed(`${lime('⇧⇥')} mode · ${lime('^O')} verbose · ${lime('/help')}`));
+  two.push(busy ? dimmed(`${lime("⎋")} Esc cancels · ^X^S sends now`) : dimmed(`${lime("⇧⇥")} mode · ${lime("^O")} verbose · ${lime("/help")}`));
 
-  return [gradientRule(cols), statusBar([left, center, right], cols - 1), two.join(dimmed(' │ '))];
+  return [gradientRule(cols), statusBar([left, center, right], cols - 1), two.join(dimmed(" │ "))];
 }
-
 
 /**
  * /sessions and --sessions: the saved sessions, newest first, or `prune [DAYS]` to delete
@@ -4004,19 +4415,31 @@ function sessionsCommand(args, ownKey) {
     if(s.root) keep.add(sessionKey({ root: s.root }));
   }
 
-  if(args[0] === 'prune') {
+  if(args[0] === "prune") {
     const days = +args[1] || 30;
     const gone = pruneSessions({ days, keep });
-    return gone.length ? `deleted ${gone.length} session${gone.length > 1 ? 's' : ''} not used for ${days} days: ${gone.join(', ')}` : `(no session older than ${days} days)`;
+    return gone.length ? `deleted ${gone.length} session${gone.length > 1 ? "s" : ""} not used for ${days} days: ${gone.join(", ")}` : `(no session older than ${days} days)`;
   }
 
   const rows = listSavedSessions();
-  if(!rows.length) return '(no saved sessions)';
+  if(!rows.length) return "(no saved sessions)";
 
-  const home = getenv('HOME') ?? '';
+  const home = getenv("HOME") ?? "";
   const now = Date.now();
-  const short = (t, n) => (t && t.length > n ? `${t.slice(0, n - 1)}…` : t ?? '');
-  return formatTable([['key', 'age', 'msgs', 'model', 'project', 'title'], ...rows.map(r => [r.key + (keep.has(r.key) ? ' *' : ''), ageText(now - r.at), r.messages ?? '-', short(r.model, 28) || '-', short((r.root ?? '').replace(home, '~'), 36) || '-', short(r.title, 40) || '-'])]) + '\n(* = running)';
+  const short = (t, n) => (t && t.length > n ? `${t.slice(0, n - 1)}…` : (t ?? ""));
+  return (
+    formatTable([
+      ["key", "age", "msgs", "model", "project", "title"],
+      ...rows.map(r => [
+        r.key + (keep.has(r.key) ? " *" : ""),
+        ageText(now - r.at),
+        r.messages ?? "-",
+        short(r.model, 28) || "-",
+        short((r.root ?? "").replace(home, "~"), 36) || "-",
+        short(r.title, 40) || "-",
+      ]),
+    ]) + "\n(* = running)"
+  );
 }
 
 async function main() {
@@ -4031,7 +4454,7 @@ async function main() {
   const givenName = opts.name;
 
   if(opts.listSessions || opts.pruneSessions !== undefined) {
-    console.log(sessionsCommand(opts.pruneSessions !== undefined ? ['prune', String(opts.pruneSessions)] : [], null));
+    console.log(sessionsCommand(opts.pruneSessions !== undefined ? ["prune", String(opts.pruneSessions)] : [], null));
     exit(0);
   }
 
@@ -4039,14 +4462,14 @@ async function main() {
   adoptLegacySession(opts);
   const cacheKey = sessionKey({ ...opts, name: givenName });
   const savedState = loadSessionState(cacheKey);
-  const restored = applySettings(opts, savedState.settings, opts.given).filter(k => k !== 'verbose' && k !== 'paneFrac'); /* verbose is the UI's: below, paneFrac is applied when the TUI starts */
+  const restored = applySettings(opts, savedState.settings, opts.given).filter(k => k !== "verbose" && k !== "paneFrac"); /* verbose is the UI's: below, paneFrac is applied when the TUI starts */
 
   /* the environment the provider needs: what the shell lacks comes from the session's record (a set variable wins) */
   const envNames = relevantEnv(opts);
   const envRestored = restoreEnv(readEnvRecord(cacheKey), envNames);
-  if(opts.label === 'freellm' && envRestored.length) {
-    if(getenv('FREELLMAPI_URL')) opts.baseUrl = getenv('FREELLMAPI_URL');
-    if(getenv('FREELLMAPI_KEY')) opts.apiKeyEnv = 'FREELLMAPI_KEY';
+  if(opts.label === "freellm" && envRestored.length) {
+    if(getenv("FREELLMAPI_URL")) opts.baseUrl = getenv("FREELLMAPI_URL");
+    if(getenv("FREELLMAPI_KEY")) opts.apiKeyEnv = "FREELLMAPI_KEY";
   }
 
   /* the working directory: a plain start works where it was launched (--root wins; only --resume goes on where the session was), and the chain of directories is kept */
@@ -4056,14 +4479,14 @@ async function main() {
   const startRoot = savedState.startRoot ?? launchDir;
   /* the state of this conversation (lib/agent/agent.js, doc/J1-STATE.md) */
   const agent = new Agent();
-  agent.rootsList = savedState.roots ?? (savedState.root ? addRoot([], savedState.root, 'start', savedState.updatedAt) : []);
+  agent.rootsList = savedState.roots ?? (savedState.root ? addRoot([], savedState.root, "start", savedState.updatedAt) : []);
   const nowRoot = realRoot(opts.root);
-  if(!agent.rootsList.length) agent.rootsList = addRoot(agent.rootsList, nowRoot, 'start');
-  else agent.rootsList = addRoot(agent.rootsList, nowRoot, opts.given.has('root') ? '--root' : 'start');
+  if(!agent.rootsList.length) agent.rootsList = addRoot(agent.rootsList, nowRoot, "start");
+  else agent.rootsList = addRoot(agent.rootsList, nowRoot, opts.given.has("root") ? "--root" : "start");
 
-  if(savedState.settings?.verbose !== undefined && !opts.given.has('verbose') && savedState.settings.verbose !== ui.verbose) {
+  if(savedState.settings?.verbose !== undefined && !opts.given.has("verbose") && savedState.settings.verbose !== ui.verbose) {
     ui.verbose = savedState.settings.verbose;
-    restored.push('verbose');
+    restored.push("verbose");
   }
 
   for(const m of savedState.skippedModels ?? []) if(m.until > Date.now()) skippedModels.set(m.name, { until: m.until, reason: m.reason });
@@ -4072,14 +4495,14 @@ async function main() {
   if(!givenName && savedState.name && !listSessions().some(s => s.name === savedState.name && s.pid !== getpid())) opts.name = savedState.name;
   opts.name ??= funnyName(listSessions().map(s => s.name));
   setLogName(opts.name);
-  completionOllama = opts.provider === 'ollama';
+  completionOllama = opts.provider === "ollama";
   initHarness(opts.root);
   snapshotHarness();
 
   /* --provider bridge: run examples/chat-bridge ourselves and talk to it
      as an OpenAI endpoint (everything below sees provider 'openai') */
   let bridgeProc = null;
-  if(opts.provider === 'bridge') {
+  if(opts.provider === "bridge") {
     try {
       bridgeProc = await startBridge({ scriptPath: scriptArgs[0], cdpHost: opts.cdpHost, cdpPort: opts.cdpPort, allowPaid: opts.allowPaid });
     } catch(e) {
@@ -4087,16 +4510,16 @@ async function main() {
       exit(1);
     }
 
-    opts.provider = 'openai';
-    opts.label = 'bridge';
+    opts.provider = "openai";
+    opts.label = "bridge";
     opts.baseUrl = bridgeProc.url;
-    opts.apiKey = 'bridge';
+    opts.apiKey = "bridge";
     opts.streamUsage = false; // the bridge emulates OpenAI, extra fields are not checked there
   }
 
   let client;
   try {
-    client = opts.provider === 'gemini' ? new GeminiClient(opts) : opts.provider === 'openai' ? new OpenAIClient(opts) : new OllamaClient(opts);
+    client = opts.provider === "gemini" ? new GeminiClient(opts) : opts.provider === "openai" ? new OpenAIClient(opts) : new OllamaClient(opts);
   } catch(e) {
     PrintError(e);
     exit(1);
@@ -4108,19 +4531,20 @@ async function main() {
   paneOpts = opts;
   /* context window of the model that answered last, for the status line */
 
-  if('onPhase' in client) client.onPhase = (name, meta) => setPhase(name, { meta });
-  watchNet(client, 'main');
+  if("onPhase" in client) client.onPhase = (name, meta) => setPhase(name, { meta });
+  watchNet(client, "main");
 
-  if('onMeta' in client)
+  if("onMeta" in client)
     client.onMeta = meta => {
       meta.proxied = proxied(proxyInfo.settings, meta.platform);
       meta.attempt = usageAttempt;
       meta.costEst = meta.usage?.cost == null ? estimateCost(opts.label ?? opts.provider, meta.model, meta.usage) : undefined;
       /* the hops that ran out before this answer: the client's own picks (standby, /model skip) leave them alone for a while */
-      for(const m of spentModels(meta.trail, meta.routedVia)) skipModel(m, 'ran out in the gateway chain', TRAIL_SKIP_MS);
+      for(const m of spentModels(meta.trail, meta.routedVia)) skipModel(m, "ran out in the gateway chain", TRAIL_SKIP_MS);
       /* a platform whose every key ran out for one model: its models that no other platform serves go too, not one by one */
       const dry = spentPlatforms(meta.trail, meta.routedVia, p => availability?.keyCounts?.get(p) ?? 0);
-      if(dry.length) for(const [m, e] of availability?.byModel ?? []) if(e.platforms?.length && e.platforms.every(p => dry.includes(p))) skipModel(m, `every key of ${dry.join(', ')} ran out`, TRAIL_SKIP_MS);
+      if(dry.length)
+        for(const [m, e] of availability?.byModel ?? []) if(e.platforms?.length && e.platforms.every(p => dry.includes(p))) skipModel(m, `every key of ${dry.join(", ")} ran out`, TRAIL_SKIP_MS);
       agent.stats.add(meta);
       logUsage(client, cacheKey, agent.stats.last());
       /* a failure that no route answered (no routedVia: the gateway had nothing to try, so auto or the pinned name would take the blame
@@ -4128,7 +4552,14 @@ async function main() {
       if(ratings && gatewayRef?.enabled && !(meta.error && (!meta.routedVia || isHarnessError(meta.error)))) {
         const rid = catalogId(meta.routedVia ?? meta.requested ?? opts.model);
         ratings.recordResult(rid, { ok: !meta.error, ms: meta.ms, error: meta.error });
-        if(meta.error && !/rate.?limit|429|quota|cooldown|exhaust|too many|credit|limited/i.test(String(meta.error?.message ?? meta.error))) emit('rating', `${rid} failed a request (${String(meta.error?.message ?? meta.error).split('\n')[0].slice(0, 80)}): its rating goes down, now ${rateOf(rid) ?? '-'}`, 'warn');
+        if(meta.error && !/rate.?limit|429|quota|cooldown|exhaust|too many|credit|limited/i.test(String(meta.error?.message ?? meta.error)))
+          emit(
+            "rating",
+            `${rid} failed a request (${String(meta.error?.message ?? meta.error)
+              .split("\n")[0]
+              .slice(0, 80)}): its rating goes down, now ${rateOf(rid) ?? "-"}`,
+            "warn",
+          );
       }
       if(standby.on && standbyHook) standbyHook.refresh().catch(() => {});
       tui?.drawStatus();
@@ -4144,12 +4575,12 @@ async function main() {
   let gateway = null;
 
   /* sticky routing id; a real freellmapi (not the chat-bridge) also gets the task type, a soft bias towards stronger models for agentic turns */
-  const gatewayHeaders = sid => ({ 'x-session-id': sid, ...(gateway?.enabled && !gateway.isBridge ? { 'x-freellm-task-type': 'code' } : {}) });
+  const gatewayHeaders = sid => ({ "x-session-id": sid, ...(gateway?.enabled && !gateway.isBridge ? { "x-freellm-task-type": "code" } : {}) });
 
   /* the gateway's upstream proxy and its measured latency; the first probe runs in the background */
   /* which providers of the gateway answer and still have models left (lib/gateway/gateway-report.js); refresh reloads the limits first */
   const probeGateway = async refresh => {
-    if(gateway.isBridge) return note('a chat-bridge reports its sites: /gateway providers, /gateway limited');
+    if(gateway.isBridge) return note("a chat-bridge reports its sites: /gateway providers, /gateway limited");
     if(refresh && gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => availability);
     return reportText(await gatewayReport(gateway, gateway.hasLimits ? availability : null), tui?.active ? tui.width - 6 : 100);
   };
@@ -4174,8 +4605,8 @@ async function main() {
   /* the standby: probes the model the gateway would use next, in the background, after turns */
   const makeClient = model => {
     const c = new OpenAIClient({ ...opts, model });
-    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? 'phalanx'}-standby`);
-    return watchNet(c, 'standby');
+    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? "phalanx"}-standby`);
+    return watchNet(c, "standby");
   };
 
   const currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
@@ -4185,11 +4616,11 @@ async function main() {
 
     const now = Date.now();
     const lim = availability?.byModel.get(standby.id);
-    const good = standby.state === 'ready' && now - standby.at < STANDBY_TTL_MS && !currentIds().includes(standby.id) && !lim?.blocked;
+    const good = standby.state === "ready" && now - standby.at < STANDBY_TTL_MS && !currentIds().includes(standby.id) && !lim?.blocked;
     if(!force && good) return;
 
     standby.busy = true;
-    standby.state = 'probing';
+    standby.state = "probing";
     tui?.drawStatus();
 
     try {
@@ -4208,11 +4639,13 @@ async function main() {
           if(first) exclude.push(first.id);
         }
 
-        const pick = standby.pinned ? { id: standby.pinned, name: standby.pinned } : await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
+        const pick = standby.pinned
+          ? { id: standby.pinned, name: standby.pinned }
+          : await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
 
         if(!pick) {
-          Object.assign(standby, { id: null, name: '', state: 'none', error: 'no other usable model', at: Date.now() });
-          emit('standby', 'no other usable model for the standby slot', 'warn');
+          Object.assign(standby, { id: null, name: "", state: "none", error: "no other usable model", at: Date.now() });
+          emit("standby", "no other usable model for the standby slot", "warn");
           return;
         }
 
@@ -4221,18 +4654,22 @@ async function main() {
         c.destroy();
 
         if(r.ok) {
-          Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: 'ready', ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? '', error: '', at: Date.now() });
-          emit('standby', `${pick.id} is warm in the standby slot (${r.ms} ms${r.toolOk ? ', calls tools' : ', no tool calls'}${rateOf(pick.id) != null ? `, rating ${rateOf(pick.id)}` : ''})`, 'good');
+          Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: "ready", ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? "", error: "", at: Date.now() });
+          emit(
+            "standby",
+            `${pick.id} is warm in the standby slot (${r.ms} ms${r.toolOk ? ", calls tools" : ", no tool calls"}${rateOf(pick.id) != null ? `, rating ${rateOf(pick.id)}` : ""})`,
+            "good",
+          );
           return;
         }
 
         standby.bad.set(pick.id, Date.now() + STANDBY_TTL_MS);
-        Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: 'failed', error: r.error ?? 'no answer', at: Date.now() });
-        emit('standby', `${pick.id} failed its probe for the standby slot: ${r.error ?? 'no answer'}`, 'warn');
+        Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: "failed", error: r.error ?? "no answer", at: Date.now() });
+        emit("standby", `${pick.id} failed its probe for the standby slot: ${r.error ?? "no answer"}`, "warn");
         if(standby.pinned) return;
       }
     } catch(e) {
-      Object.assign(standby, { state: 'failed', error: String(e.message).split('\n')[0] });
+      Object.assign(standby, { state: "failed", error: String(e.message).split("\n")[0] });
     } finally {
       standby.busy = false;
       tui?.drawStatus();
@@ -4261,7 +4698,7 @@ async function main() {
       client.model = name;
       repl.setPromptName?.(name);
       control?.update({ model: name });
-      standby.state = 'used';
+      standby.state = "used";
       updateCtxWindow?.();
     },
   };
@@ -4278,31 +4715,46 @@ async function main() {
 
   function exploreEvent(n, id, ev) {
     paneSoon(); /* the status pane shows the exploration progress */
-    if(ev.type === 'start') emit('explore', `worker ${n + 1} asks ${id} (${ev.queued} more queued)`);
-    else if(ev.type === 'done') {
+    if(ev.type === "start") emit("explore", `worker ${n + 1} asks ${id} (${ev.queued} more queued)`);
+    else if(ev.type === "done") {
       const r = ev.result;
-      emit('explore', r.ok ? `${id} is usable${quotaNote(id)}: ${fmtMs(r.latencyMs ?? r.ms)}, ${r.toolOk ? 'calls tools' : 'no tool calls'}${r.deep ? `, ${Math.round(r.deep.tokens / 1000)}k context ${r.deep.ok ? 'ok' : r.deep.transient ? 'not tested (provider busy)' : 'failed'}` : ''}` : r.diagnosis ? `${id} failed, diagnosed: ${r.diagnosis.cause} - ${r.diagnosis.detail}` : `${id} failed: ${String(r.error ?? 'no answer').slice(0, 100)}`, r.ok ? 'good' : 'warn');
+      emit(
+        "explore",
+        r.ok
+          ? `${id} is usable${quotaNote(id)}: ${fmtMs(r.latencyMs ?? r.ms)}, ${r.toolOk ? "calls tools" : "no tool calls"}${r.deep ? `, ${Math.round(r.deep.tokens / 1000)}k context ${r.deep.ok ? "ok" : r.deep.transient ? "not tested (provider busy)" : "failed"}` : ""}`
+          : r.diagnosis
+            ? `${id} failed, diagnosed: ${r.diagnosis.cause} - ${r.diagnosis.detail}`
+            : `${id} failed: ${String(r.error ?? "no answer").slice(0, 100)}`,
+        r.ok ? "good" : "warn",
+      );
     }
 
     if(!tui?.active) return;
 
     const L = (exploreLanes[n] ??= { pane: null, lines: [], history: [], count: 0 });
-    const title = id ? `⌕ exploration · worker ${n + 1} · ${id}` : `⌕ exploration · worker ${n + 1} · idle after ${ev.count} model${ev.count === 1 ? '' : 's'}`;
+    const title = id ? `⌕ exploration · worker ${n + 1} · ${id}` : `⌕ exploration · worker ${n + 1} · idle after ${ev.count} model${ev.count === 1 ? "" : "s"}`;
 
-    if(ev.type === 'start') L.lines = [dim(`${ev.queued} more queued`)];
-    else if(ev.type === 'step') {
-      if(ev.kind === 'ask') L.lines.push(`\x1b[33m↑ ${ev.step}:\x1b[0m ${dim(oneLine(ev.text))}`);
-      else if(ev.kind === 'known') L.lines.push(`${dim(`⌁ ${ev.step}:`)} ${oneLine(ev.text)}`);
-      else L.lines.push(`\x1b[${ev.ok === false ? 31 : 32}m↓\x1b[0m ${oneLine(ev.text) || dim('(empty)')} ${dim(fmtMs(ev.ms))}`);
-    } else if(ev.type === 'done') {
+    if(ev.type === "start") L.lines = [dim(`${ev.queued} more queued`)];
+    else if(ev.type === "step") {
+      if(ev.kind === "ask") L.lines.push(`\x1b[33m↑ ${ev.step}:\x1b[0m ${dim(oneLine(ev.text))}`);
+      else if(ev.kind === "known") L.lines.push(`${dim(`⌁ ${ev.step}:`)} ${oneLine(ev.text)}`);
+      else L.lines.push(`\x1b[${ev.ok === false ? 31 : 32}m↓\x1b[0m ${oneLine(ev.text) || dim("(empty)")} ${dim(fmtMs(ev.ms))}`);
+    } else if(ev.type === "done") {
       const r = ev.result;
-      L.lines.push(r.ok ? `\x1b[32m✔ usable\x1b[0m ${fmtMs(r.latencyMs ?? r.ms)}${r.toolOk ? ', calls tools' : ', no tool calls'}${r.deep ? ` · ${Math.round(r.deep.tokens / 1000)}k context: ${r.deep.ok ? `3/3 facts${r.deep.tps ? `, ${r.deep.tps} tok/s` : ''}` : oneLine(r.deep.error ?? `${r.deep.recall}/3 facts`, 50)}` : ''}` : `\x1b[31m✗ ${oneLine(r.error, 100)}\x1b[0m`);
-      L.history.push(`${r.ok ? '✔' : '✗'} ${id}`);
+      L.lines.push(
+        r.ok
+          ? `\x1b[32m✔ usable\x1b[0m ${fmtMs(r.latencyMs ?? r.ms)}${r.toolOk ? ", calls tools" : ", no tool calls"}${r.deep ? ` · ${Math.round(r.deep.tokens / 1000)}k context: ${r.deep.ok ? `3/3 facts${r.deep.tps ? `, ${r.deep.tps} tok/s` : ""}` : oneLine(r.deep.error ?? `${r.deep.recall}/3 facts`, 50)}` : ""}`
+          : `\x1b[31m✗ ${oneLine(r.error, 100)}\x1b[0m`,
+      );
+      L.history.push(`${r.ok ? "✔" : "✗"} ${id}`);
       L.count++;
     }
 
-    const body = [...(L.history.length > (ev.type === 'done' ? 1 : 0) ? [dim(L.history.slice(ev.type === 'done' ? -5 : -4, ev.type === 'done' ? -1 : undefined).join('  '))] : []), ...L.lines.slice(-14)].join('\n') || dim('starting');
-    if(!L.pane) L.pane = livePanel(title, body, { type: 'info', kind: 1 });
+    const body =
+      [...(L.history.length > (ev.type === "done" ? 1 : 0) ? [dim(L.history.slice(ev.type === "done" ? -5 : -4, ev.type === "done" ? -1 : undefined).join("  "))] : []), ...L.lines.slice(-14)].join(
+        "\n",
+      ) || dim("starting");
+    if(!L.pane) L.pane = livePanel(title, body, { type: "info", kind: 1 });
     else L.pane.update(title, body);
   }
 
@@ -4316,14 +4768,22 @@ async function main() {
     if(!r.ok) return;
 
     const takeStandby = inKeyScope(id) && standby.on && !standby.busy && !standbyReady() && r.toolOk && !currentIds().includes(id) && !standby.bad.has(id);
-    if(takeStandby) Object.assign(standby, { id, name: id, state: 'ready', ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? '', error: '', at: Date.now() });
+    if(takeStandby) Object.assign(standby, { id, name: id, state: "ready", ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? "", error: "", at: Date.now() });
 
     /* a model that answered but failed the deep context test is a failure: it shows in the verbose view only (the explore event says so) */
     const ctxLost = r.deep && !r.deep.ok && !r.deep.transient;
-    if((!quiet || takeStandby) && !ctxLost) console.log(card('🔎', `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} ${quiet ? 'is usable' : 'responds'} in ${fgHex(WARN, fmtMs(r.latencyMs ?? r.ms))}, ${r.toolOk ? fgHex(SHELL_STRING, '✔ calls tools') : fgHex(ERROR, '✘ no tool calls')}${r.deep ? `, ${r.deep.ok ? fgHex(CYAN, `🧬 ${Math.round(r.deep.tokens / 1000)}k context holds`) : r.deep.transient ? fgHex(WARN, `⏳ ${Math.round(r.deep.tokens / 1000)}k context not tested (provider busy)`) : fgHex(FUCHSIA, `💥 ${Math.round(r.deep.tokens / 1000)}k context lost`)}` : ''}${quiet ? '' : dim(' - warm')}${takeStandby ? `, ${fgHex(ACCENT, 'now the standby')}` : ''}`, [], ACCENT));
+    if((!quiet || takeStandby) && !ctxLost)
+      console.log(
+        card(
+          "🔎",
+          `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} ${quiet ? "is usable" : "responds"} in ${fgHex(WARN, fmtMs(r.latencyMs ?? r.ms))}, ${r.toolOk ? fgHex(SHELL_STRING, "✔ calls tools") : fgHex(ERROR, "✘ no tool calls")}${r.deep ? `, ${r.deep.ok ? fgHex(CYAN, `🧬 ${Math.round(r.deep.tokens / 1000)}k context holds`) : r.deep.transient ? fgHex(WARN, `⏳ ${Math.round(r.deep.tokens / 1000)}k context not tested (provider busy)`) : fgHex(FUCHSIA, `💥 ${Math.round(r.deep.tokens / 1000)}k context lost`)}` : ""}${quiet ? "" : dim(" - warm")}${takeStandby ? `, ${fgHex(ACCENT, "now the standby")}` : ""}`,
+          [],
+          ACCENT,
+        ),
+      );
     if(takeStandby) tui?.drawStatus();
 
-    considerTakeover(id, { ...r, ms: r.latencyMs ?? r.ms }).catch(e => console.log(note(`takeover: ${String(e.message).split('\n')[0]}`, 'warn')));
+    considerTakeover(id, { ...r, ms: r.latencyMs ?? r.ms }).catch(e => console.log(note(`takeover: ${String(e.message).split("\n")[0]}`, "warn")));
   }
 
   /**
@@ -4340,18 +4800,19 @@ async function main() {
     if(!exploration || !gateway?.origin) return;
 
     const m = /^https?:\/\/([^/:]+)(?::(\d+))?/.exec(gateway.origin);
-    const port = m ? m[2] ?? (gateway.origin.startsWith('https') ? 443 : 80) : null;
+    const port = m ? (m[2] ?? (gateway.origin.startsWith("https") ? 443 : 80)) : null;
     const reachable = m ? (await runCommand(`timeout 2 bash -c 'exec 3<>/dev/tcp/${m[1]}/${port}'`, { timeoutMs: 4000 }).catch(() => ({ status: 1 }))).status === 0 : undefined;
 
     const served = new Map();
-    for(const r of agent.stats.records) if(!r.error && r.at) for(const n of [r.model, r.routedVia?.slice((r.platform?.length ?? -1) + 1)]) if(n) served.set(n, { at: r.at, ms: r.ms });
+    for(const r of agent.stats.records) if(!r.error && r.at) for (const n of [r.model, r.routedVia?.slice((r.platform?.length ?? -1) + 1)]) if (n) served.set(n, { at: r.at, ms: r.ms });
 
     const now = Date.now();
     const live = {};
-    for(const [id, e] of av?.byModel ?? []) if(exploration.verified(id)) live[id] = { at: now, reachable, blocked: !!e.blocked, kinds: e.kinds, until: e.until ?? null, servedAt: served.get(id)?.at, servedMs: served.get(id)?.ms };
+    for(const [id, e] of av?.byModel ?? [])
+      if(exploration.verified(id)) live[id] = { at: now, reachable, blocked: !!e.blocked, kinds: e.kinds, until: e.until ?? null, servedAt: served.get(id)?.at, servedMs: served.get(id)?.ms };
 
     exploration.setLive(live);
-    if(notify) for(const [id, l] of Object.entries(live)) if(l.reachable !== false && !l.blocked && l.until == null) explored(id, exploration.get(id), true);
+    if(notify) for(const [id, l] of Object.entries(live)) if (l.reachable !== false && !l.blocked && l.until == null) explored(id, exploration.get(id), true);
   }
 
   /* the live state of the verified models, every 2 minutes while the session is idle: no request to the gateway (the last availability and one TCP connect), no takeover or standby side effects */
@@ -4383,45 +4844,90 @@ async function main() {
   const exhaustSeen = new Set();
   const ipLimitedAt = new Map(); /* platform -> when it was last seen limited per IP address (this session) */
 
-  async function autoProxy(why = '') {
+  async function autoProxy(why = "") {
     if(opts.noAutoProxy || autoProxyBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge) return;
     autoProxyBusy = true;
 
     try {
-      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
-      const keys = await gateway.api('/api/keys');
+      const socks = /^socks/.test(proxyInfo.settings?.url ?? "") ? proxyInfo.settings.url : anonProxy();
+      const keys = await gateway.api("/api/keys");
       /* a keyed provider goes direct unless it is limited per IP address (ARCHITECTURE, proxy policy): its keys come off the proxy again 30 minutes after the limit */
       for(const p of ipLimitedPlatforms(availability)) ipLimitedAt.set(p, Date.now());
       const releases = ipProxyReleases(keys, availability, socks, ipLimitedAt);
       if(releases.length) {
-        const gone = await setKeyProxy(gateway, releases.map(k => k.id), '');
+        const gone = await setKeyProxy(
+          gateway,
+          releases.map(k => k.id),
+          "",
+        );
         const ok = gone.filter(r => r.ok).length;
-        if(ok) emit('proxy', `${ok} key${ok > 1 ? 's' : ''} of ${[...new Set(releases.map(k => k.platform))].slice(0, 4).join(', ')} go direct again: no IP limit lately`, 'info');
-        if(gone.some(r => !r.ok)) emit('proxy', `the proxy could not be taken off key ${gone.filter(r => !r.ok).map(r => `${r.id} (${r.error})`).join(', ')}`, 'bad');
+        if(ok) emit("proxy", `${ok} key${ok > 1 ? "s" : ""} of ${[...new Set(releases.map(k => k.platform))].slice(0, 4).join(", ")} go direct again: no IP limit lately`, "info");
+        if(gone.some(r => !r.ok))
+          emit(
+            "proxy",
+            `the proxy could not be taken off key ${gone
+              .filter(r => !r.ok)
+              .map(r => `${r.id} (${r.error})`)
+              .join(", ")}`,
+            "bad",
+          );
         if(ok) await loadProxy(false);
       }
 
-      const targets = (ipProxyTargets(keys.map(k => (releases.some(r => r.id === k.id) ? { ...k, maskedProxyUrl: undefined } : k)), availability, socks, platform => proxied(proxyInfo.settings, platform) === true)).filter(t => !direct.has(t.platform));
+      const targets = ipProxyTargets(
+        keys.map(k => (releases.some(r => r.id === k.id) ? { ...k, maskedProxyUrl: undefined } : k)),
+        availability,
+        socks,
+        platform => proxied(proxyInfo.settings, platform) === true,
+      ).filter(t => !direct.has(t.platform));
       if(!targets.length) return;
 
       const m = /\/\/(?:[^@/]*@)?([^/:]+):(\d+)/.exec(socks);
       const up = m && (await runCommand(`timeout 2 bash -c 'exec 3<>/dev/tcp/${m[1]}/${m[2]}'`, { timeoutMs: 4000 }).catch(() => ({ status: 1 }))).status === 0;
       if(!up) {
-        const sig = targets.map(t => t.id).join(',');
-        if(autoProxyUnreachable !== sig) emit('proxy', `${targets.length} key${targets.length > 1 ? 's' : ''} would profit from the socks proxy (${[...new Set(targets.map(t => t.platform))].slice(0, 4).join(', ')}) but nothing answers at ${m?.[1]}:${m?.[2]}`, 'warn');
+        const sig = targets.map(t => t.id).join(",");
+        if(autoProxyUnreachable !== sig)
+          emit(
+            "proxy",
+            `${targets.length} key${targets.length > 1 ? "s" : ""} would profit from the socks proxy (${[...new Set(targets.map(t => t.platform))].slice(0, 4).join(", ")}) but nothing answers at ${m?.[1]}:${m?.[2]}`,
+            "warn",
+          );
         autoProxyUnreachable = sig;
         return;
       }
       autoProxyUnreachable = null;
 
-      const done = await setKeyProxy(gateway, targets.map(t => t.id), socks);
+      const done = await setKeyProxy(
+        gateway,
+        targets.map(t => t.id),
+        socks,
+      );
       const ok = done.filter(r => r.ok);
-      const names = [...new Set(targets.filter(t => ok.some(r => r.id === t.id)).map(t => `${t.platform}${t.why === 'multi-key' ? ' (several keys)' : ''}`))];
-      if(ok.length) emit('proxy', `${ok.length} key${ok.length > 1 ? 's' : ''} now go through ${socks} to profit from an exit change: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}${why ? ` (${why})` : ''}`, 'good');
-      if(done.some(r => !r.ok)) emit('proxy', `the proxy could not be set on key ${done.filter(r => !r.ok).map(r => `${r.id} (${r.error})`).join(', ')}`, 'bad');
+      const names = [...new Set(targets.filter(t => ok.some(r => r.id === t.id)).map(t => `${t.platform}${t.why === "multi-key" ? " (several keys)" : ""}`))];
+      if(ok.length)
+        emit(
+          "proxy",
+          `${ok.length} key${ok.length > 1 ? "s" : ""} now go through ${socks} to profit from an exit change: ${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}${why ? ` (${why})` : ""}`,
+          "good",
+        );
+      if(done.some(r => !r.ok))
+        emit(
+          "proxy",
+          `the proxy could not be set on key ${done
+            .filter(r => !r.ok)
+            .map(r => `${r.id} (${r.error})`)
+            .join(", ")}`,
+          "bad",
+        );
       await loadProxy(false);
     } catch(e) {
-      emit('proxy', `automatic proxy routing failed: ${String(e.detail ?? e.message).split('\n')[0].slice(0, 100)}`, 'bad');
+      emit(
+        "proxy",
+        `automatic proxy routing failed: ${String(e.detail ?? e.message)
+          .split("\n")[0]
+          .slice(0, 100)}`,
+        "bad",
+      );
     } finally {
       autoProxyBusy = false;
     }
@@ -4434,12 +4940,26 @@ async function main() {
     if(!gateway?.enabled || !gateway.hasLimits) return;
     for(const ms of [6000, 30000])
       setTimeout(() => {
-        loadAvailability(gateway, { fresh: true }).then(av => ((availability = av), tui?.drawStatus())).catch(() => {});
+        loadAvailability(gateway, { fresh: true })
+          .then(av => ((availability = av), tui?.drawStatus()))
+          .catch(() => {});
       }, ms);
 
     /* the keyless providers' models are explored again: what failed under the old address may answer under the new one */
     clearTimeout(ipExploreTimer);
-    ipExploreTimer = setTimeout(() => exploreKeylessAgain().catch(e => emit('explore', `exploration after the address change failed: ${String(e.detail ?? e.message).split('\n')[0].slice(0, 100)}`, 'bad')), 8000);
+    ipExploreTimer = setTimeout(
+      () =>
+        exploreKeylessAgain().catch(e =>
+          emit(
+            "explore",
+            `exploration after the address change failed: ${String(e.detail ?? e.message)
+              .split("\n")[0]
+              .slice(0, 100)}`,
+            "bad",
+          ),
+        ),
+      8000,
+    );
   }
 
   /**
@@ -4450,7 +4970,7 @@ async function main() {
   async function exploreKeylessAgain() {
     if(!gateway?.enabled || !gateway.hasLimits || gateway.isBridge) return;
 
-    const [keys, av] = await Promise.all([gateway.api('/api/keys').catch(() => []), loadAvailability(gateway).catch(() => null)]);
+    const [keys, av] = await Promise.all([gateway.api("/api/keys").catch(() => []), loadAvailability(gateway).catch(() => null)]);
     if(!av) return;
     availability = av;
 
@@ -4461,11 +4981,25 @@ async function main() {
     ratings ??= new Ratings(gateway.origin);
     await refreshExplored(av);
 
-    const ids = [...av.byModel].filter(([id, e]) => !e.blocked && !e.permanent && e.until == null && e.status !== 'needsKey' && id !== 'auto' && id !== 'fusion' && !id.startsWith('auto:') && e.platforms?.some(p => keyless.has(p)) && inKeyScope(id) && !exploration.verified(id)).map(([id]) => id);
-    if(!ids.length) return void emit('explore', 'after the address change every usable keyless model is verified already');
+    const ids = [...av.byModel]
+      .filter(
+        ([id, e]) =>
+          !e.blocked &&
+          !e.permanent &&
+          e.until == null &&
+          e.status !== "needsKey" &&
+          id !== "auto" &&
+          id !== "fusion" &&
+          !id.startsWith("auto:") &&
+          e.platforms?.some(p => keyless.has(p)) &&
+          inKeyScope(id) &&
+          !exploration.verified(id),
+      )
+      .map(([id]) => id);
+    if(!ids.length) return void emit("explore", "after the address change every usable keyless model is verified already");
 
     const tools = {};
-    for(const m of gateway.modelsCached() ?? []) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
+    for(const m of gateway.modelsCached() ?? []) if(typeof m.capabilities?.tools === "boolean") tools[m.id] = m.capabilities.tools;
 
     const okAgain = [];
     const queued = exploration.run(ids, makeExploreClient, {
@@ -4484,12 +5018,12 @@ async function main() {
         exploreLanes = [];
         tui?.drawStatus();
         /* kind 'proxy' so that both UIs show it: which models answer under the new address */
-        const names = okAgain.length > 4 ? `${okAgain.slice(0, 4).join(', ')} and ${okAgain.length - 4} more` : okAgain.join(', ');
-        emit('proxy', `after the address change ${usable} of ${n} keyless models answer${lastExit ? ` (exit ${lastExit.ip})` : ''}${names ? `: ${names}` : ''}`, usable ? 'good' : 'warn');
+        const names = okAgain.length > 4 ? `${okAgain.slice(0, 4).join(", ")} and ${okAgain.length - 4} more` : okAgain.join(", ");
+        emit("proxy", `after the address change ${usable} of ${n} keyless models answer${lastExit ? ` (exit ${lastExit.ip})` : ""}${names ? `: ${names}` : ""}`, usable ? "good" : "warn");
       },
     });
 
-    if(queued) emit('explore', `${queued} keyless model${queued > 1 ? 's are' : ' is'} explored in the background (new exit address)`);
+    if(queued) emit("explore", `${queued} keyless model${queued > 1 ? "s are" : " is"} explored in the background (new exit address)`);
   }
 
   /**
@@ -4502,19 +5036,17 @@ async function main() {
   let autoExitAt = 0;
   let autoExitBusy = false;
 
-  /* a keyless provider limited per IP on the exit is tried without the proxy first (the own address), before a new exit:
-     platform -> { since, said } while the trial runs; a platform that was limited direct too waits DIRECT_RETRY_MS */
+  const direct = (directTrials = new Map());
   const DIRECT_MIN_MS = 90e3;
   const DIRECT_RETRY_MS = 30 * 60e3;
-  const direct = (directTrials = new Map());
   const directBlocked = new Map();
   const bypassManaged = new Set();
 
   /* the gateway's global proxy skips these platforms (PUT /api/settings/proxy bypassPlatforms), the others as set */
   async function setBypass() {
-    const cur = await gateway.api('/api/settings/proxy');
+    const cur = await gateway.api("/api/settings/proxy");
     const list = [...(cur?.bypassPlatforms ?? []).filter(p => !bypassManaged.has(p)), ...direct.keys()];
-    await gateway.api('/api/settings/proxy', { method: 'PUT', body: { bypassPlatforms: list } });
+    await gateway.api("/api/settings/proxy", { method: "PUT", body: { bypassPlatforms: list } });
     await loadProxy(false);
   }
 
@@ -4523,27 +5055,43 @@ async function main() {
    * that way, ECONNREFUSED 127.0.0.1) are set to the gateway's own proxy URL, when that one is not loopback; said as a key event
    */
   async function mitigateDeadKeys() {
-    const url = proxyInfo.settings?.url ?? '';
+    const url = proxyInfo.settings?.url ?? "";
     const loop = /^[a-z0-9+.-]+:\/\/(?:[^@/]*@)?(127\.|localhost|\[?::1)/i;
     if(opts.noAutoProxy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || !/^socks/.test(url) || loop.test(url)) return;
 
-    const dead = (await gateway.api('/api/keys')).filter(k => k.enabled !== false && /ECONNREFUSED (127\.|::1|localhost)/.test(k.lastHealthError ?? '') && loop.test(k.maskedProxyUrl ?? ''));
+    const dead = (await gateway.api("/api/keys")).filter(k => k.enabled !== false && /ECONNREFUSED (127\.|::1|localhost)/.test(k.lastHealthError ?? "") && loop.test(k.maskedProxyUrl ?? ""));
     if(!dead.length) return;
 
-    const done = await setKeyProxy(gateway, dead.map(k => k.id), url);
+    const done = await setKeyProxy(
+      gateway,
+      dead.map(k => k.id),
+      url,
+    );
     const ok = done.filter(r => r.ok).map(r => r.id);
     if(ok.length) {
       await clearCooldowns(gateway, ok);
-      emit('key', `${ok.length} key${ok.length > 1 ? 's' : ''} of ${[...new Set(dead.filter(k => ok.includes(k.id)).map(k => k.platform))].join(', ')} had a loopback proxy the gateway cannot reach: set to ${url}`, 'good');
+      emit(
+        "key",
+        `${ok.length} key${ok.length > 1 ? "s" : ""} of ${[...new Set(dead.filter(k => ok.includes(k.id)).map(k => k.platform))].join(", ")} had a loopback proxy the gateway cannot reach: set to ${url}`,
+        "good",
+      );
       await loadProxy(false);
     }
-    if(done.some(r => !r.ok)) emit('key', `the proxy of key ${done.filter(r => !r.ok).map(r => `${r.id} (${r.error})`).join(', ')} could not be fixed`, 'bad');
+    if(done.some(r => !r.ok))
+      emit(
+        "key",
+        `the proxy of key ${done
+          .filter(r => !r.ok)
+          .map(r => `${r.id} (${r.error})`)
+          .join(", ")} could not be fixed`,
+        "bad",
+      );
   }
 
   /* " (45% rpd quota)": how full the tightest limit of a model is, '' when unknown */
   const quotaNote = id => {
     const q = availability ? tightestLimit(availability, availability.byModel.get(id)) : null;
-    return q ? ` (${Math.min(q.pct, 100)}% ${q.what} quota)` : '';
+    return q ? ` (${Math.min(q.pct, 100)}% ${q.what} quota)` : "";
   };
 
   /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
@@ -4568,8 +5116,12 @@ async function main() {
   /* a trial that ended: the provider answers direct (said once), or is limited direct too (back to the proxy, retried in 30 min) */
   async function directCheck() {
     if(!direct.size) return;
-    const limited = keylessLimited([...direct.keys()].map(platform => ({ platform, keyless: true, enabled: true })), availability)?.platforms ?? [];
-    const own = async () => (await externalIp({ proxy: null }).catch(() => null))?.ip ?? '?';
+    const limited =
+      keylessLimited(
+        [...direct.keys()].map(platform => ({ platform, keyless: true, enabled: true })),
+        availability,
+      )?.platforms ?? [];
+    const own = async () => (await externalIp({ proxy: null }).catch(() => null))?.ip ?? "?";
     let changed = false;
 
     for(const [p, d] of [...direct]) {
@@ -4579,14 +5131,14 @@ async function main() {
         direct.delete(p);
         directBlocked.set(p, Date.now() + DIRECT_RETRY_MS);
         changed = true;
-        emit('proxy', `${p} is limited on the own address too (${await own()}): back to the proxy, direct again in 30 minutes`, 'warn');
+        emit("proxy", `${p} is limited on the own address too (${await own()}): back to the proxy, direct again in 30 minutes`, "warn");
       } else if(!d.said) {
         d.said = true;
-        emit('proxy', `${p} answers without the proxy (own address ${await own()})`, 'good');
+        emit("proxy", `${p} answers without the proxy (own address ${await own()})`, "good");
       }
     }
     if(changed) {
-      await setBypass().catch(e => emit('proxy', `the proxy bypass could not be set: ${String(e.message).split('\n')[0].slice(0, 90)}`, 'bad'));
+      await setBypass().catch(e => emit("proxy", `the proxy bypass could not be set: ${String(e.message).split("\n")[0].slice(0, 90)}`, "bad"));
       autoExitAt = 0;
     }
   }
@@ -4595,12 +5147,12 @@ async function main() {
     if(opts.noAutoProxy || autoExitBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || Date.now() - autoExitAt < AUTO_EXIT_GAP_MS) return;
     if(![...(availability?.byModel ?? [])].some(([, e]) => e.blocked)) return;
     autoExitBusy = true;
-    let stage = 'starting';
+    let stage = "starting";
 
     try {
-      const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
-      stage = 'reading the keys from the gateway';
-      let keys = await gateway.api('/api/keys');
+      const socks = /^socks/.test(proxyInfo.settings?.url ?? "") ? proxyInfo.settings.url : anonProxy();
+      stage = "reading the keys from the gateway";
+      let keys = await gateway.api("/api/keys");
       await directCheck();
       let ex = keylessLimited(keys, availability, socks);
       if(!ex) return;
@@ -4609,14 +5161,14 @@ async function main() {
       const now0 = Date.now();
       const tryNow = ex.platforms.filter(p => !direct.has(p) && (directBlocked.get(p) ?? 0) < now0);
       if(tryNow.length) {
-        stage = 'trying the provider without the proxy';
+        stage = "trying the provider without the proxy";
         const ids = ex.keys.filter(k => tryNow.includes(k.platform)).map(k => k.id);
         for(const p of tryNow) (direct.set(p, { since: now0, said: false }), bypassManaged.add(p));
         await setBypass();
-        await setKeyProxy(gateway, ids, '');
+        await setKeyProxy(gateway, ids, "");
         await clearCooldowns(gateway, ids);
-        const ownIp = (await externalIp({ proxy: null }).catch(() => null))?.ip ?? '?';
-        emit('proxy', `${tryNow.join(', ')} limited per IP address on the exit: trying without the proxy first (own address ${ownIp})`, 'warn');
+        const ownIp = (await externalIp({ proxy: null }).catch(() => null))?.ip ?? "?";
+        emit("proxy", `${tryNow.join(", ")} limited per IP address on the exit: trying without the proxy first (own address ${ownIp})`, "warn");
         recheckAfterIpChange();
         return;
       }
@@ -4627,8 +5179,8 @@ async function main() {
       ex = { platforms: rest, keys: ex.keys.filter(k => rest.includes(k.platform)) };
 
       if(ex.keys.some(k => !k.routed)) {
-        await autoProxy('a keyless provider is limited per IP address');
-        keys = await gateway.api('/api/keys');
+        await autoProxy("a keyless provider is limited per IP address");
+        keys = await gateway.api("/api/keys");
         ex = keylessLimited(keys, availability, socks);
         if(!ex || ex.keys.some(k => !k.routed)) return;
       }
@@ -4636,22 +5188,22 @@ async function main() {
       autoExitAt = Date.now();
       const probe = async proxy => (await externalIp({ proxy }).catch(() => null))?.ip ?? null;
       const before = await probe(socks);
-      if(!before) return void emit('proxy', `a keyless provider is limited per IP address, but no "what is my IP" host answers through ${socks}: the exit address is not changed`, 'bad');
+      if(!before) return void emit("proxy", `a keyless provider is limited per IP address, but no "what is my IP" host answers through ${socks}: the exit address is not changed`, "bad");
 
       const groups = ipGroups(availability, keys);
-      emit('proxy', `keyless provider${ex.platforms.length > 1 ? 's' : ''} ${ex.platforms.join(', ')} limited per IP address: the exit address of ${socks} changes`, 'warn');
-      const pane = tui?.active ? livePanel('⚠ keyless provider limited per IP address', dim(`${ex.platforms.join(', ')}: asking for a new exit address …`), { type: 'warn' }) : null;
+      emit("proxy", `keyless provider${ex.platforms.length > 1 ? "s" : ""} ${ex.platforms.join(", ")} limited per IP address: the exit address of ${socks} changes`, "warn");
+      const pane = tui?.active ? livePanel("⚠ keyless provider limited per IP address", dim(`${ex.platforms.join(", ")}: asking for a new exit address …`), { type: "warn" }) : null;
 
-      stage = 'asking Tor for a new exit (control port)';
+      stage = "asking Tor for a new exit (control port)";
       try {
         await newExit({ host: torHost(socks) });
       } catch(e) {
-        emit('proxy', `the exit address could not be changed: ${String(e.message).split('\n')[0]}`, 'bad');
-        return void pane?.update('⚠ exit address not changed', `\x1b[31m${String(e.message).split('\n')[0]}\x1b[0m`, { border: ERROR });
+        emit("proxy", `the exit address could not be changed: ${String(e.message).split("\n")[0]}`, "bad");
+        return void pane?.update("⚠ exit address not changed", `\x1b[31m${String(e.message).split("\n")[0]}\x1b[0m`, { border: ERROR });
       }
 
       /* a circuit takes a moment to build; Tor answers NEWNYM at most every 10 s */
-      stage = 'checking the new address';
+      stage = "checking the new address";
       const after = await exitAfterNewnym(() => probe(socks), before);
 
       const direct = await probe(null);
@@ -4661,12 +5213,21 @@ async function main() {
       if(after && after !== before) {
         noteIpChange();
         lastExit = { ip: after, at: Date.now() };
-        emit('proxy', `new exit address ${after} (was ${before})`, 'good');
-        await clearCooldowns(gateway, ex.keys.map(k => k.id));
+        emit("proxy", `new exit address ${after} (was ${before})`, "good");
+        await clearCooldowns(
+          gateway,
+          ex.keys.map(k => k.id),
+        );
         recheckAfterIpChange();
-      } else emit('proxy', `the exit address stayed ${before}: Tor keeps the circuit`, 'warn');
+      } else emit("proxy", `the exit address stayed ${before}: Tor keeps the circuit`, "warn");
     } catch(e) {
-      emit('proxy', `automatic exit change failed while ${stage}: ${String(e.detail ?? e.message).split('\n')[0].slice(0, 100)}`, 'bad');
+      emit(
+        "proxy",
+        `automatic exit change failed while ${stage}: ${String(e.detail ?? e.message)
+          .split("\n")[0]
+          .slice(0, 100)}`,
+        "bad",
+      );
     } finally {
       autoExitBusy = false;
     }
@@ -4694,7 +5255,7 @@ async function main() {
         if(ipNow.length || exhNow.length) {
           for(const p of ipNow) ipSeen.add(p);
           for(const p of exhNow) exhaustSeen.add(p);
-          autoProxy([ipNow.length ? `${ipNow.join(', ')} limited per IP address` : '', exhNow.length ? `${exhNow.join(', ')} exhausted` : ''].filter(Boolean).join('; '));
+          autoProxy([ipNow.length ? `${ipNow.join(", ")} limited per IP address` : "", exhNow.length ? `${exhNow.join(", ")} exhausted` : ""].filter(Boolean).join("; "));
         } else if(paceTicks % 30 === 0) autoProxy();
         if(paceTicks % 10 === 1) mitigateDeadKeys().catch(() => {});
         refreshRouteQueue();
@@ -4705,11 +5266,26 @@ async function main() {
 
         if(due.length) {
           for(const [id, e] of due) paceSeen.add(`${id}|${e.until}`);
-          emit('gateway', `the pace time of ${due.length} model${due.length > 1 ? 's' : ''} has run out: ${due.slice(0, 3).map(([id, e]) => `${id} (was ${kindsText(e)})`).join(', ')}${due.length > 3 ? ` and ${due.length - 3} more` : ''} - checking the gateway`, 'info');
+          emit(
+            "gateway",
+            `the pace time of ${due.length} model${due.length > 1 ? "s" : ""} has run out: ${due
+              .slice(0, 3)
+              .map(([id, e]) => `${id} (was ${kindsText(e)})`)
+              .join(", ")}${due.length > 3 ? ` and ${due.length - 3} more` : ""} - checking the gateway`,
+            "info",
+          );
           availability = await loadAvailability(gateway).catch(() => availability);
 
           const still = due.filter(([id]) => availability?.byModel.get(id)?.blocked);
-          if(still.length) emit('gateway', `${still.length} of them still limited: ${still.slice(0, 3).map(([id]) => `${id} (${kindsText(availability.byModel.get(id))}, back ${untilText(availability.byModel.get(id).until)})`).join(', ')}`, 'warn');
+          if(still.length)
+            emit(
+              "gateway",
+              `${still.length} of them still limited: ${still
+                .slice(0, 3)
+                .map(([id]) => `${id} (${kindsText(availability.byModel.get(id))}, back ${untilText(availability.byModel.get(id).until)})`)
+                .join(", ")}`,
+              "warn",
+            );
           tui?.drawStatus();
         } else if(gateway?.hasLimits && !repl?.busy && !exploration?.pending.size && (!availability || now - availability.at >= AVAILABILITY_REFRESH_MS)) {
           /* nothing was due: the timed refresh, so skips are released and the routing-health numbers move (ARCHITECTURE "The timed refresh") */
@@ -4732,29 +5308,35 @@ async function main() {
     await gateway.models().catch(() => null);
 
     const pool = availability
-      ? [...availability.byModel].filter(([id, e]) => !e.blocked && !e.permanent && e.status !== 'needsKey').map(([id]) => id)
-      : gateway.modelsCached().filter(m => (m.execution_status ?? 'ready') === 'ready').map(m => m.id);
+      ? [...availability.byModel].filter(([id, e]) => !e.blocked && !e.permanent && e.status !== "needsKey").map(([id]) => id)
+      : gateway
+          .modelsCached()
+          .filter(m => (m.execution_status ?? "ready") === "ready")
+          .map(m => m.id);
     /* the best rated usable ones; a model whose probe failed (busy, gone, no key, ...) is not a likely route, and drops out of the list when its probe fails */
     const picks = () =>
       sortByRating(
         pool
-          .filter(id => id !== 'auto' && id !== 'fusion' && !id.startsWith('auto:') && inKeyScope(id))
-          .filter(id => { const e = exploration.get(id); return !(e && e.ok === false && exploration.fresh(id)); }),
+          .filter(id => id !== "auto" && id !== "fusion" && !id.startsWith("auto:") && inKeyScope(id))
+          .filter(id => {
+            const e = exploration.get(id);
+            return !(e && e.ok === false && exploration.fresh(id));
+          }),
       ).slice(0, limit);
     let ids = picks();
 
-    if(!ids.length) return void console.log(note('no usable model route yet - /gateway providers shows what the gateway has', 'warn'));
+    if(!ids.length) return void console.log(note("no usable model route yet - /gateway providers shows what the gateway has", "warn"));
 
     const text = () => {
       ids = picks();
       return fitTable(
         panelInner(),
         bar => [
-          ['rate', 'model', 'route', 'probe', 'context', 'month tokens'].map(h => `\x1b[1m${h}\x1b[0m`),
+          ["rate", "model", "route", "probe", "context", "month tokens"].map(h => `\x1b[1m${h}\x1b[0m`),
           ...ids.map(id => {
             const i = modelInfo(id, gatewayRef);
             const e = availability?.byModel.get(id);
-            return [ratingCell(rateOf(id)), id, (e?.platforms ?? []).join(',') || '-', probeBrief(exploration, id), i.ctx ? fmtNum(i.ctx) : '-', i.budget > 0 ? pctCell(i.used / i.budget, bar) : '-'];
+            return [ratingCell(rateOf(id)), id, (e?.platforms ?? []).join(",") || "-", probeBrief(exploration, id), i.ctx ? fmtNum(i.ctx) : "-", i.budget > 0 ? pctCell(i.used / i.budget, bar) : "-"];
           }),
         ],
         [2, 3, 1],
@@ -4763,16 +5345,16 @@ async function main() {
     };
 
     const todo = ids.filter(id => !exploration.fresh(id) || exploration.needsDeep(id)).slice(0, 6);
-    const title = () => `likely routes · ${ids.length} best rated${todo.length && exploration.pending.size ? ` · probing ${exploration.pending.size}` : ''}`;
-    const foot = dim('✔ verified · ◌ probing · · not probed yet · a model whose probe failed is left out, /model health tells why · /model next chooses');
+    const title = () => `likely routes · ${ids.length} best rated${todo.length && exploration.pending.size ? ` · probing ${exploration.pending.size}` : ""}`;
+    const foot = dim("✔ verified · ◌ probing · · not probed yet · a model whose probe failed is left out, /model health tells why · /model next chooses");
 
-    const pane = tui?.active ? livePanel(title(), `${text()}\n${foot}`, { type: 'info' }) : null;
+    const pane = tui?.active ? livePanel(title(), `${text()}\n${foot}`, { type: "info" }) : null;
     if(!pane) console.log(`${waveNote(title())}\n${text()}\n${foot}`);
     const refresh = () => pane?.update(title(), `${text()}\n${foot}`);
 
     if(todo.length) {
       const tools = {};
-      for(const m of gateway.modelsCached()) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
+      for(const m of gateway.modelsCached()) if(typeof m.capabilities?.tools === "boolean") tools[m.id] = m.capabilities.tools;
       exploration.run(todo, makeExploreClient, {
         ...exploreOrder(),
         tools,
@@ -4786,18 +5368,24 @@ async function main() {
         },
         onDone: ({ explored: n, usable }) => {
           exploreLanes = [];
-          emit('explore', `startup exploration finished: ${usable} of ${n} models usable`, usable ? 'good' : 'warn');
+          emit("explore", `startup exploration finished: ${usable} of ${n} models usable`, usable ? "good" : "warn");
           refresh();
         },
       });
-      emit('explore', `${todo.length} likely routes are probed in the background`);
+      emit("explore", `${todo.length} likely routes are probed in the background`);
       refresh();
     }
   }
 
   /** why a probe failed (lib/agent/diagnose.js): the error, the gateway's picture of the model, its provider and keys, one more try; run by the exploration worker */
   async function diagnoseModel(id, result) {
-    const [keys, provs] = await Promise.all([gateway.api('/api/keys').catch(() => []), gateway.providers().then(p => p.providers ?? []).catch(() => [])]);
+    const [keys, provs] = await Promise.all([
+      gateway.api("/api/keys").catch(() => []),
+      gateway
+        .providers()
+        .then(p => p.providers ?? [])
+        .catch(() => []),
+    ]);
 
     return diagnose({
       id,
@@ -4811,10 +5399,10 @@ async function main() {
         const c = makeExploreClient(id);
         const timer = setTimeout(() => c.abort(), 30000);
         try {
-          const r = await c.chat([{ role: 'user', content: 'Reply with the word OK.' }], { max_tokens: 16 });
-          return { ok: String(r.content ?? '').trim().length > 0 || !!r.toolCalls?.length };
+          const r = await c.chat([{ role: "user", content: "Reply with the word OK." }], { max_tokens: 16 });
+          return { ok: String(r.content ?? "").trim().length > 0 || !!r.toolCalls?.length };
         } catch(e) {
-          return { ok: false, error: String(e.detail ?? e.message ?? e).split('\n')[0] };
+          return { ok: false, error: String(e.detail ?? e.message ?? e).split("\n")[0] };
         } finally {
           clearTimeout(timer);
           c.destroy();
@@ -4834,8 +5422,8 @@ async function main() {
 
   const makeExploreClient = id => {
     const c = new OpenAIClient({ ...opts, model: id });
-    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? 'phalanx'}-explore`);
-    return watchNet(c, 'explore');
+    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? "phalanx"}-explore`);
+    return watchNet(c, "explore");
   };
 
   /**
@@ -4853,11 +5441,27 @@ async function main() {
     let before = await probe(socks);
     if(!before) return void console.log(red(`error: no "what is my IP" host answers through ${socks}, the proxy does not carry traffic`));
 
-    const k = await repl.choose(`Fix ${rows.length} limited keyless provider${rows.length > 1 ? 's' : ''} (${rows.map(r => r.platform).join(', ')}): proxy their keys through ${socks} (exit now ${before}), new exit address, check again?`, ['Yes', 'No']);
-    if(k !== 0) return void console.log(note('nothing changed'));
+    const k = await repl.choose(
+      `Fix ${rows.length} limited keyless provider${rows.length > 1 ? "s" : ""} (${rows.map(r => r.platform).join(", ")}): proxy their keys through ${socks} (exit now ${before}), new exit address, check again?`,
+      ["Yes", "No"],
+    );
+    if(k !== 0) return void console.log(note("nothing changed"));
 
-    const set = await setKeyProxy(gateway, rows.filter(r => !r.routed).map(r => r.id), socks);
-    if(set.some(r => !r.ok)) console.log(note(`proxy not set on key ${set.filter(r => !r.ok).map(r => `${r.id} (${r.error})`).join(', ')}`, 'warn'));
+    const set = await setKeyProxy(
+      gateway,
+      rows.filter(r => !r.routed).map(r => r.id),
+      socks,
+    );
+    if(set.some(r => !r.ok))
+      console.log(
+        note(
+          `proxy not set on key ${set
+            .filter(r => !r.ok)
+            .map(r => `${r.id} (${r.error})`)
+            .join(", ")}`,
+          "warn",
+        ),
+      );
     step(`${set.filter(r => r.ok).length} keys now go through ${socks}`);
 
     let left = rows;
@@ -4877,16 +5481,21 @@ async function main() {
       if(changed) {
         noteIpChange();
         recheckAfterIpChange();
-        emit('proxy', `exit address ${before} -> ${after}`, 'good');
+        emit("proxy", `exit address ${before} -> ${after}`, "good");
       }
-      console.log(ipChangePanel({ before, after, direct, groups: left.map(r => ({ platform: r.platform, models: r.limitedIds.map(id => ({ id, kinds: r.kinds, until: r.until })) })) }, tui?.width ?? 100));
+      console.log(
+        ipChangePanel({ before, after, direct, groups: left.map(r => ({ platform: r.platform, models: r.limitedIds.map(id => ({ id, kinds: r.kinds, until: r.until })) })) }, tui?.width ?? 100),
+      );
       if(!changed) {
         if(round < 2) await new Promise(res => setTimeout(res, 10000));
         continue;
       }
       before = after;
 
-      await clearCooldowns(gateway, left.map(r => r.id));
+      await clearCooldowns(
+        gateway,
+        left.map(r => r.id),
+      );
 
       const still = [];
       for(const r of left) {
@@ -4895,14 +5504,14 @@ async function main() {
         const c = makeExploreClient(id);
         const timer = setTimeout(() => c.abort(), 40000);
         let ok = false;
-        let why = '';
+        let why = "";
 
         try {
-          const reply = await c.chat([{ role: 'user', content: 'Reply with the word OK.' }], { max_tokens: 16 });
-          ok = String(reply?.content ?? '').trim().length > 0;
-          why = ok ? '' : 'empty answer';
+          const reply = await c.chat([{ role: "user", content: "Reply with the word OK." }], { max_tokens: 16 });
+          ok = String(reply?.content ?? "").trim().length > 0;
+          why = ok ? "" : "empty answer";
         } catch(e) {
-          why = (e.detail ?? e.message ?? String(e)).split('\n')[0].slice(0, 100);
+          why = (e.detail ?? e.message ?? String(e)).split("\n")[0].slice(0, 100);
         } finally {
           clearTimeout(timer);
           c.destroy();
@@ -4916,8 +5525,17 @@ async function main() {
 
     availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
     tui?.drawStatus();
-    const lines = [...result].map(([platform, x]) => `${x.ok ? '\x1b[32m✔\x1b[0m' : '\x1b[31m✗\x1b[0m'} ${platform} ${dim(x.id)} ${x.ok ? `answers again through ${x.ip} (round ${x.round})` : `still fails through ${x.ip}: ${x.why}`}`);
-    console.log([waveNote(`keyless fix: ${[...result.values()].filter(x => x.ok).length} of ${rows.length} providers work again`), ...lines, dim('/proxy keyless clear takes their keys off the proxy again')].join('\n'));
+    const lines = [...result].map(
+      ([platform, x]) =>
+        `${x.ok ? "\x1b[32m✔\x1b[0m" : "\x1b[31m✗\x1b[0m"} ${platform} ${dim(x.id)} ${x.ok ? `answers again through ${x.ip} (round ${x.round})` : `still fails through ${x.ip}: ${x.why}`}`,
+    );
+    console.log(
+      [
+        waveNote(`keyless fix: ${[...result.values()].filter(x => x.ok).length} of ${rows.length} providers work again`),
+        ...lines,
+        dim("/proxy keyless clear takes their keys off the proxy again"),
+      ].join("\n"),
+    );
   }
 
   /**
@@ -4927,49 +5545,91 @@ async function main() {
    * clearing their cooldowns); clear takes them off it again. /proxy exit gets the proxy a new exit address.
    */
   async function keylessProxy(sub) {
-    if(!gateway?.hasLimits) return void console.log(red('error: this needs a dashboard session: /gateway login'));
-    if(sub && sub !== 'apply' && sub !== 'clear' && sub !== 'fix') return void console.log('usage: /proxy keyless [apply|clear|fix]');
+    if(!gateway?.hasLimits) return void console.log(red("error: this needs a dashboard session: /gateway login"));
+    if(sub && sub !== "apply" && sub !== "clear" && sub !== "fix") return void console.log("usage: /proxy keyless [apply|clear|fix]");
 
-    const socks = /^socks/.test(proxyInfo.settings?.url ?? '') ? proxyInfo.settings.url : anonProxy();
-    const keys = await gateway.api('/api/keys');
+    const socks = /^socks/.test(proxyInfo.settings?.url ?? "") ? proxyInfo.settings.url : anonProxy();
+    const keys = await gateway.api("/api/keys");
     availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
 
-    if(sub === 'clear') {
+    if(sub === "clear") {
       const mine = routedAll(keys, socks);
       opts.noAutoProxy = true; /* taking them off the proxy is a choice: the automatic routing does not put them back */
       if(!mine.length) return void console.log(note(`no key is routed through ${socks} (automatic proxy routing is off)`));
-      const done = await setKeyProxy(gateway, mine.map(k => k.id), '');
-      emit('proxy', `${done.filter(r => r.ok).length} keys taken off ${socks}; automatic proxy routing is off (/proxy auto on)`, 'warn');
-      return void console.log(note(`${done.filter(r => r.ok).length} of ${mine.length} keys go direct again; automatic proxy routing is off (/proxy auto on turns it back on)${done.some(r => !r.ok) ? ` (failed: ${done.filter(r => !r.ok).map(r => `${r.id}: ${r.error}`).join('; ')})` : ''}`));
+      const done = await setKeyProxy(
+        gateway,
+        mine.map(k => k.id),
+        "",
+      );
+      emit("proxy", `${done.filter(r => r.ok).length} keys taken off ${socks}; automatic proxy routing is off (/proxy auto on)`, "warn");
+      return void console.log(
+        note(
+          `${done.filter(r => r.ok).length} of ${mine.length} keys go direct again; automatic proxy routing is off (/proxy auto on turns it back on)${
+            done.some(r => !r.ok)
+              ? ` (failed: ${done
+                  .filter(r => !r.ok)
+                  .map(r => `${r.id}: ${r.error}`)
+                  .join("; ")})`
+              : ""
+          }`,
+        ),
+      );
     }
 
     const rows = ipCandidates(keys, availability, socks);
-    if(!rows.length) return void console.log(note('no keyless provider is limited right now, nothing to route through another address'));
+    if(!rows.length) return void console.log(note("no keyless provider is limited right now, nothing to route through another address"));
 
     const width = tui?.active ? tui.width - 5 : 0;
-    console.log(`${waveNote(`${rows.length} keyless provider${rows.length > 1 ? 's' : ''} limited per IP address (their quotas count per address), could work again through another`)}\n${fitTable(width, bar => [['provider', 'key', 'models limited', 'limited by', 'back', 'proxy'], ...rows.map(r => [r.platform, r.id, `${pctCell(r.blocked / r.total, bar)} ${r.blocked}/${r.total}`, r.kinds.join(', '), r.until ? untilText(r.until, availability.at) : '-', r.routed ? `\x1b[32m✔ ${socks}\x1b[0m` : r.via ? `\x1b[33m${r.via}\x1b[0m` : '\x1b[2mdirect\x1b[0m'])], 0)}`);
+    console.log(
+      `${waveNote(`${rows.length} keyless provider${rows.length > 1 ? "s" : ""} limited per IP address (their quotas count per address), could work again through another`)}\n${fitTable(width, bar => [["provider", "key", "models limited", "limited by", "back", "proxy"], ...rows.map(r => [r.platform, r.id, `${pctCell(r.blocked / r.total, bar)} ${r.blocked}/${r.total}`, r.kinds.join(", "), r.until ? untilText(r.until, availability.at) : "-", r.routed ? `\x1b[32m✔ ${socks}\x1b[0m` : r.via ? `\x1b[33m${r.via}\x1b[0m` : "\x1b[2mdirect\x1b[0m"])], 0)}`,
+    );
 
     const todo = rows.filter(r => !r.routed);
-    if(!sub) return void console.log(dim(todo.length ? `/proxy keyless apply sends ${todo.length} of them through ${socks}; /proxy exit gets the proxy a new exit address` : `all of them already go through ${socks}; /proxy exit gets the proxy a new exit address`));
-    if(!todo.length && sub !== 'fix') return void console.log(note('all of them already go through the proxy'));
+    if(!sub)
+      return void console.log(
+        dim(
+          todo.length
+            ? `/proxy keyless apply sends ${todo.length} of them through ${socks}; /proxy exit gets the proxy a new exit address`
+            : `all of them already go through ${socks}; /proxy exit gets the proxy a new exit address`,
+        ),
+      );
+    if(!todo.length && sub !== "fix") return void console.log(note("all of them already go through the proxy"));
 
     /* is something listening there at all? */
     const m = /\/\/(?:[^@/]*@)?([^/:]+):(\d+)/.exec(socks);
     const up = m && (await runCommand(`timeout 2 bash -c 'exec 3<>/dev/tcp/${m[1]}/${m[2]}'`, { timeoutMs: 4000 }).catch(() => ({ status: 1 }))).status === 0;
     if(!up) return void console.log(red(`error: nothing answers at ${m?.[1]}:${m?.[2]}, start the anonymizing proxy first`));
 
-    if(sub === 'fix') return void (await fixKeyless(rows, socks));
+    if(sub === "fix") return void (await fixKeyless(rows, socks));
 
-    const k = await repl.choose(`Send ${todo.length} keyless key${todo.length > 1 ? 's' : ''} (${todo.map(r => r.platform).join(', ')}) through ${socks} in the gateway?`, ['Yes, and clear their cooldowns', 'Yes, only the proxy', 'No']);
-    if(k === 2 || k === undefined || k < 0) return void console.log(note('nothing changed'));
+    const k = await repl.choose(`Send ${todo.length} keyless key${todo.length > 1 ? "s" : ""} (${todo.map(r => r.platform).join(", ")}) through ${socks} in the gateway?`, [
+      "Yes, and clear their cooldowns",
+      "Yes, only the proxy",
+      "No",
+    ]);
+    if(k === 2 || k === undefined || k < 0) return void console.log(note("nothing changed"));
 
-    const set = await setKeyProxy(gateway, todo.map(r => r.id), socks);
-    const cleared = k === 0 ? await clearCooldowns(gateway, set.filter(r => r.ok).map(r => r.id)) : [];
+    const set = await setKeyProxy(
+      gateway,
+      todo.map(r => r.id),
+      socks,
+    );
+    const cleared =
+      k === 0
+        ? await clearCooldowns(
+            gateway,
+            set.filter(r => r.ok).map(r => r.id),
+          )
+        : [];
     const bad = [...set, ...cleared].filter(r => !r.ok);
     await loadProxy(true).catch(() => {});
     availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
     tui?.drawStatus();
-    console.log(note(`${set.filter(r => r.ok).length} of ${todo.length} keys now go through ${socks}${k === 0 ? ', their cooldowns are cleared' : ''}${bad.length ? ` (failed: ${bad.map(r => `${r.id}: ${r.error}`).join('; ')})` : ''}; /proxy keyless clear undoes it`));
+    console.log(
+      note(
+        `${set.filter(r => r.ok).length} of ${todo.length} keys now go through ${socks}${k === 0 ? ", their cooldowns are cleared" : ""}${bad.length ? ` (failed: ${bad.map(r => `${r.id}: ${r.error}`).join("; ")})` : ""}; /proxy keyless clear undoes it`,
+      ),
+    );
   }
 
   /**
@@ -4979,42 +5639,68 @@ async function main() {
    * models are chosen, not which key of a platform serves them (shared says where another key could).
    */
   async function keyScopeCommand(arg) {
-    if(!gateway?.hasLimits || gateway.isBridge) return void console.log(red('error: this needs a gateway with a dashboard session: /gateway login'));
+    if(!gateway?.hasLimits || gateway.isBridge) return void console.log(red("error: this needs a gateway with a dashboard session: /gateway login"));
 
-    const p = arg === 'key' ? { show: true } : parseKeyScope(arg);
+    const p = arg === "key" ? { show: true } : parseKeyScope(arg);
     if(p.error) return void console.log(red(`error: ${p.error}`));
 
-    if(p.show) return void console.log(keyScope.models ? note(`the model selection is restricted to the keys ${keyScope.ids.join(', ')}: ${keyScope.models.size} models (/model key:off lifts it, /model list shows them)`) : note('no key restriction: /model key:ID,key:ID restricts the models to those of gateway keys (/gateway keys lists the ids)'));
+    if(p.show)
+      return void console.log(
+        keyScope.models
+          ? note(`the model selection is restricted to the keys ${keyScope.ids.join(", ")}: ${keyScope.models.size} models (/model key:off lifts it, /model list shows them)`)
+          : note("no key restriction: /model key:ID,key:ID restricts the models to those of gateway keys (/gateway keys lists the ids)"),
+      );
 
     if(p.off) {
       keyScope.ids = [];
       keyScope.models = null;
       tui?.drawStatus();
-      return void console.log(note('key restriction lifted: every model of the gateway can be chosen again'));
+      return void console.log(note("key restriction lifted: every model of the gateway can be chosen again"));
     }
 
     const data = await loadKeyData(gateway);
     keyIdsCache = data.keys.map(k => k.id);
     const set = modelsOfKeys(data, p.ids);
 
-    if(set.missing.length) return void console.log(red(`error: no such key: ${set.missing.join(', ')} (/gateway keys lists the ids)`));
-    if(!set.ids.size) return void console.log(red(`error: the keys ${p.ids.join(', ')} reach no model (disabled, or every model is outside their scope)`));
+    if(set.missing.length) return void console.log(red(`error: no such key: ${set.missing.join(", ")} (/gateway keys lists the ids)`));
+    if(!set.ids.size) return void console.log(red(`error: the keys ${p.ids.join(", ")} reach no model (disabled, or every model is outside their scope)`));
 
     availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
     keyScope.ids = p.ids;
     keyScope.models = set.ids;
     tui?.drawStatus();
 
-    const rows = [...set.models].map(([id, rs]) => ({ id, rs, e: availability?.byModel.get(id), tier: modelStrength(id, availability?.byModel.get(id)?.intelligence) })).sort((a, b) => a.tier.tier - b.tier.tier || a.id.localeCompare(b.id));
+    const rows = [...set.models]
+      .map(([id, rs]) => ({ id, rs, e: availability?.byModel.get(id), tier: modelStrength(id, availability?.byModel.get(id)?.intelligence) }))
+      .sort((a, b) => a.tier.tier - b.tier.tier || a.id.localeCompare(b.id));
     const width = tui?.active ? tui.width - 5 : 0;
-    const flag = r => (r.e?.blocked ? `\x1b[33m⏸ ${kindsText(r.e)}\x1b[0m` : '\x1b[32m✔\x1b[0m');
-    console.log(`${waveNote(`${rows.length} models reachable through key${p.ids.length > 1 ? 's' : ''} ${p.ids.join(', ')}`)}\n${fitTable(width, () => [['model', 'via', 'keys', 'strength', 'now', 'probe'], ...rows.map(r => [r.id, r.rs.map(x => x.platform).filter((v, i, a) => a.indexOf(v) === i).join(','), [...new Set(r.rs.flatMap(x => x.keyIds))].join(','), r.tier.label, flag(r), probeBrief(exploration, r.id)])], 0)}`);
-    for(const s of set.shared) console.log(note(`${s.platform}: ${s.others} other enabled key${s.others > 1 ? 's' : ''} can serve its requests, too - the gateway picks the key itself`, 'warn'));
+    const flag = r => (r.e?.blocked ? `\x1b[33m⏸ ${kindsText(r.e)}\x1b[0m` : "\x1b[32m✔\x1b[0m");
+    console.log(
+      `${waveNote(`${rows.length} models reachable through key${p.ids.length > 1 ? "s" : ""} ${p.ids.join(", ")}`)}\n${fitTable(
+        width,
+        () => [
+          ["model", "via", "keys", "strength", "now", "probe"],
+          ...rows.map(r => [
+            r.id,
+            r.rs
+              .map(x => x.platform)
+              .filter((v, i, a) => a.indexOf(v) === i)
+              .join(","),
+            [...new Set(r.rs.flatMap(x => x.keyIds))].join(","),
+            r.tier.label,
+            flag(r),
+            probeBrief(exploration, r.id),
+          ]),
+        ],
+        0,
+      )}`,
+    );
+    for(const s of set.shared) console.log(note(`${s.platform}: ${s.others} other enabled key${s.others > 1 ? "s" : ""} can serve its requests, too - the gateway picks the key itself`, "warn"));
 
     /* the model in use (auto included) is outside the set: the best usable one of it takes over */
     if(!set.ids.has(opts.model)) {
       const best = rows.find(r => !r.e?.blocked && !(skippedModels.get(r.id)?.until > Date.now()));
-      if(!best) return void console.log(note(`every model of these keys is limited right now, ${opts.model} stays (and is outside the selection)`, 'warn'));
+      if(!best) return void console.log(note(`every model of these keys is limited right now, ${opts.model} stays (and is outside the selection)`, "warn"));
 
       opts.model = best.id;
       client.model = best.id;
@@ -5040,7 +5726,10 @@ async function main() {
     const why = betterReason({ strength: { cand: strengthOf(id), cur: strengthOf(current) }, probeMs: r.latencyMs ?? Math.round(r.ms / 3), currentMs: last?.ms ?? 0 });
     if(!why) return;
 
-    if(!repl.busy) return void console.log(card('🔎', `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} looks better than ${current} ${dim(`(${why})`)} - ${fgHex(ARROWS, `/model ${id}`)} switches`, [], ACCENT));
+    if(!repl.busy)
+      return void console.log(
+        card("🔎", `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} looks better than ${current} ${dim(`(${why})`)} - ${fgHex(ARROWS, `/model ${id}`)} switches`, [], ACCENT),
+      );
 
     takeover.busy = true;
     let release;
@@ -5048,39 +5737,68 @@ async function main() {
     const cand = makeClient(id);
 
     try {
-      console.log(card('🚀', `takeover: ${bold(id)} looks better than ${current}`, [`${dim('why')}  ${fgHex(WARN, why)}`, `${fgHex(strengthColor(tierOf(current)), current)} pauses at its next step`, `${fgHex(strengthColor(tierOf(id)), id)} gets a handoff of the task and does its next step`], ACCENT));
+      console.log(
+        card(
+          "🚀",
+          `takeover: ${bold(id)} looks better than ${current}`,
+          [
+            `${dim("why")}  ${fgHex(WARN, why)}`,
+            `${fgHex(strengthColor(tierOf(current)), current)} pauses at its next step`,
+            `${fgHex(strengthColor(tierOf(id)), id)} gets a handoff of the task and does its next step`,
+          ],
+          ACCENT,
+        ),
+      );
 
-      const h = await buildHandoff(agent.messages.slice(), agent.baseMessageCount, { keepTurns: opts.handoffTurns ?? 3, model: opts.handoffModel ?? HANDOFF_MODEL, host: opts.host, port: opts.port, reason: 'handoff' }).catch(() => null);
+      const h = await buildHandoff(agent.messages.slice(), agent.baseMessageCount, {
+        keepTurns: opts.handoffTurns ?? 3,
+        model: opts.handoffModel ?? HANDOFF_MODEL,
+        host: opts.host,
+        port: opts.port,
+        reason: "handoff",
+      }).catch(() => null);
       const ctx = h?.messages ?? agent.messages.slice();
 
       let step = null;
-      let failure = 'it did not answer';
+      let failure = "it did not answer";
       const timer = setTimeout(() => cand.abort(), 60000);
 
       try {
-        const reply = await cand.chat([...ctx, { role: 'user', content: '[takeover check] You are asked to take over this task. Do your next step now: call the tool you need, or say in one short paragraph what you do next. Nothing is run, this only checks that you can pick the task up.' }], { tools: TOOLS.filter(t => toolAllowed(opts.mode, t.name)) });
+        const reply = await cand.chat(
+          [
+            ...ctx,
+            {
+              role: "user",
+              content:
+                "[takeover check] You are asked to take over this task. Do your next step now: call the tool you need, or say in one short paragraph what you do next. Nothing is run, this only checks that you can pick the task up.",
+            },
+          ],
+          { tools: TOOLS.filter(t => toolAllowed(opts.mode, t.name)) },
+        );
         step = stepText(reply);
-        if(!step) failure = 'its answer was empty or off the task';
+        if(!step) failure = "its answer was empty or off the task";
       } catch(e) {
-        failure = String(e.message).split('\n')[0].slice(0, 100);
+        failure = String(e.message).split("\n")[0].slice(0, 100);
       } finally {
         clearTimeout(timer);
       }
 
       if(!step) {
         takeover.declined.set(id, Date.now() + 30 * 60_000);
-        emit('takeover', `${id} could not pick the task up (${failure}); ${current} goes on`, 'warn');
-        return void console.log(card('❌', `takeover: ${bold(id)} could not pick the task up`, [`${dim('why')}  ${fgHex(ERROR, failure)}`, `${current} goes on, ${id} is not proposed again for 30 min`], SPENT));
+        emit("takeover", `${id} could not pick the task up (${failure}); ${current} goes on`, "warn");
+        return void console.log(
+          card("❌", `takeover: ${bold(id)} could not pick the task up`, [`${dim("why")}  ${fgHex(ERROR, failure)}`, `${current} goes on, ${id} is not proposed again for 30 min`], SPENT),
+        );
       }
 
-      emit('takeover', `${id} picked the task up (${why}): ${step.slice(0, 80)}`, 'good');
-      console.log(card('✅', `takeover: ${bold(id)} picked the task up`, [`${dim('first step')}  ${fgHex(ARROWS, oneLine(step, 100))}`, `${dim('reason')}      ${fgHex(WARN, why)}`], OK));
+      emit("takeover", `${id} picked the task up (${why}): ${step.slice(0, 80)}`, "good");
+      console.log(card("✅", `takeover: ${bold(id)} picked the task up`, [`${dim("first step")}  ${fgHex(ARROWS, oneLine(step, 100))}`, `${dim("reason")}      ${fgHex(WARN, why)}`], OK));
       const k = await repl.choose(`Switch to ${id}? ${why}; it picked the task up with ${step.slice(0, 60)}`, [`Yes, ${id} takes over`, `No, ${current} goes on`]);
 
       if(k !== 0) {
         takeover.declined.set(id, Date.now() + 30 * 60_000);
-        emit('takeover', `declined: ${current} goes on, ${id} is not proposed again for 30 min`);
-        return void console.log(card('↩️', `takeover declined: ${bold(current)} goes on`, [`${id} is not proposed again for 30 min`], SLATE));
+        emit("takeover", `declined: ${current} goes on, ${id} is not proposed again for 30 min`);
+        return void console.log(card("↩️", `takeover declined: ${bold(current)} goes on`, [`${id} is not proposed again for 30 min`], SLATE));
       }
 
       opts.model = id;
@@ -5089,7 +5807,7 @@ async function main() {
       control?.update({ model: id });
       await updateCtxWindow?.();
       tui?.drawStatus();
-      console.log(card('🎉', `takeover: ${bold(id)} continues the task`, ['the conversation is kept', `${dim('model')}  ${fgHex(strengthColor(tierOf(id)), id)}`], OK));
+      console.log(card("🎉", `takeover: ${bold(id)} continues the task`, ["the conversation is kept", `${dim("model")}  ${fgHex(strengthColor(tierOf(id)), id)}`], OK));
     } finally {
       cand.destroy();
       takeover.busy = false;
@@ -5103,7 +5821,7 @@ async function main() {
   {
     let local = null; /* the local candidate, built on first use */
     const endpointOf = c => c.baseUrl ?? `ollama://${c.host}:${c.port}`;
-    const labelOf = c => `${c instanceof OllamaClient ? 'ollama' : (opts.label ?? opts.provider)}/${c.model}`;
+    const labelOf = c => `${c instanceof OllamaClient ? "ollama" : (opts.label ?? opts.provider)}/${c.model}`;
 
     const localCandidate = () => {
       if(local !== null) return local;
@@ -5114,7 +5832,7 @@ async function main() {
       const model = (ollamaModels() ?? []).includes(opts.localModel) ? opts.localModel : null;
       if(!model) return local;
 
-      const c = watchNet(new OllamaClient({ ...opts, model }), 'local fallback');
+      const c = watchNet(new OllamaClient({ ...opts, model }), "local fallback");
       /* the status line and /usage follow the route that answers: the local client reports like the main one (not logged as gateway traffic) */
       c.onMeta = meta => (agent.stats.add(meta), tui?.drawStatus());
       local = { key: `${endpointOf(c)}/${model}`, label: `ollama/${model}`, client: c };
@@ -5131,17 +5849,17 @@ async function main() {
       next: tried => providerHook.pf.next(tried),
       announce: (from, reason, to, o) => {
         const line = `${from} ${reason} -> ${to.label}`;
-        control?.event({ type: 'failover', from, to: to.label, reason });
+        control?.event({ type: "failover", from, to: to.label, reason });
         if(o.quiet || providerNoted === line) return;
         providerNoted = line;
-        console.log(note(line, 'skip'));
+        console.log(note(line, "skip"));
         repl.setPromptName?.(to.client.model);
         control?.update({ model: to.client.model });
       },
     };
   }
 
-  if(opts.provider === 'openai') {
+  if(opts.provider === "openai") {
     gateway = gatewayRef = new Gateway(client);
     ratings ??= new Ratings(gateway.origin);
     trimLogs();
@@ -5151,7 +5869,7 @@ async function main() {
     if((await gateway.detect()) && gateway.isBridge) {
       /* a chat-bridge: usage, health and limits per site, auto and auto:AXIS routing, no named profiles, dashboard or proxy */
       opts.sessionId ??= `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
-      client.extraHeaders = { 'x-session-id': opts.sessionId };
+      client.extraHeaders = { "x-session-id": opts.sessionId };
       await gateway.refresh(true);
       if(gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => null);
       if(opts.standby) {
@@ -5159,7 +5877,7 @@ async function main() {
         refreshStandby().catch(() => {});
       }
     } else if(gateway.enabled) {
-      if(!opts.modelGiven) opts.model = client.model = 'auto';
+      if(!opts.modelGiven) opts.model = client.model = "auto";
       /* sticky routing and the gateway's context handoff are keyed by this id: it lives as long as the
          conversation (kept over /restart), not as long as the process */
       opts.sessionId ??= `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
@@ -5170,18 +5888,22 @@ async function main() {
         standby.on = true;
         refreshStandby().catch(() => {});
       }
-    } else if(opts.label === 'freellm' && !gateway.enabled) console.log(note(`${client.baseUrl} does not answer /v1/usage - no freellmapi gateway there, /gateway is off`));
+    } else if(opts.label === "freellm" && !gateway.enabled) console.log(note(`${client.baseUrl} does not answer /v1/usage - no freellmapi gateway there, /gateway is off`));
   }
 
   /* a plain OpenAI-compatible endpoint (a chat-bridge): its model names for Tab completion */
-  if(opts.provider === 'openai' && !gateway?.enabled) client.listModels().then(r => (modelNamesCache = r.filter(m => m.available !== false).map(m => m.name))).catch(() => {});
+  if(opts.provider === "openai" && !gateway?.enabled)
+    client
+      .listModels()
+      .then(r => (modelNamesCache = r.filter(m => m.available !== false).map(m => m.name)))
+      .catch(() => {});
 
   if(bridgeProc && opts.model === undefined) {
     const models = await client.listModels().catch(() => []);
-    opts.model = models.some(m => m.name === 'auto') ? 'auto' : pickModel(models);
+    opts.model = models.some(m => m.name === "auto") ? "auto" : pickModel(models);
 
     if(!opts.model) {
-      console.log(red('error: no model available on the bridge right now (all rate limited?), try again later'));
+      console.log(red("error: no model available on the bridge right now (all rate limited?), try again later"));
       bridgeProc.stop();
       exit(1);
     }
@@ -5189,9 +5911,9 @@ async function main() {
     client.model = opts.model;
   }
 
-  if(opts.model === 'list') {
-    if(opts.provider === 'ollama') {
-      const pipe = popen('ollama list', 'r');
+  if(opts.model === "list") {
+    if(opts.provider === "ollama") {
+      const pipe = popen("ollama list", "r");
       if(!pipe) {
         console.log(red('error: cannot run "ollama list"'));
         exit(1);
@@ -5203,13 +5925,14 @@ async function main() {
       exit(pipe.close() === 0 ? 0 : 1);
     }
 
-    if(opts.provider !== 'gemini' && opts.provider !== 'openai') {
+    if(opts.provider !== "gemini" && opts.provider !== "openai") {
       console.log(red(`error: --model list is only implemented for --provider gemini, openai and ollama (not ${opts.provider})`));
       exit(1);
     }
 
     try {
-      for(const m of await client.listModels()) console.log(`${m.name.padEnd(44)} ${String(m.inputTokenLimit ?? '').padStart(8)} in ${String(m.outputTokenLimit ?? '').padStart(6)} out  ${m.displayName ?? ''}`);
+      for(const m of await client.listModels())
+        console.log(`${m.name.padEnd(44)} ${String(m.inputTokenLimit ?? "").padStart(8)} in ${String(m.outputTokenLimit ?? "").padStart(6)} out  ${m.displayName ?? ""}`);
     } catch(e) {
       PrintError(e);
       bridgeProc?.stop();
@@ -5221,17 +5944,17 @@ async function main() {
     exit(0);
   }
 
-  if(opts.provider === 'ollama') console.log(dim(await thinkNote(client)));
+  if(opts.provider === "ollama") console.log(dim(await thinkNote(client)));
 
   /* the session's files live in ~/.cache/phalanx/sessions/KEY/, not in the current directory */
   /* no --name: the funny one made at the start (lib/session/session-name.js); the cache key is the project (or --name), see lib/session/session-cache.js */
   usageSession = cacheKey;
   usageProvider = opts.label ?? opts.provider;
-  agent.log = new SessionLog(sessionFile(cacheKey, 'session.log'));
-  journal = new Transcript(sessionFile(cacheKey, 'transcript.jsonl'));
+  agent.log = new SessionLog(sessionFile(cacheKey, "session.log"));
+  journal = new Transcript(sessionFile(cacheKey, "transcript.jsonl"));
   journalN = () => agent.messages.length;
   agent.resetFiles(opts.model, opts.root, `${sessionDir(cacheKey)}/diffs`);
-  agent.store = new SessionStore(sessionFile(cacheKey, 'session.json'));
+  agent.store = new SessionStore(sessionFile(cacheKey, "session.json"));
 
   /* Handle --resume: load serialized state from temp file */
   let saved = agent.store.load();
@@ -5248,7 +5971,7 @@ async function main() {
       agent.baseMessageCount = state.baseMessageCount ?? 0;
       /* from here on this is the saved session: the store of the working directory must not stand in for it */
       saved = { messages: agent.messages, baseMessageCount: agent.baseMessageCount };
-      
+
       /* Restore opts from state, but keep CLI args */
       opts.provider = state.provider ?? opts.provider;
       opts.model = state.model ?? opts.model;
@@ -5274,15 +5997,15 @@ async function main() {
       opts.name = state.sessionName ?? opts.name;
       opts.sessionId = state.sessionId ?? opts.sessionId;
       for(const m of state.skippedModels ?? []) if(m.until > Date.now()) skippedModels.set(m.name, { until: m.until, reason: m.reason });
-      
+
       /* a restart comes through here, not through the branch below: the delegation switch is set here too (it was left off, so a
          restarted session was never told it may delegate and spawn_agent ran on the primary) */
       delegateNotesOn = delegationApplies(opts);
       skillNotesOn = skillsApply(opts);
-      if(agent.messages[0]?.role === 'system' && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
+      if(agent.messages[0]?.role === "system" && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
 
-      console.log(note(`resumed session from ${opts.resume}: ${agent.messages.length} messages`, 'resume'));
-      
+      console.log(note(`resumed session from ${opts.resume}: ${agent.messages.length} messages`, "resume"));
+
       // Clean up temp file
       removeFile(opts.resume);
     } catch(e) {
@@ -5294,11 +6017,15 @@ async function main() {
     if(agent.store.corrupt) console.log(red(`error: ${agent.store.path} could not be read: it was kept as ${agent.store.corrupt} and this session starts cold`));
     delegateNotesOn = delegationApplies(opts);
     skillNotesOn = skillsApply(opts);
-    agent.messages = saved ? saved.messages : opts.failsafe || opts.noSystem ? [] : [{ role: 'system', content: opts.noTools ? NOTOOLS_PROMPT : opts.label === 'bridge' ? BRIDGE_PROMPT : formatSystemPrompt(opts.root) }];
+    agent.messages = saved
+      ? saved.messages
+      : opts.failsafe || opts.noSystem
+        ? []
+        : [{ role: "system", content: opts.noTools ? NOTOOLS_PROMPT : opts.label === "bridge" ? BRIDGE_PROMPT : formatSystemPrompt(opts.root) }];
     agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
     /* a resumed session carries the system prompt of the run that saved it; a custom one gets the delegation note too */
-    if(saved && agent.messages[0]?.role === 'system' && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
-    if(opts.noSystem && agent.messages[0]?.role === 'system') {
+    if(saved && agent.messages[0]?.role === "system" && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
+    if(opts.noSystem && agent.messages[0]?.role === "system") {
       agent.messages.shift();
       if(saved) saved.baseMessageCount = Math.max(0, saved.baseMessageCount - 1);
     }
@@ -5310,9 +6037,19 @@ async function main() {
     const skipped = [];
     for(const [name, info] of skippedModels) if(info.until > now) skipped.push({ name, until: info.until, reason: info.reason });
 
-    const first = agent.messages.find(m => m.role === 'user' && typeof m.content === 'string' && !m.content.startsWith('(automatic project scan'));
-    const patch = { name: opts.name, provider: opts.label ?? opts.provider, model: opts.model, root: realRoot(opts.root), startRoot, roots: agent.rootsList, messages: agent.messages.length, settings: pickSettings(opts, { verbose: ui.verbose, paneFrac: tui ? Math.round(tui.paneFrac * 1000) / 1000 : opts.paneFrac }), skippedModels: skipped };
-    if(first) patch.title = first.content.replace(/\s+/g, ' ').trim().slice(0, 60);
+    const first = agent.messages.find(m => m.role === "user" && typeof m.content === "string" && !m.content.startsWith("(automatic project scan"));
+    const patch = {
+      name: opts.name,
+      provider: opts.label ?? opts.provider,
+      model: opts.model,
+      root: realRoot(opts.root),
+      startRoot,
+      roots: agent.rootsList,
+      messages: agent.messages.length,
+      settings: pickSettings(opts, { verbose: ui.verbose, paneFrac: tui ? Math.round(tui.paneFrac * 1000) / 1000 : opts.paneFrac }),
+      skippedModels: skipped,
+    };
+    if(first) patch.title = first.content.replace(/\s+/g, " ").trim().slice(0, 60);
 
     /* the environment the run uses: the values go to env.json (0600), state.json only has the names */
     const vars = captureEnv(envNames);
@@ -5334,22 +6071,29 @@ async function main() {
   /* context window of the model, for the status line */
   /* the model a /model command picked outlives the process: the next start of this session goes on with it unless --model is given */
   const rememberModel = () => saveSessionState(cacheKey, { model: opts.model });
-  const updateCtxWindow = async () => (ctxWindowNow = agent.ctxWindow = gateway?.enabled ? await gateway.contextWindow(opts.model) : opts.provider === 'ollama' || opts.direct ? opts.numCtx : undefined); /* a direct provider: --num-ctx is the size the history is kept under */
+  const updateCtxWindow = async () =>
+    (ctxWindowNow = agent.ctxWindow =
+      gateway?.enabled
+        ? await gateway.contextWindow(opts.model)
+        : opts.provider === "ollama" || opts.direct
+          ? opts.numCtx
+          : undefined); /* a direct provider: --num-ctx is the size the history is kept under */
   await updateCtxWindow();
 
   /* the facts of /about and the startup panel */
   const commit = (() => {
-    const pipe = popen(`git -C '${scriptArgs[0].replace(/[^/]*$/, '') || '.'}' log -1 --format='%h %cs' 2>/dev/null`, 'r');
+    const pipe = popen(`git -C '${scriptArgs[0].replace(/[^/]*$/, "") || "."}' log -1 --format='%h %cs' 2>/dev/null`, "r");
     const out = pipe?.readAsString().trim();
     pipe?.close();
     return out || null;
   })();
-  const aboutRows = () => aboutRowsOf({ opts, commit, endpoint, gateway, remote: !!control, root: shortPath(realpath(opts.root)[0] ?? opts.root), logPath: shortPath(agent.log.path), modeInfo: MODE_INFO, file });
+  const aboutRows = () =>
+    aboutRowsOf({ opts, commit, endpoint, gateway, remote: !!control, root: shortPath(realpath(opts.root)[0] ?? opts.root), logPath: shortPath(agent.log.path), modeInfo: MODE_INFO, file });
   /* the banner as a live panel: drawn again at the new width when the side pane opens or the terminal resizes */
   const showBanner = () => {
     const id = tui.openPanel(banner(aboutRows(), TIPS, tui.width));
     tui.onPanelWidth(id, w => banner(aboutRows(), TIPS, w));
-    console.log('');
+    console.log("");
   };
 
   /* the control socket (--listen, /remote-control), see startControl() */
@@ -5358,12 +6102,12 @@ async function main() {
   /* full-terminal layout when a person types into a terminal */
   let repl;
   /* keys typed while the terminal was asked what it can do, fed to the editor once it exists */
-  let typeahead = '';
+  let typeahead = "";
   let caps = null;
   if(!piped && !opts.noTui && isatty(0) && isatty(1)) {
     /* what the terminal can do, asked once before anything reads stdin (an older terminal module has no such query): synchronized output for the frames, bracketed paste and grapheme clusters switched on, off again by Tui.close() */
     caps = queryCapabilities(stdout) ?? null;
-    typeahead = caps?.typeahead ?? '';
+    typeahead = caps?.typeahead ?? "";
     tui = new Tui({
       sync: !!caps?.syncOutput,
       restore: caps ? enableCapabilities(stdout, caps, { paste: true, graphemes: true }) : null,
@@ -5373,24 +6117,32 @@ async function main() {
       onResize: cols => repl && ((repl.columns = cols), repl.render()),
     });
     tui.verbose = ui.verbose;
-    if(opts.paneFrac > 0 && opts.paneFrac < 1) tui.paneFrac = opts.paneFrac;   /* the width of the side pane, as the session left it */
+    if(opts.paneFrac > 0 && opts.paneFrac < 1) tui.paneFrac = opts.paneFrac; /* the width of the side pane, as the session left it */
     tui.onPaneFrac = () => persistState();
     tui.start();
   }
 
-  const endpoint = opts.provider === 'gemini' ? 'generativelanguage.googleapis.com' : opts.provider === 'openai' ? client.baseUrl.replace(/^https?:\/\//, '').replace(/\/v1$/, '') : `${opts.host}:${opts.port}`;
+  const endpoint =
+    opts.provider === "gemini" ? "generativelanguage.googleapis.com" : opts.provider === "openai" ? client.baseUrl.replace(/^https?:\/\//, "").replace(/\/v1$/, "") : `${opts.host}:${opts.port}`;
   if(tui) {
     showBanner();
   } else {
-    console.log(`phalanx: ${opts.provider}/${opts.model} @ ${endpoint}  (root: ${opts.root})${opts.failsafe ? '  [failsafe: no system prompt/project scan/tools]' : ''}`);
-    if(gateway?.enabled) console.log(dim(gateway.isBridge ? '(chat-bridge: /gateway usage|providers|forecast|limits|limited, /model list shows the sites with their limits)' : '(freellmapi gateway: each reply names the model that served it, /usage /last /requests /gateway for the rest)'));
+    console.log(`phalanx: ${opts.provider}/${opts.model} @ ${endpoint}  (root: ${opts.root})${opts.failsafe ? "  [failsafe: no system prompt/project scan/tools]" : ""}`);
+    if(gateway?.enabled)
+      console.log(
+        dim(
+          gateway.isBridge
+            ? "(chat-bridge: /gateway usage|providers|forecast|limits|limited, /model list shows the sites with their limits)"
+            : "(freellmapi gateway: each reply names the model that served it, /usage /last /requests /gateway for the rest)",
+        ),
+      );
     console.log(`/help for commands.`);
     console.log(`Logging this session to ${agent.log.path}`);
     console.log(`History persists (^R to search, up/down to recall).`);
   }
 
   if(saved) {
-    if(!opts.resume) console.log(note(`resumed session from ${agent.store.path}: ${agent.messages.length} messages`, 'resume'));
+    if(!opts.resume) console.log(note(`resumed session from ${agent.store.path}: ${agent.messages.length} messages`, "resume"));
 
     /* the scrollback of the earlier run is gone: draw the saved messages again (not sent to the model) */
     if(tui?.active && !opts.quiet && !opts.failsafe) {
@@ -5398,37 +6150,36 @@ async function main() {
       for(const { kind, text } of replay.newest) inKind(kind, () => console.log(text));
       tui.backfill = replay.older; /* the older turns are drawn when the user scrolls up to them */
     }
-  } else if(!opts.failsafe && (opts.label !== 'bridge' || opts.scan)) {
-    console.log(note(`scanning project layout...`, 'wait'));
+  } else if(!opts.failsafe && (opts.label !== "bridge" || opts.scan)) {
+    console.log(note(`scanning project layout...`, "wait"));
 
     const projectContext = await gatherProjectContext(opts.root);
 
     //console.log('projectContext', console.config({ maxStringLength: 32, maxArrayLength: 32 }), projectContext.length, projectContext.replaceAll(/\n/g, '\\n').slice(0, 50));
 
     agent.messages.push(
-      { role: 'user', content: `(automatic project scan at session start)\n\n${projectContext}` },
-      { role: 'assistant', content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." },
+      { role: "user", content: `(automatic project scan at session start)\n\n${projectContext}` },
+      { role: "assistant", content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." },
     );
     agent.log.toolResults(projectContext);
   }
 
-  console.log(piped ? 'ready!' : `\x1b[1;32m✔ ready\x1b[0m`);
+  console.log(piped ? "ready!" : `\x1b[1;32m✔ ready\x1b[0m`);
 
   /* after the banner: output printed while the gateway connects is gone once the TUI draws. A chat-bridge says what it reports; a
      freellmapi gateway shows the routes it is likely to use (rated, probed), which fill in as the background probes answer */
-  if(gateway?.enabled && gateway.isBridge) console.log(await probeGateway(!availability).catch(e => note(`gateway probe failed: ${e.detail ?? e.message}`, 'warn')));
-  else if(gateway?.enabled) showLikelyRoutes().catch(e => console.log(note(`gateway probe failed: ${e.detail ?? e.message}`, 'warn')));
+  if(gateway?.enabled && gateway.isBridge) console.log(await probeGateway(!availability).catch(e => note(`gateway probe failed: ${e.detail ?? e.message}`, "warn")));
+  else if(gateway?.enabled) showLikelyRoutes().catch(e => console.log(note(`gateway probe failed: ${e.detail ?? e.message}`, "warn")));
   if(gateway?.enabled && gateway.hasLimits) {
     watchPace();
     watchLive();
-    setTimeout(() => autoProxy('startup'), 4000);
+    setTimeout(() => autoProxy("startup"), 4000);
   }
 
   // /reset clears conversation history, not the auto-loaded project scan.
   agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
   saveSession();
   const startedAt = Date.now();
-
 
   const setMode = mode => {
     opts.mode = mode;
@@ -5443,57 +6194,69 @@ async function main() {
   const approve = async (name, title, detail, question, options) => {
     if(agent.allowedAlways.has(name)) return true;
 
-    if(tui?.active) showPanel(title, detail, { type: 'warn' });
-    else console.log(`${title}\n  ${stripAnsi(detail).split('\n').join('\n  ')}`);
+    if(tui?.active) showPanel(title, detail, { type: "warn" });
+    else console.log(`${title}\n  ${stripAnsi(detail).split("\n").join("\n  ")}`);
 
     const before = { ...phase };
-    setPhase('you');
+    setPhase("you");
     const k = await repl.choose(question, options, { message: title, detail: stripAnsi(detail), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
     Object.assign(phase, before, { since: Date.now() });
     if(k === 1) agent.allowedAlways.add(name);
     return k < 2;
   };
 
-  const confirmRun = cmd => (needsApproval(opts.mode, 'run_command') ? approve('run_command', '$ run_command', cmd, 'Run this command?', ['Yes, run it once', 'Yes, and every command this session without asking', 'No']) : Promise.resolve(true));
+  const confirmRun = cmd =>
+    needsApproval(opts.mode, "run_command")
+      ? approve("run_command", "$ run_command", cmd, "Run this command?", ["Yes, run it once", "Yes, and every command this session without asking", "No"])
+      : Promise.resolve(true);
   approveWrite = (text, name, args) => {
-    const [head, ...body] = text.split('\n');
-    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join('\n');
+    const [head, ...body] = text.split("\n");
+    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join("\n");
 
-    return approve(name, `✎ ${head}`, detail || head, 'Apply this change?', ['Yes, allow once', `Yes, allow ${name} for the rest of this session`, 'No']);
+    return approve(name, `✎ ${head}`, detail || head, "Apply this change?", ["Yes, allow once", `Yes, allow ${name} for the rest of this session`, "No"]);
   };
   approveSelf = async (text, name, args) => {
     if(agent.selfAllowed) return true;
 
-    const [head, ...body] = text.split('\n');
-    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join('\n');
+    const [head, ...body] = text.split("\n");
+    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join("\n");
     const title = `⚠ ${head} - changes phalanx itself`;
 
-    if(tui?.active) showPanel(title, detail || head, { type: 'warn' });
-    else console.log(`${title}\n  ${stripAnsi(detail || head).split('\n').join('\n  ')}`);
+    if(tui?.active) showPanel(title, detail || head, { type: "warn" });
+    else
+      console.log(
+        `${title}\n  ${stripAnsi(detail || head)
+          .split("\n")
+          .join("\n  ")}`,
+      );
 
     const before = { ...phase };
-    setPhase('you');
-    const k = await repl.choose('Change the harness itself?', ['Yes, this edit', 'Yes, whole session', 'No'], { message: title, detail: stripAnsi(detail || head), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
+    setPhase("you");
+    const k = await repl.choose("Change the harness itself?", ["Yes, this edit", "Yes, whole session", "No"], {
+      message: title,
+      detail: stripAnsi(detail || head),
+      ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}),
+    });
     Object.assign(phase, before, { since: Date.now() });
     if(k === 1) agent.selfAllowed = true;
     return k < 2;
   };
   /* the filter's stop is never remembered ("always"): every interception asks */
   confirmAst = async (info, payload) => {
-    const title = '[!] AST Filter Intercepted. Allow execution? (y/n)';
+    const title = "[!] AST Filter Intercepted. Allow execution? (y/n)";
     const detail = astDetail(info);
 
     /* the three panes read this: reasoning, AST + blocked, the script that runs */
     if(shellRun) shellUi?.attach(shellRun, { ...payload, left: payload.left || shellLeft });
-    control?.inspect({ ast: { source: 'harness', script: info.script, ast: info.ast, blocked: info.blocked, at: Date.now() } });
-    emit('shell', `AST filter intercepted ${info.blocked.length} command(s): ${info.blocked.map(b => b.command).join(', ')}`, 'warn', payload);
+    control?.inspect({ ast: { source: "harness", script: info.script, ast: info.ast, blocked: info.blocked, at: Date.now() } });
+    emit("shell", `AST filter intercepted ${info.blocked.length} command(s): ${info.blocked.map(b => b.command).join(", ")}`, "warn", payload);
 
-    if(tui?.active) showPanel(title, detail, { type: 'error' });
-    else console.log(`${title}\n  ${stripAnsi(detail).split('\n').join('\n  ')}`);
+    if(tui?.active) showPanel(title, detail, { type: "error" });
+    else console.log(`${title}\n  ${stripAnsi(detail).split("\n").join("\n  ")}`);
 
     const before = { ...phase };
-    setPhase('you');
-    const k = await repl.choose('Allow execution?', ['Yes, run it', 'No'], { message: title, detail: stripAnsi(detail), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
+    setPhase("you");
+    const k = await repl.choose("Allow execution?", ["Yes, run it", "No"], { message: title, detail: stripAnsi(detail), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
     Object.assign(phase, before, { since: Date.now() });
     return k === 0;
   };
@@ -5501,7 +6264,7 @@ async function main() {
   const askUser = async question => {
     const before = { ...phase };
 
-    setPhase('you');
+    setPhase("you");
     try {
       return await repl.ask(question);
     } finally {
@@ -5528,10 +6291,13 @@ async function main() {
 
       console.log(`[${i + 1}/${items.length}] ${item}`);
 
-      const text = hasSlot ? task.replaceAll('{item}', item).replaceAll('{}', item) : `${task}\n\nItem: ${item}`;
+      const text = hasSlot ? task.replaceAll("{item}", item).replaceAll("{}", item) : `${task}\n\nItem: ${item}`;
       const subMessages = [
-        { role: 'system', content: formatSystemPrompt(opts.root) },
-        { role: 'user', content: `${text}\n\n(This is one item of a batch: do only this item, and nothing else in the file. Make exactly the change asked for, as short as asked, in your own words - do not copy whole comment blocks from other files. Then reply with one short line saying what you did.)` },
+        { role: "system", content: formatSystemPrompt(opts.root) },
+        {
+          role: "user",
+          content: `${text}\n\n(This is one item of a batch: do only this item, and nothing else in the file. Make exactly the change asked for, as short as asked, in your own words - do not copy whole comment blocks from other files. Then reply with one short line saying what you did.)`,
+        },
       ];
 
       try {
@@ -5542,36 +6308,38 @@ async function main() {
         /* nothing was written after a tool error: a fresh conversation gets a second try, without an error the
            answer would only be repeated (lib/agent/loop-control.js shouldRetryItem) */
         if(shouldRetryItem({ stopped: stopRequested, wrote: writeCount !== writes, messages: subMessages }) && !itemMissed({ wrote: false, messages: subMessages })) {
-          console.log(dim('  (no change made after a tool error - retrying once)'));
+          console.log(dim("  (no change made after a tool error - retrying once)"));
           subMessages.length = 2;
           reply = await runToolLoop(client, subMessages, itemOpts, agent.log, confirmRun, askUser, agent.abortRef);
         }
 
-        if(!stopRequested && writeCount === writes && asksForChange(subMessages)) console.log(dim('  (no change made)'));
+        if(!stopRequested && writeCount === writes && asksForChange(subMessages)) console.log(dim("  (no change made)"));
 
         const missed = !stopRequested && itemMissed({ wrote: writeCount !== writes, messages: subMessages });
 
-        const summary = (reply || '(no reply)').trim().split('\n')[0].slice(0, 200);
+        const summary = (reply || "(no reply)").trim().split("\n")[0].slice(0, 200);
         console.log(dim(`  ${summary}`));
         results.push(`${item}: ${summary}`);
 
         if(missed) {
           const left = items.length - i - 1;
-          console.log(note(`stopped at item ${i + 1}: ${item} was not found${left ? `, ${left} more not run` : ''} - the list may hold invented items`, 'warn'));
-          if(left) results.push(`(stopped at item ${i + 1} of ${items.length}: "${item}" does not exist, ${left} items not run - check the list with list_directory or grep, then call for_each again with real items)`);
+          console.log(note(`stopped at item ${i + 1}: ${item} was not found${left ? `, ${left} more not run` : ""} - the list may hold invented items`, "warn"));
+          if(left)
+            results.push(
+              `(stopped at item ${i + 1} of ${items.length}: "${item}" does not exist, ${left} items not run - check the list with list_directory or grep, then call for_each again with real items)`,
+            );
           break;
         }
       } catch(e) {
         const stopped = e.stopped || stopRequested; /* the abort of the running request arrives as a plain 'interrupted' */
         if(!stopped) PrintError(e);
-        results.push(`${item}: ${stopped ? 'stopped' : `error: ${e.message}`}`);
+        results.push(`${item}: ${stopped ? "stopped" : `error: ${e.message}`}`);
         if(stopRequested) break;
       }
     }
 
-    return results.join('\n');
+    return results.join("\n");
   };
-
 
   /* the gateway ran out of models: the round skips and retries by itself (see autoSkipHook) */
   autoSkipHook = {
@@ -5580,7 +6348,7 @@ async function main() {
       skipError = error;
       skipRetryMs = retryMs(e);
       try {
-        await runLine('/model skip');
+        await runLine("/model skip");
         return true;
       } finally {
         skipError = null;
@@ -5591,27 +6359,41 @@ async function main() {
 
   /* one input line: a /command or a prompt for the model */
   /** the /gateway views as functions that return their text (the caller shows it, in the foreground or in the background) */
-  const gatewayView = (what, rest) => ({ usage: () => gateway.usageText(panelInner()), status: () => probeGateway(true), providers: () => gateway.providersText(panelInner(), exploration, rest.find(w => /^sort:/.test(w))?.slice(5) || 'rating'), keys: () => {
-      const words = rest.filter(w => !/^sort:/.test(w));
-      const s = rest.find(w => /^sort:/.test(w));
-      if(s) keysSort = s.slice(5) || 'use';
-      return gateway.keysText(words.join(' '), panelInner(), keysSort);
-    }, forecast: () => gateway.forecastText(panelInner()), quota: () => gateway.quotaText(rest.join(' '), panelInner(), exploration), models: async () => { const av = await loadAvailability(gateway); return gateway.modelsText(rest.join(' '), panelInner(), exploration, id => quotaMark(tightestLimit(av, av.byModel.get(id)))); }, limits: () => withAvailability(av => limitsText(av, rest.join(' '), panelInner(), exploration)), limited: () => withAvailability(av => limitedText(av, rest.join(' '), panelInner(), exploration)) })[what];
+  const gatewayView = (what, rest) =>
+    ({
+      usage: () => gateway.usageText(panelInner()),
+      status: () => probeGateway(true),
+      providers: () => gateway.providersText(panelInner(), exploration, rest.find(w => /^sort:/.test(w))?.slice(5) || "rating"),
+      keys: () => {
+        const words = rest.filter(w => !/^sort:/.test(w));
+        const s = rest.find(w => /^sort:/.test(w));
+        if(s) keysSort = s.slice(5) || "use";
+        return gateway.keysText(words.join(" "), panelInner(), keysSort);
+      },
+      forecast: () => gateway.forecastText(panelInner()),
+      quota: () => gateway.quotaText(rest.join(" "), panelInner(), exploration),
+      models: async () => {
+        const av = await loadAvailability(gateway);
+        return gateway.modelsText(rest.join(" "), panelInner(), exploration, id => quotaMark(tightestLimit(av, av.byModel.get(id))));
+      },
+      limits: () => withAvailability(av => limitsText(av, rest.join(" "), panelInner(), exploration)),
+      limited: () => withAvailability(av => limitedText(av, rest.join(" "), panelInner(), exploration)),
+    })[what];
 
   /**
-   * a report that takes a while (a /gateway view asks the gateway several things) runs in the background: its panel is
+   * a report that takes a while(a /gateway view asks the gateway several things) runs in the background: its panel is
    * there at once saying it is loading, the prompt stays free, and the panel fills when the text is ready
    */
   function backgroundReport(prompt, make) {
-    const title = prompt.length > 40 ? prompt.slice(0, 39) + '…' : prompt;
-    const pane = livePanel(title, dim('loading …'), { type: 'info' });
+    const title = prompt.length > 40 ? prompt.slice(0, 39) + "…" : prompt;
+    const pane = livePanel(title, dim("loading …"), { type: "info" });
     const t0 = Date.now();
 
     make()
       .then(text => {
-        const out = String(text ?? '');
+        const out = String(text ?? "");
         control?.output(stripAnsi(out));
-        pane.update(`${title} · ${fmtMs(Date.now() - t0)}`, out || '(nothing)');
+        pane.update(`${title} · ${fmtMs(Date.now() - t0)}`, out || "(nothing)");
       })
       .catch(e => pane.update(`${title} · failed`, `\x1b[31m${e.detail ?? e.message}\x1b[0m`, { border: ERROR }));
   }
@@ -5619,7 +6401,7 @@ async function main() {
   const runLine = async line => {
     /* a turn (a prompt, /each) starts with a clear stop flag and leaves with one; a command that only shows something leaves it alone */
     const text = line.trim();
-    const turn = !!text && (!text.startsWith('/') || text.startsWith('/each '));
+    const turn = !!text && (!text.startsWith("/") || text.startsWith("/each "));
     if(turn) stopRequested = false;
 
     try {
@@ -5644,8 +6426,8 @@ async function main() {
           /* no stop was requested mid‑turn – count this as a step without explicit progress.
              the counter is capped at 20 to avoid overflow. */
           wasteSteps = Math.min(wasteSteps + 1, 20);
-          if(wasteSteps >= 3) emit('loop', `waste: ${wasteSteps} consecutive turns without progress`, 'warn');
-          if(wasteSteps >= 15) emit('loop', `runaway: ${wasteSteps} turns without completing`, 'bad');
+          if(wasteSteps >= 3) emit("loop", `waste: ${wasteSteps} consecutive turns without progress`, "warn");
+          if(wasteSteps >= 15) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
         }
         stopRequested = false;
       }
@@ -5658,121 +6440,127 @@ async function main() {
    or the turn completed normally. 3 such steps without progress triggers
    a warning; 15 total steps without completing also triggers a warning.
    The counter lives in a module‑level let so it survives across turns. */
-let wasteSteps = 0; /* { number of consecutive steps without progress } */
+  let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-const runLineNow = async line => {
+  const runLineNow = async line => {
     const prompt = line.trim();
     if(!prompt) return;
 
-    if(!prompt.startsWith('/') || prompt.startsWith('/each ')) resetJournal();
+    if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
 
     /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
-    if(prompt.startsWith('/each ')) {
-      const [listCmd, task] = prompt.slice('/each '.length).split(/\s+::\s+/);
-      if(!listCmd || !task) return void console.log('usage: /each <command that prints one item per line> :: <task, with {} where the item goes>');
+    if(prompt.startsWith("/each ")) {
+      const [listCmd, task] = prompt.slice("/each ".length).split(/\s+::\s+/);
+      if(!listCmd || !task) return void console.log("usage: /each <command that prints one item per line> :: <task, with {} where the item goes>");
 
       const { output, status } = await runCommand(listCmd, { cwd: opts.root });
-      const items = output.split('\n').map(l => l.trim()).filter(Boolean);
+      const items = output
+        .split("\n")
+        .map(l => l.trim())
+        .filter(Boolean);
       if(status !== 0 || !items.length) return void console.log(`(no items: exit ${status})\n${output}`);
 
       const summary = await forEach(items, task);
-      agent.messages.push({ role: 'user', content: `(ran /each over ${items.length} items: ${task})` }, { role: 'assistant', content: summary });
+      agent.messages.push({ role: "user", content: `(ran /each over ${items.length} items: ${task})` }, { role: "assistant", content: summary });
       saveSession();
       return;
     }
 
     //console.log('ChatREPL', prompt);
 
-    if(prompt === '/exit' || prompt === '/quit') {
+    if(prompt === "/exit" || prompt === "/quit") {
       flushState();
       return repl.exit(0);
     }
 
-    if(prompt === '/undo') {
+    if(prompt === "/undo") {
       const undone = undoJournal();
-      console.log(undone.length ? `(restored: ${undone.join(', ')})` : '(nothing to undo - no file was changed by the last prompt)');
+      console.log(undone.length ? `(restored: ${undone.join(", ")})` : "(nothing to undo - no file was changed by the last prompt)");
       return;
     }
 
-    if(prompt === '/diff') {
-      const { output } = await runCommand('git diff --stat && git diff', { cwd: opts.root });
-      console.log(output || '(no changes)');
+    if(prompt === "/diff") {
+      const { output } = await runCommand("git diff --stat && git diff", { cwd: opts.root });
+      console.log(output || "(no changes)");
       return;
     }
 
-    if(prompt === '/reset') {
+    if(prompt === "/reset") {
       agent.messages.length = agent.baseMessageCount;
       saveSession();
-      console.log(note('conversation reset', 'ok'));
+      console.log(note("conversation reset", "ok"));
       return;
     }
 
-    if(prompt === '/clear') {
+    if(prompt === "/clear") {
       // Keep the system prompt (first message if it has role 'system')
-      const systemPrompt = agent.messages[0]?.role === 'system' ? agent.messages[0] : null;
+      const systemPrompt = agent.messages[0]?.role === "system" ? agent.messages[0] : null;
       agent.messages.length = 0;
       if(systemPrompt) agent.messages.push(systemPrompt);
       agent.baseMessageCount = systemPrompt ? 1 : 0;
       saveSession();
-      console.log(note('context cleared', 'ok'));
+      console.log(note("context cleared", "ok"));
       return;
     }
 
     if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
-      const word = prompt.replace(/^\/\w+\s*/, '').trim();
+      const word = prompt.replace(/^\/\w+\s*/, "").trim();
       const make = () => keysText({ filter: word, color: !piped, keyColor: ACCENT, width: tui?.active ? tui.width - 4 : 0 });
-      if(!make()) return void console.log(note(`no section matches "${word}": ${keySectionTitles().join(', ')}`, 'warn'));
+      if(!make()) return void console.log(note(`no section matches "${word}": ${keySectionTitles().join(", ")}`, "warn"));
       if(!tui?.active) return void console.log(make());
       /* live: the table is made again at the new width when the side pane is resized */
-      const render = () => panel('keyboard shortcuts', make(), tui.width);
+      const render = () => panel("keyboard shortcuts", make(), tui.width);
       tui.onPanelWidth(tui.openPanel(render()), render);
       return;
     }
 
-    if(prompt === '/help') {
+    if(prompt === "/help") {
       if(!tui?.active) return void console.log(HELP_TEXT);
       const render = () => helpPanel(HELP_TEXT, HELP_SECTIONS, tui.width);
       tui.onPanelWidth(tui.openPanel(render()), render);
       return;
     }
 
-    if(prompt === '/redraw') {
-      if(!tui?.active) return void console.log(note('redraw needs the TUI'));
+    if(prompt === "/redraw") {
+      if(!tui?.active) return void console.log(note("redraw needs the TUI"));
       return void tui.redraw();
     }
 
-    if(prompt === '/mouse' || prompt === '/mouse on' || prompt === '/mouse off') {
-      if(!tui?.active) return void console.log(note('the mouse needs the TUI'));
-      if(prompt !== '/mouse') tui.setMouse(prompt.endsWith('on'));
-      return void console.log(`mouse: ${tui.mouse ? 'on - the wheel scrolls the transcript, Shift-drag selects text' : 'off - the terminal selects text, PgUp/PgDn scroll the transcript'}`);
+    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") {
+      if(!tui?.active) return void console.log(note("the mouse needs the TUI"));
+      if(prompt !== "/mouse") tui.setMouse(prompt.endsWith("on"));
+      return void console.log(`mouse: ${tui.mouse ? "on - the wheel scrolls the transcript, Shift-drag selects text" : "off - the terminal selects text, PgUp/PgDn scroll the transcript"}`);
     }
 
-    if(prompt === '/split' || prompt.startsWith('/split ')) {
-      if(!tui?.active) return void console.log(note('the split needs the TUI'));
+    if(prompt === "/split" || prompt.startsWith("/split ")) {
+      if(!tui?.active) return void console.log(note("the split needs the TUI"));
 
       /* %N anywhere in the arguments: the pane takes N percent of the terminal (kept inside the bounds; /split %30 alone
          resizes an open pane, or opens the diff pane at that size) */
       const pct = /(?:^|\s)%(\d+(?:\.\d+)?)(?=\s|$)/.exec(prompt);
-      const rest = prompt.slice('/split'.length).replace(/(?:^|\s)%\d+(?:\.\d+)?(?=\s|$)/, ' ').trim();
+      const rest = prompt
+        .slice("/split".length)
+        .replace(/(?:^|\s)%\d+(?:\.\d+)?(?=\s|$)/, " ")
+        .trim();
       if(pct) tui.setPaneFrac(+pct[1] / 100);
 
-      let arg = rest || (pct && split.mode ? split.mode : split.mode ? 'off' : 'diff');
-      if(pct && arg === 'off') return;
-      if(arg === 'next' || arg === 'prev') {
-        const views = ['off', 'diff', 'git', 'status', 'net', 'quota', 'context'];
-        arg = views[(views.indexOf(split.mode ?? 'off') + (arg === 'next' ? 1 : views.length - 1)) % views.length];
+      let arg = rest || (pct && split.mode ? split.mode : split.mode ? "off" : "diff");
+      if(pct && arg === "off") return;
+      if(arg === "next" || arg === "prev") {
+        const views = ["off", "diff", "git", "status", "net", "quota", "context"];
+        arg = views[(views.indexOf(split.mode ?? "off") + (arg === "next" ? 1 : views.length - 1)) % views.length];
       }
-      if(!['diff', 'git', 'status', 'net', 'quota', 'context', 'off'].includes(arg)) return void console.log('usage: /split [diff|git|status|net|quota|context|off|next|prev] [%N]');
+      if(!["diff", "git", "status", "net", "quota", "context", "off"].includes(arg)) return void console.log("usage: /split [diff|git|status|net|quota|context|off|next|prev] [%N]");
 
       clearTimeout(split.timer);
       split.timer = null;
-      split.mode = arg === 'off' ? null : arg;
+      split.mode = arg === "off" ? null : arg;
 
-      if(arg === 'git') await refreshGit();
-      if(arg === 'status' || arg === 'net' || arg === 'quota' || arg === 'context') {
+      if(arg === "git") await refreshGit();
+      if(arg === "status" || arg === "net" || arg === "quota" || arg === "context") {
         const poll = async () => {
           if(split.mode !== arg) return;
-          if(arg === 'net') {
+          if(arg === "net") {
             try {
               split.sockets = ownSockets();
             } catch(e) {
@@ -5788,51 +6576,55 @@ const runLineNow = async line => {
 
       if(!tui.setPane(split.mode ? paneLines : null) && split.mode) {
         split.mode = null;
-        return void console.log(note('the window is too narrow for a split, 80 columns at least'));
+        return void console.log(note("the window is too narrow for a split, 80 columns at least"));
       }
       return;
     }
 
-    if(prompt === '/proxy' || prompt.startsWith('/proxy ')) {
-      if(!gateway?.enabled || gateway.isBridge) return void console.log(note('no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way'));
+    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) {
+      if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
 
-      const arg = prompt.slice('/proxy'.length).trim();
+      const arg = prompt.slice("/proxy".length).trim();
       await loadProxy(false);
       const url = proxyInfo.settings?.url;
 
-      if(arg === 'auto' || arg.startsWith('auto ')) {
+      if(arg === "auto" || arg.startsWith("auto ")) {
         const v = arg.slice(4).trim();
-        if(v === 'on') opts.noAutoProxy = false;
-        else if(v === 'off') opts.noAutoProxy = true;
-        else if(v) return void console.log('usage: /proxy auto [on|off]');
-        if(!opts.noAutoProxy && v === 'on') autoProxy('switched on');
-        return void console.log(note(`automatic proxy routing is ${opts.noAutoProxy ? 'off' : 'on'}: the keys of keyless providers, and of providers with several keys while they are IP-limited, go through the socks proxy by themselves (other keys go direct)${opts.noAutoProxy ? ' (/proxy auto on)' : ''}`));
+        if(v === "on") opts.noAutoProxy = false;
+        else if(v === "off") opts.noAutoProxy = true;
+        else if(v) return void console.log("usage: /proxy auto [on|off]");
+        if(!opts.noAutoProxy && v === "on") autoProxy("switched on");
+        return void console.log(
+          note(
+            `automatic proxy routing is ${opts.noAutoProxy ? "off" : "on"}: the keys of keyless providers, and of providers with several keys while they are IP-limited, go through the socks proxy by themselves (other keys go direct)${opts.noAutoProxy ? " (/proxy auto on)" : ""}`,
+          ),
+        );
       }
 
-      if(arg === 'keyless' || arg.startsWith('keyless ')) return void (await keylessProxy(arg.slice('keyless'.length).trim()));
+      if(arg === "keyless" || arg.startsWith("keyless ")) return void (await keylessProxy(arg.slice("keyless".length).trim()));
 
-      if(arg === 'on' || arg === 'off') {
-        if(!proxyInfo.settings) return void console.log(red('error: proxy settings need a dashboard session: /gateway login'));
-        if(arg === 'on' && !url) return void console.log(red('error: the gateway has no proxy URL set (dashboard: Settings, Proxy)'));
+      if(arg === "on" || arg === "off") {
+        if(!proxyInfo.settings) return void console.log(red("error: proxy settings need a dashboard session: /gateway login"));
+        if(arg === "on" && !url) return void console.log(red("error: the gateway has no proxy URL set (dashboard: Settings, Proxy)"));
 
         try {
-          proxyInfo.settings = await setProxyEnabled(gateway, arg === 'on');
-          emit('proxy', `the gateway's upstream proxy is switched ${arg}`, 'warn');
+          proxyInfo.settings = await setProxyEnabled(gateway, arg === "on");
+          emit("proxy", `the gateway's upstream proxy is switched ${arg}`, "warn");
           noteIpChange();
           recheckAfterIpChange();
         } catch(e) {
-          return void console.log(red(`error: ${e.detail ?? e.message.split('\n')[0]}`));
+          return void console.log(red(`error: ${e.detail ?? e.message.split("\n")[0]}`));
         }
 
         tui?.drawStatus();
-        return void console.log(`${waveNote(`gateway proxy ${arg === 'on' ? 'on' : 'off'}`)}\n${proxyText(agent.stats)}`);
+        return void console.log(`${waveNote(`gateway proxy ${arg === "on" ? "on" : "off"}`)}\n${proxyText(agent.stats)}`);
       }
 
-      if((arg === 'probe' || arg === 'exit') && !url) return void console.log(red('error: the gateway has no proxy set'));
+      if((arg === "probe" || arg === "exit") && !url) return void console.log(red("error: the gateway has no proxy set"));
 
-      if(arg === 'exit') {
+      if(arg === "exit") {
         const avBefore = availability;
-        const keys = gateway.hasLimits ? await gateway.api('/api/keys').catch(() => []) : [];
+        const keys = gateway.hasLimits ? await gateway.api("/api/keys").catch(() => []) : [];
         const before = await exitIp(url);
         try {
           await newExit({ host: torHost(url) });
@@ -5840,9 +6632,9 @@ const runLineNow = async line => {
           return void PrintError(e);
         }
         const after = await exitAfterNewnym(() => exitIp(url), before);
-        proxyInfo.exits = [before ?? '?', after ?? '?'];
+        proxyInfo.exits = [before ?? "?", after ?? "?"];
         lastExit = { ip: after, at: Date.now() };
-        emit('proxy', `exit address ${before ?? '?'} -> ${after ?? '?'}`, before !== after ? 'good' : 'warn');
+        emit("proxy", `exit address ${before ?? "?"} -> ${after ?? "?"}`, before !== after ? "good" : "warn");
         console.log(ipChangePanel({ before, after, direct: (await externalIp({ proxy: null }).catch(() => null))?.ip ?? null, groups: ipGroups(avBefore, keys) }, tui?.width ?? 100));
         if(before !== after) {
           noteIpChange();
@@ -5850,7 +6642,7 @@ const runLineNow = async line => {
         }
       }
 
-      if(arg === 'probe' || arg === 'exit') {
+      if(arg === "probe" || arg === "exit") {
         proxyInfo.measuring = true;
         tui?.drawStatus();
         try {
@@ -5859,33 +6651,33 @@ const runLineNow = async line => {
           proxyInfo.measuring = false;
         }
         tui?.drawStatus();
-      } else if(arg) return void console.log('usage: /proxy [on|off|auto [on|off]|probe|exit|keyless [apply|clear|fix]]');
+      } else if(arg) return void console.log("usage: /proxy [on|off|auto [on|off]|probe|exit|keyless [apply|clear|fix]]");
 
       return void console.log(proxyText(agent.stats));
     }
 
-    if(prompt === '/view' || prompt.startsWith('/view ')) {
+    if(prompt === "/view" || prompt.startsWith("/view ")) {
       const n = +prompt.slice(5).trim() || panels.length;
       const p = panels[n - 1];
-      if(!p) return void console.log(panels.length ? `(panels are 1-${panels.length})` : '(no panel shown yet)');
+      if(!p) return void console.log(panels.length ? `(panels are 1-${panels.length})` : "(no panel shown yet)");
       return void repl.openPager(`#${n} ${p.title}`, p.text);
     }
 
-    if(prompt === '/uptime') return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
+    if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
 
-    if(prompt === '/about') return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join('\n')));
+    if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
 
-    if(prompt === '/cd' || prompt.startsWith('/cd ')) {
-      const arg = prompt.slice('/cd'.length).trim();
+    if(prompt === "/cd" || prompt.startsWith("/cd ")) {
+      const arg = prompt.slice("/cd".length).trim();
       if(!arg) return void console.log(note(`root: ${opts.root}`));
-      if(arg === '-' && !agent.prevRoot) return void console.log(note('no previous directory', 'warn'));
+      if(arg === "-" && !agent.prevRoot) return void console.log(note("no previous directory", "warn"));
 
-      const dir = arg === '-' ? agent.prevRoot : resolveDir(opts.root, arg);
+      const dir = arg === "-" ? agent.prevRoot : resolveDir(opts.root, arg);
       if(fileMode(dir) !== S_IFDIR) return void console.log(red(`error: ${dir}: not a directory`));
 
       agent.prevRoot = opts.root;
       opts.root = dir;
-      agent.rootsList = addRoot(agent.rootsList, realRoot(dir), 'cd');
+      agent.rootsList = addRoot(agent.rootsList, realRoot(dir), "cd");
       agent.log.cd(realRoot(agent.prevRoot), realRoot(dir));
       retargetHarness(dir);
       agent.sentFiles.setRoot(opts.root);
@@ -5894,15 +6686,22 @@ const runLineNow = async line => {
 
       /* the system prompt's QuickJS notes and the project scan describe the old root */
       if(isDefaultSystem(agent.messages[0], agent.prevRoot)) agent.messages[0].content = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
-      else if(agent.messages[0]?.role === 'system' && agent.prevRoot.length > 1 && agent.messages[0].content.includes(agent.prevRoot)) console.log(note('System prompt context is now stale (it names the old root). Run /system default or /system <text> to set the new context.', 'warn'));
+      else if(agent.messages[0]?.role === "system" && agent.prevRoot.length > 1 && agent.messages[0].content.includes(agent.prevRoot))
+        console.log(note("System prompt context is now stale (it names the old root). Run /system default or /system <text> to set the new context.", "warn"));
 
       /* the scan (layout, README, CMakeLists) of the new root replaces the old one, or is added to a resumed session that has none */
-      const scan = agent.messages.findIndex(m => m.role === 'user' && m.content.startsWith('(automatic project scan'));
-      if(scan >= 0 || (!opts.failsafe && opts.label !== 'bridge')) {
+      const scan = agent.messages.findIndex(m => m.role === "user" && m.content.startsWith("(automatic project scan"));
+      if(scan >= 0 || (!opts.failsafe && opts.label !== "bridge")) {
         const projectContext = await gatherProjectContext(opts.root);
         const content = `(automatic project scan at session start)\n\n${projectContext}`;
         if(scan >= 0) agent.messages[scan].content = content;
-        else agent.messages.splice(agent.messages[0]?.role === 'system' ? 1 : 0, 0, { role: 'user', content }, { role: 'assistant', content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." });
+        else
+          agent.messages.splice(
+            agent.messages[0]?.role === "system" ? 1 : 0,
+            0,
+            { role: "user", content },
+            { role: "assistant", content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." },
+          );
         agent.log.toolResults(projectContext);
       }
 
@@ -5911,58 +6710,58 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt === '/status') {
+    if(prompt === "/status") {
       const uptimeS = Math.round((Date.now() - startedAt) / 1000);
       const t = agent.stats.totals();
       const last = agent.stats.last();
       console.log(
         [
-          `model:    ${opts.provider}/${opts.model} @ ${endpoint}${opts.stream ? ' (streaming)' : ''}${gateway?.enabled ? ' (freellmapi gateway)' : ''}`,
+          `model:    ${opts.provider}/${opts.model} @ ${endpoint}${opts.stream ? " (streaming)" : ""}${gateway?.enabled ? " (freellmapi gateway)" : ""}`,
           ...(last ? [`last:     ${routeLine(last)}`] : []),
           `usage:    ${t.requests} requests, ${fmtNum(t.total)} tokens (${fmtNum(t.prompt)} prompt, ${fmtNum(t.completion)} completion) - /usage for details`,
           `root:     ${opts.root}`,
           `messages: ${agent.messages.length - agent.baseMessageCount} (${agent.messages.length} incl. system prompt + project scan)`,
           `log:      ${agent.log.path}`,
           `uptime:   ${uptimeS}s`,
-        ].join('\n'),
+        ].join("\n"),
       );
       return;
     }
 
-    if(prompt === '/mode' || prompt.startsWith('/mode ')) {
-      const arg = prompt.slice('/mode'.length).trim();
-      if(arg && !MODES.includes(arg)) return void console.log(red(`error: no mode "${arg}" (${MODES.join(', ')})`));
+    if(prompt === "/mode" || prompt.startsWith("/mode ")) {
+      const arg = prompt.slice("/mode".length).trim();
+      if(arg && !MODES.includes(arg)) return void console.log(red(`error: no mode "${arg}" (${MODES.join(", ")})`));
       if(arg) setMode(arg);
       return void console.log(`mode: ${opts.mode} - ${MODE_INFO[opts.mode]}`);
     }
 
-    if(prompt === '/verbose' || prompt === '/verbose on' || prompt === '/verbose off') {
-      if(prompt !== '/verbose') setVerbose(prompt.endsWith('on'));
+    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") {
+      if(prompt !== "/verbose") setVerbose(prompt.endsWith("on"));
       tui?.drawStatus();
-      return void console.log(`verbose: ${ui.verbose ? 'on' : 'off'}`);
+      return void console.log(`verbose: ${ui.verbose ? "on" : "off"}`);
     }
 
     if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
-      const arg = prompt.replace(/^\/\S+/, '').trim();
+      const arg = prompt.replace(/^\/\S+/, "").trim();
 
-      if(arg === 'off') {
-        if(!control) return void console.log(note('no control socket open', 'warn'));
+      if(arg === "off") {
+        if(!control) return void console.log(note("no control socket open", "warn"));
         control.close();
         control = null;
         tui?.drawStatus();
-        return void console.log(note('control socket closed'));
+        return void console.log(note("control socket closed"));
       }
 
       if(control) return void console.log(note(`control socket already open: ${control.path}, session name: ${opts.name}`));
-      startControl(arg ? resolveDir('.', arg) : undefined);
+      startControl(arg ? resolveDir(".", arg) : undefined);
       return;
     }
 
-    if(prompt === '/queue' || prompt.startsWith('/queue ')) {
-      const arg = prompt.slice('/queue'.length).trim();
+    if(prompt === "/queue" || prompt.startsWith("/queue ")) {
+      const arg = prompt.slice("/queue".length).trim();
       const q = repl.queue;
 
-      if(arg === 'clear') return void console.log(dim(`dropped ${repl.clearQueue()} queued prompt(s)`));
+      if(arg === "clear") return void console.log(dim(`dropped ${repl.clearQueue()} queued prompt(s)`));
 
       const drop = /^drop\s+(\d+)$/.exec(arg);
       if(drop) {
@@ -5970,17 +6769,17 @@ const runLineNow = async line => {
         return void console.log(gone === undefined ? red(`error: no queued prompt ${drop[1]}`) : dim(`dropped: ${gone.slice(0, 60)}`));
       }
 
-      if(arg && arg !== 'list') return void console.log('usage: /queue [list|clear|drop N]');
-      return void console.log(q.length ? q.map((t, i) => `${i + 1}. ${t.length > 100 ? `${t.slice(0, 99)}…` : t}`).join('\n') : '(no prompts queued)');
+      if(arg && arg !== "list") return void console.log("usage: /queue [list|clear|drop N]");
+      return void console.log(q.length ? q.map((t, i) => `${i + 1}. ${t.length > 100 ? `${t.slice(0, 99)}…` : t}`).join("\n") : "(no prompts queued)");
     }
 
-    if(prompt === '/sessions' || prompt.startsWith('/sessions ')) {
-      const args = prompt.slice('/sessions'.length).trim().split(/\s+/).filter(Boolean);
+    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) {
+      const args = prompt.slice("/sessions".length).trim().split(/\s+/).filter(Boolean);
 
       /* the browser: a list and the details of the highlighted session, Enter loads it, i inspects it */
       if(!args.length && !piped) {
         const sessions = listSavedSessions();
-        if(!sessions.length) return void console.log('(no saved sessions)');
+        if(!sessions.length) return void console.log("(no saved sessions)");
 
         const running = new Map();
         for(const s of listSessions()) {
@@ -5995,7 +6794,7 @@ const runLineNow = async line => {
           ownKey: cacheKey,
           ownPid: getpid(),
           readSession,
-          home: getenv('HOME') ?? '',
+          home: getenv("HOME") ?? "",
           onLoad: async key => {
             saveSession();
             console.log(note(`loading session ${key} ...`));
@@ -6005,49 +6804,52 @@ const runLineNow = async line => {
         if(opened) return;
       }
 
-      return void console.log(sessionsCommand(args[0] === 'list' ? [] : args, cacheKey));
+      return void console.log(sessionsCommand(args[0] === "list" ? [] : args, cacheKey));
     }
 
-    if(prompt === '/env' || prompt === '/env forget') {
-      if(prompt === '/env forget') return void console.log(note(forgetEnvRecord(cacheKey) ? 'environment record deleted (this process keeps its variables; a start that has them set records them again)' : 'nothing recorded'));
+    if(prompt === "/env" || prompt === "/env forget") {
+      if(prompt === "/env forget")
+        return void console.log(note(forgetEnvRecord(cacheKey) ? "environment record deleted (this process keeps its variables; a start that has them set records them again)" : "nothing recorded"));
       const inEnv = envNames.filter(n => getenv(n));
-      return void console.log(`used by ${opts.label ?? opts.provider}: ${envNames.join(', ') || '(none)'}\nset now: ${inEnv.join(', ') || '(none)'}\nrecorded for this session (${cacheKey}, values masked):\n${envText(readEnvRecord(cacheKey))}`);
+      return void console.log(
+        `used by ${opts.label ?? opts.provider}: ${envNames.join(", ") || "(none)"}\nset now: ${inEnv.join(", ") || "(none)"}\nrecorded for this session (${cacheKey}, values masked):\n${envText(readEnvRecord(cacheKey))}`,
+      );
     }
 
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-    if(prompt === '/theme' || prompt.startsWith('/theme ')) {
-      const arg = prompt.slice('/theme'.length).trim();
-      if(arg && arg !== 'list' && arg !== 'reset') return void console.log('usage: /theme [list|reset]');
+    if(prompt === "/theme" || prompt.startsWith("/theme ")) {
+      const arg = prompt.slice("/theme".length).trim();
+      if(arg && arg !== "list" && arg !== "reset") return void console.log("usage: /theme [list|reset]");
 
-      if(arg === 'reset') {
+      if(arg === "reset") {
         loadTheme({});
-        return void console.log(note(saveTheme() ? 'the default colours are back (theme.json emptied)' : 'the default colours are back for this run (theme.json could not be written)'));
+        return void console.log(note(saveTheme() ? "the default colours are back (theme.json emptied)" : "the default colours are back for this run (theme.json could not be written)"));
       }
 
       if(!arg && !piped && repl.openThemeEditor()) return;
 
-      return void console.log(THEME_ENTRIES.map(themeListLine).join('\n'));
+      return void console.log(THEME_ENTRIES.map(themeListLine).join("\n"));
     }
 
-    if(prompt === '/rename' || prompt.startsWith('/rename ')) {
+    if(prompt === "/rename" || prompt.startsWith("/rename ")) {
       /* no argument: a new funny name */
-      const name = prompt.slice('/rename'.length).trim() || funnyName(listSessions().map(s => s.name));
-      if(!/^[\w.:@+-]+$/.test(name)) return void console.log(red('error: a session name is letters, digits and . _ : @ + - only'));
+      const name = prompt.slice("/rename".length).trim() || funnyName(listSessions().map(s => s.name));
+      if(!/^[\w.:@+-]+$/.test(name)) return void console.log(red("error: a session name is letters, digits and . _ : @ + - only"));
       if(listSessions().some(s => s.name === name && s.pid !== getpid())) return void console.log(red(`error: another session is already called "${name}"`));
 
       opts.name = name;
       control?.update({ name });
       tui?.drawStatus();
-      return void console.log(note(`session name: ${name}${control ? '' : ' - takes effect with /remote-control'}`));
+      return void console.log(note(`session name: ${name}${control ? "" : " - takes effect with /remote-control"}`));
     }
 
-    if(prompt === '/triage' || prompt.startsWith('/triage ')) {
-      const words = prompt.slice('/triage'.length).trim().split(/\s+/).filter(Boolean);
-      const here = words[0] === 'here';
-      const handoff = words[0] === 'handoff';
-      const dir = scriptArgs[0].replace(/[^/]*$/, '') || './';
+    if(prompt === "/triage" || prompt.startsWith("/triage ")) {
+      const words = prompt.slice("/triage".length).trim().split(/\s+/).filter(Boolean);
+      const here = words[0] === "here";
+      const handoff = words[0] === "handoff";
+      const dir = scriptArgs[0].replace(/[^/]*$/, "") || "./";
       const script = [`${dir}tools/triage.js`, `${dir}../share/phalanx/triage.js`].find(f => fileMode(f) !== 0);
-      if(!script) return void console.log('/triage: tools/triage.js not found (run phalanx from the source tree or install it)');
+      if(!script) return void console.log("/triage: tools/triage.js not found (run phalanx from the source tree or install it)");
 
       if(handoff) {
         const n = Math.max(1, +words[1] || 3);
@@ -6060,43 +6862,43 @@ const runLineNow = async line => {
         }
 
         const have = ollamaModels() ?? [];
-        const model = [opts.localModel, 'qwen3:4b-instruct'].find(m => m && have.includes(m)) ?? have[0];
+        const model = [opts.localModel, "qwen3:4b-instruct"].find(m => m && have.includes(m)) ?? have[0];
         const items = [];
         let client = null;
 
-        if(model) client = watchNet(new OllamaClient({ ...opts, model, host: 'localhost', port: 11434 }), 'triage reading');
-        else console.log('/triage handoff: no local Ollama model, the incidents go without a reading');
+        if(model) client = watchNet(new OllamaClient({ ...opts, model, host: "localhost", port: 11434 }), "triage reading");
+        else console.log("/triage handoff: no local Ollama model, the incidents go without a reading");
 
         try {
           for(const incident of data.incidents) {
-            if(tui?.active) setPhase('sub-agent', { tool: `/triage handoff: ${incident.id}` });
+            if(tui?.active) setPhase("sub-agent", { tool: `/triage handoff: ${incident.id}` });
             let reading = null;
 
             try {
-              const reply = client ? await client.chat([{ role: 'user', content: readingPrompt(incident) }], { max_tokens: 300 }) : null;
+              const reply = client ? await client.chat([{ role: "user", content: readingPrompt(incident) }], { max_tokens: 300 }) : null;
               reading = parseReading(reply?.content);
             } catch(e) {
-              console.log(`/triage handoff: ${incident.id}: ${(e.detail ?? e.message ?? String(e)).split('\n')[0].slice(0, 100)}`);
+              console.log(`/triage handoff: ${incident.id}: ${(e.detail ?? e.message ?? String(e)).split("\n")[0].slice(0, 100)}`);
             }
 
             items.push({ incident, reading });
           }
         } finally {
           client?.destroy();
-          if(tui?.active) setPhase('idle');
+          if(tui?.active) setPhase("idle");
         }
 
-        return void console.log(buildTriageHandoff({ scope: data.scope, table: data.table, items, model: model ?? 'no model' }));
+        return void console.log(buildTriageHandoff({ scope: data.scope, table: data.table, items, model: model ?? "no model" }));
       }
 
-      const args = here ? ['--session', usageSession, '--all', ...words.slice(1)] : words.length ? words : ['--incidents', '2', '--max-chars', '6000'];
-      const r = await runCommand(`qjsm '${script}' ${args.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(' ')}`, { timeoutMs: 60000 });
+      const args = here ? ["--session", usageSession, "--all", ...words.slice(1)] : words.length ? words : ["--incidents", "2", "--max-chars", "6000"];
+      const r = await runCommand(`qjsm '${script}' ${args.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`, { timeoutMs: 60000 });
       return void console.log(r.output.trimEnd());
     }
 
-    if(prompt === '/usage' || prompt.startsWith('/usage ') || prompt === '-u' || prompt.startsWith('-u ')) {
-      const mode = prompt.replace(/^(\/usage|-u)\s*/, '').trim() || 'day';
-      if(mode === 'stats' || mode === 'summary') {
+    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) {
+      const mode = prompt.replace(/^(\/usage|-u)\s*/, "").trim() || "day";
+      if(mode === "stats" || mode === "summary") {
         return void console.log(agent.stats.summary());
       }
       let keyData = null;
@@ -6109,66 +6911,72 @@ const runLineNow = async line => {
     }
 
     /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
-    if(prompt === '/events' || prompt.startsWith('/events ')) {
-      const words = prompt.slice('/events'.length).trim().split(/\s+/).filter(Boolean);
+    if(prompt === "/events" || prompt.startsWith("/events ")) {
+      const words = prompt.slice("/events".length).trim().split(/\s+/).filter(Boolean);
       const n = +words.find(w => /^\d+$/.test(w)) || 40;
-      return void console.log(eventsText({ n, filter: words.filter(w => !/^\d+$/.test(w)).join(' ') }));
+      return void console.log(eventsText({ n, filter: words.filter(w => !/^\d+$/.test(w)).join(" ") }));
     }
 
     /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-    if(prompt === '/usage history' || prompt.startsWith('/usage history ')) {
-      const days = Math.max(1, +prompt.slice('/usage history'.length).trim() || 7);
+    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) {
+      const days = Math.max(1, +prompt.slice("/usage history".length).trim() || 7);
       const past = new UsageStats();
       past.records = readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - days * 86400e3 });
-      return void console.log(past.summary(`last ${days} day${days > 1 ? 's' : ''}`));
+      return void console.log(past.summary(`last ${days} day${days > 1 ? "s" : ""}`));
     }
 
     /* /budget [N|off]: the token budget of this run (--token-budget) */
-    if(prompt === '/budget' || prompt.startsWith('/budget ')) {
-      const arg = prompt.slice('/budget'.length).trim();
+    if(prompt === "/budget" || prompt.startsWith("/budget ")) {
+      const arg = prompt.slice("/budget".length).trim();
       if(/^requests(\s|$)/.test(arg)) {
         const v = arg.slice(8).trim();
-        if(v === 'off') opts.requestReserve = 0;
+        if(v === "off") opts.requestReserve = 0;
         else if(/^\d+$/.test(v)) opts.requestReserve = +v;
-        else if(v) return void console.log(red('usage: /budget requests [N|off]'));
+        else if(v) return void console.log(red("usage: /budget requests [N|off]"));
 
         const w = requestWindow();
-        return void console.log(`request reserve: ${opts.requestReserve > 0 ? `${opts.requestReserve} requests` : 'off'}${w ? `; ${w.route}: ${w.used} of ${w.limit} requests used today` : '; this route has no day limit'}`);
+        return void console.log(
+          `request reserve: ${opts.requestReserve > 0 ? `${opts.requestReserve} requests` : "off"}${w ? `; ${w.route}: ${w.used} of ${w.limit} requests used today` : "; this route has no day limit"}`,
+        );
       }
-      if(arg === 'off') opts.tokenBudget = 0;
+      if(arg === "off") opts.tokenBudget = 0;
       else if(/^\d+$/.test(arg)) opts.tokenBudget = +arg;
-      else if(arg) return void console.log(red('usage: /budget [N|off]'));
+      else if(arg) return void console.log(red("usage: /budget [N|off]"));
 
       const spent = spentTokens();
-      return void console.log(opts.tokenBudget > 0 ? `token budget: ${fmtNum(spent)} of ${fmtNum(opts.tokenBudget)} tokens spent (${Math.round((100 * spent) / opts.tokenBudget)}%)` : `token budget: off, ${fmtNum(spent)} tokens spent in this run`);
+      return void console.log(
+        opts.tokenBudget > 0
+          ? `token budget: ${fmtNum(spent)} of ${fmtNum(opts.tokenBudget)} tokens spent (${Math.round((100 * spent) / opts.tokenBudget)}%)`
+          : `token budget: off, ${fmtNum(spent)} tokens spent in this run`,
+      );
     }
 
-    if(prompt === '/quota') {
+    if(prompt === "/quota") {
       const data = quotaData(agent.stats.records);
       return void console.log(data && tui?.active && !piped ? quotaPanel(data, tui.width) : quotaText(agent.stats.records));
     }
 
-    if(prompt === '/last' || prompt.startsWith('/last ')) {
+    if(prompt === "/last" || prompt.startsWith("/last ")) {
       const n = +prompt.slice(5).trim() || 0;
       return void console.log(formatMeta(agent.stats.get(n)));
     }
 
-    if(prompt === '/requests' || prompt.startsWith('/requests ')) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
+    if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
-    if(prompt === '/gateway' || prompt.startsWith('/gateway ') || prompt === '-g' || prompt.startsWith('-g ')) {
-      const restCmd = prompt.replace(/^(\/gateway|-g)\s*/, '').trim();
-      if(restCmd === 'can' || restCmd === 'can-i-keep-going' || restCmd === 'check') {
+    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) {
+      const restCmd = prompt.replace(/^(\/gateway|-g)\s*/, "").trim();
+      if(restCmd === "can" || restCmd === "can-i-keep-going" || restCmd === "check") {
         const route = routeMeta()?.model || opts.model;
         return void console.log(formatGatewayCanIKeepGoing(gateway, availability, route));
       }
 
-      if(!gateway?.enabled) return void console.log(note('no freellmapi gateway: the endpoint does not answer /v1/usage'));
+      if(!gateway?.enabled) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage"));
 
-      const [what = 'usage', ...rest] = prompt.slice('/gateway'.length).trim().split(/\s+/).filter(Boolean);
+      const [what = "usage", ...rest] = prompt.slice("/gateway".length).trim().split(/\s+/).filter(Boolean);
 
-      if(what === 'login' && gateway.isBridge) return void console.log(note('a chat-bridge has no dashboard: /gateway usage, providers, forecast, limits, limited and models are its questions'));
+      if(what === "login" && gateway.isBridge) return void console.log(note("a chat-bridge has no dashboard: /gateway usage, providers, forecast, limits, limited and models are its questions"));
 
-      if(what === 'login') {
+      if(what === "login") {
         const ok = await gateway.login({ cdp: { host: opts.cdpHost, port: opts.cdpPort, open: true } });
         if(ok) await Promise.all([gateway.refresh(true), loadProxy(true)]);
         tui?.drawStatus();
@@ -6176,7 +6984,10 @@ const runLineNow = async line => {
       }
 
       const show = gatewayView(what, rest);
-      if(!show) return void console.log('usage: /gateway [usage|status|providers [sort:rating|use]|keys [all|FILTER] [sort:use|requests|quota|ok|status|provider|id]|forecast|quota [FILTER]|limits [FILTER]|limited [FILTER]|models [FILTER]|login]');
+      if(!show)
+        return void console.log(
+          "usage: /gateway [usage|status|providers [sort:rating|use]|keys [all|FILTER] [sort:use|requests|quota|ok|status|provider|id]|forecast|quota [FILTER]|limits [FILTER]|limited [FILTER]|models [FILTER]|login]",
+        );
 
       try {
         console.log(await show());
@@ -6186,11 +6997,11 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt === '/model' || prompt.startsWith('/model ') || prompt === '-m' || prompt.startsWith('-m ')) {
-      let arg = prompt.replace(/^(\/model|-m)\s*/, '').trim();
+    if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) {
+      let arg = prompt.replace(/^(\/model|-m)\s*/, "").trim();
 
-      if(arg === 'when' || arg === 'when-does-it-come-back' || arg.startsWith('when ')) {
-        const filter = arg.startsWith('when ') ? arg.slice(5).trim() : '';
+      if(arg === "when" || arg === "when-does-it-come-back" || arg.startsWith("when ")) {
+        const filter = arg.startsWith("when ") ? arg.slice(5).trim() : "";
         return void console.log(formatModelWhenDoesItComeBack(availability, filter));
       }
 
@@ -6198,52 +7009,68 @@ const runLineNow = async line => {
 
       /* openai: whatever the endpoint lists, if it lists at all (a
          chat-bridge does, with availability; plain servers may not) */
-      const remote = opts.provider === 'openai' ? await client.listModels().catch(() => null) : null;
-      const known = opts.provider === 'ollama' ? ollamaModels() : remote ? remote.map(m => m.name) : null;
+      const remote = opts.provider === "openai" ? await client.listModels().catch(() => null) : null;
+      const known = opts.provider === "ollama" ? ollamaModels() : remote ? remote.map(m => m.name) : null;
 
       unavailableModels = new Set((remote ?? []).filter(m => m.available === false).map(m => m.name));
       if(remote && !gatewayRef?.enabled) modelNamesCache = remote.filter(m => m.available !== false).map(m => m.name);
 
-      if(arg === 'list' || arg === 'list all') {
-        if(remote) return void (await showModelList(remote, null, opts.provider, arg === 'list all'));
-        if(known) return void (await showModelList(null, known, opts.provider, arg === 'list all'));
-        return void console.log(note('model list is only available for --provider ollama and openai endpoints that serve /models'));
+      if(arg === "list" || arg === "list all") {
+        if(remote) return void (await showModelList(remote, null, opts.provider, arg === "list all"));
+        if(known) return void (await showModelList(null, known, opts.provider, arg === "list all"));
+        return void console.log(note("model list is only available for --provider ollama and openai endpoints that serve /models"));
       }
 
-      if(arg === 'key' || arg.startsWith('key:')) return void (await keyScopeCommand(arg));
+      if(arg === "key" || arg.startsWith("key:")) return void (await keyScopeCommand(arg));
 
       /* /model scope [off]: show or lift the list set by /model a,b,c */
-      if(arg === 'scope' || arg === 'scope off') {
-        if(arg === 'scope off') {
+      if(arg === "scope" || arg === "scope off") {
+        if(arg === "scope off") {
           modelScope.names = [];
           modelScope.set = null;
-          emit('failover', 'the model list restriction is lifted');
+          emit("failover", "the model list restriction is lifted");
           tui?.drawStatus();
-          return void console.log(note('the model list restriction is lifted: /model next and the failover pick from every model again'));
+          return void console.log(note("the model list restriction is lifted: /model next and the failover pick from every model again"));
         }
-        return void console.log(modelScope.set ? card('📋', `model list: ${modelScope.names.length} models`, [...modelScope.names.map(n => `${fgHex(strengthColor(tierOf(n)), n)} ${ratingCell(rateOf(n))}`), dim('/model scope off lifts it')], ACCENT) : note('no model list is set: /model a,b,c restricts /model next, /model skip and the failover to those models'));
+        return void console.log(
+          modelScope.set
+            ? card(
+                "📋",
+                `model list: ${modelScope.names.length} models`,
+                [...modelScope.names.map(n => `${fgHex(strengthColor(tierOf(n)), n)} ${ratingCell(rateOf(n))}`), dim("/model scope off lifts it")],
+                ACCENT,
+              )
+            : note("no model list is set: /model a,b,c restricts /model next, /model skip and the failover to those models"),
+        );
       }
 
       /* /model sweep: /model a,b,c with the usable models of the last /model explore sweep */
-      if(arg === 'sweep') {
-        if(!lastSweep.length) return void console.log(note('no sweep has found usable models yet: /model explore PATTERN sweeps some'));
+      if(arg === "sweep") {
+        if(!lastSweep.length) return void console.log(note("no sweep has found usable models yet: /model explore PATTERN sweeps some"));
         if(lastSweep.length === 1) arg = lastSweep[0];
         else {
-          arg = lastSweep.join(',');
+          arg = lastSweep.join(",");
           console.log(dim(`/model ${arg}`));
         }
       }
 
       /* /model a,b,c: the first becomes the model, /model next, /model skip, the standby and the failover pick from these only */
       if(/^[^\s,:*]+(,[^\s,:*]+)+$/.test(arg)) {
-        const names = [...new Set(arg.split(','))];
+        const names = [...new Set(arg.split(","))];
         const av = await loadAvailability(gatewayRef).catch(() => null);
         const unknown = names.filter(n => (av ? !av.byModel.has(n) : known ? !known.includes(n) : false));
-        if(unknown.length) return void console.log(red(`error: not a model of the endpoint: ${unknown.join(', ')} (/model list)`));
+        if(unknown.length) return void console.log(red(`error: not a model of the endpoint: ${unknown.join(", ")} (/model list)`));
         modelScope.names = names;
         modelScope.set = new Set(names);
-        emit('failover', `the model choice is restricted to ${names.length} models: ${names.join(', ')}`);
-        console.log(card('📋', `model list: ${bold(String(names.length))} models`, [...names.map(n => `${fgHex(strengthColor(tierOf(n)), n)} ${ratingCell(rateOf(n))}`), dim('/model next, /model skip and the failover pick from these; /model scope off lifts it')], ACCENT));
+        emit("failover", `the model choice is restricted to ${names.length} models: ${names.join(", ")}`);
+        console.log(
+          card(
+            "📋",
+            `model list: ${bold(String(names.length))} models`,
+            [...names.map(n => `${fgHex(strengthColor(tierOf(n)), n)} ${ratingCell(rateOf(n))}`), dim("/model next, /model skip and the failover pick from these; /model scope off lifts it")],
+            ACCENT,
+          ),
+        );
         tui?.drawStatus();
         arg = names.includes(opts.model) ? opts.model : sortByRating(names)[0];
         if(arg === opts.model) return;
@@ -6251,35 +7078,57 @@ const runLineNow = async line => {
 
       /* /model explore PATTERN.. : a sweep of the READY models that match (a glob with *, else a part of the name), probed again
          through both tiers whatever is cached, ratings updated, then the ranking */
-      if(arg === 'explore' || arg.startsWith('explore ')) {
+      if(arg === "explore" || arg.startsWith("explore ")) {
         const rawWords = arg.slice(7).trim().split(/\s+/).filter(Boolean);
         /* options: --tier0 (no context probe), --workers N (models asked at once) */
-        const tier0 = rawWords.includes('--tier0');
-        const wi = rawWords.indexOf('--workers');
+        const tier0 = rawWords.includes("--tier0");
+        const wi = rawWords.indexOf("--workers");
         const workers = wi >= 0 ? Math.max(1, Math.min(8, parseInt(rawWords[wi + 1], 10) || 2)) : 2;
-        const words = rawWords.filter((w, i) => w !== '--tier0' && w !== '--workers' && !(wi >= 0 && i === wi + 1));
+        const words = rawWords.filter((w, i) => w !== "--tier0" && w !== "--workers" && !(wi >= 0 && i === wi + 1));
         const exact = new Set(availability?.byModel.keys() ?? []);
         /* a word that is exactly a model id (from the /model health selection) matches that model only */
-        const pats = words.map(p => exact.has(p) ? new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')}$`) : new RegExp(p.includes('*') ? `^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$` : p.replace(/[.+?^${}()|[\]\\*]/g, '\\$&'), 'i'));
-        if(!pats.length) return void console.log(note('usage: /model explore [--tier0] [--workers N] PATTERN [PATTERN..] - e.g. /model explore nemotron* (a glob with *, else a part of the name); probes the READY models that match again, updates their ratings'));
+        const pats = words.map(p =>
+          exact.has(p)
+            ? new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")}$`)
+            : new RegExp(p.includes("*") ? `^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$` : p.replace(/[.+?^${}()|[\]\\*]/g, "\\$&"), "i"),
+        );
+        if(!pats.length)
+          return void console.log(
+            note(
+              "usage: /model explore [--tier0] [--workers N] PATTERN [PATTERN..] - e.g. /model explore nemotron* (a glob with *, else a part of the name); probes the READY models that match again, updates their ratings",
+            ),
+          );
         const av = await loadAvailability(gatewayRef);
-        if(!av) return void console.log('No dashboard session. Cannot explore.');
+        if(!av) return void console.log("No dashboard session. Cannot explore.");
         exploration ??= new Exploration(gatewayRef.origin);
         ratings ??= new Ratings(gatewayRef.origin);
 
-        const hits = [...av.byModel].filter(([id]) => id !== 'auto' && id !== 'fusion' && !id.startsWith('auto:') && inKeysOnly(id) && pats.some(r => r.test(id)));
-        const ready = hits.filter(([, e]) => !e.blocked && !e.permanent && e.until == null && e.status !== 'needsKey').map(([id]) => id);
+        const hits = [...av.byModel].filter(([id]) => id !== "auto" && id !== "fusion" && !id.startsWith("auto:") && inKeysOnly(id) && pats.some(r => r.test(id)));
+        const ready = hits.filter(([, e]) => !e.blocked && !e.permanent && e.until == null && e.status !== "needsKey").map(([id]) => id);
         const skipped = hits.length - ready.length;
         if(!hits.length) return void console.log(note(`no model matches ${arg.slice(7).trim()}`));
-        if(!ready.length) return void console.log(note(`${hits.length} models match, none is ready now (limited or without a key): /gateway limited ${arg.slice(7).trim().split(/\s+/)[0].replace(/\*/g, '')}`));
+        if(!ready.length)
+          return void console.log(note(`${hits.length} models match, none is ready now (limited or without a key): /gateway limited ${arg.slice(7).trim().split(/\s+/)[0].replace(/\*/g, "")}`));
 
         await refreshExplored(av);
         const tools = {};
-        for(const m of gateway?.modelsCached() ?? []) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
+        for(const m of gateway?.modelsCached() ?? []) if(typeof m.capabilities?.tools === "boolean") tools[m.id] = m.capabilities.tools;
         const all = new Set(ready);
         const deep = id => (!tier0 && all.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
-        console.log(card('🧹', `sweep: ${bold(String(ready.length))} model${ready.length === 1 ? '' : 's'} matching ${arg.slice(7).trim()}`, [...ready.slice(0, 12).map(id => `${fgHex(strengthColor(tierOf(id)), id)} ${ratingCell(rateOf(id))}`), ...(ready.length > 12 ? [dim(`… ${ready.length - 12} more`)] : []), ...(skipped ? [`${fgHex(SPENT, `${skipped} skipped`)} ${dim('limited or without a key')}`] : []), dim('both tiers, ratings updated, 2 at a time')], ACCENT));
-        emit('explore', `sweep of ${ready.length} models matching ${arg.slice(7).trim()}`);
+        console.log(
+          card(
+            "🧹",
+            `sweep: ${bold(String(ready.length))} model${ready.length === 1 ? "" : "s"} matching ${arg.slice(7).trim()}`,
+            [
+              ...ready.slice(0, 12).map(id => `${fgHex(strengthColor(tierOf(id)), id)} ${ratingCell(rateOf(id))}`),
+              ...(ready.length > 12 ? [dim(`… ${ready.length - 12} more`)] : []),
+              ...(skipped ? [`${fgHex(SPENT, `${skipped} skipped`)} ${dim("limited or without a key")}`] : []),
+              dim("both tiers, ratings updated, 2 at a time"),
+            ],
+            ACCENT,
+          ),
+        );
+        emit("explore", `sweep of ${ready.length} models matching ${arg.slice(7).trim()}`);
 
         exploration.run(ready, makeExploreClient, {
           ...exploreOrder(),
@@ -6293,35 +7142,70 @@ const runLineNow = async line => {
           onDone: ({ explored: n, usable }) => {
             exploreLanes = [];
             tui?.drawStatus();
-            emit('explore', `sweep finished: ${usable} of ${n} models usable${costText(exploration.cost()) ? ` (${costText(exploration.cost())})` : ''}`, usable ? 'good' : 'warn');
+            emit("explore", `sweep finished: ${usable} of ${n} models usable${costText(exploration.cost()) ? ` (${costText(exploration.cost())})` : ""}`, usable ? "good" : "warn");
             const rows = sortByRating(ready);
-            const table = fitTable(panelInner(), () => [['rate', 'model', 'probe', 'says'].map(h => `\x1b[1m${h}\x1b[0m`), ...rows.map(id => { const [pr, says] = probeCells(exploration, id); return [ratingCell(rateOf(id)), `\x1b[1m${fgHex(strengthColor(tierOf(id)), id)}\x1b[0m`, pr, says]; })], [1, 3], [3]);
-            backgroundReport('/model explore', async () => `${note(`sweep finished: ${usable} of ${n} usable, best rated first - /model next chooses among them`)}\n${table}${(() => {
-              /* the usable ones: tier 0 passed, tier 1 (when run) passed too, best rated first */
-              const good = rows.filter(id => { const e = exploration.get(id); return e?.ok && (!e.deep || e.deep.ok); });
-              lastSweep = good;
-              return good.length ? `\n${card('🧭', `use them: ${good.length} usable model${good.length === 1 ? '' : 's'}`, [...good.map(id => `${fgHex(strengthColor(tierOf(id)), id)} ${ratingCell(rateOf(id))}`), `${dim('type')} ${fgHex(ARROWS, '/model sweep')} ${dim('to restrict /model next, /model skip and the failover to them; /model scope off lifts it')}`], ARROWS)}` : '';
-            })()}`);
+            const table = fitTable(
+              panelInner(),
+              () => [
+                ["rate", "model", "probe", "says"].map(h => `\x1b[1m${h}\x1b[0m`),
+                ...rows.map(id => {
+                  const [pr, says] = probeCells(exploration, id);
+                  return [ratingCell(rateOf(id)), `\x1b[1m${fgHex(strengthColor(tierOf(id)), id)}\x1b[0m`, pr, says];
+                }),
+              ],
+              [1, 3],
+              [3],
+            );
+            backgroundReport(
+              "/model explore",
+              async () =>
+                `${note(`sweep finished: ${usable} of ${n} usable, best rated first - /model next chooses among them`)}\n${table}${(() => {
+                  /* the usable ones: tier 0 passed, tier 1 (when run) passed too, best rated first */
+                  const good = rows.filter(id => {
+                    const e = exploration.get(id);
+                    return e?.ok && (!e.deep || e.deep.ok);
+                  });
+                  lastSweep = good;
+                  return good.length
+                    ? `\n${card("🧭", `use them: ${good.length} usable model${good.length === 1 ? "" : "s"}`, [...good.map(id => `${fgHex(strengthColor(tierOf(id)), id)} ${ratingCell(rateOf(id))}`), `${dim("type")} ${fgHex(ARROWS, "/model sweep")} ${dim("to restrict /model next, /model skip and the failover to them; /model scope off lifts it")}`], ARROWS)}`
+                    : "";
+                })()}`,
+            );
           },
         });
         return;
       }
 
-      if(arg === 'health') {
+      if(arg === "health") {
         const av = await loadAvailability(gatewayRef);
-        if (!av) {
-          console.log('No dashboard session. Cannot load health.');
+        if(!av) {
+          console.log("No dashboard session. Cannot load health.");
           return;
         }
         /* async exploration: every READY model is explored in the background (what is it, does it obey a system prompt, does it call tools), the results cached */
         exploration ??= new Exploration(gatewayRef.origin);
         ratings ??= new Ratings(gatewayRef.origin);
-        const ready = [...av.byModel].filter(([id, e]) => !e.blocked && !e.permanent && e.until == null && e.status !== 'needsKey' && id !== 'auto' && id !== 'fusion' && !id.startsWith('auto:') && inKeyScope(id)).map(([id]) => id);
+        const ready = [...av.byModel]
+          .filter(([id, e]) => !e.blocked && !e.permanent && e.until == null && e.status !== "needsKey" && id !== "auto" && id !== "fusion" && !id.startsWith("auto:") && inKeyScope(id))
+          .map(([id]) => id);
         await refreshExplored(av);
         const tools = {};
-        for(const m of gateway?.modelsCached() ?? []) if(typeof m.capabilities?.tools === 'boolean') tools[m.id] = m.capabilities.tools;
-        const queued = exploration.run(ready, makeExploreClient, { ...exploreOrder(), tools, deep: deepFor(ready), diagnose: diagnoseModel, onEvent: exploreEvent, onResult: explored, onDone: ({ explored: n, usable }) => { exploreLanes = []; emit('explore', `exploration finished: ${usable} of ${n} models usable`, usable ? 'good' : 'warn'); tui?.drawStatus(); console.log(note(`async exploration: ${usable} of ${n} models usable (/model health shows them)`)); } });
-        if(queued) emit('explore', `${queued} ready models are explored in the background`);
+        for(const m of gateway?.modelsCached() ?? []) if(typeof m.capabilities?.tools === "boolean") tools[m.id] = m.capabilities.tools;
+        const queued = exploration.run(ready, makeExploreClient, {
+          ...exploreOrder(),
+          tools,
+          deep: deepFor(ready),
+          diagnose: diagnoseModel,
+          onEvent: exploreEvent,
+          onResult: explored,
+          onDone: ({ explored: n, usable }) => {
+            exploreLanes = [];
+            emit("explore", `exploration finished: ${usable} of ${n} models usable`, usable ? "good" : "warn");
+            tui?.drawStatus();
+            console.log(note(`async exploration: ${usable} of ${n} models usable (/model health shows them)`));
+          },
+        });
+        if(queued) emit("explore", `${queued} ready models are explored in the background`);
         if(queued) console.log(dim(`probe: ${queued} ready models are being explored in the background, /model health again shows the results`));
         if(costText(exploration.cost())) console.log(dim(costText(exploration.cost())));
         const { rows, header } = modelStatusTable(av, exploration, modelInfo, rateOf);
@@ -6341,22 +7225,34 @@ const runLineNow = async line => {
         /* the header cells show the focused column (inverse) and the filters (amber) of the full-screen list */
         const headCell = (h, i, focus, filters) => {
           const f = filters?.get(i);
-          const text = `${h}${f ? `⌕${f}` : ''}`;
+          const text = `${h}${f ? `⌕${f}` : ""}`;
           return focus === i ? `\x1b[7m ${text}▏\x1b[0m` : f ? `\x1b[1;33m${text}\x1b[0m` : `\x1b[1m${h}\x1b[0m`;
         };
-        const build = ({ rows: vis = rows.map((_, i) => i), focus = null, filters = null } = {}) => fitTable(repl.tui ? width - 7 : width - 2, () => [header.map((h, i) => headCell(h, i, focus, filters)), ...vis.map(r => [rows[r][0].length > 36 ? `${rows[r][0].slice(0, 35)}…` : rows[r][0], ...rows[r].slice(1)])], flex, drop);
-        const table = rows.length ? build() : '(no models with health data)';
-        if (repl.tui) {
-          repl.openPager('model health', table, rows.length ? {
-            select: {
-              ids: rows.map(r => r[0]),
-              columns: header,
-              cell: (r, c) => String(rows[r][c] ?? '').replace(/\x1b\[[0-9;]*m/g, ''),
-              build,
-              actions: { '\r': ['use', 'use as model list'], e: ['explore', 'explore'] },
-              onAction: (name, ids) => repl.restoreQueue([name === 'explore' ? `/model explore ${ids.join(' ')}` : `/model ${ids.join(',')}`]),
-            },
-          } : {});
+        const build = ({ rows: vis = rows.map((_, i) => i), focus = null, filters = null } = {}) =>
+          fitTable(
+            repl.tui ? width - 7 : width - 2,
+            () => [header.map((h, i) => headCell(h, i, focus, filters)), ...vis.map(r => [rows[r][0].length > 36 ? `${rows[r][0].slice(0, 35)}…` : rows[r][0], ...rows[r].slice(1)])],
+            flex,
+            drop,
+          );
+        const table = rows.length ? build() : "(no models with health data)";
+        if(repl.tui) {
+          repl.openPager(
+            "model health",
+            table,
+            rows.length
+              ? {
+                  select: {
+                    ids: rows.map(r => r[0]),
+                    columns: header,
+                    cell: (r, c) => String(rows[r][c] ?? "").replace(/\x1b\[[0-9;]*m/g, ""),
+                    build,
+                    actions: { "\r": ["use", "use as model list"], e: ["explore", "explore"] },
+                    onAction: (name, ids) => repl.restoreQueue([name === "explore" ? `/model explore ${ids.join(" ")}` : `/model ${ids.join(",")}`]),
+                  },
+                }
+              : {},
+          );
         } else {
           console.log(table);
         }
@@ -6367,14 +7263,16 @@ const runLineNow = async line => {
          last-routed model (no args) or every model matching a pattern, with a
          10m cooldown, and move on to the next non-skipped one. */
       /* /model next: choose among the models that are more or less sure to work, without skipping the current one */
-      if(arg === 'next') {
+      if(arg === "next") {
         if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 5000)) availability = await loadAvailability(gateway).catch(() => availability);
         const fresh = gateway?.enabled ? await client.listModels().catch(() => remote) : remote;
-        const usable = getFilteredModels(known, fresh).filter(m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== 'exhausted' && !exploration?.spentUntil(m.name) && (m.tools !== false || opts.noTools));
+        const usable = getFilteredModels(known, fresh).filter(
+          m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== "exhausted" && !exploration?.spentUntil(m.name) && (m.tools !== false || opts.noTools),
+        );
         const cands = likelyModels(usable, 60, Date.now(), true, opts.requestReserve ?? 3);
-        if(!cands.length) return void console.log(note('no model is rated well and verified enough to suggest: /model list shows them all', 'warn'));
+        if(!cands.length) return void console.log(note("no model is rated well and verified enough to suggest: /model list shows them all", "warn"));
 
-        const i = piped ? 0 : await repl.choose('Switch to which model?', [...cands.map(c => c.cells), `none: stay on ${opts.model}`], { drop: [5, 3] });
+        const i = piped ? 0 : await repl.choose("Switch to which model?", [...cands.map(c => c.cells), `none: stay on ${opts.model}`], { drop: [5, 3] });
         if(i === cands.length) return void console.log(note(`staying on ${opts.model}`));
 
         const to = cands[i].name;
@@ -6388,44 +7286,61 @@ const runLineNow = async line => {
         return void console.log(note(`switching to ${modelName(to)}`));
       }
 
-      if(arg === 'skip' || arg.startsWith('skip ') || arg === 'unskip' || arg.startsWith('unskip ')) {
+      if(arg === "skip" || arg.startsWith("skip ") || arg === "unskip" || arg.startsWith("unskip ")) {
         const [verb, pattern] = arg.split(/\s+/);
         const wasAuto = /^auto(:|$)/.test(opts.model);
-        let target = pattern || (opts.model !== 'auto' ? opts.model : (agent.stats.last()?.routedVia ?? agent.stats.last()?.model ?? 'auto'));
+        let target = pattern || (opts.model !== "auto" ? opts.model : (agent.stats.last()?.routedVia ?? agent.stats.last()?.model ?? "auto"));
 
         /* a route like kilo/nvidia/nemotron-3-ultra-550b-a55b:free names the provider row: the catalog id it belongs to */
-        if(!pattern && known && !known.includes(target)) target = known.find(n => target.includes(`/${n}`)) ?? known.find(n => target.split('/').pop().startsWith(n)) ?? target;
+        if(!pattern && known && !known.includes(target)) target = known.find(n => target.includes(`/${n}`)) ?? known.find(n => target.split("/").pop().startsWith(n)) ?? target;
 
         /* the gateway ran out of models ("All models rate-limited ... Attempt trail: kilo/x key1: rate_limit; ..."):
            a bare /model skip then drops every model of the providers that failed, not just the last one */
-        let spent = verb === 'skip' && !pattern ? exhaustedPlatforms(skipError ?? agent.stats.last()?.error) : [];
+        let spent = verb === "skip" && !pattern ? exhaustedPlatforms(skipError ?? agent.stats.last()?.error) : [];
 
         /* "All models exhausted: 1 route checked" names no trail: the providers behind the pinned (or last routed) model are the spent ones */
-        if(verb === 'skip' && !pattern && !spent.length && isExhaustedError(skipError ?? agent.stats.last()?.error)) spent = availability?.byModel.get(target)?.platforms ?? [];
+        if(verb === "skip" && !pattern && !spent.length && isExhaustedError(skipError ?? agent.stats.last()?.error)) spent = availability?.byModel.get(target)?.platforms ?? [];
         let byProvider = 0;
         let hop = null; /* an automatic skip is one line, printed with the next model (hopLine) */
         if(spent.length) {
-          const names = (known ?? []).filter(m => { const ps = availability?.byModel.get(m)?.platforms ?? []; return ps.length && ps.every(p => spent.includes(p)) && availability?.byModel.get(m)?.blocked !== false; });
-          for(const m of names) (skipModel(m, 'provider exhausted', skipRetryMs ?? SKIP_COOLDOWN_MS), byProvider++); /* the names come from `known`: no lookup per model */
+          const names = (known ?? []).filter(m => {
+            const ps = availability?.byModel.get(m)?.platforms ?? [];
+            return ps.length && ps.every(p => spent.includes(p)) && availability?.byModel.get(m)?.blocked !== false;
+          });
+          for(const m of names) (skipModel(m, "provider exhausted", skipRetryMs ?? SKIP_COOLDOWN_MS), byProvider++); /* the names come from `known`: no lookup per model */
           if(byProvider) {
-            const err = skipError ?? agent.stats.last()?.error ?? '';
-            const why = isUpstreamFailure(err) ? 'every route failed upstream' : /quota|exhausted/i.test(err) && !/rate.?limit/i.test(err) ? 'quota used up' : 'rate limited';
+            const err = skipError ?? agent.stats.last()?.error ?? "";
+            const why = isUpstreamFailure(err) ? "every route failed upstream" : /quota|exhausted/i.test(err) && !/rate.?limit/i.test(err) ? "quota used up" : "rate limited";
             const ends = names.map(m => availability?.byModel.get(m)?.until).filter(Boolean);
-            const resets = ends.length ? `, back ${untilText(Math.min(...ends))}` : '';
-            if(skipError) hop = { from: target, why, providers: spent, count: byProvider, back: resets.replace(/^, /, '') };
-            else console.log(note(`the gateway ran out of models (${why}): skipped the ${byProvider} model(s) of ${spent.join(', ')}${resets}; asked again in ${Math.ceil((skipRetryMs ?? SKIP_COOLDOWN_MS) / 60000)} min at the earliest`, 'skip'));
+            const resets = ends.length ? `, back ${untilText(Math.min(...ends))}` : "";
+            if(skipError) hop = { from: target, why, providers: spent, count: byProvider, back: resets.replace(/^, /, "") };
+            else
+              console.log(
+                note(
+                  `the gateway ran out of models (${why}): skipped the ${byProvider} model(s) of ${spent.join(", ")}${resets}; asked again in ${Math.ceil((skipRetryMs ?? SKIP_COOLDOWN_MS) / 60000)} min at the earliest`,
+                  "skip",
+                ),
+              );
           }
         }
 
-        if(verb === 'skip' && byProvider) {
+        if(verb === "skip" && byProvider) {
           /* done above */
-        } else if(verb === 'skip') {
+        } else if(verb === "skip") {
           /* the real cause when the round skips by itself, 'manual' only when the user typed it */
-          const cause = !skipError ? 'manual' : /model_not_found|no longer available/i.test(skipError) ? 'no longer available' : isUpstreamFailure(skipError) ? 'every route failed upstream' : isExhaustedError(skipError) || /rate_limit_exceeded|keys are paused/i.test(skipError) ? 'rate limited or quota used up' : String(skipError).split('\n')[0].slice(0, 60);
+          const cause = !skipError
+            ? "manual"
+            : /model_not_found|no longer available/i.test(skipError)
+              ? "no longer available"
+              : isUpstreamFailure(skipError)
+                ? "every route failed upstream"
+                : isExhaustedError(skipError) || /rate_limit_exceeded|keys are paused/i.test(skipError)
+                  ? "rate limited or quota used up"
+                  : String(skipError).split("\n")[0].slice(0, 60);
           const n = skipModels(target, cause, known, skipRetryMs ?? SKIP_COOLDOWN_MS);
           if(!n) return void console.log(red(`error: no model matches "${target}"`));
           if(skipError && n === 1) hop = { from: target, via: servedVia(target), why: `${cause}, skipped ${Math.ceil((skipRetryMs ?? SKIP_COOLDOWN_MS) / 60000)}m` };
-          else console.log(note(n === 1 ? skipNote(target, cause) : `skipped ${n} models matching "${target}": ${[...skippedModels].map(([m]) => m).join(', ')}`, 'skip'));
+          else console.log(note(n === 1 ? skipNote(target, cause) : `skipped ${n} models matching "${target}": ${[...skippedModels].map(([m]) => m).join(", ")}`, "skip"));
         } else {
           const n = unskipModels(target);
           if(!n) return void console.log(red(`error: "${target}" is not skipped`));
@@ -6440,12 +7355,12 @@ const runLineNow = async line => {
         cleanupSkips();
         const fresh = gateway?.enabled ? await client.listModels().catch(() => remote) : remote;
         /* the next model: the warm standby while it is still usable, else the best rated one (getFilteredModels sorts by rating) */
-        const usableNext = getFilteredModels(known, fresh).filter(m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== 'exhausted' && (m.tools !== false || opts.noTools));
+        const usableNext = getFilteredModels(known, fresh).filter(m => m.name !== opts.model && m.available && !m.limited?.blocked && m.status !== "exhausted" && (m.tools !== false || opts.noTools));
         const warm = standbyReady() && !standby.bad.has(standby.id) ? usableNext.find(m => m.name === standby.id) : null;
         let next = warm ?? usableNext[0];
 
         /* typed by the user (not a round skipping by itself): choose among the models that are more or less sure to work */
-        const manual = verb === 'skip' && !skipError && !pattern;
+        const manual = verb === "skip" && !skipError && !pattern;
         if(manual && usableNext.length > 1 && !piped) {
           const cands = likelyModels(usableNext, 60, Date.now(), true, opts.requestReserve ?? 3);
           if(cands.length > 1) {
@@ -6463,20 +7378,28 @@ const runLineNow = async line => {
           repl.setPromptName(next.name);
           control?.update({ model: next.name });
           const rating = rateOf(next.name);
-          emit('failover', `switching to ${next.name} (${standby.state === 'used' && standby.id === next.name ? 'the warm standby' : 'best rated'}${rating != null ? `, rating ${rating}` : ''})`, 'good');
+          emit(
+            "failover",
+            `switching to ${next.name} (${standby.state === "used" && standby.id === next.name ? "the warm standby" : "best rated"}${rating != null ? `, rating ${rating}` : ""})`,
+            "good",
+          );
           if(hop) console.log(hopText({ ...hop, next: next.name, rating }));
-          else console.log(note(`switching to ${modelName(next.name)} (${standby.state === 'used' && standby.id === next.name ? 'the warm standby' : 'best rated'}${rating != null ? `, rating ${rating}` : ''})`));
+          else
+            console.log(
+              note(`switching to ${modelName(next.name)} (${standby.state === "used" && standby.id === next.name ? "the warm standby" : "best rated"}${rating != null ? `, rating ${rating}` : ""})`),
+            );
         } else {
           if(hop) console.log(hopText(hop));
-          else console.log(note('no other model available to switch to', 'warn'));
+          else console.log(note("no other model available to switch to", "warn"));
         }
-        if(wasAuto && next) console.log(waveNote('the gateway has no exclusion: skipping pins the next best model, /route auto hands the choice back'));
+        if(wasAuto && next) console.log(waveNote("the gateway has no exclusion: skipping pins the next best model, /route auto hands the choice back"));
         return;
       }
 
       /* glob pattern: /model qwen* cycles through every matching model on each
          repeat, /model qwen* again picks the next one */
-      if(keyScope.models && !isModelGlob(arg) && !/^\d+$/.test(arg) && !keyScope.models.has(arg)) return void console.log(red(`error: ${arg} is outside the key selection ${keyScope.ids.join(', ')} (/model key:off lifts it)`));
+      if(keyScope.models && !isModelGlob(arg) && !/^\d+$/.test(arg) && !keyScope.models.has(arg))
+        return void console.log(red(`error: ${arg} is outside the key selection ${keyScope.ids.join(", ")} (/model key:off lifts it)`));
 
       if(isModelGlob(arg)) {
         const found = modelsForGlob(arg, known);
@@ -6486,11 +7409,16 @@ const runLineNow = async line => {
         if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 30000)) availability = await loadAvailability(gateway).catch(() => availability);
         const matches = found.filter(n => !availability?.byModel.get(n)?.blocked && !exploration?.spentUntil(n));
         const left = found.length - matches.length;
-        if(!matches.length) return void console.log(red(`error: all ${found.length} model${found.length === 1 ? '' : 's'} matching "${arg}" ${found.length === 1 ? 'is' : 'are'} exhausted right now (/gateway limited ${arg.replace(/\*/g, '')} shows when they are back)`));
+        if(!matches.length)
+          return void console.log(
+            red(
+              `error: all ${found.length} model${found.length === 1 ? "" : "s"} matching "${arg}" ${found.length === 1 ? "is" : "are"} exhausted right now (/gateway limited ${arg.replace(/\*/g, "")} shows when they are back)`,
+            ),
+          );
 
         /* advance within the same pattern; a fresh pattern (or one now
            matching a different set) restarts at the first match */
-        if(!modelCycle || modelCycle.pattern !== arg || modelCycle.matches.join('\0') !== matches.join('\0')) {
+        if(!modelCycle || modelCycle.pattern !== arg || modelCycle.matches.join("\0") !== matches.join("\0")) {
           modelCycle = { pattern: arg, matches, index: 0 };
           saveSessionState(cacheKey, { modelPattern: arg });
         } else {
@@ -6498,8 +7426,8 @@ const runLineNow = async line => {
         }
         arg = matches[modelCycle.index];
 
-        const ofN = matches.length === 1 ? ' (only model matching)' : ` (${modelCycle.index + 1} of ${matches.length})`;
-        console.log(note(`pattern "${modelCycle.pattern}" matched: ${matches.map(modelName).join(', ')}${left ? ` (${left} exhausted left out)` : ''} - switching to ${modelName(arg)}${ofN}`));
+        const ofN = matches.length === 1 ? " (only model matching)" : ` (${modelCycle.index + 1} of ${matches.length})`;
+        console.log(note(`pattern "${modelCycle.pattern}" matched: ${matches.map(modelName).join(", ")}${left ? ` (${left} exhausted left out)` : ""} - switching to ${modelName(arg)}${ofN}`));
       } else {
         if(gateway?.hasLimits && (!availability || Date.now() - availability.at > 30000)) availability = await loadAvailability(gateway).catch(() => null);
         const lim = availability?.byModel.get(arg);
@@ -6519,14 +7447,14 @@ const runLineNow = async line => {
       control?.update({ model: arg });
       await updateCtxWindow();
       console.log(note(`model: ${opts.provider}/${arg} - the conversation so far is kept`));
-      if(opts.provider === 'ollama') console.log(dim(await thinkNote(client)));
+      if(opts.provider === "ollama") console.log(dim(await thinkNote(client)));
       return;
     }
 
-    if(prompt === '/provider' || prompt.startsWith('/provider ')) {
-      const arg = prompt.slice('/provider'.length).trim();
+    if(prompt === "/provider" || prompt.startsWith("/provider ")) {
+      const arg = prompt.slice("/provider".length).trim();
       if(!arg) return void console.log(`current provider: ${opts.label ?? opts.provider}`);
-      if(!['ollama', 'gemini', 'openai', 'freellm', 'bridge'].includes(arg)) {
+      if(!["ollama", "gemini", "openai", "freellm", "bridge"].includes(arg)) {
         return void console.log(red(`error: unknown provider "${arg}" (ollama, gemini, openai, freellm, bridge)`));
       }
       /* the client, endpoint and key all depend on the provider: start a new process with it */
@@ -6535,46 +7463,47 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt === '/fallback' || prompt.startsWith('/fallback ')) {
-      const arg = prompt.slice('/fallback'.length).trim();
+    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) {
+      const arg = prompt.slice("/fallback".length).trim();
       if(!arg) {
         if(opts.fallbackModel) return void console.log(`fallback model: ${opts.fallbackModel}`);
-        return void console.log('no fallback model set');
+        return void console.log("no fallback model set");
       }
-      if(arg === 'off' || arg === 'none') {
+      if(arg === "off" || arg === "none") {
         opts.fallbackModel = undefined;
-        return void console.log('fallback model disabled');
+        return void console.log("fallback model disabled");
       }
       opts.fallbackModel = arg;
       console.log(`fallback model set to: ${arg}`);
       return;
     }
 
-    if(prompt === '/standby' || prompt.startsWith('/standby ')) {
-      if(!gateway?.enabled) return void console.log(note('/standby needs a freellmapi gateway: --provider freellm'));
-      const arg = prompt.slice('/standby'.length).trim();
+    if(prompt === "/standby" || prompt.startsWith("/standby ")) {
+      if(!gateway?.enabled) return void console.log(note("/standby needs a freellmapi gateway: --provider freellm"));
+      const arg = prompt.slice("/standby".length).trim();
 
       const show = () => {
-        const age = standby.at ? `${Math.round((Date.now() - standby.at) / 1000)}s ago` : '-';
-        const lines = [waveNote(`standby  ${standby.on ? standby.state : 'off'}${standby.pinned ? ' (pinned)' : ''}`)];
-        if(standby.id) lines.push(`  ${dim('model')}    ${standby.id}${standby.name && standby.name !== standby.id ? ` (${standby.name})` : ''}${standby.servedBy ? `, served by ${standby.servedBy}` : ''}`);
-        if(standby.state === 'ready') lines.push(`  ${dim('probe')}    answered in ${fmtMs(standby.ms)}, tool calls ${standby.toolOk ? 'work' : 'not seen (usable as a chat model only)'}, ${age}`);
-        if(standby.error) lines.push(`  ${dim('error')}    ${standby.error}`);
-        if(standby.bad.size) lines.push(`  ${dim('set aside')} ${[...standby.bad.keys()].join(', ')} (failed their probe, retried in 10 min)`);
-        lines.push(`  ${dim('use')}      /standby switch, spawn_agent with model "standby"; /standby probe | on | off | MODEL | auto`);
-        return lines.join('\n');
+        const age = standby.at ? `${Math.round((Date.now() - standby.at) / 1000)}s ago` : "-";
+        const lines = [waveNote(`standby  ${standby.on ? standby.state : "off"}${standby.pinned ? " (pinned)" : ""}`)];
+        if(standby.id)
+          lines.push(`  ${dim("model")}    ${standby.id}${standby.name && standby.name !== standby.id ? ` (${standby.name})` : ""}${standby.servedBy ? `, served by ${standby.servedBy}` : ""}`);
+        if(standby.state === "ready") lines.push(`  ${dim("probe")}    answered in ${fmtMs(standby.ms)}, tool calls ${standby.toolOk ? "work" : "not seen (usable as a chat model only)"}, ${age}`);
+        if(standby.error) lines.push(`  ${dim("error")}    ${standby.error}`);
+        if(standby.bad.size) lines.push(`  ${dim("set aside")} ${[...standby.bad.keys()].join(", ")} (failed their probe, retried in 10 min)`);
+        lines.push(`  ${dim("use")}      /standby switch, spawn_agent with model "standby"; /standby probe | on | off | MODEL | auto`);
+        return lines.join("\n");
       };
 
       if(!arg) return void console.log(show());
 
-      if(arg === 'off') {
+      if(arg === "off") {
         standby.on = false;
-        standby.state = 'off';
+        standby.state = "off";
         return void console.log(show());
       }
 
-      if(arg === 'switch') {
-        if(!standbyReady()) return void console.log(red('error: no standby model is ready (/standby probe)'));
+      if(arg === "switch") {
+        if(!standbyReady()) return void console.log(red("error: no standby model is ready (/standby probe)"));
         const from = opts.model;
         standbyHook.switchTo(standby.id);
         console.log(`${waveNote(`switched ${from} -> ${opts.model}, the conversation is kept`)}`);
@@ -6582,270 +7511,326 @@ const runLineNow = async line => {
         return;
       }
 
-      if(arg === 'on' || arg === 'probe' || arg === 'auto' || (arg && !['on', 'probe', 'auto'].includes(arg))) {
+      if(arg === "on" || arg === "probe" || arg === "auto" || (arg && !["on", "probe", "auto"].includes(arg))) {
         standby.on = true;
-        if(arg === 'auto') standby.pinned = null;
-        else if(arg !== 'on' && arg !== 'probe') {
+        if(arg === "auto") standby.pinned = null;
+        else if(arg !== "on" && arg !== "probe") {
           if(unavailableModels.has(arg)) return void console.log(red(`error: ${arg} has no key or is disabled in the gateway`));
           standby.pinned = arg;
           standby.bad.delete(arg);
         }
 
-        console.log(note('probing ...'));
+        console.log(note("probing ..."));
         await refreshStandby(true);
         return void console.log(show());
       }
     }
 
-    if(prompt === '/skill' || prompt.startsWith('/skill ')) {
-      const [first = '', ...more] = prompt.slice('/skill'.length).trim().split(/\s+/).filter(Boolean);
-      const loadedNames = () => agent.messages.filter(m => m.role === 'user' && typeof m.content === 'string' && m.content.startsWith('(skill "')).map(m => /^\(skill "([^"]+)"/.exec(m.content)[1]);
+    if(prompt === "/skill" || prompt.startsWith("/skill ")) {
+      const [first = "", ...more] = prompt.slice("/skill".length).trim().split(/\s+/).filter(Boolean);
+      const loadedNames = () => agent.messages.filter(m => m.role === "user" && typeof m.content === "string" && m.content.startsWith('(skill "')).map(m => /^\(skill "([^"]+)"/.exec(m.content)[1]);
 
       if(!first) {
         const all = listSkills();
-        if(!all.length) return void console.log(note(`no skills: ${skillDirs().map(d => d.path).join(' or ')} hold SKILL.md directories`));
+        if(!all.length)
+          return void console.log(
+            note(
+              `no skills: ${skillDirs()
+                .map(d => d.path)
+                .join(" or ")} hold SKILL.md directories`,
+            ),
+          );
 
         const have = new Set(loadedNames());
         const w = listWidth();
-        const lines = compactTable([['skill', 'from', 'description'], ...all.map(sk => [`${have.has(sk.name) ? '● ' : ''}${sk.name}`, sk.source, sk.description || '-'])], w, 2, [28, 6, 0], (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : c === 0 ? fgHex(ACCENT, text) : dim(text)));
-        console.log(`${waveNote(`${all.length} skills${have.size ? `, ${have.size} loaded (●)` : ''}`)}\n${lines.join('\n')}\n${dim('/skill NAME [request] loads one, /skill off NAME unloads it')}`);
+        const lines = compactTable(
+          [["skill", "from", "description"], ...all.map(sk => [`${have.has(sk.name) ? "● " : ""}${sk.name}`, sk.source, sk.description || "-"])],
+          w,
+          2,
+          [28, 6, 0],
+          (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : c === 0 ? fgHex(ACCENT, text) : dim(text)),
+        );
+        console.log(`${waveNote(`${all.length} skills${have.size ? `, ${have.size} loaded (●)` : ""}`)}\n${lines.join("\n")}\n${dim("/skill NAME [request] loads one, /skill off NAME unloads it")}`);
         return;
       }
 
-      if(first === 'loaded') return void console.log(loadedNames().length ? loadedNames().join(', ') : '(no skill loaded)');
+      if(first === "loaded") return void console.log(loadedNames().length ? loadedNames().join(", ") : "(no skill loaded)");
 
-      if(first === 'off' || first === 'unload') {
+      if(first === "off" || first === "unload") {
         const marker = more[0] ? skillMarker(more[0]) : '(skill "';
         const before = agent.messages.length;
-        for(let i = agent.messages.length - 1; i >= 0; i--) if(agent.messages[i].role === 'user' && typeof agent.messages[i].content === 'string' && agent.messages[i].content.startsWith(marker)) agent.messages.splice(i, 1);
-        if(agent.messages.length === before) return void console.log(dim(more[0] ? `(skill "${more[0]}" is not loaded)` : '(no skill loaded)'));
+        for(let i = agent.messages.length - 1; i >= 0; i--)
+          if(agent.messages[i].role === "user" && typeof agent.messages[i].content === "string" && agent.messages[i].content.startsWith(marker)) agent.messages.splice(i, 1);
+        if(agent.messages.length === before) return void console.log(dim(more[0] ? `(skill "${more[0]}" is not loaded)` : "(no skill loaded)"));
         saveSession();
-        return void console.log(waveNote(`unloaded ${before - agent.messages.length} skill${before - agent.messages.length > 1 ? 's' : ''}`));
+        return void console.log(waveNote(`unloaded ${before - agent.messages.length} skill${before - agent.messages.length > 1 ? "s" : ""}`));
       }
 
       const sk = findSkill(first);
       if(!sk) return void console.log(red(`error: no skill "${first}" (/skill lists them)`));
-      if(sk.ambiguous) return void console.log(red(`error: "${first}" matches ${sk.ambiguous.join(', ')}`));
+      if(sk.ambiguous) return void console.log(red(`error: "${first}" matches ${sk.ambiguous.join(", ")}`));
 
       /* the newest copy replaces an older one, so reloading does not pile up */
-      for(let i = agent.messages.length - 1; i >= 0; i--) if(agent.messages[i].role === 'user' && typeof agent.messages[i].content === 'string' && agent.messages[i].content.startsWith(skillMarker(sk.name))) agent.messages.splice(i, 1);
-      agent.messages.push({ role: 'user', content: skillMessage(sk) });
+      for(let i = agent.messages.length - 1; i >= 0; i--)
+        if(agent.messages[i].role === "user" && typeof agent.messages[i].content === "string" && agent.messages[i].content.startsWith(skillMarker(sk.name))) agent.messages.splice(i, 1);
+      agent.messages.push({ role: "user", content: skillMessage(sk) });
       saveSession();
-      console.log(waveNote(`skill ${sk.name} loaded (${fmtNum(sk.body.length)} chars${sk.cut ? ', cut' : ''}) from ${sk.path}`));
+      console.log(waveNote(`skill ${sk.name} loaded (${fmtNum(sk.body.length)} chars${sk.cut ? ", cut" : ""}) from ${sk.path}`));
 
       /* /skill NAME request...: then the request is an ordinary prompt */
-      if(more.length) return runLine(more.join(' '));
+      if(more.length) return runLine(more.join(" "));
       return;
     }
 
-    if(prompt === '/config' || prompt.startsWith('/config ')) {
-      const [verb = '', key, ...value] = prompt.slice('/config'.length).trim().split(/\s+/).filter(Boolean);
+    if(prompt === "/config" || prompt.startsWith("/config ")) {
+      const [verb = "", key, ...value] = prompt.slice("/config".length).trim().split(/\s+/).filter(Boolean);
 
-      if(verb === 'set' || verb === 'unset') {
-        if(!key) return void console.log(`usage: /config ${verb} KEY${verb === 'set' ? ' VALUE' : ''}   (${Object.keys(SETTINGS).join(', ')})`);
-        const err = verb === 'set' ? (value.length ? setSetting(key, value.join(' ')) : `usage: /config set ${key} VALUE`) : unsetSetting(key);
+      if(verb === "set" || verb === "unset") {
+        if(!key) return void console.log(`usage: /config ${verb} KEY${verb === "set" ? " VALUE" : ""}   (${Object.keys(SETTINGS).join(", ")})`);
+        const err = verb === "set" ? (value.length ? setSetting(key, value.join(" ")) : `usage: /config set ${key} VALUE`) : unsetSetting(key);
         if(err) return void console.log(red(`error: ${err}`));
-        return void console.log(waveNote(`${verb === 'set' ? `${key} = ${value.join(' ')}` : `${key} unset`} in ${settingsPath()}, used by the next start (a command-line option still wins)`));
+        return void console.log(waveNote(`${verb === "set" ? `${key} = ${value.join(" ")}` : `${key} unset`} in ${settingsPath()}, used by the next start (a command-line option still wins)`));
       }
 
-      if(verb) return void console.log('usage: /config [set KEY VALUE|unset KEY]');
+      if(verb) return void console.log("usage: /config [set KEY VALUE|unset KEY]");
 
       const saved = globalSettings();
-      const rows = Object.keys(SETTINGS).map(k => [k, k in saved ? String(saved[k]) : dim('-'), String(opts[k] ?? '')]);
-      return void console.log(`${waveNote(`config  ${configDir()}`)}\n${formatTable([['setting', 'saved', 'now'], ...rows])}\n${dim('settings.json holds defaults for the options, delegates.json what the sub-agent models did')}`);
+      const rows = Object.keys(SETTINGS).map(k => [k, k in saved ? String(saved[k]) : dim("-"), String(opts[k] ?? "")]);
+      return void console.log(
+        `${waveNote(`config  ${configDir()}`)}\n${formatTable([["setting", "saved", "now"], ...rows])}\n${dim("settings.json holds defaults for the options, delegates.json what the sub-agent models did")}`,
+      );
     }
 
-    if(prompt === '/agents' || prompt.startsWith('/agents ')) {
-      const [verb = 'list', arg] = prompt.slice('/agents'.length).trim().split(/\s+/).filter(Boolean);
+    if(prompt === "/agents" || prompt.startsWith("/agents ")) {
+      const [verb = "list", arg] = prompt.slice("/agents".length).trim().split(/\s+/).filter(Boolean);
       const rows = bgAgents.list();
 
-      if(verb === 'show') {
+      if(verb === "show") {
         const r = arg && bgAgents.get(arg);
-        if(!r) return void console.log(arg ? red(`error: no sub-agent ${arg}`) : 'usage: /agents show ID');
-        return void console.log(`${r.id}  ${r.kind}  ${r.state === 'running' ? 'running' : r.ok ? 'done' : 'failed'}  ${(r.ms / 1000).toFixed(0)} s\n${dim('task')}  ${r.task}\n${r.state === 'running' ? dim('no result yet') : r.text}`);
+        if(!r) return void console.log(arg ? red(`error: no sub-agent ${arg}`) : "usage: /agents show ID");
+        return void console.log(
+          `${r.id}  ${r.kind}  ${r.state === "running" ? "running" : r.ok ? "done" : "failed"}  ${(r.ms / 1000).toFixed(0)} s\n${dim("task")}  ${r.task}\n${r.state === "running" ? dim("no result yet") : r.text}`,
+        );
       }
 
-      const states = { running: r => r.state === 'running', done: r => r.state !== 'running' && r.ok, failed: r => r.state !== 'running' && !r.ok };
-      const pick = verb === 'list' ? states[arg] : null;
-      if(verb !== 'list' || (arg && !pick)) return void console.log('usage: /agents [list [running|done|failed]|show ID]');
+      const states = { running: r => r.state === "running", done: r => r.state !== "running" && r.ok, failed: r => r.state !== "running" && !r.ok };
+      const pick = verb === "list" ? states[arg] : null;
+      if(verb !== "list" || (arg && !pick)) return void console.log("usage: /agents [list [running|done|failed]|show ID]");
 
       const shown = pick ? rows.filter(pick) : rows;
-      if(!shown.length) return void console.log(note(rows.length ? `no ${arg} sub-agents` : 'no background sub-agents (spawn_agent with background: true starts one)'));
+      if(!shown.length) return void console.log(note(rows.length ? `no ${arg} sub-agents` : "no background sub-agents (spawn_agent with background: true starts one)"));
 
-      return void console.log(formatTable([['id', 'kind', 'state', 's', 'task'], ...shown.map(r => [r.id, r.kind, r.state === 'running' ? 'running' : r.ok ? 'done' : 'failed', String((r.ms / 1000).toFixed(0)), r.task.slice(0, 60)])]));
+      return void console.log(
+        formatTable([
+          ["id", "kind", "state", "s", "task"],
+          ...shown.map(r => [r.id, r.kind, r.state === "running" ? "running" : r.ok ? "done" : "failed", String((r.ms / 1000).toFixed(0)), r.task.slice(0, 60)]),
+        ]),
+      );
     }
 
-    if(prompt === '/delegate' || prompt.startsWith('/delegate ')) {
-      const [verb = '', ...rest] = prompt.slice('/delegate'.length).trim().split(/\s+/).filter(Boolean);
+    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) {
+      const [verb = "", ...rest] = prompt.slice("/delegate".length).trim().split(/\s+/).filter(Boolean);
       /* `ollama/MODEL` is a model of the local Ollama server whatever the primary's provider is: keyed `ollama:MODEL` */
-      const key = id => (/^ollama\//.test(id) ? `ollama:${plainModel(id)}` : (id = plainModel(id)).includes(':') && /^(openai|freellm|ollama|bridge|gemini):/.test(id) ? id : delegateKey(opts, id));
-      const plain = id => id.replace(/^[a-z]+:/, '');
+      const key = id => (/^ollama\//.test(id) ? `ollama:${plainModel(id)}` : (id = plainModel(id)).includes(":") && /^(openai|freellm|ollama|bridge|gemini):/.test(id) ? id : delegateKey(opts, id));
+      const plain = id => id.replace(/^[a-z]+:/, "");
       const refreshPrompt = () => {
         if(isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
-        else if(agent.messages[0]?.role === 'system') agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
+        else if(agent.messages[0]?.role === "system") agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
       };
 
-      if(verb === 'on' || verb === 'off') {
-        delegates.enabled = verb === 'on';
+      if(verb === "on" || verb === "off") {
+        delegates.enabled = verb === "on";
         refreshPrompt();
-        return void console.log(waveNote(`delegation ${verb}${verb === 'on' ? '' : ': the model is no longer told it may delegate, spawn_agent still works'}`));
+        return void console.log(waveNote(`delegation ${verb}${verb === "on" ? "" : ": the model is no longer told it may delegate, spawn_agent still works"}`));
       }
 
-      if(verb === 'add') {
-        if(!rest[0]) return void console.log('usage: /delegate add MODEL [docs|build|summary|repetitive|other ...]  (the kinds it is pinned for)');
+      if(verb === "add") {
+        if(!rest[0]) return void console.log("usage: /delegate add MODEL [docs|build|summary|repetitive|other ...]  (the kinds it is pinned for)");
         const kinds = rest.slice(1).filter(k => KINDS.includes(k));
         delegates.add(key(rest[0]), kinds);
         delegateCache.at = 0;
         refreshPrompt();
-        return void console.log(waveNote(`${rest[0]} is a delegate${kinds.length ? ` for ${kinds.join(', ')}` : ''}`));
+        return void console.log(waveNote(`${rest[0]} is a delegate${kinds.length ? ` for ${kinds.join(", ")}` : ""}`));
       }
 
-      if(verb === 'remove' || verb === 'ban' || verb === 'unban') {
+      if(verb === "remove" || verb === "ban" || verb === "unban") {
         if(!rest[0]) return void console.log(`usage: /delegate ${verb} MODEL`);
-        if(verb === 'remove') delegates.remove(key(rest[0]));
-        else delegates.ban(key(rest[0]), verb === 'ban');
+        if(verb === "remove") delegates.remove(key(rest[0]));
+        else delegates.ban(key(rest[0]), verb === "ban");
         delegateCache.at = 0;
         refreshPrompt();
-        return void console.log(waveNote(`${rest[0]} ${verb === 'remove' ? 'removed from the delegates set by hand' : verb === 'ban' ? 'will not get delegated work' : 'may get delegated work again'}`));
+        return void console.log(
+          waveNote(`${rest[0]} ${verb === "remove" ? "removed from the delegates set by hand" : verb === "ban" ? "will not get delegated work" : "may get delegated work again"}`),
+        );
       }
 
-      if(verb === 'pin') {
-        if(!KINDS.includes(rest[0])) return void console.log(`usage: /delegate pin ${KINDS.join('|')} [MODEL]  (no MODEL unpins)`);
+      if(verb === "pin") {
+        if(!KINDS.includes(rest[0])) return void console.log(`usage: /delegate pin ${KINDS.join("|")} [MODEL]  (no MODEL unpins)`);
         delegates.pin(rest[0], rest[1] ? key(rest[1]) : null);
         return void console.log(waveNote(rest[1] ? `${rest[1]} leads for ${rest[0]}` : `${rest[0]} is chosen by memory again`));
       }
 
-      if(verb === 'good' || verb === 'bad') {
-        const target = rest[0] ? { id: key(rest[0]), kind: rest[1] && KINDS.includes(rest[1]) ? rest[1] : lastDelegate?.kind ?? 'other' } : lastDelegate;
-        if(!target) return void console.log(red('error: no delegated run yet (or name a model: /delegate good MODEL [KIND])'));
-        delegates.vote(target.id, target.kind, verb === 'good' ? 1 : -1);
+      if(verb === "good" || verb === "bad") {
+        const target = rest[0] ? { id: key(rest[0]), kind: rest[1] && KINDS.includes(rest[1]) ? rest[1] : (lastDelegate?.kind ?? "other") } : lastDelegate;
+        if(!target) return void console.log(red("error: no delegated run yet (or name a model: /delegate good MODEL [KIND])"));
+        delegates.vote(target.id, target.kind, verb === "good" ? 1 : -1);
         return void console.log(waveNote(`noted: ${plain(target.id)} did ${verb} work for ${target.kind}`));
       }
 
-      if(verb === 'forget') {
+      if(verb === "forget") {
         delegates.forget();
-        return void console.log(waveNote('the memory of delegated runs is cleared (set-by-hand delegates stay)'));
+        return void console.log(waveNote("the memory of delegated runs is cleared (set-by-hand delegates stay)"));
       }
 
-      if(verb) return void console.log('usage: /delegate [on|off|add MODEL [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget]');
+      if(verb) return void console.log("usage: /delegate [on|off|add MODEL [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget]");
 
       const cands = await delegateCandidates(opts);
-      const lines = [waveNote(`delegation  ${delegates.enabled ? (delegateNotesOn ? 'on, the model is told it may delegate' : 'on, but off for this provider or mode') : 'off'}`)];
+      const lines = [waveNote(`delegation  ${delegates.enabled ? (delegateNotesOn ? "on, the model is told it may delegate" : "on, but off for this provider or mode") : "off"}`)];
 
       for(const kind of KINDS) {
-        const ranked = delegates.rank(kind, cands.map(id => delegateKey(opts, id))).slice(0, 3);
-        lines.push(`  ${dim(kind.padEnd(11))}${ranked.length ? ranked.map(r => `${plain(r.id)}${r.pinned ? ' (pinned)' : ''}${r.tried ? ` ${r.ok}/${r.ok + r.fail}` : ''}`).join(', ') : '(no candidate: the primary model does it itself)'}`);
+        const ranked = delegates
+          .rank(
+            kind,
+            cands.map(id => delegateKey(opts, id)),
+          )
+          .slice(0, 3);
+        lines.push(
+          `  ${dim(kind.padEnd(11))}${ranked.length ? ranked.map(r => `${plain(r.id)}${r.pinned ? " (pinned)" : ""}${r.tried ? ` ${r.ok}/${r.ok + r.fail}` : ""}`).join(", ") : "(no candidate: the primary model does it itself)"}`,
+        );
       }
 
       const peerList = findPeers({ root: opts.root, selfPid: getpid(), all: true });
-      lines.push(`  ${dim('workers'.padEnd(11))}${peerList.length ? peerList.map(p => `${p.name} (${p.provider}/${p.model}${p.worker ? '' : ', not a worker: no /reset'})`).join(', ') : `(none on this project: phalanx --worker --provider gemini --root ${opts.root})`}`);
+      lines.push(
+        `  ${dim("workers".padEnd(11))}${peerList.length ? peerList.map(p => `${p.name} (${p.provider}/${p.model}${p.worker ? "" : ", not a worker: no /reset"})`).join(", ") : `(none on this project: phalanx --worker --provider gemini --root ${opts.root})`}`,
+      );
 
       const mem = memoryLines(delegates, fmtMs);
-      if(mem.length) lines.push('', dim('memory:'), ...mem.map(l => `  ${l}`));
-      if(delegates.data.banned.length) lines.push('', `${dim('banned')}  ${delegates.data.banned.map(plain).join(', ')}`);
-      lines.push('', dim(`candidates are found on the ${opts.provider === 'openai' ? 'gateway' : 'Ollama host'}: reliable, fast, tool-capable, not the strongest; /delegate add MODEL pins your own. File: ${configDir()}/delegates.json`));
-      return void console.log(lines.join('\n'));
+      if(mem.length) lines.push("", dim("memory:"), ...mem.map(l => `  ${l}`));
+      if(delegates.data.banned.length) lines.push("", `${dim("banned")}  ${delegates.data.banned.map(plain).join(", ")}`);
+      lines.push(
+        "",
+        dim(
+          `candidates are found on the ${opts.provider === "openai" ? "gateway" : "Ollama host"}: reliable, fast, tool-capable, not the strongest; /delegate add MODEL pins your own. File: ${configDir()}/delegates.json`,
+        ),
+      );
+      return void console.log(lines.join("\n"));
     }
 
-    if(prompt === '/restart' || prompt === '/restart force') {
-      const force = prompt === '/restart force';
-      console.log(waveNote(force ? 'restarting now with the current session state (no check)' : 'restarting with the current session state'));
+    if(prompt === "/restart" || prompt === "/restart force") {
+      const force = prompt === "/restart force";
+      console.log(waveNote(force ? "restarting now with the current session state (no check)" : "restarting with the current session state"));
       console.log(red(await restartHook(force ? { force } : undefined)));
       return;
     }
 
-    if(prompt === '/route' || prompt.startsWith('/route ')) {
-      const arg = prompt.slice('/route'.length).trim();
-      if(!gateway?.enabled) return void console.log(note('/route needs a gateway that routes: --provider freellm, or a chat-bridge'));
-      if(keyScope.models && arg && arg !== 'list' && arg !== 'new') return void console.log(red(`error: the model selection is restricted to the keys ${keyScope.ids.join(', ')}, the gateway's own routing would leave it (/model key:off lifts it)`));
+    if(prompt === "/route" || prompt.startsWith("/route ")) {
+      const arg = prompt.slice("/route".length).trim();
+      if(!gateway?.enabled) return void console.log(note("/route needs a gateway that routes: --provider freellm, or a chat-bridge"));
+      if(keyScope.models && arg && arg !== "list" && arg !== "new")
+        return void console.log(red(`error: the model selection is restricted to the keys ${keyScope.ids.join(", ")}, the gateway's own routing would leave it (/model key:off lifts it)`));
 
       const last = agent.stats.last();
-      const sticky = opts.sessionId ? `x-session-id ${opts.sessionId}` : '-';
+      const sticky = opts.sessionId ? `x-session-id ${opts.sessionId}` : "-";
 
       if(!arg) {
         const axis = /^auto:(smart|fast|cheap|reliable|balanced)$/.exec(opts.model)?.[1];
-        const mode = opts.model === 'auto' ? 'the active fallback chain' : axis ? `all models, ${ROUTE_AXES.find(([n]) => n === axis)[1]}` : opts.model.startsWith('auto:') ? `profile "${opts.model.slice(5)}"` : 'pinned: only this model, no failover to others';
-        return void console.log([
-          `${waveNote(`routing  ${opts.model}`)}`,
-          `  ${dim('means')}    ${mode}`,
-          `  ${dim('last')}     ${last ? `${routeLine(last.meta ?? last)}${last.fallbacks ? ` (${last.fallbacks} fallback${last.fallbacks > 1 ? 's' : ''} before it)` : ''}` : '(no reply yet)'}`,
-          `  ${dim('sticky')}   ${sticky}`,
-          `  ${dim('change')}   /route list, /route smart|fast|cheap|reliable|balanced|auto, /route profile NAME, /route MODEL`,
-        ].join('\n'));
+        const mode =
+          opts.model === "auto"
+            ? "the active fallback chain"
+            : axis
+              ? `all models, ${ROUTE_AXES.find(([n]) => n === axis)[1]}`
+              : opts.model.startsWith("auto:")
+                ? `profile "${opts.model.slice(5)}"`
+                : "pinned: only this model, no failover to others";
+        return void console.log(
+          [
+            `${waveNote(`routing  ${opts.model}`)}`,
+            `  ${dim("means")}    ${mode}`,
+            `  ${dim("last")}     ${last ? `${routeLine(last.meta ?? last)}${last.fallbacks ? ` (${last.fallbacks} fallback${last.fallbacks > 1 ? "s" : ""} before it)` : ""}` : "(no reply yet)"}`,
+            `  ${dim("sticky")}   ${sticky}`,
+            `  ${dim("change")}   /route list, /route smart|fast|cheap|reliable|balanced|auto, /route profile NAME, /route MODEL`,
+          ].join("\n"),
+        );
       }
 
       const remote = await client.listModels().catch(() => []);
 
-      if(arg === 'list') {
-        const profiles = remote.filter(m => m.name.startsWith('auto:'));
-        const rows = [['route', 'what it does', 'now']];
-        rows.push(['auto', 'the gateway\'s active fallback chain', opts.model === 'auto' ? '◀' : '']);
-        for(const [name, text] of ROUTE_AXES) rows.push([`/route ${name}`, text, opts.model === `auto:${name}` ? '◀' : '']);
-        for(const m of profiles.filter(m => !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name))) rows.push([`/route profile ${m.name.slice(5)}`, `named chain${m.available ? '' : ' (nothing can serve it now)'}`, opts.model === m.name ? '◀' : '']);
-        rows.push(['/route MODEL', 'pin one model; no failover to others', !opts.model.startsWith('auto') && opts.model !== 'fusion' ? '◀' : '']);
+      if(arg === "list") {
+        const profiles = remote.filter(m => m.name.startsWith("auto:"));
+        const rows = [["route", "what it does", "now"]];
+        rows.push(["auto", "the gateway's active fallback chain", opts.model === "auto" ? "◀" : ""]);
+        for(const [name, text] of ROUTE_AXES) rows.push([`/route ${name}`, text, opts.model === `auto:${name}` ? "◀" : ""]);
+        for(const m of profiles.filter(m => !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name)))
+          rows.push([`/route profile ${m.name.slice(5)}`, `named chain${m.available ? "" : " (nothing can serve it now)"}`, opts.model === m.name ? "◀" : ""]);
+        rows.push(["/route MODEL", "pin one model; no failover to others", !opts.model.startsWith("auto") && opts.model !== "fusion" ? "◀" : ""]);
         return void console.log(formatTable(rows));
       }
 
-      if(arg === 'new') {
+      if(arg === "new") {
         opts.sessionId = `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
         client.extraHeaders = gatewayHeaders(opts.sessionId);
         return void console.log(waveNote(`sticky routing restarts: ${opts.sessionId}`));
       }
 
       const target = routeTarget(arg);
-      const ok = target === 'auto' || target === 'fusion' || remote.some(m => m.name === target) || ROUTE_AXES.some(([n]) => `auto:${n}` === target);
+      const ok = target === "auto" || target === "fusion" || remote.some(m => m.name === target) || ROUTE_AXES.some(([n]) => `auto:${n}` === target);
       if(!ok) return void console.log(red(`error: the gateway does not list "${target}" (/route list; a profile is /route profile NAME)`));
 
       opts.model = client.model = target;
       repl.setPromptName(target);
       control?.update({ model: target });
       await updateCtxWindow();
-      return void console.log(waveNote(`routing: ${target}${!target.startsWith('auto') && target !== 'fusion' ? ' (pinned, the gateway will not switch to another model)' : ''}`));
+      return void console.log(waveNote(`routing: ${target}${!target.startsWith("auto") && target !== "fusion" ? " (pinned, the gateway will not switch to another model)" : ""}`));
     }
 
-    if(prompt === '/compact' || prompt.startsWith('/compact ')) {
-      const keep = prompt.slice('/compact'.length).trim();
+    if(prompt === "/compact" || prompt.startsWith("/compact ")) {
+      const keep = prompt.slice("/compact".length).trim();
       await compactHook(agent.messages, { force: true, keepTurns: keep ? +keep : undefined });
       return;
     }
 
-    if(prompt === '/handoff-model' || prompt.startsWith('/handoff-model ')) {
-      const arg = prompt.slice('/handoff-model'.length).trim();
+    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) {
+      const arg = prompt.slice("/handoff-model".length).trim();
       const now = opts.handoffModel ?? HANDOFF_MODEL;
 
-      if(!arg) return void console.log(waveNote(`handoff model: ${now}${opts.handoffModel ? '' : ' (default)'} - it writes the summaries of /handoff, /compact, /brief and the failover handoff; /handoff-model NAME|default changes it, Tab completes the local ollama models`));
+      if(!arg)
+        return void console.log(
+          waveNote(
+            `handoff model: ${now}${opts.handoffModel ? "" : " (default)"} - it writes the summaries of /handoff, /compact, /brief and the failover handoff; /handoff-model NAME|default changes it, Tab completes the local ollama models`,
+          ),
+        );
 
-      if(arg === 'default') {
+      if(arg === "default") {
         opts.handoffModel = undefined;
         saveSession();
         return void console.log(waveNote(`handoff model: ${HANDOFF_MODEL} (default)`));
       }
 
       const have = ollamaModels();
-      if(have && !have.some(m => m === arg || m === `${arg}:latest`)) return void console.log(red(`error: "${arg}" is not installed in ollama (ollama list): ${have.join(', ') || 'none'}`));
+      if(have && !have.some(m => m === arg || m === `${arg}:latest`)) return void console.log(red(`error: "${arg}" is not installed in ollama (ollama list): ${have.join(", ") || "none"}`));
 
       opts.handoffModel = arg;
       saveSession();
-      return void console.log(waveNote(`handoff model: ${arg}${have ? '' : ' (ollama list did not answer, not checked)'}`));
+      return void console.log(waveNote(`handoff model: ${arg}${have ? "" : " (ollama list did not answer, not checked)"}`));
     }
 
-    if(prompt === '/brief' || prompt.startsWith('/brief ')) {
-      const arg = prompt.slice('/brief'.length).trim();
+    if(prompt === "/brief" || prompt.startsWith("/brief ")) {
+      const arg = prompt.slice("/brief".length).trim();
 
-      if(arg === 'show') {
+      if(arg === "show") {
         const last = lastBrief(opts.root);
-        return void console.log(last ? `${last.brief}\n\n${dim(`${last.brief.length} chars, by ${last.by}, ${new Date(last.at).toLocaleString()}`)}` : note('no brief yet: /brief builds one'));
+        return void console.log(last ? `${last.brief}\n\n${dim(`${last.brief.length} chars, by ${last.by}, ${new Date(last.at).toLocaleString()}`)}` : note("no brief yet: /brief builds one"));
       }
 
       /* /brief save [FILE]: the last brief to a file (FILE relative to the working directory, else <YYYY-MM-DD-HHMMSS>-brief.txt there) */
-      if(arg === 'save' || arg.startsWith('save ')) {
+      if(arg === "save" || arg.startsWith("save ")) {
         const last = lastBrief(opts.root);
-        if(!last) return void console.log(note('no brief yet: /brief builds one'));
+        if(!last) return void console.log(note("no brief yet: /brief builds one"));
 
-        const given = expandHome(unquote(arg.slice('save'.length).trim()));
-        const ts = new Date().toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-        const path = given ? (given.startsWith('/') ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-brief.txt`;
-        const f = fopen(path, 'w');
+        const given = expandHome(unquote(arg.slice("save".length).trim()));
+        const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
+        const path = given ? (given.startsWith("/") ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-brief.txt`;
+        const f = fopen(path, "w");
         if(!f) return void console.log(red(`(cannot write ${path})`));
 
         f.puts(`${last.brief}\n`);
@@ -6855,13 +7840,17 @@ const runLineNow = async line => {
 
       /* /brief from FILE [CHARS]: only the doc files FILE names (and those name), no tree, no source */
       const fromM = /^from\s+(\S.*?)(?:\s+(\d+))?$/.exec(arg);
-      if(/^from(\s|$)/.test(arg) && !fromM) return void console.log(note('usage: /brief from FILE [CHARS]'));
+      if(/^from(\s|$)/.test(arg) && !fromM) return void console.log(note("usage: /brief from FILE [CHARS]"));
       const fromFile = fromM ? expandHome(unquote(fromM[1])) : null;
       const explore = /^explore(\s|$)/.test(arg);
-      const sizeArg = fromM ? (fromM[2] ?? '') : explore ? arg.slice('explore'.length).trim() : arg;
+      const sizeArg = fromM ? (fromM[2] ?? "") : explore ? arg.slice("explore".length).trim() : arg;
       const chars = /^\d+$/.test(sizeArg) ? +sizeArg : briefSize(ctxWindowNow ?? opts.numCtx);
       const model = opts.handoffModel ?? HANDOFF_MODEL;
-      console.log(waveNote(`brief: ${chars} chars for ${opts.model}${/^\d+$/.test(sizeArg) ? '' : ` (a ${fmtNum(ctxWindowNow ?? opts.numCtx)}-token window)`}, ${explore ? 'explored' : fromFile ? `from the files named in ${relPaths(fromFile)}, condensed` : 'condensed'} by ${model} ...`));
+      console.log(
+        waveNote(
+          `brief: ${chars} chars for ${opts.model}${/^\d+$/.test(sizeArg) ? "" : ` (a ${fmtNum(ctxWindowNow ?? opts.numCtx)}-token window)`}, ${explore ? "explored" : fromFile ? `from the files named in ${relPaths(fromFile)}, condensed` : "condensed"} by ${model} ...`,
+        ),
+      );
 
       let cancelled = false;
       agent.abortRef.current = () => {
@@ -6876,10 +7865,17 @@ const runLineNow = async line => {
       let steps = null;
       try {
         steps = stepLog(relPaths(`brief ${arg}`.trim()));
-        const watch = { show: relPaths, onError: e => (briefError = e), onProgress: l => steps.add(relPaths(l)), onStep: ev => steps.onStep(ev.text ? { ...ev, text: relPaths(ev.text) } : ev), register: stop => (stopBrief = stop), onClient: c => watchNet(traceChat(c, localTrace('brief')), 'brief') };
+        const watch = {
+          show: relPaths,
+          onError: e => (briefError = e),
+          onProgress: l => steps.add(relPaths(l)),
+          onStep: ev => steps.onStep(ev.text ? { ...ev, text: relPaths(ev.text) } : ev),
+          register: stop => (stopBrief = stop),
+          onClient: c => watchNet(traceChat(c, localTrace("brief")), "brief"),
+        };
         if(fromFile) {
           const x = await briefFrom(fromFile, { size: chars, model, host: opts.host, port: opts.port, cwd: opts.root, ...watch });
-          if(x?.missing.length) console.log(note(`not found or not a doc: ${relPaths(x.missing.slice(0, 8).join(', '))}${x.missing.length > 8 ? ` (+${x.missing.length - 8})` : ''}`));
+          if(x?.missing.length) console.log(note(`not found or not a doc: ${relPaths(x.missing.slice(0, 8).join(", "))}${x.missing.length > 8 ? ` (+${x.missing.length - 8})` : ""}`));
           if(x && !x.brief) return void console.log(note(`${relPaths(fromFile)} names no readable doc files`));
           if(x) {
             storeBrief(opts.root, x.brief, model);
@@ -6891,65 +7887,85 @@ const runLineNow = async line => {
           if(x) {
             storeBrief(opts.root, x.brief, model);
             r = { brief: x.brief, files: x.reads, by: model, explored: x };
-          } else if(!cancelled) console.log(note('explore failed, condensing the documents instead'));
+          } else if(!cancelled) console.log(note("explore failed, condensing the documents instead"));
         }
-        if(!cancelled && !fromFile) r ??= await buildBrief(opts.root, { onError: e => (briefError = e), size: chars, model, host: opts.host, port: opts.port, refresh: arg === 'refresh', onProgress: line => steps.add(line), onStep: steps.onStep, register: stop => (stopBrief = stop), onClient: c => watchNet(traceChat(c, localTrace('brief')), 'brief') });
+        if(!cancelled && !fromFile)
+          r ??= await buildBrief(opts.root, {
+            onError: e => (briefError = e),
+            size: chars,
+            model,
+            host: opts.host,
+            port: opts.port,
+            refresh: arg === "refresh",
+            onProgress: line => steps.add(line),
+            onStep: steps.onStep,
+            register: stop => (stopBrief = stop),
+            onClient: c => watchNet(traceChat(c, localTrace("brief")), "brief"),
+          });
       } finally {
         steps?.close();
         agent.abortRef.current = null;
       }
 
-      if(cancelled) return void console.log(waveNote('brief cancelled'));
+      if(cancelled) return void console.log(waveNote("brief cancelled"));
       if(!r) {
         /* the cause, as the client raised it: "timed out after 4m" means the server was stuck or looping */
-        const why = briefError ? String(briefError.message ?? briefError).split('\n')[0].slice(0, 160) : [...net.records].reverse().find(x => x.label === 'brief' && x.meta.error)?.meta.error;
-        return void console.log(red(`error: ${model} failed${why ? `: ${why}` : ''} (ollama running? the model installed? another session using it?)`));
+        const why = briefError
+          ? String(briefError.message ?? briefError)
+              .split("\n")[0]
+              .slice(0, 160)
+          : [...net.records].reverse().find(x => x.label === "brief" && x.meta.error)?.meta.error;
+        return void console.log(red(`error: ${model} failed${why ? `: ${why}` : ""} (ollama running? the model installed? another session using it?)`));
       }
 
       /* it replaces the automatic scan, else it becomes the base messages */
-      const at = agent.messages.findIndex((m, i) => i < agent.baseMessageCount && m.role === 'user' && /^\((automatic project scan|project brief)/.test(m.content ?? ''));
-      r.brief = relPaths(r.brief);   /* safety net: paths inside the documents' own text */
+      const at = agent.messages.findIndex((m, i) => i < agent.baseMessageCount && m.role === "user" && /^\((automatic project scan|project brief)/.test(m.content ?? ""));
+      r.brief = relPaths(r.brief); /* safety net: paths inside the documents' own text */
       const content = `(project brief, compiled on request)\n\n${r.brief}`;
 
       if(at >= 0) agent.messages[at] = { ...agent.messages[at], content };
       else {
-        agent.messages.splice(agent.baseMessageCount, 0, { role: 'user', content }, { role: 'assistant', content: 'Got it - I have the project brief above.' });
+        agent.messages.splice(agent.baseMessageCount, 0, { role: "user", content }, { role: "assistant", content: "Got it - I have the project brief above." });
         agent.baseMessageCount += 2;
       }
 
       saveSession();
-      console.log(waveNote(`brief in place: ${r.brief.length} chars from ${r.files} ${r.explored ? `files read in ${r.explored.rounds} rounds, ~${fmtNum(r.explored.tokens)} tokens` : 'documents'}${r.cached ? ' (cached)' : ''}; /brief show prints it, /brief refresh rebuilds, /brief CHARS sets the size`));
+      console.log(
+        waveNote(
+          `brief in place: ${r.brief.length} chars from ${r.files} ${r.explored ? `files read in ${r.explored.rounds} rounds, ~${fmtNum(r.explored.tokens)} tokens` : "documents"}${r.cached ? " (cached)" : ""}; /brief show prints it, /brief refresh rebuilds, /brief CHARS sets the size`,
+        ),
+      );
       return;
     }
 
-    if(prompt === '/handoff' || prompt.startsWith('/handoff ')) {
-      await handoffHook(agent.messages, prompt.slice('/handoff'.length).trim());
+    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) {
+      await handoffHook(agent.messages, prompt.slice("/handoff".length).trim());
       return;
     }
 
-    if(prompt === '/tools') {
-      console.log(TOOLS.map(t => wrapHanging((t.function?.name ?? t.name).padEnd(14) + ' ', (t.function?.description ?? t.description ?? '').split('\n')[0])).join('\n'));
+    if(prompt === "/tools") {
+      console.log(TOOLS.map(t => wrapHanging((t.function?.name ?? t.name).padEnd(14) + " ", (t.function?.description ?? t.description ?? "").split("\n")[0])).join("\n"));
       return;
     }
 
-    if(prompt === '/system' || prompt.startsWith('/system ')) {
-      const arg = prompt.slice('/system'.length).trim();
-      const has = agent.messages[0]?.role === 'system';
+    if(prompt === "/system" || prompt.startsWith("/system ")) {
+      const arg = prompt.slice("/system".length).trim();
+      const has = agent.messages[0]?.role === "system";
       const defaultPrompt = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
 
-      if(!arg) return void console.log(has ? agent.messages[0].content : '(no system prompt)');
+      if(!arg) return void console.log(has ? agent.messages[0].content : "(no system prompt)");
 
       let text;
       let m;
-      if(arg === 'off') text = null;
+      if(arg === "off") text = null;
       else if((m = /^default(?:\s+(\d+)(?:-(\d+))?)?$/.exec(arg))) {
         /* optionally only lines start[-end] (1-based) of the default prompt */
-        const lines = defaultPrompt.split('\n');
-        text = m[1] ? lines.slice(m[1] - 1, m[2] ? +m[2] : +m[1]).join('\n') : defaultPrompt;
-      } else if(arg.startsWith('file ')) {
+        const lines = defaultPrompt.split("\n");
+        text = m[1] ? lines.slice(m[1] - 1, m[2] ? +m[2] : +m[1]).join("\n") : defaultPrompt;
+      } else if(arg.startsWith("file ")) {
         text = loadFile(arg.slice(5).trim());
         if(text === null) return void console.log(red(`error: cannot read ${arg.slice(5).trim()}`));
-      } else if(arg.startsWith('+')) text = (has ? agent.messages[0].content + '\n' : '') + arg.slice(1).trim();
+      } else if(arg.startsWith("+")) text = (has ? agent.messages[0].content + "\n" : "") + arg.slice(1).trim();
       else text = arg;
 
       if(text !== null && !/^default\b/.test(arg)) text = withDelegateNote(text, opts.model);
@@ -6960,28 +7976,28 @@ const runLineNow = async line => {
           agent.baseMessageCount = Math.max(0, agent.baseMessageCount - 1);
         } else agent.messages[0].content = text;
       } else if(text !== null) {
-        agent.messages.unshift({ role: 'system', content: text });
+        agent.messages.unshift({ role: "system", content: text });
         agent.baseMessageCount++;
       }
 
       saveSession();
-      console.log(text === null ? '(system prompt removed)' : `(system prompt set: ${text.length} chars)`);
+      console.log(text === null ? "(system prompt removed)" : `(system prompt set: ${text.length} chars)`);
       return;
     }
 
-    if(prompt === '/stream' || prompt === '/stream on' || prompt === '/stream off') {
-      if(prompt !== '/stream') opts.stream = prompt.endsWith('on');
-      console.log(`streaming: ${opts.stream ? 'on' : 'off'}`);
+    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") {
+      if(prompt !== "/stream") opts.stream = prompt.endsWith("on");
+      console.log(`streaming: ${opts.stream ? "on" : "off"}`);
       return;
     }
 
-    if(prompt === '/files') {
+    if(prompt === "/files") {
       console.log(agent.fileExchange.dump());
       return;
     }
 
     /* /context usage: where the model's window goes, as a grid and a table per category */
-    if(prompt === '/context' || prompt === '/context usage') {
+    if(prompt === "/context" || prompt === "/context usage") {
       const used = contextUsage({
         messages: agent.messages,
         baseMessageCount: agent.baseMessageCount,
@@ -6994,47 +8010,53 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt === '/context tools') {
+    if(prompt === "/context tools") {
       if(opts.debug) console.log(agent.messages.filter(isToolMessage));
-      else console.log(summarizeToolCalls(agent.messages) || '(no tool calls yet)');
+      else console.log(summarizeToolCalls(agent.messages) || "(no tool calls yet)");
       return;
     }
 
-    if(prompt === '/log tools') {
+    if(prompt === "/log tools") {
       const turns = agent.messages.slice(agent.baseMessageCount);
       if(opts.debug) console.log(turns.filter(isToolMessage));
-      else console.log(summarizeToolCalls(turns) || '(no tool calls yet)');
+      else console.log(summarizeToolCalls(turns) || "(no tool calls yet)");
       return;
     }
 
     /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-    if(/^\/context\s+\S/.test(prompt) && prompt !== '/context all') {
+    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") {
       const { verb, sel, rest: args } = parseContextArgs(prompt);
 
       if(!verb) {
-        console.log(note('/context [show|save|copy] SELECTION [FILE] - SELECTION is a message number as in /context all (1, #1, 1-3, 1,4, all); show opens the full text, save writes it to FILE (default <YYYY-MM-DD-HHMMSS>-context.txt in the working directory), copy puts it on the clipboard', 'info'));
+        console.log(
+          note(
+            "/context [show|save|copy] SELECTION [FILE] - SELECTION is a message number as in /context all (1, #1, 1-3, 1,4, all); show opens the full text, save writes it to FILE (default <YYYY-MM-DD-HHMMSS>-context.txt in the working directory), copy puts it on the clipboard",
+            "info",
+          ),
+        );
         return;
       }
 
       const picked = sel === null ? null : messageSelection(sel, agent.messages.length);
 
-      if(!picked) return void console.log(note(`no such message: ${sel ?? args.join(' ')} (the context has ${agent.messages.length}, numbered 0-${agent.messages.length - 1}; /context all lists them)`, 'warn'));
+      if(!picked)
+        return void console.log(note(`no such message: ${sel ?? args.join(" ")} (the context has ${agent.messages.length}, numbered 0-${agent.messages.length - 1}; /context all lists them)`, "warn"));
 
-      const text = picked.map(i => messageText(agent.messages[i], i)).join('\n\n');
-      const title = `context ${picked.length === agent.messages.length ? 'all' : picked.map(i => `[${i}]`).join(' ')} · ${text.length} chars`;
+      const text = picked.map(i => messageText(agent.messages[i], i)).join("\n\n");
+      const title = `context ${picked.length === agent.messages.length ? "all" : picked.map(i => `[${i}]`).join(" ")} · ${text.length} chars`;
 
-      if(verb === 'show') {
+      if(verb === "show") {
         if(tui?.active) repl.openPager(title, text);
         else console.log(text);
         return;
       }
 
-      if(verb === 'copy') return void copyText(text, 'Context');
+      if(verb === "copy") return void copyText(text, "Context");
 
-      const given = expandHome(unquote(args.join(' ')));
-      const ts = new Date().toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-      const path = given ? (given.startsWith('/') ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-context.txt`;
-      const f = fopen(path, 'w');
+      const given = expandHome(unquote(args.join(" ")));
+      const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
+      const path = given ? (given.startsWith("/") ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-context.txt`;
+      const f = fopen(path, "w");
       if(!f) return void console.log(red(`(cannot write ${path})`));
 
       f.puts(`${text}\n`);
@@ -7042,39 +8064,39 @@ const runLineNow = async line => {
       return void console.log(`\x1b[32m✓ Context saved to:\x1b[0m ${path} ${dim(`(${text.length} chars)`)}`);
     }
 
-    if(prompt === '/context all') {
+    if(prompt === "/context all") {
       if(opts.debug) console.log(agent.messages);
       else console.log(`context: ${agent.messages.length} messages, ${totalChars(agent.messages)} chars\n${summarizeMessages(agent.messages)}`);
       return;
     }
 
-    if(prompt === '/log') {
+    if(prompt === "/log") {
       const turns = agent.messages.slice(agent.baseMessageCount);
       if(opts.debug) console.log(turns);
-      else console.log(turns.length ? summarizeMessages(turns) : '(no conversation yet)');
+      else console.log(turns.length ? summarizeMessages(turns) : "(no conversation yet)");
       return;
     }
 
-    if(prompt === '/export') {
-      const transcript = renderExport(agent.messages.slice(agent.baseMessageCount)) || '(empty conversation)';
+    if(prompt === "/export") {
+      const transcript = renderExport(agent.messages.slice(agent.baseMessageCount)) || "(empty conversation)";
 
-      const k = await repl.choose('Select export method', ['Copy to clipboard', 'Save to file']);
+      const k = await repl.choose("Select export method", ["Copy to clipboard", "Save to file"]);
 
       if(k === 0) {
         const tool = pickClipboardTool();
         if(!tool) return void console.log(red('(no clipboard tool found: install wl-clipboard (wl-copy), xclip, xsel or pbcopy, or pick "Save to file")'));
 
-        const p = popen(tool === 'wl-copy' ? 'wl-copy' : tool === 'xclip' ? 'xclip -selection clipboard' : tool === 'xsel' ? 'xsel --clipboard --input' : 'pbcopy', 'w');
+        const p = popen(tool === "wl-copy" ? "wl-copy" : tool === "xclip" ? "xclip -selection clipboard" : tool === "xsel" ? "xsel --clipboard --input" : "pbcopy", "w");
         p.puts(transcript);
         p.close();
         console.log(`\x1b[32m✓ Conversation copied to clipboard\u001b[0m (${tool})`);
         return;
       }
 
-      const ts = new Date().toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-      const name = sessionName(opts).replaceAll(/[:/]/g, '-');
+      const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
+      const name = sessionName(opts).replaceAll(/[:/]/g, "-");
       const path = `${getcwd()[0]}/${ts}-${name}.txt`;
-      const f = fopen(path, 'w');
+      const f = fopen(path, "w");
       if(!f) return void console.log(red(`(cannot write ${path})`));
 
       f.puts(transcript);
@@ -7083,26 +8105,31 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt.startsWith('/js ')) {
-      repl.evalAndPrintStart(prompt.slice('/js '.length).trim());
+    if(prompt.startsWith("/js ")) {
+      repl.evalAndPrintStart(prompt.slice("/js ".length).trim());
       return;
     }
 
-    if(prompt.startsWith('!')) {
+    if(prompt.startsWith("!")) {
       const cmd = prompt.slice(1).trim();
       if(!cmd) return;
 
       const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
-      console.log(note(`exit ${status}${timedOut ? ', timed out' : ''}`));
-      console.log(output || '(no output)');
+      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
+      console.log(output || "(no output)");
 
       /* Send the output to the model as a tool result, explicitly telling it
          which command was run and that its output (stdout+stderr, merged)
          now follows, so it can react to it. */
-      const turnMsg = { role: 'user', content: prompt };
+      const turnMsg = { role: "user", content: prompt };
       agent.messages.push(turnMsg);
-      agent.messages.push({ role: 'tool', name: 'run_command', toolCallId: '!-user', content: `The user ran the shell command: ${cmd}\nIts output (stdout and stderr merged) follows:\n\n${output || '(no output)'}` });
-      agent.log.toolResults(`$ ${cmd}\n${output || '(no output)'}`);
+      agent.messages.push({
+        role: "tool",
+        name: "run_command",
+        toolCallId: "!-user",
+        content: `The user ran the shell command: ${cmd}\nIts output (stdout and stderr merged) follows:\n\n${output || "(no output)"}`,
+      });
+      agent.log.toolResults(`$ ${cmd}\n${output || "(no output)"}`);
 
       /* The command output is now in the conversation as a tool result, so
          run a model round right away and let it react to it. */
@@ -7120,18 +8147,18 @@ const runLineNow = async line => {
       return;
     }
 
-    if(prompt.startsWith('/run ')) {
-      const cmd = prompt.slice('/run '.length).trim();
+    if(prompt.startsWith("/run ")) {
+      const cmd = prompt.slice("/run ".length).trim();
       if(!cmd) return;
 
       const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
-      console.log(note(`exit ${status}${timedOut ? ', timed out' : ''}`));
-      console.log(output || '(no output)');
+      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
+      console.log(output || "(no output)");
       return;
     }
 
     /* any other / command is unknown: say so instead of sending it to the model */
-    if(prompt.startsWith('/')) {
+    if(prompt.startsWith("/")) {
       const cmd = prompt.slice(1).split(/\s+/)[0];
       return void console.log(red(`error: unknown command "/${cmd}" - type /help for available commands`));
     }
@@ -7139,7 +8166,7 @@ const runLineNow = async line => {
     if(opts.failsafe) {
       agent.log.prompt(prompt, []);
 
-      const turnMsg = { role: 'user', content: prompt };
+      const turnMsg = { role: "user", content: prompt };
       agent.messages.push(turnMsg);
 
       let reply;
@@ -7151,7 +8178,7 @@ const runLineNow = async line => {
         return;
       }
 
-      agent.messages.push({ role: 'assistant', content: reply });
+      agent.messages.push({ role: "assistant", content: reply });
       agent.log.reply(reply, client.model);
       saveSession();
       return;
@@ -7166,7 +8193,7 @@ const runLineNow = async line => {
     if(looksLikeBindingPrompt(effectivePrompt)) {
       const { text: bindingText, attached: bindingAttached } = bindingContext(opts.root);
       if(bindingText) {
-        console.log(note(`attached binding reference: ${bindingAttached.join(', ')}`, 'attach'));
+        console.log(note(`attached binding reference: ${bindingAttached.join(", ")}`, "attach"));
         finalText = `${finalText}\n\n${bindingText}`;
       }
     }
@@ -7176,60 +8203,76 @@ const runLineNow = async line => {
       const att = namedFiles(effectivePrompt, opts.root);
       if(att.files.length) {
         finalText += att.block;
-        console.log(note(`attached whole, the route has a day limit: ${att.files.map(f => f.path).join(', ')}${att.skipped.length ? ` (too big: ${att.skipped.join(', ')})` : ''}`, 'attach'));
+        console.log(note(`attached whole, the route has a day limit: ${att.files.map(f => f.path).join(", ")}${att.skipped.length ? ` (too big: ${att.skipped.join(", ")})` : ""}`, "attach"));
       }
     }
 
     /* a small model told only "every function" tends to narrate a plan or
        start doing them one by one in a single context - say how to do it */
-    if(opts.mode === 'plan') finalText += PLAN_NOTE;
+    if(opts.mode === "plan") finalText += PLAN_NOTE;
     /* only for a change that repeats: a request to look, gather or explain "all of them" is not a batch edit */
-    const repeatsJob = opts.mode !== 'plan' && repeatsChange(effectivePrompt);
-    if(repeatsJob) console.log(note('added to the prompt: use for_each for a repeated job'));
-    if(repeatsJob) finalText += '\n\n(This job repeats over many things: list ALL of the items the request names (e.g. every function declared in the header - not only the files attached above) and call for_each once - do not do them yourself one by one, and do not just describe a plan.)';
+    const repeatsJob = opts.mode !== "plan" && repeatsChange(effectivePrompt);
+    if(repeatsJob) console.log(note("added to the prompt: use for_each for a repeated job"));
+    if(repeatsJob)
+      finalText +=
+        "\n\n(This job repeats over many things: list ALL of the items the request names (e.g. every function declared in the header - not only the files attached above) and call for_each once - do not do them yourself one by one, and do not just describe a plan.)";
 
     /* a bare `continue` after earlier tool work: a status line and a short round budget, not the whole loop again */
-    const status = isBareContinue(effectivePrompt) ? continueStatus(agent.messages, WRITE_TOOLS) : '';
+    const status = isBareContinue(effectivePrompt) ? continueStatus(agent.messages, WRITE_TOOLS) : "";
     if(status) {
       finalText += `\n\n${status}`;
       console.log(note(`continue: at most ${CONTINUE_ROUNDS} rounds, status of the earlier work added`));
     }
 
-    const turnMsg = { role: 'user', content: finalText, request: effectivePrompt };
+    const turnMsg = { role: "user", content: finalText, request: effectivePrompt };
     const attachments = attachStore.take(effectivePrompt);
     if(attachments.length) {
       turnMsg.attachments = attachments;
       const cache = loadModalities();
       for(const kind of new Set(attachments.map(a => a.kind)))
-        if(modalityOf(cache, opts.model, kind) === false) console.log(note(`${opts.model} is not known to take ${kind} input; sent anyway`, 'warn'));
+        if(modalityOf(cache, opts.model, kind) === false) console.log(note(`${opts.model} is not known to take ${kind} input; sent anyway`, "warn"));
     }
-    elideOldTurns(agent.messages);   // the results of turns before the last one are stubs from here on
+    elideOldTurns(agent.messages); // the results of turns before the last one are stubs from here on
     agent.messages.push(turnMsg);
 
     let reply;
     const writesBefore = writeCount;
     try {
-      const direct = directEdit(effectivePrompt, opts, TOOLS.map(t => t.name));
+      const direct = directEdit(
+        effectivePrompt,
+        opts,
+        TOOLS.map(t => t.name),
+      );
       if(direct && !opts.quiet) console.log(note(`direct edit task: ${direct.tools.length} tools, at most ${direct.opts.maxRounds} rounds`));
-      reply = await runToolLoop(client, agent.messages, direct?.opts ?? (status ? { ...opts, maxRounds: Math.min(opts.maxRounds, CONTINUE_ROUNDS) } : opts), agent.log, confirmRun, askUser, agent.abortRef, forEach);
+      reply = await runToolLoop(
+        client,
+        agent.messages,
+        direct?.opts ?? (status ? { ...opts, maxRounds: Math.min(opts.maxRounds, CONTINUE_ROUNDS) } : opts),
+        agent.log,
+        confirmRun,
+        askUser,
+        agent.abortRef,
+        forEach,
+      );
     } catch(e) {
-      if(e.stopped || stopRequested) console.log(note(`stopped (${stopKeys}): the loop was interrupted`, 'warn'));
+      if(e.stopped || stopRequested) console.log(note(`stopped (${stopKeys}): the loop was interrupted`, "warn"));
       else PrintError(e);
       /* a turn that changed files or ran commands keeps its finished rounds (the model must know), anything else goes whole */
-      const ran = agent.messages.slice(Math.max(0, agent.messages.indexOf(turnMsg))).some(m => m.role === 'tool' && m.name === 'run_command');
-      if(repairTurn(agent.messages, turnMsg, { sideEffects: writeCount > writesBefore || ran, reason: e.message }) === 'kept') console.log(dim('the finished tool rounds of this turn stay in the conversation'));
+      const ran = agent.messages.slice(Math.max(0, agent.messages.indexOf(turnMsg))).some(m => m.role === "tool" && m.name === "run_command");
+      if(repairTurn(agent.messages, turnMsg, { sideEffects: writeCount > writesBefore || ran, reason: e.message }) === "kept")
+        console.log(dim("the finished tool rounds of this turn stay in the conversation"));
       return;
     }
 
     const written = await applyFileBlocks(reply, opts.root, agent.sentFiles, agent.fileExchange);
     agent.log.modified(written);
     saveSession();
-    if(split.mode === 'git') await refreshGit();
+    if(split.mode === "git") await refreshGit();
   };
 
   /* the git pane's text, colored */
   async function refreshGit() {
-    const { output, status } = await runCommand('git -c color.ui=always diff --stat && git -c color.ui=always diff', { cwd: opts.root });
+    const { output, status } = await runCommand("git -c color.ui=always diff --stat && git -c color.ui=always diff", { cwd: opts.root });
     split.git = status === 0 ? output.trimEnd() : `(not a git repository: ${opts.root})`;
     tui?.drawPane();
   }
@@ -7242,14 +8285,14 @@ const runLineNow = async line => {
     if(!tui?.active || !REPORT_COMMANDS.has(name)) return runLine(line);
 
     /* /gateway views run in the background: no waiting for the gateway, no captured stdout (a streamed reply would be swallowed) */
-    if(name === '/gateway' && gateway?.enabled) {
-      const [what = 'usage', ...rest] = prompt.slice('/gateway'.length).trim().split(/\s+/).filter(Boolean);
-      const make = what !== 'login' && what !== 'status' && gatewayView(what, rest);
+    if(name === "/gateway" && gateway?.enabled) {
+      const [what = "usage", ...rest] = prompt.slice("/gateway".length).trim().split(/\s+/).filter(Boolean);
+      const make = what !== "login" && what !== "status" && gatewayView(what, rest);
       if(make) return void backgroundReport(prompt, async () => make());
     }
 
     const puts = stdout.puts;
-    let text = '';
+    let text = "";
 
     stdout.puts = s => ((text += s), true);
     capturing = true;
@@ -7265,45 +8308,55 @@ const runLineNow = async line => {
     mirrorPanel(prompt, text);
 
     const n = keepPanel(prompt, text);
-    tui.write(reportPanel(prompt.length > 40 ? prompt.slice(0, 39) + '…' : prompt, text, tui.width, { max: Math.max(6, tui.rows - 12), more: k => `… ${k} more lines · /view ${n} shows all` }) + '\n');
+    tui.write(reportPanel(prompt.length > 40 ? prompt.slice(0, 39) + "…" : prompt, text, tui.width, { max: Math.max(6, tui.rows - 12), more: k => `… ${k} more lines · /view ${n} shows all` }) + "\n");
   };
 
-  prefillHook = text => (repl.setPrefill(text), control?.activity('suggest', { text: String(text ?? '').replace(/\s*\n\s*/g, ' ').trim() }));
+  prefillHook = text => (
+    repl.setPrefill(text),
+    control?.activity("suggest", {
+      text: String(text ?? "")
+        .replace(/\s*\n\s*/g, " ")
+        .trim(),
+    })
+  );
   /* images and audio for the next prompt: Ctrl-V and a pasted path put a label in the line (doc/MODALITIES.md) */
   const attachStore = new AttachStore();
   const keep = (a, what) => {
     if(!a || a.error) {
-      console.log(note(a?.error ?? 'no image in the clipboard (wl-paste or xclip needed)', 'warn'));
+      console.log(note(a?.error ?? "no image in the clipboard (wl-paste or xclip needed)", "warn"));
       return null;
     }
     const label = attachStore.add(a);
-    console.log(note(`attached ${label}${what ? ` ${what}` : ''}`, 'attach'));
+    console.log(note(`attached ${label}${what ? ` ${what}` : ""}`, "attach"));
     return label;
   };
 
-  repl = new ChatREPL(opts.model, reportLine, opts.root, () => (agent.abortRef.current?.() ?? false) || abortSubAgents(), sessionFile(cacheKey, 'history'));
+  repl = new ChatREPL(opts.model, reportLine, opts.root, () => (agent.abortRef.current?.() ?? false) || abortSubAgents(), sessionFile(cacheKey, "history"));
   repl.onAttachClipboard = () => keep(readClipboardImage());
 
   /* the suggestion survives a restart: kept in the session directory until the next prompt is sent or Tab takes it */
-  const suggestFile = sessionFile(cacheKey, 'suggestion.txt');
+  const suggestFile = sessionFile(cacheKey, "suggestion.txt");
   repl.onPrefillChange = text => {
     try {
-      const f = fopen(suggestFile, 'w');
+      const f = fopen(suggestFile, "w");
       f?.puts(text);
       f?.close();
     } catch(e) {}
   };
-  const kept = (loadFile(suggestFile) ?? '').trim();
+  const kept = (loadFile(suggestFile) ?? "").trim();
   /* no saved suggestion (the yield came before they were saved): the last turn ended in yield_control, take its prompt */
   const lastMsg = agent.messages.at(-1);
-  const yieldCall = lastMsg?.role === 'tool' && lastMsg.name === 'yield_control' ? agent.messages.findLast(m => m.role === 'assistant' && (m.toolCalls ?? m.tool_calls ?? []).some(tc => tc.id === lastMsg.toolCallId)) : null;
-  const fromYield = String((yieldCall?.toolCalls ?? yieldCall?.tool_calls ?? []).find(tc => tc.id === lastMsg.toolCallId)?.args?.suggested_next_prompt ?? '').trim();
+  const yieldCall =
+    lastMsg?.role === "tool" && lastMsg.name === "yield_control"
+      ? agent.messages.findLast(m => m.role === "assistant" && (m.toolCalls ?? m.tool_calls ?? []).some(tc => tc.id === lastMsg.toolCallId))
+      : null;
+  const fromYield = String((yieldCall?.toolCalls ?? yieldCall?.tool_calls ?? []).find(tc => tc.id === lastMsg.toolCallId)?.args?.suggested_next_prompt ?? "").trim();
   if(kept || fromYield) repl.setPrefill(kept || fromYield);
-  repl.onAttachPath = path => keep(readAttachmentFile(path), path.split('/').pop());
+  repl.onAttachPath = path => keep(readAttachmentFile(path), path.split("/").pop());
 
   /* the model of the last /model command of this session, unless --model names one now (an uninstalled ollama model is dropped) */
   const lastModel = loadSessionState(cacheKey).model;
-  if(lastModel && !opts.modelGiven && lastModel !== opts.model && (opts.provider !== 'ollama' || (ollamaModels() ?? []).some(m => m === lastModel || `${m}:latest` === lastModel))) {
+  if(lastModel && !opts.modelGiven && lastModel !== opts.model && (opts.provider !== "ollama" || (ollamaModels() ?? []).some(m => m === lastModel || `${m}:latest` === lastModel))) {
     opts.model = client.model = lastModel;
     repl.setPromptName(lastModel);
     control?.update({ model: lastModel });
@@ -7313,8 +8366,14 @@ const runLineNow = async line => {
 
   /* the /model pattern of the last run of this session */
   const lastPattern = loadSessionState(cacheKey).modelPattern;
-  if(envRestored.length) console.log(note(`environment from the session (not set in this shell): ${envRestored.map(n => `${n}=${maskValue(n, getenv(n))}`).join(', ')}`, 'resume'));
-  if(restored.length) console.log(note(`settings of the last run of this session: ${restored.map(k => `${k}=${k === 'verbose' ? ui.verbose : opts[k]}`).join(', ')} (the command line wins; /sessions lists the saved ones)`, 'resume'));
+  if(envRestored.length) console.log(note(`environment from the session (not set in this shell): ${envRestored.map(n => `${n}=${maskValue(n, getenv(n))}`).join(", ")}`, "resume"));
+  if(restored.length)
+    console.log(
+      note(
+        `settings of the last run of this session: ${restored.map(k => `${k}=${k === "verbose" ? ui.verbose : opts[k]}`).join(", ")} (the command line wins; /sessions lists the saved ones)`,
+        "resume",
+      ),
+    );
   if(lastPattern) console.log(dim(`last /model pattern of this session: ${lastPattern} (/model ${lastPattern} cycles it)`));
 
   /* commands that only flip a flag or show something do not wait for the running request: typed while the
@@ -7322,7 +8381,38 @@ const runLineNow = async line => {
      captures stdout and would swallow the streamed reply). Piped input keeps its order. */
   if(!piped) {
     const GATEWAY_VIEW = /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models))?(\s|$)/;
-    const INSTANT = [GATEWAY_VIEW, /^\/budget(\s|$)/, /^\/usage\s+history(\s|$)/, /^\/events(\s|$)/, /^\/verbose(\s|$)/, /^\/split(\s|$)/, /^\/(mouse|stream|diff|log|view|export|context)(\s|$)/, /^\/(remote-control|listen)(\s|$)/, /^\/run\s/, /^\/(model|provider)$/, /^\/(fallback|handoff-model)(\s|$)/, /^\/route(\s+list)?$/, /^\/brief\s+show$/, /^\/proxy(\s+(on|off|keyless))?$/, /^\/(help|keys|shortcuts|status|usage|about|uptime|tools|mode|last|requests)(\s|$)/, /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models)\b.*)?$/, /^\/standby(\s+(on|off))?$/, /^\/delegate(\s+(on|off|add|remove|pin)\b.*)?$/, /^\/agents(\s|$)/, /^\/config(\s+(set|unset)\b.*)?$/, /^\/skill(\s+loaded)?$/, /^\/rename(\s|$)/, /^\/queue(\s|$)/, /^\/(context|files)(\s|$)/, /^\/system$/, /^\/cd(\s|$)/, /^\/model\s+list\b/, /^\/model\s+health\b/, /^\/model\s+(skip|unskip)(\s|$)/, /^\/(theme|sessions|env)(\s|$)/];
+    const INSTANT = [
+      GATEWAY_VIEW,
+      /^\/budget(\s|$)/,
+      /^\/usage\s+history(\s|$)/,
+      /^\/events(\s|$)/,
+      /^\/verbose(\s|$)/,
+      /^\/split(\s|$)/,
+      /^\/(mouse|stream|diff|log|view|export|context)(\s|$)/,
+      /^\/(remote-control|listen)(\s|$)/,
+      /^\/run\s/,
+      /^\/(model|provider)$/,
+      /^\/(fallback|handoff-model)(\s|$)/,
+      /^\/route(\s+list)?$/,
+      /^\/brief\s+show$/,
+      /^\/proxy(\s+(on|off|keyless))?$/,
+      /^\/(help|keys|shortcuts|status|usage|about|uptime|tools|mode|last|requests)(\s|$)/,
+      /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models)\b.*)?$/,
+      /^\/standby(\s+(on|off))?$/,
+      /^\/delegate(\s+(on|off|add|remove|pin)\b.*)?$/,
+      /^\/agents(\s|$)/,
+      /^\/config(\s+(set|unset)\b.*)?$/,
+      /^\/skill(\s+loaded)?$/,
+      /^\/rename(\s|$)/,
+      /^\/queue(\s|$)/,
+      /^\/(context|files)(\s|$)/,
+      /^\/system$/,
+      /^\/cd(\s|$)/,
+      /^\/model\s+list\b/,
+      /^\/model\s+health\b/,
+      /^\/model\s+(skip|unskip)(\s|$)/,
+      /^\/(theme|sessions|env)(\s|$)/,
+    ];
     instantSources = INSTANT.map(re => re.source);
     repl.immediate = line => INSTANT.some(re => re.test(line.trim()));
     /* a /gateway view typed while the model works goes to the background report, the rest runs as it is */
@@ -7339,7 +8429,13 @@ const runLineNow = async line => {
   }
 
   repl.argCompleter = completeArgs;
-  repl.commandNames = [...new Set([...HELP_TEXT.matchAll(/(?:^|, )(\/[a-z-]+)/gm)].map(m => m[1]), '/listen', '/quit')].sort(); /* hyphenated names whole; the aliases the help only mentions */
+  repl.commandNames = [
+    ...new Set(
+      [...HELP_TEXT.matchAll(/(?:^|, )(\/[a-z-]+)/gm)].map(m => m[1]),
+      "/listen",
+      "/quit",
+    ),
+  ].sort(); /* hyphenated names whole; the aliases the help only mentions */
 
   /* a key press outside the TUI has no status line: say it in one line and draw the prompt again */
   const keyNote = text => {
@@ -7351,8 +8447,8 @@ const runLineNow = async line => {
 
   /* a line typed on the TUI reaches the Web UI as a note: web-sent lines are echoed by the web itself */
   repl.onTyped = text => {
-    const ev = { n: journalN(), note: true, text: `\x1b[38;2;45;212;191m❯\x1b[0m \x1b[1;97m${text}\x1b[0m`, kind: 'info' };
-    control?.activity('note', ev);
+    const ev = { n: journalN(), note: true, text: `\x1b[38;2;45;212;191m❯\x1b[0m \x1b[1;97m${text}\x1b[0m`, kind: "info" };
+    control?.activity("note", ev);
     journal?.add(ev);
   };
 
@@ -7363,7 +8459,7 @@ const runLineNow = async line => {
 
   repl.onToggleVerbose = () => {
     setVerbose(!ui.verbose);
-    keyNote(`(verbose: ${ui.verbose ? 'on' : 'off'})`);
+    keyNote(`(verbose: ${ui.verbose ? "on" : "off"})`);
   };
 
   /* everything the REPL prints (console.log goes through it too) is
@@ -7376,13 +8472,13 @@ const runLineNow = async line => {
 
   repl.onIdle = () => {
     flushLive();
-    control?.activity('idle');
-    control?.event({ type: 'ready' });
+    control?.activity("idle");
+    control?.event({ type: "ready" });
   };
-  repl.onPrompt = (kind, text) => control?.event({ type: 'waiting', kind, text });
-  repl.onPromptEvent = ev => control?.event(ev);   // ask_open / ask_resolved
-  repl.onExit = flushState;   // every way out (/exit bypass, Ctrl-D) saves the state first
-  repl.addCleanupHandler(() => repl.prompts.cancelAll('exit'));   // nothing waits on a session that ends
+  repl.onPrompt = (kind, text) => control?.event({ type: "waiting", kind, text });
+  repl.onPromptEvent = ev => control?.event(ev); // ask_open / ask_resolved
+  repl.onExit = flushState; // every way out (/exit bypass, Ctrl-D) saves the state first
+  repl.addCleanupHandler(() => repl.prompts.cancelAll("exit")); // nothing waits on a session that ends
   repl.addCleanupHandler(() => control?.close());
   repl.addCleanupHandler(() => restarting || removeSnapshot());
 
@@ -7403,16 +8499,16 @@ const runLineNow = async line => {
 
     agent.compacting = true;
     try {
-      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === 'system' ? 1 : 0;
+      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
       const before = totalChars(msgs);
       const model = opts.handoffModel ?? HANDOFF_MODEL;
-      const hopts = { model, host: opts.host, port: opts.port, reason: 'compact', clipAlone: false };
+      const hopts = { model, host: opts.host, port: opts.port, reason: "compact", clipAlone: false };
       let keep = keepTurns ?? opts.handoffTurns ?? 3;
-      const steps = opts.quiet ? { onStep() {}, close() {} } : stepLog('compact');
+      const steps = opts.quiet ? { onStep() {}, close() {} } : stepLog("compact");
       let h;
       try {
         /* the one summarizing call is the step; the bar follows the chars to condense */
-        steps.onStep({ type: 'begin', text: `compacting: ~${fmtNum(used)} tokens${ctxWindowNow ? ` of ${fmtNum(ctxWindowNow)}` : ''}, summarizing older turns with ${model}`, weight: before });
+        steps.onStep({ type: "begin", text: `compacting: ~${fmtNum(used)} tokens${ctxWindowNow ? ` of ${fmtNum(ctxWindowNow)}` : ""}, summarizing older turns with ${model}`, weight: before });
         h = await buildHandoff(msgs, base, { ...hopts, keepTurns: keep });
 
         /* with fewer user turns than `keep` nothing is older than the kept tail, so nothing is summarized and the
@@ -7423,7 +8519,7 @@ const runLineNow = async line => {
       }
 
       if(!h) {
-        if(force) console.log(waveNote('nothing to compact'));
+        if(force) console.log(waveNote("nothing to compact"));
         return;
       }
 
@@ -7440,9 +8536,9 @@ const runLineNow = async line => {
   /** puts text on the clipboard (the tool /export uses) and says so */
   const copyText = (text, what) => {
     const tool = pickClipboardTool();
-    if(!tool) return void console.log(red('(no clipboard tool found: install wl-clipboard (wl-copy), xclip, xsel or pbcopy, or save it to a file)'));
+    if(!tool) return void console.log(red("(no clipboard tool found: install wl-clipboard (wl-copy), xclip, xsel or pbcopy, or save it to a file)"));
 
-    const p = popen(tool === 'wl-copy' ? 'wl-copy' : tool === 'xclip' ? 'xclip -selection clipboard' : tool === 'xsel' ? 'xsel --clipboard --input' : 'pbcopy', 'w');
+    const p = popen(tool === "wl-copy" ? "wl-copy" : tool === "xclip" ? "xclip -selection clipboard" : tool === "xsel" ? "xsel --clipboard --input" : "pbcopy", "w");
     p.puts(text);
     p.close();
     console.log(`\x1b[32m✓ ${what} copied to clipboard\u001b[0m (${tool})`);
@@ -7450,9 +8546,9 @@ const runLineNow = async line => {
 
   /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */
   const saveText = (text, suffix, what) => {
-    const ts = new Date().toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-    const path = `${getcwd()[0]}/${ts}-${sessionName(opts).replaceAll(/[:/]/g, '-')}-${suffix}.txt`;
-    const f = fopen(path, 'w');
+    const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
+    const path = `${getcwd()[0]}/${ts}-${sessionName(opts).replaceAll(/[:/]/g, "-")}-${suffix}.txt`;
+    const f = fopen(path, "w");
     if(!f) return void console.log(red(`(cannot write ${path})`));
 
     f.puts(text);
@@ -7466,7 +8562,7 @@ const runLineNow = async line => {
      has the local summarizer model take notes from the results already read instead (no tool rounds, no gateway use).
      The conversation stays as it is unless --replace swaps it for the document. */
   handoffHook = async (msgs, argText) => {
-    if(agent.compacting) return void console.log(waveNote('compacting is running, try again in a moment'));
+    if(agent.compacting) return void console.log(waveNote("compacting is running, try again in a moment"));
 
     let text = argText;
     let size = 24000;
@@ -7476,16 +8572,16 @@ const runLineNow = async line => {
       const m = /^--(size)\s+(\d+)\s*|^--(replace|local)\s*/.exec(text);
       if(!m) break;
       if(m[1]) size = +m[2];
-      else if(m[3] === 'replace') replace = true;
+      else if(m[3] === "replace") replace = true;
       else local = true;
       text = text.slice(m[0].length);
     }
 
     agent.compacting = true;
-    let doc = '';
+    let doc = "";
 
     try {
-      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === 'system' ? 1 : 0;
+      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
       const before = totalChars(msgs);
 
       /* the model in use, unless the conversation does not fit its window */
@@ -7496,20 +8592,24 @@ const runLineNow = async line => {
       }
 
       if(!local) {
-        console.log(waveNote(`handoff: ${opts.model} writes a ${fmtNum(size)}-char document from ${fmtNum(before)} chars of conversation, and may read more files first${text ? ` (keeping: ${text.slice(0, 80)})` : ''} - Esc cancels ...`));
+        console.log(
+          waveNote(
+            `handoff: ${opts.model} writes a ${fmtNum(size)}-char document from ${fmtNum(before)} chars of conversation, and may read more files first${text ? ` (keeping: ${text.slice(0, 80)})` : ""} - Esc cancels ...`,
+          ),
+        );
 
         const n0 = msgs.length;
         msgs.push({
-          role: 'user',
-          request: '(handoff)', /* what asksForChange() reads: this is not a request to change files, so no nudge to edit */
-          content: `Write a handoff document for another assistant (for example a web chat such as Gemini) that has seen neither this conversation nor the files. It must contain everything that assistant needs to continue the work${text ? `: ${text}` : ''}.\n\nUse what is already in this conversation. If a fact the document needs is not in it yet (a file you have not read, an algorithm you have only seen named), read it first with your tools - take as many tool rounds as you need - and only then write the document. Be concrete and complete: names, signal flow, parameters, constants, formulas, file and function names; no history of who did what. About ${size} characters. Begin the document with the instructions for its reader${text ? ` (${text})` : ''}. Reply with the document only.`,
+          role: "user",
+          request: "(handoff)" /* what asksForChange() reads: this is not a request to change files, so no nudge to edit */,
+          content: `Write a handoff document for another assistant (for example a web chat such as Gemini) that has seen neither this conversation nor the files. It must contain everything that assistant needs to continue the work${text ? `: ${text}` : ""}.\n\nUse what is already in this conversation. If a fact the document needs is not in it yet (a file you have not read, an algorithm you have only seen named), read it first with your tools - take as many tool rounds as you need - and only then write the document. Be concrete and complete: names, signal flow, parameters, constants, formulas, file and function names; no history of who did what. About ${size} characters. Begin the document with the instructions for its reader${text ? ` (${text})` : ""}. Reply with the document only.`,
         });
 
         try {
           doc = String(await runToolLoop(client, msgs, opts, agent.log, confirmRun, askUser, agent.abortRef, forEach)).trim();
         } catch(e) {
-          if(/interrupted/i.test(e.message)) return void console.log(waveNote('handoff cancelled'));
-          console.log(waveNote(`handoff: ${opts.model} failed (${String(e.message).split('\n')[0].slice(0, 100)}), the local model takes the notes`));
+          if(/interrupted/i.test(e.message)) return void console.log(waveNote("handoff cancelled"));
+          console.log(waveNote(`handoff: ${opts.model} failed (${String(e.message).split("\n")[0].slice(0, 100)}), the local model takes the notes`));
           local = true;
         } finally {
           msgs.length = n0; /* the question, the tool rounds and the document are not part of the conversation */
@@ -7534,24 +8634,34 @@ const runLineNow = async line => {
         };
 
         let r;
-        const steps = stepLog('handoff');
+        const steps = stepLog("handoff");
         try {
-          r = await buildKnowledge(msgs, base, { focus: text || undefined, instructions: text || undefined, size, model, host: opts.host, port: opts.port, onProgress: line => steps.add(line), onStep: steps.onStep, register: fn => (stop = fn) });
+          r = await buildKnowledge(msgs, base, {
+            focus: text || undefined,
+            instructions: text || undefined,
+            size,
+            model,
+            host: opts.host,
+            port: opts.port,
+            onProgress: line => steps.add(line),
+            onStep: steps.onStep,
+            register: fn => (stop = fn),
+          });
         } finally {
           agent.abortRef.current = null;
           steps.close();
         }
 
-        if(cancelled || r?.cancelled) return void console.log(waveNote('handoff cancelled'));
-        if(!r) return void console.log(waveNote('nothing to hand off'));
+        if(cancelled || r?.cancelled) return void console.log(waveNote("handoff cancelled"));
+        if(!r) return void console.log(waveNote("nothing to hand off"));
         doc = r.doc;
       }
 
-      console.log(waveNote(`handoff: ${fmtNum(before)} -> ${fmtNum(doc.length)} chars${replace ? '' : ', the conversation is unchanged (--replace swaps it for the document)'}`));
+      console.log(waveNote(`handoff: ${fmtNum(before)} -> ${fmtNum(doc.length)} chars${replace ? "" : ", the conversation is unchanged (--replace swaps it for the document)"}`));
 
       if(replace) {
         const count = msgs.length;
-        msgs.splice(base, msgs.length, { role: 'user', content: doc }, { role: 'assistant', content: 'Understood - I will continue from that handoff.' });
+        msgs.splice(base, msgs.length, { role: "user", content: doc }, { role: "assistant", content: "Understood - I will continue from that handoff." });
         agent.compactedAt.set(msgs, totalChars(msgs));
         if(msgs === agent.messages) saveSession();
         console.log(waveNote(`conversation replaced: ${count} -> ${msgs.length} messages`));
@@ -7559,9 +8669,9 @@ const runLineNow = async line => {
 
       /* like /export: the document itself, to paste into another tool or session */
       if(!piped) {
-        const k = await repl.choose('Output the handoff document', ['Copy to clipboard', 'Save to file', 'Both', 'Neither']);
-        if(k === 0 || k === 2) copyText(doc, 'Handoff');
-        if(k === 1 || k === 2) saveText(doc, 'handoff', 'Handoff');
+        const k = await repl.choose("Output the handoff document", ["Copy to clipboard", "Save to file", "Both", "Neither"]);
+        if(k === 0 || k === 2) copyText(doc, "Handoff");
+        if(k === 1 || k === 2) saveText(doc, "handoff", "Handoff");
       }
     } finally {
       agent.compacting = false;
@@ -7576,7 +8686,7 @@ const runLineNow = async line => {
   restartHook = async overrides => {
     flushState(); /* the exec below drops the quota snapshot and cooldowns that wait for their timers */
     const r = overrides?.session ? prepareSwitch(opts, overrides.session, overrides.saved) : await prepareRestart(opts, agent.messages, agent.baseMessageCount, overrides);
-    if(typeof r === 'string') return r;
+    if(typeof r === "string") return r;
 
     if(r.moved) console.log(waveNote(`restarting from the source tree ${r.moved} (this session runs the installed copy, which does not see its edits)`));
 
@@ -7586,10 +8696,10 @@ const runLineNow = async line => {
 
     /* only the process that started this one may take the request: a session this one started (a worker, say)
        inherits the variables but has another parent */
-    const via = getenv('PHALANX_RESTART_FILE');
+    const via = getenv("PHALANX_RESTART_FILE");
 
-    if(via && +getenv('PHALANX_RESTART_PARENT') === parentPid()) {
-      const f = fopen(via, 'w');
+    if(via && +getenv("PHALANX_RESTART_PARENT") === parentPid()) {
+      const f = fopen(via, "w");
       f.puts(JSON.stringify({ argv: r.argv, fallback: r.fallback, backup: r.backup }));
       f.close();
       exit(RESTART_EXIT);
@@ -7638,8 +8748,8 @@ const runLineNow = async line => {
       (line, now) => {
         // as if typed: shown on the terminal so the user sees who asked
         if(!tui?.active) console.log(piped ? green(`[remote]> ${line}`) : `\r\x1b[K${remoteMark()} ${remoteText(line)}`);
-        if(now) repl.sendNow(line, 'remote');
-        else repl.handleCmd(line, 'remote');
+        if(now) repl.sendNow(line, "remote");
+        else repl.handleCmd(line, "remote");
       },
       () => repl.busy,
       path,
@@ -7659,13 +8769,15 @@ const runLineNow = async line => {
     }
 
     /* the web console draws its panes in the TUI theme: sent now, and again after every theme change */
-    const pushTheme = () => control === mine && control.event({ type: 'theme', data: { types: panelTheme(), roles: { accent: ACCENT, stops: [...STOPS], numbers: NUMBERS, tokens: TOKENS, tools: TOOL_COLORS }, instant: instantSources } });
+    const pushTheme = () =>
+      control === mine &&
+      control.event({ type: "theme", data: { types: panelTheme(), roles: { accent: ACCENT, stops: [...STOPS], numbers: NUMBERS, tokens: TOKENS, tools: TOOL_COLORS }, instant: instantSources } });
     const mine = control;
     pushTheme();
     onThemeChange(pushTheme);
 
     /* the web console's network pane: the sockets once a second while a client listens, only when changed */
-    let lastNet = '';
+    let lastNet = "";
     let lastInspect = null;
     let gitAt = 0;
     const pushNet = () => {
@@ -7675,12 +8787,27 @@ const runLineNow = async line => {
           const socks = ownSockets();
           const data = netState(socks);
           /* the requests of the TUI's network pane (running and just done), in what the browser needs */
-          const requests = net.records.map(r => ({ label: r.label, phase: r.phase, done: r.done, t0: r.t0, endedAt: r.endedAt, model: r.meta.routedVia && r.meta.routedVia !== r.meta.requested ? `${r.meta.requested} → ${r.meta.routedVia}` : r.meta.requested, url: r.meta.url, status: r.meta.status, error: r.meta.error, subject: r.meta.subject, bytesIn: r.meta.bytesIn, bytesOut: r.meta.bytesOut, chunks: r.meta.chunks, tail: r.meta.tail?.slice(-120) }));
+          const requests = net.records.map(r => ({
+            label: r.label,
+            phase: r.phase,
+            done: r.done,
+            t0: r.t0,
+            endedAt: r.endedAt,
+            model: r.meta.routedVia && r.meta.routedVia !== r.meta.requested ? `${r.meta.requested} → ${r.meta.routedVia}` : r.meta.requested,
+            url: r.meta.url,
+            status: r.meta.status,
+            error: r.meta.error,
+            subject: r.meta.subject,
+            bytesIn: r.meta.bytesIn,
+            bytesOut: r.meta.bytesOut,
+            chunks: r.meta.chunks,
+            tail: r.meta.tail?.slice(-120),
+          }));
           const cards = netCards(socks, net.records, Date.now(), netRoute);
           const json = JSON.stringify([data, requests, cards]);
           if(json !== lastNet) {
             lastNet = json;
-            control.event({ type: 'net_state', data, requests, cards });
+            control.event({ type: "net_state", data, requests, cards });
           }
 
           /* the other tabs of the web inspector (lib/agent/inspect.js); the git diff is refreshed every 5 s */
@@ -7698,12 +8825,17 @@ const runLineNow = async line => {
             compactAt: opts.compactAt,
             last: statsRef?.last(),
             changes,
-            git: split.git ?? '',
+            git: split.git ?? "",
             status: statusPane(80),
             root: opts.root,
             quota: (() => {
               if(!gateway?.enabled) return null;
-              const route = paceWindows(gateway.modelQuota(routeMeta()), recentRate(statsRef?.records ?? [])).map(w => ({ tag: w.tag, f: w.f, hit: w.hit, ttx: w.ttxMs != null ? spanShort(w.ttxMs) : null }));
+              const route = paceWindows(gateway.modelQuota(routeMeta()), recentRate(statsRef?.records ?? [])).map(w => ({
+                tag: w.tag,
+                f: w.f,
+                hit: w.hit,
+                ttx: w.ttxMs != null ? spanShort(w.ttxMs) : null,
+              }));
               const qd = gateway.quotaData();
               const queue = (routeQueue?.queue ?? []).map(x => ({ id: x.id, platform: x.platform, pct: x.q?.pct ?? null, what: x.q?.what ?? null, state: x.state }));
               return qd ? { ...qd, route, queue } : route.length || queue.length ? { total: null, rows: [], route, queue } : null;
@@ -7713,41 +8845,46 @@ const runLineNow = async line => {
           lastInspect = next;
           if(Object.keys(patch).length) control.inspect(patch);
         } catch(e) {}
-      } else (lastNet = ''), (lastInspect = null);
+      } else ((lastNet = ""), (lastInspect = null));
       setTimeout(pushNet, 1000);
     };
     setTimeout(pushNet, 1000);
 
     /* the web console's model table: the usable models as plain rows, the model in use and the /model a,b,c scope;
        looked at every 5 s while a client listens, sent only when changed */
-    let lastModels = '';
+    let lastModels = "";
     const pushModels = async (once = false) => {
       if(control !== mine) return;
       if(control.hasClients) {
         try {
           const remote = await client.listModels().catch(() => null);
-          const usable = remote ? getFilteredModels(null, remote).filter(m => m.available && !m.limited?.blocked && m.status !== 'exhausted' && (m.tools !== false || opts.noTools)) : [];
+          const usable = remote ? getFilteredModels(null, remote).filter(m => m.available && !m.limited?.blocked && m.status !== "exhausted" && (m.tools !== false || opts.noTools)) : [];
           /* the routes of /route: auto, auto:AXIS and the gateway's named chains; cmd is what a tap on the row types */
-          const routes = gateway?.enabled && remote ? [
-            { name: 'auto', cmd: '/route auto', text: 'the gateway\'s active fallback chain' },
-            ...ROUTE_AXES.map(([n, text]) => ({ name: `auto:${n}`, cmd: `/route ${n}`, text })),
-            ...remote.filter(m => m.name.startsWith('auto:') && !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name)).map(m => ({ name: m.name, cmd: `/route profile ${m.name.slice(5)}`, text: m.available ? 'named chain' : 'named chain, nothing can serve it now' })),
-          ] : [];
+          const routes =
+            gateway?.enabled && remote
+              ? [
+                  { name: "auto", cmd: "/route auto", text: "the gateway's active fallback chain" },
+                  ...ROUTE_AXES.map(([n, text]) => ({ name: `auto:${n}`, cmd: `/route ${n}`, text })),
+                  ...remote
+                    .filter(m => m.name.startsWith("auto:") && !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name))
+                    .map(m => ({ name: m.name, cmd: `/route profile ${m.name.slice(5)}`, text: m.available ? "named chain" : "named chain, nothing can serve it now" })),
+                ]
+              : [];
           const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], routes, rows: likelyModels(usable, 400, Date.now(), true, opts.requestReserve ?? 3).map(c => c.row) };
           const json = JSON.stringify(data);
 
           if(json !== lastModels) {
             lastModels = json;
-            control.event({ type: 'models', data });
+            control.event({ type: "models", data });
           }
         } catch(e) {}
-      } else lastModels = '';
+      } else lastModels = "";
       if(!once) setTimeout(pushModels, 5000);
     };
     control.onGetModels = () => void pushModels(true);
     /* a ping is for the person at the terminal, never for the model: one note, here and in the Web UI */
     control.onPing = payload => {
-      const text = typeof payload === 'string' ? payload : JSON.stringify(payload) ?? '';
+      const text = typeof payload === "string" ? payload : (JSON.stringify(payload) ?? "");
       const line = `ping: ${text.length > 300 ? `${text.slice(0, 300)}...` : text}`;
 
       console.log(note(line));
@@ -7771,7 +8908,7 @@ const runLineNow = async line => {
     failoverHook = {
       failover,
       handoff: async (msgs, callOpts) => {
-        const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === 'system' ? 1 : 0;
+        const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
         if(!callOpts.quiet) console.log(note(`handoff: summarizing older turns with ${opts.handoffModel ?? HANDOFF_MODEL} ...`));
 
         const h = await buildHandoff(msgs, base, { keepTurns: opts.handoffTurns ?? 3, model: opts.handoffModel ?? HANDOFF_MODEL, host: opts.host, port: opts.port });
@@ -7809,7 +8946,7 @@ const runLineNow = async line => {
   for(const sig of [15, 1]) signal(sig, () => (flushState(), repl.exit(128 + sig)));
 
   /* where the loop stalls: /events lag, ~/.cache/phalanx/lag.jsonl (lib/lag.js) */
-  startLagWatch({ describe: () => `${phase.name}${phase.tool ? ` ${phase.tool}` : ''}` });
+  startLagWatch({ describe: () => `${phase.name}${phase.tool ? ` ${phase.tool}` : ""}` });
   await repl.run();
   flushState();
 }

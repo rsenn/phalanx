@@ -2525,7 +2525,7 @@ function buildMigrationPlan(targetPercent) {
   selected.forEach((it, i) => {
     const slot = i + 1;
     const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
-    const args = ["qjsm", shq(moverScript), shq(file), shq(it.name)];
+    const args = ["bun", shq(moverScript), shq(file), shq(it.name)];
     if(it.argClosures.length > 0) args.push(`--lift-arg=${shq(`${it.name}:${it.argClosures.join(",")}`)}`);
     if(it.helperClosures?.length > 0) args.push(`--lift-helper=${shq(`${it.name}:${it.helperClosures.join(",")}`)}`);
     if(it.stateClosures.length > 0) args.push(`--lift-state=${shq(`${it.name}:${it.stateClosures.join(",")}`)}`);
@@ -3529,7 +3529,7 @@ async function runTui() {
     /* Foreground handoff: tear down TUI, clear, run mover, exit with its status. */
     restore();
     stdout.write(CLEAR);
-    const res = spawnSync(semanticQjsm, args, { stdio: "inherit" });
+    const res = spawnSync("bun", args, { stdio: "inherit" });
     if(res.error) console.error(`extract-js: failed to launch ${semanticQjsm} ${moverScript}: ${res.error.message}`);
     process.exit(res.error ? 1 : (res.status ?? 1));
   }
