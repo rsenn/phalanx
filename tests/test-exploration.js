@@ -47,7 +47,7 @@ ex.setLive({ good: { at: now, reachable: false } });
 check('gateway down shows as such', /gateway down/.test(strip(probeCells(ex, 'good')[0])) && /down/.test(strip(probeBrief(ex, 'good'))));
 check('one file for every gateway', new Exploration('http://other').verified('good'));
 
-import { isTransientProbe, probeBrief } from '../lib/gateway/exploration.js';
+import { isTransientProbe } from '../lib/gateway/exploration.js';
 {
   const chk = (w, ok) => { if(!ok) throw new Error(`test-exploration: ${w}`); };
   chk('rate limited is transient', isTransientProbe({ ok: false, error: 'All models rate-limited after 2 attempts' }));

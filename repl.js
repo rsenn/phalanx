@@ -181,6 +181,8 @@ import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
 import { cmdExit, cmdUndo, cmdDiff, cmdReset, cmdClear, cmdRename, cmdSessions, cmdRestart, cmdLast, cmdExport, cmdFiles, cmdCompact, cmdHandoff, cmdHandoffModel } from './lib/commands/session.js';
 import { cmdHelp, cmdRedraw, cmdMouse, cmdSplit, cmdView, cmdTheme, cmdVerbose, cmdStream, cmdStatus, cmdMode, cmdQueue, cmdEvents, cmdTools, cmdSystem, cmdContext, cmdContextTools, cmdContextArg, cmdContextAll, cmdLog, cmdLogTools } from './lib/commands/view.js';
+import { cmdGateway, cmdQuota, cmdUsage, cmdUsageHistory, cmdBudget, cmdProvider, cmdTriage } from './lib/commands/gateway.js';
+import { cmdRoute, cmdFallback, cmdStandby } from './lib/commands/routing.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6301,7 +6303,7 @@ async function main() {
       return;
     }
 
-  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote });
+  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet });
 
   async function cmdProxy(prompt) {
       if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
@@ -6428,144 +6430,6 @@ async function main() {
       return void console.log(
         `used by ${opts.label ?? opts.provider}: ${envNames.join(", ") || "(none)"}\nset now: ${inEnv.join(", ") || "(none)"}\nrecorded for this session (${cacheKey}, values masked):\n${envText(readEnvRecord(cacheKey))}`,
       );
-    }
-
-  async function cmdTriage(prompt) {
-      const words = prompt.slice("/triage".length).trim().split(/\s+/).filter(Boolean);
-      const here = words[0] === "here";
-      const handoff = words[0] === "handoff";
-      const dir = scriptArgs[0].replace(/[^/]*$/, "") || "./";
-      const script = [`${dir}tools/triage.js`, `${dir}../share/phalanx/triage.js`].find(f => fileMode(f) !== 0);
-      if(!script) return void console.log("/triage: tools/triage.js not found (run phalanx from the source tree or install it)");
-
-      if(handoff) {
-        const n = Math.max(1, +words[1] || 3);
-        const run = await runCommand(`qjsm '${script}' --json --incidents ${n}`, { timeoutMs: 60000 });
-        let data;
-        try {
-          data = JSON.parse(run.output);
-        } catch(e) {
-          return void console.log(`/triage handoff: the script gave no JSON: ${run.output.slice(0, 200)}`);
-        }
-
-        const have = ollamaModels() ?? [];
-        const model = [opts.localModel, "qwen3:4b-instruct"].find(m => m && have.includes(m)) ?? have[0];
-        const items = [];
-        let client = null;
-
-        if(model) client = watchNet(new OllamaClient({ ...opts, model, host: "localhost", port: 11434 }), "triage reading");
-        else console.log("/triage handoff: no local Ollama model, the incidents go without a reading");
-
-        try {
-          for(const incident of data.incidents) {
-            if(tui?.active) setPhase("sub-agent", { tool: `/triage handoff: ${incident.id}` });
-            let reading = null;
-
-            try {
-              const reply = client ? await client.chat([{ role: "user", content: readingPrompt(incident) }], { max_tokens: 300 }) : null;
-              reading = parseReading(reply?.content);
-            } catch(e) {
-              console.log(`/triage handoff: ${incident.id}: ${(e.detail ?? e.message ?? String(e)).split("\n")[0].slice(0, 100)}`);
-            }
-
-            items.push({ incident, reading });
-          }
-        } finally {
-          client?.destroy();
-          if(tui?.active) setPhase("idle");
-        }
-
-        return void console.log(buildTriageHandoff({ scope: data.scope, table: data.table, items, model: model ?? "no model" }));
-      }
-
-      const args = here ? ["--session", usageSession, "--all", ...words.slice(1)] : words.length ? words : ["--incidents", "2", "--max-chars", "6000"];
-      const r = await runCommand(`qjsm '${script}' ${args.map(a => `'${a.replace(/'/g, "'\\''")}'`).join(" ")}`, { timeoutMs: 60000 });
-      return void console.log(r.output.trimEnd());
-    }
-
-  async function cmdUsage(prompt) {
-      const mode = prompt.replace(/^(\/usage|-u)\s*/, "").trim() || "day";
-      if(mode === "stats" || mode === "summary") {
-        return void console.log(agent.stats.summary());
-      }
-      let keyData = null;
-      if(gatewayRef?.dashboard) {
-        try {
-          keyData = await loadKeyData(gatewayRef);
-        } catch(e) {}
-      }
-      return void console.log(formatUsageWhichKeyRegainsQuota(keyData, mode));
-    }
-
-  async function cmdUsageHistory(prompt) {
-      const days = Math.max(1, +prompt.slice("/usage history".length).trim() || 7);
-      const past = new UsageStats();
-      past.records = readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - days * 86400e3 });
-      return void console.log(past.summary(`last ${days} day${days > 1 ? "s" : ""}`));
-    }
-
-  async function cmdBudget(prompt) {
-      const arg = prompt.slice("/budget".length).trim();
-      if(/^requests(\s|$)/.test(arg)) {
-        const v = arg.slice(8).trim();
-        if(v === "off") opts.requestReserve = 0;
-        else if(/^\d+$/.test(v)) opts.requestReserve = +v;
-        else if(v) return void console.log(red("usage: /budget requests [N|off]"));
-
-        const w = requestWindow();
-        return void console.log(
-          `request reserve: ${opts.requestReserve > 0 ? `${opts.requestReserve} requests` : "off"}${w ? `; ${w.route}: ${w.used} of ${w.limit} requests used today` : "; this route has no day limit"}`,
-        );
-      }
-      if(arg === "off") opts.tokenBudget = 0;
-      else if(/^\d+$/.test(arg)) opts.tokenBudget = +arg;
-      else if(arg) return void console.log(red("usage: /budget [N|off]"));
-
-      const spent = spentTokens();
-      return void console.log(
-        opts.tokenBudget > 0
-          ? `token budget: ${fmtNum(spent)} of ${fmtNum(opts.tokenBudget)} tokens spent (${Math.round((100 * spent) / opts.tokenBudget)}%)`
-          : `token budget: off, ${fmtNum(spent)} tokens spent in this run`,
-      );
-    }
-
-  async function cmdQuota(prompt) {
-      const data = quotaData(agent.stats.records);
-      return void console.log(data && tui?.active && !piped ? quotaPanel(data, tui.width) : quotaText(agent.stats.records));
-    }
-
-  async function cmdGateway(prompt) {
-      const restCmd = prompt.replace(/^(\/gateway|-g)\s*/, "").trim();
-      if(restCmd === "can" || restCmd === "can-i-keep-going" || restCmd === "check") {
-        const route = routeMeta()?.model || opts.model;
-        return void console.log(formatGatewayCanIKeepGoing(gateway, availability, route));
-      }
-
-      if(!gateway?.enabled) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage"));
-
-      const [what = "usage", ...rest] = prompt.slice("/gateway".length).trim().split(/\s+/).filter(Boolean);
-
-      if(what === "login" && gateway.isBridge) return void console.log(note("a chat-bridge has no dashboard: /gateway usage, providers, forecast, limits, limited and models are its questions"));
-
-      if(what === "login") {
-        const ok = await gateway.login({ cdp: { host: opts.cdpHost, port: opts.cdpPort, open: true } });
-        if(ok) await Promise.all([gateway.refresh(true), loadProxy(true)]);
-        tui?.drawStatus();
-        return void console.log(ok ? `(dashboard session from ${gateway.tokenSource}: per-model quotas on)` : `(${gateway.dashboardNote})`);
-      }
-
-      const show = gatewayView(what, rest);
-      if(!show)
-        return void console.log(
-          "usage: /gateway [usage|status|providers [sort:rating|use]|keys [all|FILTER] [sort:use|requests|quota|ok|status|provider|id]|forecast|quota [FILTER]|limits [FILTER]|limited [FILTER]|models [FILTER]|login]",
-        );
-
-      try {
-        console.log(await show());
-      } catch(e) {
-        console.log(red(`error: ${e.detail ?? e.message}`));
-      }
-      return;
     }
 
   async function cmdModel(prompt, client) {
@@ -7022,82 +6886,6 @@ async function main() {
       return;
     }
 
-  async function cmdProvider(prompt) {
-      const arg = prompt.slice("/provider".length).trim();
-      if(!arg) return void console.log(`current provider: ${opts.label ?? opts.provider}`);
-      if(!["ollama", "gemini", "openai", "freellm", "bridge"].includes(arg)) {
-        return void console.log(red(`error: unknown provider "${arg}" (ollama, gemini, openai, freellm, bridge)`));
-      }
-      /* the client, endpoint and key all depend on the provider: start a new process with it */
-      console.log(waveNote(`restarting with --provider ${arg}, the conversation is kept`));
-      console.log(red(await restartHook({ provider: arg })));
-      return;
-    }
-
-  async function cmdFallback(prompt) {
-      const arg = prompt.slice("/fallback".length).trim();
-      if(!arg) {
-        if(opts.fallbackModel) return void console.log(`fallback model: ${opts.fallbackModel}`);
-        return void console.log("no fallback model set");
-      }
-      if(arg === "off" || arg === "none") {
-        opts.fallbackModel = undefined;
-        return void console.log("fallback model disabled");
-      }
-      opts.fallbackModel = arg;
-      console.log(`fallback model set to: ${arg}`);
-      return;
-    }
-
-  async function cmdStandby(prompt) {
-      if(!gateway?.enabled) return void console.log(note("/standby needs a freellmapi gateway: --provider freellm"));
-      const arg = prompt.slice("/standby".length).trim();
-
-      const show = () => {
-        const age = standby.at ? `${Math.round((Date.now() - standby.at) / 1000)}s ago` : "-";
-        const lines = [waveNote(`standby  ${standby.on ? standby.state : "off"}${standby.pinned ? " (pinned)" : ""}`)];
-        if(standby.id)
-          lines.push(`  ${dim("model")}    ${standby.id}${standby.name && standby.name !== standby.id ? ` (${standby.name})` : ""}${standby.servedBy ? `, served by ${standby.servedBy}` : ""}`);
-        if(standby.state === "ready") lines.push(`  ${dim("probe")}    answered in ${fmtMs(standby.ms)}, tool calls ${standby.toolOk ? "work" : "not seen (usable as a chat model only)"}, ${age}`);
-        if(standby.error) lines.push(`  ${dim("error")}    ${standby.error}`);
-        if(standby.bad.size) lines.push(`  ${dim("set aside")} ${[...standby.bad.keys()].join(", ")} (failed their probe, retried in 10 min)`);
-        lines.push(`  ${dim("use")}      /standby switch, spawn_agent with model "standby"; /standby probe | on | off | MODEL | auto`);
-        return lines.join("\n");
-      };
-
-      if(!arg) return void console.log(show());
-
-      if(arg === "off") {
-        standby.on = false;
-        standby.state = "off";
-        return void console.log(show());
-      }
-
-      if(arg === "switch") {
-        if(!standbyReady()) return void console.log(red("error: no standby model is ready (/standby probe)"));
-        const from = opts.model;
-        standbyHook.switchTo(standby.id);
-        console.log(`${waveNote(`switched ${from} -> ${opts.model}, the conversation is kept`)}`);
-        refreshStandby(true).catch(() => {});
-        return;
-      }
-
-      if(arg === "on" || arg === "probe" || arg === "auto" || (arg && !["on", "probe", "auto"].includes(arg))) {
-        standby.on = true;
-        if(arg === "auto") standby.pinned = null;
-        else if(arg !== "on" && arg !== "probe") {
-          if(unavailableModels.has(arg)) return void console.log(red(`error: ${arg} has no key or is disabled in the gateway`));
-          standby.pinned = arg;
-          standby.bad.delete(arg);
-        }
-
-        console.log(note("probing ..."));
-        await refreshStandby(true);
-        return void console.log(show());
-      }
-      return 'fall';
-    }
-
   async function cmdSkill(prompt) {
       const [first = "", ...more] = prompt.slice("/skill".length).trim().split(/\s+/).filter(Boolean);
       const loadedNames = () => agent.messages.filter(m => m.role === "user" && typeof m.content === "string" && m.content.startsWith('(skill "')).map(m => /^\(skill "([^"]+)"/.exec(m.content)[1]);
@@ -7306,66 +7094,6 @@ async function main() {
         ),
       );
       return void console.log(lines.join("\n"));
-    }
-
-  async function cmdRoute(prompt, client) {
-      const arg = prompt.slice("/route".length).trim();
-      if(!gateway?.enabled) return void console.log(note("/route needs a gateway that routes: --provider freellm, or a chat-bridge"));
-      if(keyScope.models && arg && arg !== "list" && arg !== "new")
-        return void console.log(red(`error: the model selection is restricted to the keys ${keyScope.ids.join(", ")}, the gateway's own routing would leave it (/model key:off lifts it)`));
-
-      const last = agent.stats.last();
-      const sticky = opts.sessionId ? `x-session-id ${opts.sessionId}` : "-";
-
-      if(!arg) {
-        const axis = /^auto:(smart|fast|cheap|reliable|balanced)$/.exec(opts.model)?.[1];
-        const mode =
-          opts.model === "auto"
-            ? "the active fallback chain"
-            : axis
-              ? `all models, ${ROUTE_AXES.find(([n]) => n === axis)[1]}`
-              : opts.model.startsWith("auto:")
-                ? `profile "${opts.model.slice(5)}"`
-                : "pinned: only this model, no failover to others";
-        return void console.log(
-          [
-            `${waveNote(`routing  ${opts.model}`)}`,
-            `  ${dim("means")}    ${mode}`,
-            `  ${dim("last")}     ${last ? `${routeLine(last.meta ?? last)}${last.fallbacks ? ` (${last.fallbacks} fallback${last.fallbacks > 1 ? "s" : ""} before it)` : ""}` : "(no reply yet)"}`,
-            `  ${dim("sticky")}   ${sticky}`,
-            `  ${dim("change")}   /route list, /route smart|fast|cheap|reliable|balanced|auto, /route profile NAME, /route MODEL`,
-          ].join("\n"),
-        );
-      }
-
-      const remote = await client.listModels().catch(() => []);
-
-      if(arg === "list") {
-        const profiles = remote.filter(m => m.name.startsWith("auto:"));
-        const rows = [["route", "what it does", "now"]];
-        rows.push(["auto", "the gateway's active fallback chain", opts.model === "auto" ? "◀" : ""]);
-        for(const [name, text] of ROUTE_AXES) rows.push([`/route ${name}`, text, opts.model === `auto:${name}` ? "◀" : ""]);
-        for(const m of profiles.filter(m => !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name)))
-          rows.push([`/route profile ${m.name.slice(5)}`, `named chain${m.available ? "" : " (nothing can serve it now)"}`, opts.model === m.name ? "◀" : ""]);
-        rows.push(["/route MODEL", "pin one model; no failover to others", !opts.model.startsWith("auto") && opts.model !== "fusion" ? "◀" : ""]);
-        return void console.log(formatTable(rows));
-      }
-
-      if(arg === "new") {
-        opts.sessionId = `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
-        client.extraHeaders = gatewayHeaders(opts.sessionId);
-        return void console.log(waveNote(`sticky routing restarts: ${opts.sessionId}`));
-      }
-
-      const target = routeTarget(arg);
-      const ok = target === "auto" || target === "fusion" || remote.some(m => m.name === target) || ROUTE_AXES.some(([n]) => `auto:${n}` === target);
-      if(!ok) return void console.log(red(`error: the gateway does not list "${target}" (/route list; a profile is /route profile NAME)`));
-
-      opts.model = client.model = target;
-      repl.setPromptName(target);
-      control?.update({ model: target });
-      await updateCtxWindow();
-      return void console.log(waveNote(`routing: ${target}${!target.startsWith("auto") && target !== "fusion" ? " (pinned, the gateway will not switch to another model)" : ""}`));
     }
 
   async function cmdBrief(prompt) {
@@ -7590,35 +7318,35 @@ async function main() {
 
     if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt, makeCtx()));
 
-    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt));
+    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt, makeCtx()));
 
-    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt));
+    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt, makeCtx()));
 
     /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
     if(prompt === "/events" || prompt.startsWith("/events ")) return void (await cmdEvents(prompt));
 
     /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt));
+    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt, makeCtx()));
 
     /* /budget [N|off]: the token budget of this run (--token-budget) */
-    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt));
+    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt, makeCtx()));
 
-    if(prompt === "/quota") return void (await cmdQuota(prompt));
+    if(prompt === "/quota") return void (await cmdQuota(prompt, makeCtx()));
 
     if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt, makeCtx()));
 
     if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
-    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt));
+    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt, makeCtx()));
 
     if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) return void (await cmdModel(prompt, client));
 
-    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt));
+    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt, makeCtx()));
 
-    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt));
+    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt, makeCtx()));
 
     if(prompt === "/standby" || prompt.startsWith("/standby ")) {
-      if((await cmdStandby(prompt)) !== 'fall') return;
+      if((await cmdStandby(prompt, makeCtx())) !== 'fall') return;
     }
 
     if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt));
@@ -7633,7 +7361,7 @@ async function main() {
 
     if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt, makeCtx()));
 
-    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client));
+    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client, makeCtx()));
 
     if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt, makeCtx()));
 

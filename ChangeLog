@@ -1,5 +1,16 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/gateway.js, lib/commands/routing.js: new; /gateway
+	  /quota /usage /usage history /budget /provider /triage and /route
+	  /fallback /standby, out of repl.js (8520 -> 8248 lines). /proxy
+	  stays: it writes the module variable lastExit.
+	* lib/lag.js (callers): reads JavaScriptCore stack lines (`fn@file`).
+	* tests/test-exploration.js: probeBrief was declared twice.
+	* lib/gateway/availability.js (reportChanges, roomText, noteBack):
+	  "usable again" names the quota left (`room req/day 988/1000`) and
+	  how often the model came back in the last hour (`3x in the last
+	  hour`), so a flapping model reads as one.
+	* tests/test-availability-events.js: room and flap count.
 	* lib/commands/view.js: new; /help /redraw /mouse /split /view
 	  /theme /verbose /stream /status /mode /queue /events /tools
 	  /system /context* /log*, out of repl.js (8776 -> 8520 lines).

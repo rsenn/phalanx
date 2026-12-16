@@ -30,6 +30,18 @@ check('soon after an exit change a model is reported as accessible again by it',
 
 reportChanges(av({ a: e(false), b: e(false), c: e(false) }));
 check('a model back with a long way to its end is just usable again... after an IP change it is credited to it', /usable again|accessible again/.test(last()));
+{
+  const { roomText } = await import('../lib/gateway/availability.js');
+  const a = { byModel: new Map([['m', { rowKeys: ['p/m', 'q/m'] }]]), rate: new Map([['p/m', { rpd: { used: 12, limit: 1000 }, rpm: { used: 0, limit: 0 } }], ['q/m', { rpd: { used: 0, limit: 500 } }]]) };
+  check('room sums the windows of the rows', roomText(a, 'm') === 'req/day 1488/1500');
+  check('no window, no room', roomText(a, 'x') === '');
+  seen.length = 0;
+  reportChanges(av({ f: e(true, ['tier']) }));
+  reportChanges(av({ f: e(false) }));
+  reportChanges(av({ f: e(true, ['tier']) }));
+  reportChanges(av({ f: e(false) }));
+  check('a model that flaps says how often', /f \(was not on tier; 2x in the last hour\)/.test(last()));
+}
 console.log('test-availability-events: ok');
 
 /* /gateway limits: no wrapped rows, empty columns left out */
