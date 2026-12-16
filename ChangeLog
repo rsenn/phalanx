@@ -1,5 +1,8 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/COMMANDS-PLAN.md: new; the 57 command branches of runLineNow,
+	  their destination files in lib/commands/ and the order of work.
+	* TODO.md: points at it.
 	* lib/agent/loop-control.js (isReadOnlyCommand, isReadOnlyCall,
 	  createReadStreak): a run_command whose script only looks (sed -n,
 	  grep, cat, head, ls, git diff/log ...) counts as a read round, and is
