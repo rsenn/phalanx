@@ -910,7 +910,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | --- | --- |
 | `PgUp`, `PgDn` | scroll the transcript back and forth by a page |
 | `Ctrl-PgUp`, `Ctrl-PgDn` | the same by half a page |
-| `Alt-PgUp`, `Alt-PgDn` | to the top of the history / back to the end |
+| `Alt-PgUp`, `Alt-PgDn` | a page of the pane while it is open, else to the top of the history / back to the end |
 | `Wheel` | scroll what is under the pointer (transcript, pane, panel) by 3 lines; Ctrl: 1 line, Alt: a page |
 | `Mouse wheel` | scroll the transcript (Shift-drag selects text; /mouse off gives the terminal its selection back) |
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |

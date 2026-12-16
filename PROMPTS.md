@@ -1326,3 +1326,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-17 00:20 - roman (relayed from the shish session)
 
 > run_command hung 16 min on a job-control test attached to the tty and stopped the whole harness: spawn children detached (setsid, stdin /dev/null), ignore SIGTTOU/SIGTTIN, kill the group on timeout; clip an unbounded read_file instead of an error; auto-continue once after a stop gate; nudge when the model announces an action without a tool call
+
+## 2026-12-16 23:46 - Roman Senn
+
+> why are "usable again" messages duplicate sometimes? [Image #1]  and couldn't we let this message show how much quota became available again?
+
+## 2026-12-16 23:58 - Roman Senn
+
+> also, alt + page-up/down doesn't work to scroll the sidepane when it's active.. make it working again
