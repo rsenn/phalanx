@@ -1,6 +1,6 @@
 # Plan: every slash command into `lib/commands/` (2026-12-16)
 
-Status: decided, Stage 0 and 1 started. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
+Status: 2026-12-16 56 of 57 commands moved (`/model` is left, see the end); stages 0-4 done, `repl.js` 9,016 -> 7,758 lines. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
 "Plan: slash commands and the rest of `main` out of repl.js" and `improve-49-extract-commands-from-main.tmp`; this file
 holds what they lack: the inventory as of today and where each command goes.
 
@@ -76,3 +76,21 @@ Rule: every stage report ends with the tool problems it met, and they are added 
 | T12 | `tests/test-branch-split.js` | covers 5 cases; add `break`/`continue` crossing a branch (needs an enclosing loop in the fixture) and a labelled statement | 2026-12-16 | done 2026-12-16 (tests: closures, this/arguments, fall-through (break/continue cannot occur directly in a function body)) |
 | T13 | `tools/lib/script.js` rollback | restored the backups oldest first, so the file ended at the state of step N-1 instead of the base; now newest first | 2026-12-16 | done |
 | T14 | `tools/move-function.js` | a function moved out of another one kept the indentation of its old nesting and left a doubled indent behind; it is dedented and the removal takes its own indent | 2026-12-16 | done |
+
+## Progress and what is left (2026-12-16 evening)
+
+- Moved, one commit each: session (14), view (20), gateway (7, with `/triage`), routing (3), project (11), proxy (1). Smoke and the
+  tests were green after each; `tests/test-model-status.js`, `test-subagent-dir.js` and `test-web-commands.js` fail at HEAD too.
+- `makeCtx()` in `repl.js` lists 75 names: 51 are top-level names of `repl.js` (state like `tui`, `gatewayRef`, `ratings`,
+  functions like `flushState`), 24 are locals of `main` (`agent`, `opts`, `repl`, `gateway`, ...). It is a stopgap: every name leaves
+  it when its owner moves into `lib/` and the commands import it. The 51 are the ordinary leaf migration of `TODO.md`; the 24 need
+  a decision (a session-context module in `lib/` that `main` fills once, instead of a list rebuilt per call).
+- `/model` (`cmdModel`, 453 lines) is not moved: it assigns seven module variables (`availability`, `unavailableModels`,
+  `modelNamesCache`, `lastSweep`, `exploration`, `ratings`, `modelCycle`), which a snapshot `ctx` cannot carry. Needs either
+  accessor properties in `ctx` or those variables moved into a `lib/` state module first (`modelCycle` has no other user and goes
+  with the command). Then the split by subcommand.
+
+| # | Tool | Improvement | Found | State |
+|---|---|---|---|---|
+| T15 | `tools/move-function.js --lift-ctx` | a top-level variable the command assigns is refused ("cannot be passed as an argument"): generate getter/setter properties for it in `makeCtx` and write `ctx.name` in the command | 2026-12-16 `/proxy`, `/model` | open |
+| T16 | `tools/command-comments.js` | the comment comes from the first clause of the help line; the 2 commands without a help line (`/quota`, `/handoff`) and `/split` were written by hand | 2026-12-16 | done |

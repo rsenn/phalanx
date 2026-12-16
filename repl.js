@@ -184,6 +184,7 @@ import { cmdHelp, cmdRedraw, cmdMouse, cmdSplit, cmdView, cmdTheme, cmdVerbose, 
 import { cmdGateway, cmdQuota, cmdUsage, cmdUsageHistory, cmdBudget, cmdProvider, cmdTriage } from './lib/commands/gateway.js';
 import { cmdRoute, cmdFallback, cmdStandby } from './lib/commands/routing.js';
 import { cmdCd, cmdEnv, cmdConfig, cmdSkill, cmdBrief, cmdBounded, cmdDelegate, cmdAgents, cmdEach, cmdJs, cmdRun } from './lib/commands/project.js';
+import { cmdProxy } from './lib/commands/proxy.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -868,6 +869,7 @@ let usageAttempt = 0;
 let control = null;
 /* { ip, at } of the last automatic exit change, shown in the status bar */
 let lastExit = null;
+const setLastExit = v => void (lastExit = v); /* the /proxy command is in lib/commands/ and cannot assign it */
 let instantSources = []; /* the sources of the INSTANT patterns (commands that run at once while the model works), told to the web console */
 
 /* lib/tui/tui.js layout, set by main() on a terminal unless --no-tui */
@@ -6287,82 +6289,7 @@ async function main() {
    The counter lives in a module‑level let so it survives across turns. */
   let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet, bgAgents, delegateCache, delegateCandidates, delegateKey, delegateNotesOn, delegates, envNames, forEach, gatherProjectContext, isDefaultSystem, lastDelegate, localTrace, realRoot, retargetHarness, runLine, stepLog });
-
-  async function cmdProxy(prompt) {
-      if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
-
-      const arg = prompt.slice("/proxy".length).trim();
-      await loadProxy(false);
-      const url = proxyInfo.settings?.url;
-
-      if(arg === "auto" || arg.startsWith("auto ")) {
-        const v = arg.slice(4).trim();
-        if(v === "on") opts.noAutoProxy = false;
-        else if(v === "off") opts.noAutoProxy = true;
-        else if(v) return void console.log("usage: /proxy auto [on|off]");
-        if(!opts.noAutoProxy && v === "on") autoProxy("switched on");
-        return void console.log(
-          note(
-            `automatic proxy routing is ${opts.noAutoProxy ? "off" : "on"}: the keys of keyless providers, and of providers with several keys while they are IP-limited, go through the socks proxy by themselves (other keys go direct)${opts.noAutoProxy ? " (/proxy auto on)" : ""}`,
-          ),
-        );
-      }
-
-      if(arg === "keyless" || arg.startsWith("keyless ")) return void (await keylessProxy(arg.slice("keyless".length).trim()));
-
-      if(arg === "on" || arg === "off") {
-        if(!proxyInfo.settings) return void console.log(red("error: proxy settings need a dashboard session: /gateway login"));
-        if(arg === "on" && !url) return void console.log(red("error: the gateway has no proxy URL set (dashboard: Settings, Proxy)"));
-
-        try {
-          proxyInfo.settings = await setProxyEnabled(gateway, arg === "on");
-          emit("proxy", `the gateway's upstream proxy is switched ${arg}`, "warn");
-          noteIpChange();
-          recheckAfterIpChange();
-        } catch(e) {
-          return void console.log(red(`error: ${e.detail ?? e.message.split("\n")[0]}`));
-        }
-
-        tui?.drawStatus();
-        return void console.log(`${waveNote(`gateway proxy ${arg === "on" ? "on" : "off"}`)}\n${proxyText(agent.stats)}`);
-      }
-
-      if((arg === "probe" || arg === "exit") && !url) return void console.log(red("error: the gateway has no proxy set"));
-
-      if(arg === "exit") {
-        const avBefore = availability;
-        const keys = gateway.hasLimits ? await gateway.api("/api/keys").catch(() => []) : [];
-        const before = await exitIp(url);
-        try {
-          await newExit({ host: torHost(url) });
-        } catch(e) {
-          return void PrintError(e);
-        }
-        const after = await exitAfterNewnym(() => exitIp(url), before);
-        proxyInfo.exits = [before ?? "?", after ?? "?"];
-        lastExit = { ip: after, at: Date.now() };
-        emit("proxy", `exit address ${before ?? "?"} -> ${after ?? "?"}`, before !== after ? "good" : "warn");
-        console.log(ipChangePanel({ before, after, direct: (await externalIp({ proxy: null }).catch(() => null))?.ip ?? null, groups: ipGroups(avBefore, keys) }, tui?.width ?? 100));
-        if(before !== after) {
-          noteIpChange();
-          recheckAfterIpChange();
-        }
-      }
-
-      if(arg === "probe" || arg === "exit") {
-        proxyInfo.measuring = true;
-        tui?.drawStatus();
-        try {
-          proxyInfo.probe = await measure(url);
-        } finally {
-          proxyInfo.measuring = false;
-        }
-        tui?.drawStatus();
-      } else if(arg) return void console.log("usage: /proxy [on|off|auto [on|off]|probe|exit|keyless [apply|clear|fix]]");
-
-      return void console.log(proxyText(agent.stats));
-    }
+  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet, bgAgents, delegateCache, delegateCandidates, delegateKey, delegateNotesOn, delegates, envNames, forEach, gatherProjectContext, isDefaultSystem, lastDelegate, localTrace, realRoot, retargetHarness, runLine, stepLog, autoProxy, keylessProxy, proxyInfo, proxyText, recheckAfterIpChange, setLastExit });
 
   async function cmdModel(prompt, client) {
       let arg = prompt.replace(/^(\/model|-m)\s*/, "").trim();
@@ -6858,7 +6785,7 @@ async function main() {
 
     if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt, makeCtx()));
 
-    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt));
+    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt, makeCtx()));
 
     if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt, makeCtx()));
 

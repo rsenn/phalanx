@@ -1,5 +1,11 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/proxy.js: new; /proxy (7831 -> 7758 lines), with
+	  setLastExit in repl.js for the one variable it assigns.
+	* lib/commands/*.js: the comment of every command from the help text
+	  (tools/command-comments.js, --redo).
+	* doc/ARCHITECTURE.md: the lib/commands layer rule and makeCtx.
+	* doc/COMMANDS-PLAN.md: progress, what is left, T15, T16.
 	* lib/commands/project.js: new; /cd /env /config /skill /brief
 	  /bounded /delegate /agents /each /js /run, out of repl.js
 	  (8248 -> 7831 lines).

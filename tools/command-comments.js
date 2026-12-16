@@ -18,12 +18,14 @@ import path from 'path';
 
 const args = process.argv.slice(2);
 const yes = args.includes('--yes');
+const redo = args.includes('--redo'); /* write the comments this tool wrote earlier again */
 const helpFile = args.find(a => !a.startsWith('--')) ?? 'repl.js';
 const dir = 'lib/commands';
 
 const helpSrc = fs.readFileSync(helpFile, 'utf8');
 const help = new Map();
-const m = /const HELP_TEXT = `([^`]*)`/.exec(helpSrc) ?? /export const HELP_TEXT = `([^`]*)`/.exec(fs.existsSync(path.join(dir, 'view.js')) ? fs.readFileSync(path.join(dir, 'view.js'), 'utf8') : '');
+/* the text runs to the line that ends the template; a `${...}` inside it holds backticks of its own */
+const m = /const HELP_TEXT = `([\s\S]*?)`;\n/.exec(helpSrc);
 for(const line of (m?.[1] ?? '').split('\n')) {
   const h = /^(\/[a-z][\w-]*(?: [a-z][\w-]*)?)(?:[^-\n]*?)\s+- (.*)$/.exec(line);
   if(h) help.set(h[1], h[2]);
@@ -52,11 +54,14 @@ for(const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
   const re = /(^|\n)(?<before>(?:\/\*[\s\S]*?\*\/\n|\/\/[^\n]*\n)?)export async function (?<name>cmd[A-Z]\w*)\((?<params>[^)]*)\)/g;
   text = text.replace(re, (all, nl, _b, _n, _p, _o, _s, groups) => {
     const { before, name, params } = groups;
-    if(before) return all;
+    /* a comment that only says `/x command.` is a placeholder from an earlier run: written again */
+    if(before && !/^\/\* \/[^\n]* command\.\n/.test(before) && !(redo && /the line the user typed/.test(before))) return all;
 
     const words = name.slice(3).replace(/(Arg|\d+)$/, '').split(/(?=[A-Z])/).map(w => w.toLowerCase());
     const key = [`/${words.join(' ')}`, `/${words.join('-')}`, `/${words[0]}`].find(k => help.has(k));
-    const what = key ? `${key} - ${lowerFirst(help.get(key)).replace(/\.$/, '')}` : `/${words.join(' ')} command`;
+    /* the help line, cut at its first clause: a comment is 4 lines at most */
+    const short = key ? lowerFirst(help.get(key)).split(/(?<=[a-z)])[.;:] | \(/)[0].replace(/\.$/, '').slice(0, 150) : '';
+    const what = key ? `${key} - ${short}` : `/${words.join(' ')} command`;
     const lines = wrap(`${what}.`, 72);
     const body = ['/* ' + lines[0], ...lines.slice(1).map(l => ` * ${l}`), ' *', ' *   string  prompt  the line the user typed'];
     if(/\bctx\b/.test(params)) body.push(' *   Object  ctx     what `main` shares with it, see makeCtx in repl.js');
