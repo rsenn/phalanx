@@ -900,7 +900,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | --- | --- |
 | `Esc`, `Ctrl-C` | cancel the running request; Esc ×3 or Ctrl-C ×2 within 2 s (or `/stop`) stops the whole loop and clears the queue (a lone Esc with nothing running is ignored) |
 | `Esc Esc` | on an empty line, quit |
-| `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request |
+| `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request; on an empty line it sends the whole queue |
 | `Shift-Tab`, `Alt-Tab` | cycle the mode: plan, auto, manual, edits |
 | `Ctrl-O` | show or hide everything the model gets and says (verbose) |
 
@@ -1479,8 +1479,11 @@ end to end.
 
 - Enter while the model works queues the prompt (`/queue` lists the queue,
   `/queue drop N` and `/queue clear` remove entries; the status line shows `N
-  queued`). Ctrl-X Ctrl-S sends the typed prompt now: it goes first and the
-  running request is cancelled. The queue lives in memory only: it is not saved
+  queued`). `/queue flush` cancels the running request and sends all queued
+  prompts now, in order; `/queue pick N` sends only number N and keeps the
+  rest queued. Ctrl-X Ctrl-S sends the typed prompt now (it goes first, the
+  running request is cancelled, the queue follows); on an empty line it does
+  what `/queue flush` does. The queue lives in memory only: it is not saved
   with the session or a restart, and a start is always idle.
 - When the gateway ends a request with "All models rate-limited ... Attempt
   trail: ...", the next bare `/model skip` skips every model of the
