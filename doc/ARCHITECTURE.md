@@ -273,7 +273,10 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
 | `lib/agent/direct-edit.js` | `directEdit`: the tool subset and round cap of a `DIRECT EDIT TASK` prompt. Test: `tests/test-direct-edit.js`, `tests/test-tool-batching.js` (ranges, context, snippet). |
-| `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |
+| `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs that name the call, the line count and the first line, so the model does not repeat the search. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |
+| `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
+| `lib/agent/attach-files.js` | `namedFiles` (whole files), `namedSlices` (`path:A-B` ranges, numbered) put into the first request. Tests: `tests/test-attach-files.js`, `tests/test-at-file-refs.js`. |
+| `lib/failover/breaker.js` | `createBreaker`, `routeBreaker`: a model with over 20% 429/5xx or a median over 30 s in its last 20 requests is skipped for 10 min (`skipModel` in `repl.js`). Test: `tests/test-breaker.js`. |
 | `lib/session/replay.js` | `replayEntries`, `replayChunks`: the saved messages as transcript entries; a resumed session (and a restart) draws the newest screenful into the scrollback, the rest on scrolling up. Test: `tests/test-replay.js`. |
 | `lib/config.js` | `SETTINGS`, `globalSettings`, `setSetting`, `loadEnvFile`, `userSystemPrompt`, `writeConfigFile` (atomic write). |
 | `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota`, `loadQuota`, `flushPersist`, `trimLogs`. |
@@ -525,7 +528,7 @@ rule here first.
   change request or in plan mode `you have read N files in 3 rounds and changed nothing: write your plan or make the
   change now`; for any other task `... answer from what you have, or spawn_agent with the files named` (only when
   `spawn_agent` is offered). It counts against `maxNudges` of the model profile and fires at most once per run of
-  read-only rounds; any other tool call starts the count again. Pure state in `createReadStreak`.
+  read-only rounds; any other tool call starts the count again. Pure state in `createReadStreak`. A `run_command` whose script only looks (`sed -n`, `grep`, `cat`, `ls`, `git diff`; `isReadOnlyCommand`) counts as a read round, and is refused while the reads are withdrawn: small models read through the shell, which the read tools alone did not see.
 - *A not-found read names the near misses* (decided 2026-12-09; agnes guessed `readme.list`, `DSP.txt`, ... in turn).
   `read_file` of a missing path lists up to 3 entries of the parent directory whose name matches by case, by stem
   (`DSP` for `DSP.txt`) or by containment: `(not found: ./readme.list - did you mean ./README.md?)`. No match: the old

@@ -370,6 +370,8 @@ From the 24 h triage run of 2026-12-15; the matching defects are in `BUGS` (entr
 
 ## Plan: slash commands and the rest of `main` out of repl.js (2026-12-16)
 
+Tool improvements the migration needs are collected in `doc/COMMANDS-PLAN.md` "Tool improvements needed" (T1-T12; append as found).
+
 Inventory, destination files per command and order of work as of 2026-12-16 evening: `doc/COMMANDS-PLAN.md` (planned, nothing built; waits on 4 decisions there).
 
 Why and how much: `main` is 4,537 of the 9,012 lines of `repl.js`; the leaf migrations (`doc/MIGRATION-ROADMAP.md`) reach about 6,500 lines,

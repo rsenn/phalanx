@@ -17,6 +17,7 @@ import { execSync, spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parse } from './lib/parse.js';
 import { walkAst, collectPatternNames, collectIdentifierUsage, collectLocals, isReferencePosition, isWritePosition, GLOBALS } from './lib/ast.js';
+import { splitBranch, applyEdits } from './lib/branch-split.js';
 import { tokenize, toKebab } from './lib/words.js';
 import { walkJs, extractExportsAndImports } from './lib/lib-index.js';
 import { scriptPrologue, scriptStepBlock } from './lib/script.js';
@@ -58,6 +59,8 @@ let includeDocumented = false;
 let planComments = false;
 let assumeYes = false;
 let asJson = false;
+let listBranches = false;
+let splitBranches = null; /* [{ line, name }] from --split-branch=LINE:NAME,... */
 let outFile = null;
 let planPct = null;
 let planOutFile = null;
@@ -142,6 +145,8 @@ for(const a of argv) {
   else if(a.startsWith("--dest-map=")) destMapFile = a.slice(11);
   else if(a === "--no-dest-map") noDestMap = true;
   else if(a === "--check-map") checkMap = true;
+  else if(a === "--list-branches") listBranches = true;
+  else if(a.startsWith("--split-branch=")) splitBranches = a.slice(15).split(",").map(x => ({ line: +x.split(":")[0], name: x.split(":")[1] }));
   else if(a.startsWith("--plan-spec=")) planSpecFile = a.slice(12);
   else if(a.startsWith("--model-out=")) modelOutFile = a.slice(12);
   else if(a.startsWith("--semantic-mode=")) semanticMode = a.slice(16);
@@ -264,6 +269,8 @@ Selection & display
   --plan-spec=FILE          Resolve a plan spec (ordered steps, one fate per top-level decl): report
                             errors, write the script with --plan-out; exit 1 on errors
   --model-out=FILE          Write what the planner knows (items, top-level decls) as JSON
+  --list-branches           List the command branches (if(prompt === "/x") {...}) of the biggest arrow function: lines, size, outer locals used
+  --split-branch=L:NAME,..  Turn each branch at line L into async function NAME (dry run; --yes writes FILE, FILE.bak keeps the old one)
   --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
@@ -493,6 +500,30 @@ try {
 } catch(err) {
   console.error(`Parse error in ${file}: ${err.message}`);
   process.exit(1);
+}
+
+/* the branches of a command chain: `if(COND on prompt) { ... }` directly in the body of the arrow function
+   that holds the most of them (repl.js: runLineNow) */
+if(listBranches || splitBranches) {
+  const ifs = [];
+  walkAst(ast, (n, parent) => {
+    if(n.type === "IfStatement" && parent?.type === "BlockStatement" && !n.alternate && n.consequent.type === "BlockStatement" && /\bprompt\b/.test(source.slice(n.test.start, n.test.end)) && /["\/]\/?[a-z-]/.test(source.slice(n.test.start, n.test.end))) ifs.push(n);
+  });
+  const rows = (splitBranches ?? ifs.map(n => ({ line: n.loc.start.line, name: "" }))).map(b => ({ ...b, ...splitBranch(source, ast, { line: b.line, name: b.name || "cmdX" }) }));
+  let total = 0;
+  for(const r of rows) {
+    total += r.size;
+    console.log(`${String(r.line).padStart(6)}  ${String(r.size).padStart(4)} lines  ${r.name ? r.name.padEnd(18) : ""}${r.ok ? `ok  (${r.params.join(", ")})` : `REFUSED: ${r.errors.join("; ")}`}  ${source.split("\n")[r.line - 1].trim().slice(0, 60)}`);
+  }
+  console.log(`${rows.length} branches, ${total} lines, ${rows.filter(r => r.ok).length} can be split`);
+
+  if(splitBranches && assumeYes) {
+    const edits = rows.filter(r => r.ok).flatMap(r => r.edits);
+    fs.copyFileSync(file, `${file}.bak`);
+    fs.writeFileSync(file, applyEdits(source, edits));
+    console.log(`wrote ${file} (${rows.filter(r => r.ok).length} branches split, old text in ${file}.bak)`);
+  } else if(splitBranches) console.log("dry run: add --yes to write");
+  process.exit(0);
 }
 
 /* ---------------------------------------------------------------------------

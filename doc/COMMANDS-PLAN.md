@@ -1,6 +1,6 @@
 # Plan: every slash command into `lib/commands/` (2026-12-16)
 
-Status: planned, nothing built. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
+Status: decided, Stage 0 and 1 started. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
 "Plan: slash commands and the rest of `main` out of repl.js" and `improve-49-extract-commands-from-main.tmp`; this file
 holds what they lack: the inventory as of today and where each command goes.
 
@@ -48,10 +48,29 @@ Expected `repl.js`: about -45 after the pilot, -700 after Stage 4, -2,100 after 
 - Web console: `tests/test-web-commands.js` and `tests/test-command-unify.js` must stay green after every batch; web
   commands go through `runLine`, so they follow the move.
 
-## Decisions for the user (defaults in brackets)
+## Decisions (answered by the user 2026-12-16: all defaults taken)
 
 1. `ctx` plain object, or frozen with accessors for reassigned state [plain, accessors only where `main` reassigns].
 2. File grouping above [as in the table].
 3. Registry loads every module at start, or on first use [eager; `smoke.sh` module count 150 today, check startup time].
 4. Who runs it: one session per stage on a local model (agnes/nemotron) with the task file, or this session [local
    models for Stage 3 and 4 batches (mechanical), this session for `--lift-ctx` and `/model`].
+
+## Tool improvements needed (collected during the migration; append as found, mark done)
+
+Rule: every stage report ends with the tool problems it met, and they are added here the same day.
+
+| # | Tool | Improvement | Found | State |
+|---|---|---|---|---|
+| T1 | `migration-free.sh` | a step whose names are no longer in `repl.js` (already moved) is skipped with a note, not aborted ("function ... not found" stopped step 5 and `STEP_DONE` had to be edited by hand) | 2026-12-16 free run | open |
+| T2 | `tools/lib/script.js` | the generated script ends with one marker line (`MIGRATION-RESULT: ok\|failed step N`) and writes its exit status to the state dir; a watcher that greps for "fail" matches `failover` | 2026-12-16 | open |
+| T3 | `tools/lib/script.js` | the smoke test runs every step (about 1-5 min under load); add `--smoke-every=N` and a hard timeout so 15 steps do not take an hour | 2026-12-16 | open |
+| T4 | plan spec | the spec (`migration-free-spec.json`) was untracked and lost; `--plan-out` copies the spec into the state dir and the script says where it is | 2026-12-16 | open |
+| T5 | repo | `.migration-state*/` and `.move-undo/` are untracked and an agent tried to commit them: add them to `.gitignore` | 2026-12-16 | done 2026-12-16 (.gitignore) |
+| T6 | `tools/lib/script.js` | refuse to start on a dirty tracked tree, and optionally commit after each green step (`MADE_COMMITS` exists but is unused) so a bad step is one `git revert` | 2026-12-16 | open |
+| T7 | `extract-js.js --list-branches` | show the closures of `main` each branch uses (it shows only the locals of `runLineNow`); needed to pick the 13 no-closure branches without splitting all 56 first | 2026-12-16 | open |
+| T8 | `extract-js.js --split-branch` | `--split-branch=all` names them itself (`/undo` -> `cmdUndo`); a dry run prints the diff; `/standby` is refused because it falls through | 2026-12-16 | open |
+| T9 | `tools/lib/branch-split.js` | a branch that falls through gets a sentinel (`const r = await cmdX(prompt); if(r !== FALL) return;`) instead of a refusal; today 1 of 57 (`/standby`) | 2026-12-16 | open |
+| T10 | `tools/move-function.js` | `--lift-ctx=FN` (Stage 2 of `TODO.md`): all closure variables become properties of `ctx` | planned | open |
+| T11 | `tools/extract-js.js` | 5,400 lines, itself the kind of file the migration removes: split it into `tools/lib/` modules when a stage next touches it | 2026-12-16 | open |
+| T12 | `tests/test-branch-split.js` | covers 5 cases; add `break`/`continue` crossing a branch (needs an enclosing loop in the fixture) and a labelled statement | 2026-12-16 | open |

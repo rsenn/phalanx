@@ -15,6 +15,7 @@ What is built, what is still wanted, the vetted free migrations and the acceptan
 | `lib-index.js` | what the files of a lib tree export and import |
 | `script.js` | the shell script of a plan: state file, backups, mover calls, smoke test, rollback |
 | `migration-plan.js` | pure planner core: decisions, gating, ordering, mover arguments |
+| `branch-split.js` | `splitBranch`, `applyEdits`: a command branch (`if(prompt === "/x") {...}`) of a big arrow function becomes `async function cmdX(prompt)` in the enclosing function; see "Command branches" |
 
 ## What the mover can do (every choice the planner offers)
 
@@ -80,9 +81,19 @@ aligned columns; an existing one-liner stays the summary). In a plan script made
 moves and `sh SCRIPT comments --yes` writes them (run it before the plan). It works on declarations that are not exported, so run it
 on `repl.js` BEFORE the functions move: the mover carries the leading comment along. Code: `tools/lib/ollama-facts.js` and `tools/lib/comments.js` (pure), `tools/lib/ollama.js` (bun).
 
+## Command branches (`--list-branches`, `--split-branch`)
+
+First move of the plan in `doc/COMMANDS-PLAN.md`: a slash command is a branch of `runLineNow`, not a function, so the
+mover cannot take it. `bun tools/extract-js.js repl.js --list-branches` lists the branches (line, size, locals of
+`runLineNow` that become parameters, or why it is refused). `--split-branch=LINE:NAME,...` shows the same for the
+named ones; with `--yes` it writes `repl.js` (old text in `repl.js.bak`). A refused branch (else, falls through, writes
+a local of `runLineNow`, `break`/`continue`/`arguments`/`this` that leave it) is left alone. After the split the
+function is an ordinary nested function and the mover takes it to `lib/commands/`.
+
 ## Test
 
 `tests/test-migration-plan.js` (core), `tests/test-move-function.js` (mover), `tests/test-extract-dest.js`,
 `tests/test-ollama-facts.js` (model pick, prompt, cross-check, JSDoc text),
+`tests/test-branch-split.js` (clean, falling-through, assigning and reading branches; same output after the split),
 `tests/test-planner-e2e.js` (a fixture with a dependency lifted to an argument, a state moved elsewhere and a helper:
 spec -> script -> run -> same output), `tests/test-extract-tui.js` (the TUI on a pty).

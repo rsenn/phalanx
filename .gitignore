@@ -7,3 +7,5 @@ third_party/
 lib/.classification/
 lib/.classification-manifest.json
 tools/.ollama-cache.json
+.migration-state*/
+.move-undo/

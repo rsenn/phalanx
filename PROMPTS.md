@@ -1306,3 +1306,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 21:56 - roman
 
 > do a sesssion triage and look at sessino cache of the past 24h ... then decide which pending tasks are most important to do...
+
+## 2026-12-16 23:10 - roman
+
+> 1. do as you would suggest, 2. grouping is right, 3. eager, 4. do as suggested...
+
+## 2026-12-16 23:40 - roman
+
+> do the migration now
+
+## 2026-12-16 23:55 - roman
+
+> ensure all is properly commented and documented
+
+## 2026-12-16 23:58 - roman
+
+> during this migration process, also record improvements to the tools/ scripts that will be necessary

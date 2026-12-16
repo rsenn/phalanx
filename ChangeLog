@@ -1,5 +1,23 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/COMMANDS-PLAN.md: "Tool improvements needed" (T1-T12), kept
+	  up to date during the migration.
+	* tools/lib/branch-split.js: new; splitBranch, applyEdits turn a
+	  command branch of runLineNow into a named function (refuses a body
+	  that falls through, writes a local of the enclosing function, or
+	  uses break/continue/arguments/this across the branch).
+	* tools/extract-js.js: --list-branches and --split-branch=L:NAME,...
+	  (dry run; --yes writes the file and FILE.bak).
+	* tests/test-branch-split.js: new.
+	* doc/MIGRATION-PLANNER.md, doc/ARCHITECTURE.md (source map, read
+	  streak): the new modules and tools described.
+	* lib/agent/git-guard.js, lib/failover/breaker.js,
+	  lib/agent/loop-control.js, lib/agent/context-trim.js,
+	  lib/agent/attach-files.js, lib/clients/openai-client.js: comments
+	  rewritten in the project style (75 columns, header blocks), the
+	  comment of createReadStreak and OpenAIClient back above their code.
+	* doc/COMMANDS-PLAN.md: the four decisions recorded (plain ctx, the
+	  grouping, eager registry, local models for the mechanical batches).
 	* doc/COMMANDS-PLAN.md: new; the 57 command branches of runLineNow,
 	  their destination files in lib/commands/ and the order of work.
 	* TODO.md: points at it.
