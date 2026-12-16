@@ -1,5 +1,14 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/script.js (init_state, save_state): a migration script
+	resumed the state file of an EARLIER plan and silently skipped its
+	first steps (4/4 done from a 4-step run, so a 15-step plan began at
+	step 5). The state now carries PLAN_ID, the checksum of the script, and
+	a script that finds another id stops and says to move the state dir.
+	* smoke.sh: the pty tests (session-browser, tui-overlay, menu-open) hang
+	when smoke.sh runs from an interactive terminal, because `script`
+	passes that terminal on as stdin; they now read </dev/null.
+	* tests/test-planner-e2e.js: a state file of another plan is refused.
 	* smoke.sh: every timeout is `timeout --foreground`; a plain timeout
 	puts its child in a background process group, so in a terminal the pty
 	tests (session-browser, tui-overlay, menu-open) stopped on SIGTTOU and

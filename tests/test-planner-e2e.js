@@ -80,5 +80,9 @@ check('the lifted variable stays in the source and is passed', /const cfg/.test(
 check('the function got the parameter', /function bump\(n, cfg\)/.test(read(`${dir}/lib/bump.js`)));
 check('the program prints the same after the whole plan', sh(`bun ${dir}/src.js`) === expected);
 
+/* a state file of another plan (no PLAN_ID: an earlier run) must stop the script, not skip its steps */
+sh(`sed -i '/^PLAN_ID=/d' '${dir}/.migration-state/state.env'`);
+check('a state file of another plan is refused', /belongs to another plan/.test(sh(`sh ${dir}/plan.sh 2>&1`)));
+
 sh(`rm -rf '${dir}'`);
 console.log('ok test-planner-e2e');

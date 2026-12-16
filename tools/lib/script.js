@@ -12,6 +12,8 @@ export function scriptPrologue(opts, stepCount) {
   lines.push('STATE_DIR="$SCRIPT_DIR/.migration-state"');
   lines.push('STATE_FILE="$STATE_DIR/state.env"');
   lines.push('BACKUP_DIR="$STATE_DIR/backups"');
+  /* identifies this plan: the checksum of the script text itself */
+  lines.push('PLAN_ID_NOW="$(cksum < "$0" | cut -d" " -f1)"');
   lines.push(`SRC_FILE=${JSON.stringify(file)}`);
   lines.push("");
 
@@ -27,6 +29,8 @@ export function scriptPrologue(opts, stepCount) {
   lines.push(`init_state() {`);
   lines.push(`  if [ -f "$STATE_FILE" ]; then`);
   lines.push(`    . "$STATE_FILE"`);
+  /* a state file of another plan (an earlier run) would skip steps that were never done here */
+  lines.push(`    [ "\${PLAN_ID:-}" = "$PLAN_ID_NOW" ] || fail "$STATE_FILE belongs to another plan (steps \${TOTAL_STEPS:-?}, base \${BASE_COMMIT:-none}): move $STATE_DIR away to start this one"`);
   lines.push(`    log "Resuming migration (base=\${BASE_COMMIT:-none}, step=\${STEP_DONE:-0}/\${TOTAL_STEPS:-?})"`);
   lines.push(`    return 0`);
   lines.push(`  fi`);
@@ -35,13 +39,13 @@ export function scriptPrologue(opts, stepCount) {
   lines.push(`  STEP_DONE=0`);
   lines.push(`  MADE_COMMITS=0`);
   lines.push(`  TOTAL_STEPS=${stepCount}`);
-  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\nPLAN_ID=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" "$PLAN_ID_NOW" > "$STATE_FILE"`);
   lines.push(`  log "Init state: base=$BASE_COMMIT, steps=$TOTAL_STEPS"`);
   lines.push(`}`);
   lines.push("");
 
   lines.push(`save_state() {`);
-  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" > "$STATE_FILE"`);
+  lines.push(`  printf 'BASE_COMMIT=%s\\nSTEP_DONE=%s\\nMADE_COMMITS=%s\\nTOTAL_STEPS=%s\\nPLAN_ID=%s\\n' "$(shquote "$BASE_COMMIT")" "$STEP_DONE" "$MADE_COMMITS" "$TOTAL_STEPS" "$PLAN_ID_NOW" > "$STATE_FILE"`);
   lines.push(`}`);
   lines.push("");
 
