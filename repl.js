@@ -156,6 +156,7 @@ import { namedFiles } from './lib/agent/attach-files.js';
 import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
 import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from './lib/gateway/command-views.js';
 import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
+import { createBackoff } from './lib/gateway/backoff.js';
 import { PORT_NAMES, netState, ownSockets, pollDelay, processInfo } from './lib/project/resources.js';
 import { MarkdownStream } from './lib/tui/markdown.js';
 import { replyTrimmer, callHider } from './lib/reply-trim.js';
@@ -4624,7 +4625,7 @@ async function main() {
   const probeGateway = async refresh => {
     if(gateway.isBridge) return note("a chat-bridge reports its sites: /gateway providers, /gateway limited");
     if(refresh && gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => availability);
-    return reportText(await gatewayReport(gateway, gateway.hasLimits ? availability : null), tui?.active ? tui.width - 6 : 100);
+    return reportText(await gatewayReport(gateway, gateway.hasLimits ? availability : null, autoExitBackoff.state()), tui?.active ? tui.width - 6 : 100);
   };
 
   const loadProxy = async probe => {
@@ -5077,6 +5078,7 @@ async function main() {
   const AUTO_EXIT_GAP_MS = 10 * 60e3;
   let autoExitAt = 0;
   let autoExitBusy = false;
+  const autoExitBackoff = createBackoff({ base: 120000, max: AUTO_EXIT_GAP_MS });
 
   const direct = (directTrials = new Map());
   const DIRECT_MIN_MS = 90e3;
@@ -5186,7 +5188,7 @@ async function main() {
   }
 
   async function autoExit() {
-    if(opts.noAutoProxy || autoExitBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || Date.now() - autoExitAt < AUTO_EXIT_GAP_MS) return;
+    if(opts.noAutoProxy || autoExitBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || Date.now() - autoExitAt < AUTO_EXIT_GAP_MS || !autoExitBackoff.ready(Date.now())) return;
     if(![...(availability?.byModel ?? [])].some(([, e]) => e.blocked)) return;
     autoExitBusy = true;
     let stage = "starting";
@@ -5228,6 +5230,7 @@ async function main() {
       }
 
       autoExitAt = Date.now();
+      autoExitBackoff.ok();
       const probe = async proxy => (await externalIp({ proxy }).catch(() => null))?.ip ?? null;
       const before = await probe(socks);
       if(!before) return void emit("proxy", `a keyless provider is limited per IP address, but no "what is my IP" host answers through ${socks}: the exit address is not changed`, "bad");
@@ -5263,13 +5266,9 @@ async function main() {
         recheckAfterIpChange();
       } else emit("proxy", `the exit address stayed ${before}: Tor keeps the circuit`, "warn");
     } catch(e) {
-      emit(
-        "proxy",
-        `automatic exit change failed while ${stage}: ${String(e.detail ?? e.message)
-          .split("\n")[0]
-          .slice(0, 100)}`,
-        "bad",
-      );
+      const why = `${stage}: ${String(e.detail ?? e.message).split("\n")[0].slice(0, 100)}`;
+      const r = autoExitBackoff.fail(Date.now(), why);
+      if(r.report) emit("proxy", `automatic exit change failed while ${why} (next try in ${Math.round(r.delay / 60e3)} min)`, "bad");
     } finally {
       autoExitBusy = false;
     }

@@ -1,5 +1,14 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	  client section; lib/failover/gateway-errors.js in the table.
+	* lib/gateway/backoff.js (createBackoff): new.
+	* repl.js (autoExit): a failed run backs off 2, 4, 8, 10 minutes and
+	  says so once, instead of trying again every 20 seconds against a
+	  gateway that does not answer.
+	* lib/gateway/gateway-report.js (gatewayReport): shows when the
+	  gateway is not answering.
+	* tests/test-backoff.js: new.
+
 	* lib/project/context-files.js (fingerprint, contextFiles,
 	  unchangedNote): new. The files an earlier user message still carries
 	  (attachedFiles) are known from agent.messages itself, so /reset,
