@@ -1,5 +1,15 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js: new; /exit /undo /diff /reset /clear
+	  /rename /sessions /restart /last /export /files /compact /handoff
+	  /handoff-model, out of repl.js (cmdX(prompt, ctx), ctx from
+	  makeCtx() in main). repl.js 8935 -> 8776 lines.
+	* tools/command-comments.js: new; the comment of each command
+	  function from the /help text.
+	* tools/move-function.js: --lift-ctx takes the top-level names a
+	  command uses (state and functions that stay) and the functions of
+	  `main` through ctx too, unused imports of a move are dropped, no
+	  "Moved from" line.
 	* repl.js (main): the 57 command branches of runLineNow are named
 	  functions (cmdUndo, cmdModel, ...) declared before it, by
 	  `extract-js.js --split-branch=all`; the branch is one line calling

@@ -575,13 +575,15 @@ function findClosureVars(funcName, declInfo) {
 
   for(const name of refs) {
     if(locals.has(name) || GLOBALS.has(name)) continue;
-    const helper = !funcNames.includes(name) ? findHelperDecl(name, funcName, ancestorFns, targetNode) : null;
+    const helper = !funcNames.includes(name) && !isCtxFn(funcName) ? findHelperDecl(name, funcName, ancestorFns, targetNode) : null;
     if(helper) {
       closure.set(name, { ancestor: helper.ancestor, declNode: helper.stmt, fnNode: helper.fnNode, kind: "helper", mutatedInFn: false, mutatedInFile: fileWrites.has(name), strategy: "helper", forced: helper.forced });
       vlog(`  closure var ${name}: function-scoped helper → copied along${helper.forced ? " (forced)" : ""}`);
       continue;
     }
-    if(allDecls.has(name) || topLevelNames.has(name)) continue;
+    /* --lift-ctx: a function declared in `main` that does not move is a closure variable like any other */
+    const nestedStays = isCtxFn(funcName) && allDecls.get(name)?.depth > 0 && !funcNames.includes(name);
+    if((allDecls.has(name) && !nestedStays) || topLevelNames.has(name)) continue;
 
     for(let i = ancestorFns.length - 1; i >= 0; i--) {
       const anc = ancestorFns[i];
@@ -669,7 +671,7 @@ function findClosureVars(funcName, declInfo) {
 // ---------------------------------------------------------------------------
 // Dependency resolution (top-level)
 // ---------------------------------------------------------------------------
-function resolveDependencies(declInfo) {
+function resolveDependencies(declInfo, { importsOnly = false } = {}) {
   const { node: targetNode } = declInfo;
   const locals = collectLocals(targetNode);
   const { refs } = collectIdentifierUsage(targetNode);
@@ -687,6 +689,7 @@ function resolveDependencies(declInfo) {
       if(stmt === targetNode) continue;
       const bound = getTopLevelBoundNames(stmt);
       if(bound.size === 0) continue;
+      if(importsOnly && stmt.type !== "ImportDeclaration") continue; /* --lift-ctx: the rest of the file comes in ctx */
       let hit = false;
       for(const b of bound)
         if(freeVars.has(b) && !collectedNames.has(b)) {
@@ -835,6 +838,39 @@ function appendParamsToFnText(fnCode, fnNode, extraParams) {
   return fnCode.slice(0, closeParenIdx) + insertion + fnCode.slice(closeParenIdx);
 }
 
+/**
+ * The text of a function that moves out of another one, at top-level indentation: the nesting indent goes, and a
+ * body that sits deeper than one level under its header is brought to 2 spaces. Lines inside a multi-line template
+ * literal are never touched (their text is the program's).
+ */
+function dedentMoved(code, node) {
+  const lineStart = source.lastIndexOf("\n", node.start - 1) + 1;
+  const nest = source.slice(lineStart, node.start);
+  const lines = code.split("\n");
+  const keep = new Set();
+
+  walkAst(node, n => {
+    if(n.type !== "TemplateLiteral") return;
+    const first = source.slice(node.start, n.start).split("\n").length - 1;
+    const last = source.slice(node.start, n.end).split("\n").length - 1;
+    for(let i = first + 1; i <= last; i++) keep.add(i);
+  });
+
+  const strip = (l, n) => {
+    const lead = l.match(/^ */)[0].length;
+    return l.slice(Math.min(n, lead));
+  };
+
+  let out = lines.map((l, i) => (i > 0 && !keep.has(i) && nest.trim() === "" ? strip(l, nest.length) : l));
+  const body = out.map((l, i) => i).filter(i => i > 0 && i < out.length - 1 && !keep.has(i) && out[i].trim() !== "");
+  const min = body.length ? Math.min(...body.map(i => out[i].match(/^ */)[0].length)) : 2;
+
+  if(min > 2) out = out.map((l, i) => (i > 0 && i < out.length - 1 && !keep.has(i) ? strip(l, min - 2) : l));
+  if(out.length > 1 && /^\s+}$/.test(out[out.length - 1])) out[out.length - 1] = "}";
+
+  return out.join("\n");
+}
+
 function buildMovedFunctionSnippet(plan) {
   if(plan.decl.kind === "state") return "";
   const argVars = plan.argVars;
@@ -849,11 +885,6 @@ function buildMovedFunctionSnippet(plan) {
     if(isCtxFn(plan.funcName)) {
       if(fnNode.body?.type !== "BlockStatement") throw new Error(`--lift-ctx: ${plan.funcName} has an expression body`);
       if(collectPatternNamesFromParams(fnNode.params || []).has("ctx")) throw new Error(`--lift-ctx: ${plan.funcName} already has a parameter ctx`);
-      /* the body starts with the destructuring of what it used to see through the closure */
-      const at = fnNode.body.start + 1 - fnNode.start;
-      const ls = source.lastIndexOf("\n", wrapNode.start - 1) + 1;
-      const nest = source.slice(ls, wrapNode.start).trim() === "" ? source.slice(ls, wrapNode.start) : "";
-      fnSlice = `${fnSlice.slice(0, at)}\n${nest}  const { ${[...argVars].sort().join(", ")} } = ctx;${fnSlice.slice(at)}`;
       added = ["ctx"];
     }
 
@@ -863,10 +894,11 @@ function buildMovedFunctionSnippet(plan) {
     wrapCode = wrapCode.slice(0, fnOffsetStart) + updatedFnSlice + wrapCode.slice(fnOffsetEnd);
   }
   /* moved out of a function: the text loses the indentation it had inside it */
-  if(plan.decl.ancestorFns.length > 0) {
-    const lineStart = source.lastIndexOf("\n", wrapNode.start - 1) + 1;
-    const indent = source.slice(lineStart, wrapNode.start);
-    if(indent.trim() === "" && indent.length > 0) wrapCode = wrapCode.split("\n").map((l, i) => (i > 0 && l.startsWith(indent) ? l.slice(indent.length) : l)).join("\n");
+  if(plan.decl.ancestorFns.length > 0) wrapCode = dedentMoved(wrapCode, wrapNode);
+  /* the body starts with the destructuring of what it used to see through the closure */
+  if(argVars.length > 0 && isCtxFn(plan.funcName)) {
+    const m = /\)\s*\{\n/.exec(wrapCode);
+    if(m) wrapCode = `${wrapCode.slice(0, m.index + m[0].length)}  const { ${[...argVars].sort().join(", ")} } = ctx;\n${wrapCode.slice(m.index + m[0].length)}`;
   }
   wrapCode = makeExportedDeclaration(wrapCode);
   if(plan.comment.hasComment) {
@@ -978,6 +1010,43 @@ function parseImportDeclNode(stmt) {
     }
   }
   return entry;
+}
+
+/**
+ * Drops the names a move brought in (a whole import statement comes along) that nothing in the destination uses.
+ * Names the file imported before stay as they were.
+ */
+function pruneAddedImports(text, importNodes) {
+  const added = new Set();
+  for(const n of importNodes) for(const sp of n.specifiers ?? []) added.add(sp.local.name);
+  if(added.size === 0) return text;
+
+  let ast;
+  try {
+    ast = parse(text, { sourceType: "module", module: true, next: true, ranges: true });
+  } catch {
+    return text;
+  }
+
+  const used = new Set();
+  for(const st of ast.body) if(st.type !== "ImportDeclaration") for(const n of collectIdentifierUsage(st).refs) used.add(n);
+
+  const cuts = [];
+  for(const st of ast.body) {
+    if(st.type !== "ImportDeclaration" || !st.specifiers?.length) continue;
+    const keep = st.specifiers.filter(sp => !added.has(sp.local.name) || used.has(sp.local.name));
+    if(keep.length === st.specifiers.length) continue;
+    if(keep.length === 0) {
+      let end = st.end;
+      while(text[end] === "\n") end++;
+      cuts.push({ start: st.start, end, text: "" });
+      continue;
+    }
+    const entry = parseImportDeclNode({ ...st, specifiers: keep });
+    cuts.push({ start: st.start, end: st.end, text: formatImportStatement(entry) });
+  }
+
+  return cuts.length ? applyEdits(text, cuts) : text;
 }
 
 /**
@@ -1136,7 +1205,7 @@ for(const funcName of funcNames) {
     deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies({ node: initNode });
     deps.decls = [decl.node, ...deps.decls.filter(x => x !== decl.node)];
   } else {
-    deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl);
+    deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl, { importsOnly: isCtxFn(funcName) });
   }
   const closure = !keepOuter && (promoteClosure || forcedArgVars.size > 0 || forcedStateVars.size > 0 || ctxFns.size > 0) && decl.ancestorFns.length > 0 ? findClosureVars(funcName, decl) : new Map();
 
@@ -1172,7 +1241,18 @@ for(const funcName of funcNames) {
   }
 
   /* a top-level variable lifted to a parameter: it stays in the source, callers pass it */
-  const topArgs = decl.kind === "state" ? [] : [...new Set([...(forcedArgVars.get(funcName) ?? []), ...(forcedArgVars.get("*") ?? [])])].filter(n => stateDecls.has(n) && !closure.has(n));
+  /* --lift-ctx: the top-level names of the source the function uses (state and functions that stay) travel in ctx */
+  const ctxTop = isCtxFn(funcName) && decl.kind !== "state" ? deps.unresolved.filter(n => stateDecls.has(n)) : [];
+  const ctxFnTop = isCtxFn(funcName) && decl.kind !== "state" ? deps.unresolved.filter(n => allDecls.get(n)?.depth === 0 && allDecls.get(n)?.kind === "fn" && !funcNames.includes(n)) : [];
+  const topArgs = decl.kind === "state" ? [] : [...new Set([...(forcedArgVars.get(funcName) ?? []), ...(forcedArgVars.get("*") ?? []), ...ctxTop])].filter(n => stateDecls.has(n) && !closure.has(n));
+  for(const n of ctxFnTop) {
+    const { refs } = collectIdentifierUsage(decl.node);
+    if(!refs.has(n) || closure.has(n)) continue;
+    const d = allDecls.get(n);
+    closure.set(n, { ancestor: null, declNode: d.wrapNode, kind: "top", mutatedInFn: false, mutatedInFile: false, strategy: "arg", forced: true });
+    deps.unresolved = deps.unresolved.filter(x => x !== n);
+    vlog(`  top-level function ${n}: passed in ctx to ${funcName}`);
+  }
   for(const n of topArgs) {
     const { refs, writes } = collectIdentifierUsage(decl.node);
     if(!refs.has(n)) continue;
@@ -1535,12 +1615,8 @@ for(const [dest, group] of byDest) {
     if(p.comment.hasComment) {
       chunks.push(snippet);
     } else {
-      const notes = [];
-      if(p.argVars.length > 0) notes.push(`lifted to args: ${p.argVars.join(", ")}`);
-      if(p.stateVars.length > 0) notes.push(`lifted to state: ${p.stateVars.join(", ")}`);
-      const noteStr = notes.length ? ` (${notes.join("; ")})` : "";
-      const header = `// Moved from ${path.basename(sourceFile)}${noteStr}`;
-      chunks.push(`${header}\n${snippet}`);
+      /* no "Moved from" line: history belongs in the ChangeLog, the comment of the function is written afterwards */
+      chunks.push(snippet);
     }
   }
 
@@ -1556,6 +1632,7 @@ for(const [dest, group] of byDest) {
   }
 
   updatedDest = mergeImportsAtTop(updatedDest, importNodes, [], dest);
+  updatedDest = pruneAddedImports(updatedDest, importNodes);
 
   recordPreWrite(dest);
 

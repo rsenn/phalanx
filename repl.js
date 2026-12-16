@@ -179,6 +179,7 @@ import { isExhaustedError, isUpstreamFailure } from './lib/failover/gateway-erro
 import { waitUntil, backoff } from './lib/failover/wait.js';
 import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
+import { cmdExit, cmdUndo, cmdDiff, cmdReset, cmdClear, cmdRename, cmdSessions, cmdRestart, cmdLast, cmdExport, cmdFiles, cmdCompact, cmdHandoff, cmdHandoffModel } from './lib/commands/session.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6299,40 +6300,7 @@ async function main() {
       return;
     }
 
-  async function cmdExit(prompt) {
-      flushState();
-      return repl.exit(0);
-    }
-
-  async function cmdUndo(prompt) {
-      const undone = undoJournal();
-      console.log(undone.length ? `(restored: ${undone.join(", ")})` : "(nothing to undo - no file was changed by the last prompt)");
-      return;
-    }
-
-  async function cmdDiff(prompt) {
-      const { output } = await runCommand("git diff --stat && git diff", { cwd: opts.root });
-      console.log(output || "(no changes)");
-      return;
-    }
-
-  async function cmdReset(prompt) {
-      agent.messages.length = agent.baseMessageCount;
-      saveSession();
-      console.log(note("conversation reset", "ok"));
-      return;
-    }
-
-  async function cmdClear(prompt) {
-      // Keep the system prompt (first message if it has role 'system')
-      const systemPrompt = agent.messages[0]?.role === "system" ? agent.messages[0] : null;
-      agent.messages.length = 0;
-      if(systemPrompt) agent.messages.push(systemPrompt);
-      agent.baseMessageCount = systemPrompt ? 1 : 0;
-      saveSession();
-      console.log(note("context cleared", "ok"));
-      return;
-    }
+  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui });
 
   async function cmdHelp(prompt) {
       if(!tui?.active) return void console.log(HELP_TEXT);
@@ -6562,40 +6530,6 @@ async function main() {
       return void console.log(r.kind === "error" ? red(r.text) : r.kind === "dim" ? dim(r.text) : r.text);
     }
 
-  async function cmdSessions(prompt) {
-      const args = prompt.slice("/sessions".length).trim().split(/\s+/).filter(Boolean);
-
-      /* the browser: a list and the details of the highlighted session, Enter loads it, i inspects it */
-      if(!args.length && !piped) {
-        const sessions = listSavedSessions();
-        if(!sessions.length) return void console.log("(no saved sessions)");
-
-        const running = new Map();
-        for(const s of listSessions()) {
-          if(s.pid === getpid()) continue;
-          running.set(s.name, { pid: s.pid, name: s.name });
-          if(s.root) running.set(sessionKey({ root: s.root }), { pid: s.pid, name: s.name });
-        }
-
-        const opened = repl.openSessionBrowser({
-          sessions,
-          live: key => running.get(key) ?? null,
-          ownKey: cacheKey,
-          ownPid: getpid(),
-          readSession,
-          home: getenv("HOME") ?? "",
-          onLoad: async key => {
-            saveSession();
-            console.log(note(`loading session ${key} ...`));
-            console.log(red(await restartHook({ session: key, saved: loadSessionState(key) })));
-          },
-        });
-        if(opened) return;
-      }
-
-      return void console.log(sessionsCommand(args[0] === "list" ? [] : args, cacheKey));
-    }
-
   async function cmdEnv(prompt) {
       if(prompt === "/env forget")
         return void console.log(note(forgetEnvRecord(cacheKey) ? "environment record deleted (this process keeps its variables; a start that has them set records them again)" : "nothing recorded"));
@@ -6617,18 +6551,6 @@ async function main() {
       if(!arg && !piped && repl.openThemeEditor()) return;
 
       return void console.log(THEME_ENTRIES.map(themeListLine).join("\n"));
-    }
-
-  async function cmdRename(prompt) {
-      /* no argument: a new funny name */
-      const name = prompt.slice("/rename".length).trim() || funnyName(listSessions().map(s => s.name));
-      if(!/^[\w.:@+-]+$/.test(name)) return void console.log(red("error: a session name is letters, digits and . _ : @ + - only"));
-      if(listSessions().some(s => s.name === name && s.pid !== getpid())) return void console.log(red(`error: another session is already called "${name}"`));
-
-      opts.name = name;
-      control?.update({ name });
-      tui?.drawStatus();
-      return void console.log(note(`session name: ${name}${control ? "" : " - takes effect with /remote-control"}`));
     }
 
   async function cmdTriage(prompt) {
@@ -6739,11 +6661,6 @@ async function main() {
   async function cmdQuota(prompt) {
       const data = quotaData(agent.stats.records);
       return void console.log(data && tui?.active && !piped ? quotaPanel(data, tui.width) : quotaText(agent.stats.records));
-    }
-
-  async function cmdLast(prompt) {
-      const n = +prompt.slice(5).trim() || 0;
-      return void console.log(formatMeta(agent.stats.get(n)));
     }
 
   async function cmdGateway(prompt) {
@@ -7520,13 +7437,6 @@ async function main() {
       return void console.log(lines.join("\n"));
     }
 
-  async function cmdRestart(prompt) {
-      const force = prompt === "/restart force";
-      console.log(waveNote(force ? "restarting now with the current session state (no check)" : "restarting with the current session state"));
-      console.log(red(await restartHook(force ? { force } : undefined)));
-      return;
-    }
-
   async function cmdRoute(prompt, client) {
       const arg = prompt.slice("/route".length).trim();
       if(!gateway?.enabled) return void console.log(note("/route needs a gateway that routes: --provider freellm, or a chat-bridge"));
@@ -7585,37 +7495,6 @@ async function main() {
       control?.update({ model: target });
       await updateCtxWindow();
       return void console.log(waveNote(`routing: ${target}${!target.startsWith("auto") && target !== "fusion" ? " (pinned, the gateway will not switch to another model)" : ""}`));
-    }
-
-  async function cmdCompact(prompt) {
-      const keep = prompt.slice("/compact".length).trim();
-      await compactHook(agent.messages, { force: true, keepTurns: keep ? +keep : undefined });
-      return;
-    }
-
-  async function cmdHandoffModel(prompt) {
-      const arg = prompt.slice("/handoff-model".length).trim();
-      const now = opts.handoffModel ?? HANDOFF_MODEL;
-
-      if(!arg)
-        return void console.log(
-          waveNote(
-            `handoff model: ${now}${opts.handoffModel ? "" : " (default)"} - it writes the summaries of /handoff, /compact, /brief and the failover handoff; /handoff-model NAME|default changes it, Tab completes the local ollama models`,
-          ),
-        );
-
-      if(arg === "default") {
-        opts.handoffModel = undefined;
-        saveSession();
-        return void console.log(waveNote(`handoff model: ${HANDOFF_MODEL} (default)`));
-      }
-
-      const have = ollamaModels();
-      if(have && !have.some(m => m === arg || m === `${arg}:latest`)) return void console.log(red(`error: "${arg}" is not installed in ollama (ollama list): ${have.join(", ") || "none"}`));
-
-      opts.handoffModel = arg;
-      saveSession();
-      return void console.log(waveNote(`handoff model: ${arg}${have ? "" : " (ollama list did not answer, not checked)"}`));
     }
 
   async function cmdBrief(prompt) {
@@ -7742,11 +7621,6 @@ async function main() {
       return;
     }
 
-  async function cmdHandoff(prompt) {
-      await handoffHook(agent.messages, prompt.slice("/handoff".length).trim());
-      return;
-    }
-
   async function cmdTools(prompt) {
       console.log(TOOLS.map(t => wrapHanging((t.function?.name ?? t.name).padEnd(14) + " ", (t.function?.description ?? t.description ?? "").split("\n")[0])).join("\n"));
       return;
@@ -7792,11 +7666,6 @@ async function main() {
   async function cmdStream(prompt) {
       if(prompt !== "/stream") opts.stream = prompt.endsWith("on");
       console.log(`streaming: ${opts.stream ? "on" : "off"}`);
-      return;
-    }
-
-  async function cmdFiles(prompt) {
-      console.log(agent.fileExchange.dump());
       return;
     }
 
@@ -7879,34 +7748,6 @@ async function main() {
       return;
     }
 
-  async function cmdExport(prompt) {
-      const transcript = renderExport(agent.messages.slice(agent.baseMessageCount)) || "(empty conversation)";
-
-      const k = await repl.choose("Select export method", ["Copy to clipboard", "Save to file"]);
-
-      if(k === 0) {
-        const tool = pickClipboardTool();
-        if(!tool) return void console.log(red('(no clipboard tool found: install wl-clipboard (wl-copy), xclip, xsel or pbcopy, or pick "Save to file")'));
-
-        const p = popen(tool === "wl-copy" ? "wl-copy" : tool === "xclip" ? "xclip -selection clipboard" : tool === "xsel" ? "xsel --clipboard --input" : "pbcopy", "w");
-        p.puts(transcript);
-        p.close();
-        console.log(`\x1b[32m✓ Conversation copied to clipboard\u001b[0m (${tool})`);
-        return;
-      }
-
-      const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
-      const name = sessionName(opts).replaceAll(/[:/]/g, "-");
-      const path = `${getcwd()[0]}/${ts}-${name}.txt`;
-      const f = fopen(path, "w");
-      if(!f) return void console.log(red(`(cannot write ${path})`));
-
-      f.puts(transcript);
-      f.close();
-      console.log(`\x1b[32m✓ Conversation exported to:\u001b[0m ${path}`);
-      return;
-    }
-
   async function cmdJs(prompt) {
       repl.evalAndPrintStart(prompt.slice("/js ".length).trim());
       return;
@@ -7933,15 +7774,15 @@ async function main() {
 
     //console.log('ChatREPL', prompt);
 
-    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt));
+    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt, makeCtx()));
 
     if(prompt === "/undo") return void (await cmdUndo(prompt));
 
-    if(prompt === "/diff") return void (await cmdDiff(prompt));
+    if(prompt === "/diff") return void (await cmdDiff(prompt, makeCtx()));
 
-    if(prompt === "/reset") return void (await cmdReset(prompt));
+    if(prompt === "/reset") return void (await cmdReset(prompt, makeCtx()));
 
-    if(prompt === "/clear") return void (await cmdClear(prompt));
+    if(prompt === "/clear") return void (await cmdClear(prompt, makeCtx()));
 
     if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
       const word = prompt.replace(/^\/\w+\s*/, "").trim();
@@ -7996,14 +7837,14 @@ async function main() {
 
     if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt));
 
-    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt));
+    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt, makeCtx()));
 
     if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
 
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
     if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt));
 
-    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt));
+    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt, makeCtx()));
 
     if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt));
 
@@ -8020,7 +7861,7 @@ async function main() {
 
     if(prompt === "/quota") return void (await cmdQuota(prompt));
 
-    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt));
+    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt, makeCtx()));
 
     if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
@@ -8046,17 +7887,17 @@ async function main() {
 
     if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt));
 
-    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt));
+    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt, makeCtx()));
 
     if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client));
 
-    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt));
+    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt, makeCtx()));
 
-    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt));
+    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt, makeCtx()));
 
     if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt));
 
-    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt));
+    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt, makeCtx()));
 
     if(prompt === "/tools") return void (await cmdTools(prompt));
 
@@ -8064,7 +7905,7 @@ async function main() {
 
     if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt));
 
-    if(prompt === "/files") return void (await cmdFiles(prompt));
+    if(prompt === "/files") return void (await cmdFiles(prompt, makeCtx()));
 
     /* /context usage: where the model's window goes, as a grid and a table per category */
     if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt));
@@ -8080,7 +7921,7 @@ async function main() {
 
     if(prompt === "/log") return void (await cmdLog(prompt));
 
-    if(prompt === "/export") return void (await cmdExport(prompt));
+    if(prompt === "/export") return void (await cmdExport(prompt, makeCtx()));
 
     if(prompt.startsWith("/js ")) return void (await cmdJs(prompt));
 
