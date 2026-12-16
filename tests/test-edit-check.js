@@ -99,6 +99,14 @@ try {
   await run('edit_file', { path: 'e.txt', old_string: '1\n', new_string: 'one\n' });
   check('a changed file forgets its reads', !/overlaps/.test(await run('read_file', { path: 'e.txt', start: 2, end: 4 })));
 
+  await run('write_file', { path: 'f.txt', content: 'x\nfoo\ny\nfoo\n' });
+  r = await run('insert_above', { path: 'f.txt', anchor: 'foo', text: '// c' });
+  check('an ambiguous anchor lists its lines', /occurs at:\n2: foo\n4: foo/.test(r));
+  r = await run('write_file', { path: 'g.txt', content: '' });
+  check('write_file refuses empty content', /^error: content is required/.test(r));
+  r = await run('grep', { pattern: '--version', path: '.' });
+  check('grep refuses a flag as the pattern', /^error: pattern "--version" looks like a command-line flag/.test(r));
+
   r = await run('run_command', { command: 'echo hi | less' });
   check('interactive command refused', /^error: Do not run interactive commands\./.test(r));
 } finally {
