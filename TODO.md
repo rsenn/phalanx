@@ -364,3 +364,101 @@ From the 24 h triage run of 2026-12-15; the matching defects are in `BUGS` (entr
 - **X10** (2026-12-15, S, U/H) re-measure after a few days: `qjsm tools/triage.js --all --since 2026-12-16` against `--build 10a055a`; the 24 h
   numbers of 2026-12-15 mix builds from before the stop-gate, overlap and read-withdrawal fixes (`By build` section lists them).
   Closes `read-only-spiral-never-edits` if the failure rate of the new builds is lower.
+
+## Plan: slash commands and the rest of `main` out of repl.js (2026-12-16)
+
+Why and how much: `main` is 4,537 of the 9,012 lines of `repl.js`; the leaf migrations (`doc/MIGRATION-ROADMAP.md`) reach about 6,500 lines,
+this plan about 2,500 and then 1,000-1,500. Task file of the same content: `improve-49-extract-commands-from-main.tmp` (stages are done one per
+session: "do Stage N of improve-49-extract-commands-from-main.tmp"). Order: apply the 15 free steps first, then Stage 1.
+
+**Task.** Take the slash commands (and later the rest of `main`) out of `repl.js` into `lib/commands/`, so that `repl.js` can get from 9,012 lines to about 2,500 and further. The mover moves whole declarations; a command is a branch of `runLineNow`, so a new transform first turns each branch into a named function, and the mover (plus one new lift mode) moves that.
+
+**Target files.** Stage 1 tools/lib/branch-split.js (NEW) + tests/test-branch-split.js (NEW) + a flag in tools/extract-js.js; Stage 2 tools/move-function.js (+ tests/test-move-function.js); Stage 3 repl.js (13 branches) + lib/commands/*.js (NEW); Stage 4 repl.js (44 branches, by a plan script); Stage 5 repl.js (`/model` and the 7 other big branches); Stage 6 lib/commands/index.js (NEW), repl.js dispatcher, the turn body. ChangeLog and doc/ARCHITECTURE.md in every stage that changes the harness.
+
+### Harness rules
+
+- Do NOT call `read_file` without `start`/`end`, and do NOT read >120 lines per turn. `repl.js` is 9,000+ lines and `tools/extract-js.js` 5,400: read ONLY the ranges named; re-find anchors with `grep` and an explicit `path`. The line numbers below are for the tree of 2026-12-16 (HEAD a8c5515 plus the 15 free steps NOT applied yet): they drift after every step, the quoted text is the anchor.
+- Tools with meriyah run with **bun**, tests with **qjsm** (no top-level await). `tools/lib/parse.js` imports meriyah from `../../../plot-cv`: a git worktree for a trial must be a SIBLING of the repo (`~/Sources/phalanx-wt`), not under /tmp.
+- `repl.js` must shrink, never grow: after a stage `wc -l repl.js` is smaller than before (Stage 1 and 2 excepted: they do not touch it).
+- Every migration step: smoke test (`bash smoke.sh`; works from a terminal since a8c5515) and the tests that touch the command; ChangeLog entry; install and restart (CLAUDE.md). Do not commit unless asked.
+- Comments: lowercase start, 75 columns at most; new code in `lib/` (CLAUDE.md "repl.js size & structure").
+
+### What the investigation found (verified 2026-12-16)
+
+1. `main` is repl.js:4468-9004 (4,537 lines, half the file; 279 imports, 168 top-level names, 114 other functions). `runLineNow` is nested in it: repl.js:6474-8322 (1,849 lines), declared `const runLineNow = async line => {`, it starts with `const prompt = line.trim();` and ends with the turn itself (attach files, push the user message, `runToolLoop`, write-back, `saveSession()`; about 8240-8322).
+2. Inside it there are 65 command branches, all at 4-space indent, of the form `if(prompt === "/undo") { ... return; }` or `if(/^\/x(\s|$)/.test(prompt)) { ... }` (condition on `prompt`, body ends with `return`): 1,662 lines in all.
+   - 13 branches use none of the 38 `main` closures: 62 lines (`/undo` 6505, `/help`, `/redraw`, `/mouse`, `/verbose`, `/uptime`, `/about`, `/env`, `/mode`, ... ).
+   - 44 branches use 1-3 closures: 870 lines (`/proxy` 6613-6686 uses 8 though, see below).
+   - 8 branches use more than 3: 730 lines. `/model` is 7029-7481 (453 lines, 16 closures); then `/brief` 7866-7988 (123L), `/delegate` 7680-7766 (87L), `/proxy` 6613-6686 (74L), `/route` 7775-7833 (59L), `/skill` 7558-7612 (55L), `/triage` 6875-6926 (52L), `/split` 6564-6611 (48L).
+3. The closures that matter are few: `opts`, `agent`, `repl`, `gateway`, `saveSession`, `refreshGit`, `runLine`, `updateCtxWindow`, `gatewayHeaders`, `realRoot`, `copyText`, `confirmRun`, `askUser`, `attachStore` (the full 38 are in `extract-js.js --json` as `runLineNow.closures`). Four of them are REASSIGNED in `main` and so cannot be passed by value: `let gateway = null;` (repl.js:4605), `let repl;` (6134), `let client;` (4550), and `split`/`tui`-like state (`let tui = null;` is top-level, repl.js:905, so it is not a closure). `opts` and `agent` are `const` (4469, 4511).
+4. The mover already moves NESTED functions (`tools/move-function.js:4`, `allDecls` with `depth` and `parentFn` at lines 384-397) and has the lifts `--lift-arg` (a new parameter + call-site edits), `--lift-state` (exported module state), `--lift-helper` (copy a function-scoped helper). What it lacks is one object that carries MANY closures: lifting 12 closures as 12 parameters is unreadable, and the reassigned ones have no lift at all but state.
+5. `doc/ARCHITECTURE.md` "how to add a command" and the keyboard/help tables (`HELP_TEXT`, `HELP_SECTIONS`, `lib/tui/keys-help.js`) name commands by text; they are NOT changed by moving a body.
+6. Control flow: every command branch ends with `return;` (or `return repl.exit(0)`), nothing falls through to the turn. A handler may therefore return anything; the caller does `return` right after it. A branch that can fall through (a `return` missing on some path) must be refused by the tool, because moving it would change behaviour.
+
+### Design decisions (recorded before the code)
+
+- D1 two moves, both mechanical and behaviour-preserving: (a) BRANCH -> NAMED FUNCTION: `if(COND) { BODY }` becomes `if(COND) return void (await cmdX(prompt));` and `async function cmdX(prompt) { BODY }` is placed in `main`, just before `const runLineNow` (so it is a depth-1 sibling of `runLineNow` and the mover sees it like `autoExit`); the body's free variables are exactly the closures the mover already analyses. (b) the mover moves `cmdX` to `lib/commands/NAME.js`.
+- D2 one new lift mode `--lift-ctx` for the mover: ALL closure variables of the function become properties of ONE parameter `ctx`; the function starts with `const { opts, agent } = ctx;` for the read-only ones and uses `ctx.gateway` directly for the reassigned ones; every call site passes `ctx`. `ctx` is ONE object built once in `main`, after its variables exist, with accessors for the reassigned ones: `const ctx = { opts, agent, saveSession, get gateway() { return gateway; }, set gateway(v) { gateway = v; }, get repl() { return repl; }, ... };`. The mover generates that declaration (and extends it when a later step needs one more closure); nobody edits it by hand.
+- D3 destination: `lib/commands/<command>.js` with `export async function <name>(ctx, prompt)`. Small related commands share a file named for the area, not one file per command (CLAUDE.md: no sprawl): `lib/commands/session.js` (`/reset /clear /undo /diff /rename /sessions /cd`), `lib/commands/view.js` (`/help /redraw /mouse /verbose /split /view /theme /about /uptime /status`), `lib/commands/gateway.js` (`/proxy /route /standby /usage /env`), `lib/commands/model.js` (`/model` and its subcommands), and so on; the grouping is decided in Stage 3 from the table below, not per function.
+- D4 `/model` (453 lines, 16 closures) is not moved whole: it is split by subcommand first (Stage 5), each part a function in its own right.
+- D5 the condition stays in `repl.js` until Stage 6; only then a registry (`lib/commands/index.js`: `[{ match, run }]`, first match wins, the same order as today) replaces the chain of `if`s. Order matters (an earlier branch shadows a later one): keep it.
+- D6 refuse, never guess: a branch that falls through, assigns to a `runLineNow` local other than `prompt`, uses `arguments`, `await`s outside an async function or `break`/`continue`s out of itself is reported and left alone.
+
+### Stage 1 - the branch -> function transform (pure + test + flag)
+
+Create tools/lib/branch-split.js (pure, bun and qjsm; the AST is passed in, it does not import the parser):
+```js
+/* splitBranch(source, ast, { line, name }) -> { ok, edits, errors }
+ * line: any line inside the branch; name: the new function name (cmdUndo).
+ * edits: [{ start, end, text }] against the ORIGINAL source: (1) the branch statement
+ * replaced by `if(COND) return void (await NAME(prompt));` (2) the new function inserted
+ * before the statement that declares the enclosing arrow function (`const runLineNow`).
+ * errors (then ok false): falls through | assigns a local of the enclosing function other
+ * than prompt/line | uses `arguments` | break/continue crossing the branch. */
+```
+Use `collectIdentifierUsage` / `collectLocals` / `walkAst` from `tools/lib/ast.js` (read it: 5.9K). The function text is `async function NAME(prompt) {` + the original body + `}`; keep the body byte for byte (indent unchanged is fine; a following prettier pass is not wanted). `return;` inside the body stays `return;`. Add a pure helper `fallsThrough(blockNode)` (true when some path reaches the end of the block without `return`/`throw`) and test it.
+tests/test-branch-split.js (qjsm; fixture = a small source with an arrow function containing 3 branches: a clean one, one that falls through, one that assigns an outer local): clean one -> edits applied give source that still parses (use the same parser the tools use via bun? NO: qjsm tests cannot load meriyah; so the test shells out: `bun tools/extract-js.js --split-branch ...` on a fixture file in `tests/.tmp-split/`, then runs the result with `bun`/`qjsm` and compares the printed output with the original, as tests/test-planner-e2e.js does).
+Flag in tools/extract-js.js (additive hunks only, `git diff --stat` before and after): `--split-branch=LINE:NAME[,LINE:NAME...]` applies the edits to `file` (dry run unless `--yes`; `FILE.bak`), printing for each branch its size, the closures it uses and whether it was refused and why. `--list-branches` prints the table of the 65 branches (line range, size, command, closures) that this file's investigation computed by hand; it is the input of the later plan.
+VERIFY: `qjsm tests/test-branch-split.js` prints its ok line; `bun tools/extract-js.js repl.js --no-semantic --no-ollama --list-branches | head -70` shows ~65 rows with `/undo 6505-6509` and `/model 7029-7481`; `--split-branch=6505:cmdUndo` (dry run) prints the replacement and the new function and does not touch repl.js (`git status --short repl.js` empty).
+
+### Stage 2 - `--lift-ctx` in the mover
+
+tools/move-function.js (additive: a new option next to `--lift-arg`, lines 122-124 for the parser, 180-188 for the help text, the lift planning where `argVars`/`stateVars`/`helperVars` are computed, grep `forcedArgVars`):
+- `--lift-ctx=FN` (repeatable): every closure variable of FN becomes a property of a new first parameter `ctx`; calls become `FN(ctx, ...)`. Inside FN: `const { a, b } = ctx;` for the variables FN only reads; a variable FN ASSIGNS (or that `main` assigns anywhere: `gateway`, `repl`, `client`) is used as `ctx.name` everywhere in FN.
+- the `ctx` declaration in the source function: created on the first use, placed after the last of the declarations it names (anchor: the closest enclosing block statement list), extended (not duplicated) by later steps: idempotent rerun makes no change. Reassigned variables get accessors, others plain properties.
+- refuse (and say why): a closure variable declared AFTER the call site that would have to build `ctx` (temporal dead zone); a variable captured by a loop that reassigns it per iteration.
+tests/test-move-function.js: a fixture with a function using 2 read-only closures and one `let` that the outer function reassigns and the moved function reads after the reassignment (the accessor case: the moved function must see the NEW value), a second function lifted afterwards (the `ctx` is extended once), a refused TDZ case. The test runs the program before and after and compares the output.
+VERIFY: `qjsm tests/test-move-function.js` and `tests/test-planner-e2e.js` still print ok; the new cases are in the first.
+
+### Stage 3 - pilot: the 13 branches without closures
+
+1. Re-run `--list-branches`; take the rows with `closures: 0` (62 lines: `/undo`, `/help`, `/redraw`, `/mouse`, `/verbose`, `/uptime`, `/about`, `/env`, `/mode`, ... the real list is the tool's). Group them per D3 and write the grouping down in the plan spec below.
+2. Apply `--split-branch` for all 13 in ONE run (bottom to top so the lines hold), check `bun repl.js --help` still starts and `bash smoke.sh` passes.
+3. Move them with a plan spec (`--plan-spec=migration-commands-1.json`, `--plan-out=migration-commands-1.sh`, `--smoke-test='bash smoke.sh'`, `--plan-comments`): one step per destination file. Use `sh migration-commands-1.sh comments` first and read the comments before `--yes` (the model sometimes types a parameter wrong).
+4. ChangeLog, doc/ARCHITECTURE.md (source map: `lib/commands/*`; the layer rule: `lib/commands/*` import `lib/**` and take everything else from `ctx`, never `repl.js`), reinstall and restart.
+VERIFY: smoke ok after every step; `wc -l repl.js` is about 60 lines smaller than before (62 lines of bodies, minus the new one-line dispatch each: expect -45); `qjsm tests/test-keys-help.js tests/test-command-unify.js` still ok; in a real session `/help`, `/undo`, `/mode`, `/env` answer as before (the user checks, say so).
+STOP and report what the 13 taught (which closure kinds were hard, whether the `ctx` object reads well) BEFORE Stage 4.
+
+### Stage 4 - the 44 branches with 1-3 closures (870 lines)
+
+Same flow as Stage 3, in 4 batches by destination area (session, view, gateway, project/other) so a smoke failure names a small set. The `ctx` object grows to about 15 properties; put its construction in ONE function `makeCtx({ ... })` of `lib/commands/ctx.js` only if `main` cannot hold it in one short statement (rule of thumb: more than 25 lines). `/proxy` (74L, 8 closures) and `/split` (48L) wait for Stage 5. After every batch: tests, smoke, ChangeLog, reinstall.
+VERIFY: `repl.js` is about 700 lines smaller after the 4 batches; every batch has a green smoke.
+
+### Stage 5 - the 8 big branches, `/model` first
+
+`/model` (7029-7481): read it in 100-line pieces and list its subcommands (`/model`, `/model auto`, `/model <name>`, `/model skip ...`, ...: grep `args[0] ===` / `sub ===` inside the range). Split it by subcommand into functions of its own with the same transform (`--split-branch` works on nested `if` statements at any depth: allow `--split-branch=LINE:NAME` for any statement whose condition does not use the locals of its parent) and move each. Then `/brief`, `/delegate`, `/proxy`, `/route`, `/skill`, `/triage`, `/split`. A branch that is a thin wrapper over a pure computation gets the computation extracted to `lib/` FIRST (so it has a unit test), the wrapper then moves.
+VERIFY: each of the 8 gone from `runLineNow`; `repl.js` is about 1,400 lines smaller than after Stage 4; tests ok.
+
+### Stage 6 - registry, the turn body, the rest of main
+
+1. `lib/commands/index.js`: `COMMANDS = [{ name, match(prompt), run(ctx, prompt) }]` in the order of the old chain; `runLineNow` becomes `const cmd = findCommand(prompt); if(cmd) return void (await cmd.run(ctx, prompt));`. A test asserts the order of the names equals the order of the old `if`s (take it from the git diff of Stage 3-5: the list is in the ChangeLog).
+2. The turn itself (repl.js about 8240-8322 at the start, `attachFiles` .. `saveSession()`): the same two moves (`--split-branch` for a statement range, `--lift-ctx`) into `lib/agent/turn.js`; coordinate with improve-46 (attached-file dedup touches exactly those lines).
+3. The other nested functions of `main` that the list shows with closures (`autoExit` 89L, `startControl` 155L, `watchPace` 57L, `statusLinesNow` 78L, `workLines` 59L, ...): `--lift-ctx` on each, destinations `lib/gateway/`, `lib/tui/`, `lib/agent/` as the planner scores them.
+4. `repl.js` header comment: the present-tense map of `lib/` (CLAUDE.md), updated. Target: about 1,000-1,500 lines, at most 50 KB.
+VERIFY: `wc -l repl.js`, `wc -c repl.js`; all tests; smoke; one real session where `/model`, `/proxy`, `/brief`, a normal prompt and `/restart` work (the user checks).
+
+### Open questions (ask the user at the start of the stage named)
+
+- Stage 2: should `ctx` be frozen (no `ctx.x = ` from a command; use the accessors) or plain? Default: plain, accessors only where `main` itself reassigns.
+- Stage 3: file grouping of the commands (D3 is a proposal).
+- Stage 6: whether `lib/commands/index.js` may import every command module eagerly (startup cost; `smoke.sh` prints the module count: 142 today) or loads them on first use.
