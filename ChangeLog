@@ -1,5 +1,9 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* smoke.sh: every timeout is `timeout --foreground`; a plain timeout
+	puts its child in a background process group, so in a terminal the pty
+	tests (session-browser, tui-overlay, menu-open) stopped on SIGTTOU and
+	failed with exit 124 and no output. A FAIL line now shows the exit status.
 	* doc/MIGRATION-ROADMAP.md: new. The task files of improve-41 and
 	improve-45 as one document: state, baseline findings, the 15 vetted free
 	steps and the parked ones, the wanted combined system, acceptance status.
