@@ -107,7 +107,7 @@ import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
 import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
 import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from './lib/agent/loop-budget.js';
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
@@ -2968,7 +2968,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       /* A change was asked for, but the model answered in prose (typically by
          printing the "updated" file) without touching anything - qwen2.5-coder
          does this. Send it back to work, up to MAX_NUDGES times. */
-      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE).at(-1);
+      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE && m.content !== ANNOUNCED_NUDGE).at(-1);
       if(
         shouldNudge({
           request: last?.request ?? last?.content ?? "",
@@ -2983,6 +2983,14 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         nudges++;
         if(!opts.quiet) console.log(note(`nudge: ${NUDGE}`));
         messages.push({ role: "user", content: NUDGE });
+        continue;
+      }
+
+      /* "Now I will write the files:" and no call: the turn would end with the action not done */
+      if(!final && opts.mode !== "plan" && nudges < (profileNow()?.maxNudges ?? MAX_NUDGES) && announcedAction(result.content)) {
+        nudges++;
+        if(!opts.quiet) console.log(note("nudge: announced an action without a tool call"));
+        messages.push({ role: "user", content: ANNOUNCED_NUDGE });
         continue;
       }
 
@@ -3139,6 +3147,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           output = heldRead ?? (ic.allow
             ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn), scope: messages, agentId: opts.agentId })
             : ic.nudge);
+          if(ic.note && ic.allow) output = `${ic.note}\n${output}`;
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
           if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
           // cache the result for duplicate detection
@@ -3228,6 +3237,16 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     }
 
     /* every call of the round has its result now: the turn ends here, the model gets the reason for the next one */
+    /* the first trip of a turn goes on once, with the error and a warning; the second stops */
+    if(gateTripped && gate.graceLeft()) {
+      const text = stopGateRetryText(gateTripped);
+      const last = messages.at(-1);
+      if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${text}`;
+      if(!opts.quiet) console.log(note(text.replace("[harness] ", "nudge: "), "warn"));
+      gate.spendGrace();
+      gateTripped = null;
+    }
+
     if(gateTripped) {
       const text = stopGateText(gateTripped);
       messages.push({ role: "system", content: text });

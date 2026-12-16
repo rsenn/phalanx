@@ -1322,3 +1322,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 23:58 - roman
 
 > during this migration process, also record improvements to the tools/ scripts that will be necessary
+
+## 2026-12-17 00:20 - roman (relayed from the shish session)
+
+> run_command hung 16 min on a job-control test attached to the tty and stopped the whole harness: spawn children detached (setsid, stdin /dev/null), ignore SIGTTOU/SIGTTIN, kill the group on timeout; clip an unbounded read_file instead of an error; auto-continue once after a stop gate; nudge when the model announces an action without a tool call

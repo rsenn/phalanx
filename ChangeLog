@@ -1,5 +1,20 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/run-command.js (runCommand): the child runs under setsid (own
+	  session, no controlling tty), stdin from /dev/null, and the whole
+	  process group is killed on a timeout or too much output; SIGTTOU and
+	  SIGTTIN are ignored, so a stopped child can no longer stop the
+	  harness. Default time limit 120 s, at most 600 s.
+	* lib/agent/tool-requests.js (run_command): timeout_seconds parameter.
+	* lib/agent/loop-control.js (createBoundedInterceptor): read_file with
+	  no start/end is clipped to the first lines and the result says so,
+	  instead of an error the model repeated. createStopGate: the first
+	  trip of a turn goes on once with a warning (graceLeft, spendGrace).
+	  announcedAction: a reply that ends with "Now I will write ..." and no
+	  tool call is sent back once.
+	* repl.js (runToolLoop): uses them.
+	* tests/test-run-command.js, tests/test-bounded-task.js,
+	  tests/test-loop-control.js: cases for each.
 	* repl.js, lib/gateway/headroom.js, lib/gateway/model-status.js,
 	  lib/failover/turn-repair.js, lib/failover/retry-gate.js,
 	  lib/failover/wait.js, lib/agent/edit-check.js, lib/agent/peer.js,

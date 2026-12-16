@@ -49,3 +49,17 @@ console.log('ok');
 }
 if(fails) process.exit(1);
 console.log('test-run-command: cd hint ok');
+
+/* the child is detached from the terminal and its group dies with it */
+{
+  const own = await runCommand('cat < /dev/stdin | wc -c');
+  eq('stdin is empty (/dev/null)', own.output.trim().endsWith('0'), true);
+  eq('no controlling terminal', (await runCommand('ps -o tty= -p $$')).output.trim(), '?');
+
+  const t0 = Date.now();
+  r = await runCommand('sleep 30 & sleep 30 & echo $! > /tmp/phalanx-test-child.pid; sleep 30', { timeoutMs: 1000 });
+  const gone = (await runCommand('sleep 0.3; kill -0 $(cat /tmp/phalanx-test-child.pid) 2>&1; rm -f /tmp/phalanx-test-child.pid')).output;
+  eq('timeout kills the group, not only the shell', [r.timedOut, /No such process|not permitted/.test(gone), Date.now() - t0 < 6000], [true, true, true]);
+}
+if(fails) throw new Error(`${fails} failed`);
+console.log('test-run-command: detached ok');

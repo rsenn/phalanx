@@ -322,5 +322,15 @@ console.log('test-loop-control: ok');
   for(let i = 0; i < 6; i++) st.round(look, { change: true, hold: true });
   ok('looking commands start the streak and withdraw', st.withdrawn() && /withdrawn/.test(st.refuses(look[0])));
   ok('a build is never refused', st.refuses({ name: 'run_command', args: { command: 'cmake --build build' } }) === null);
+  /* an announced action with no call is sent back; a stop gate gets one grace */
+  const { announcedAction, createStopGate, stopGateRetryText } = await import('../lib/agent/loop-control.js');
+  ok('announced action', announcedAction('Found it.\n\nNow I will write the files:') && announcedAction("Let me run the tests."));
+  ok('a result or a question is not an announcement', !announcedAction('Done: the files are written.') && !announcedAction('Shall I write the files now?') && !announcedAction(''));
+  const gate = createStopGate();
+  const bad = 'error: nope';
+  gate.result('run_command', bad); gate.result('run_command', bad);
+  ok('third failure trips', gate.result('run_command', bad) === 'run_command');
+  ok('the first trip has a grace, the next has none', gate.graceLeft() && (gate.spendGrace(), !gate.graceLeft()));
+  ok('after the grace the count starts again', gate.result('run_command', bad) === null && /changes? the approach|Change the approach/.test(stopGateRetryText('run_command')));
   console.log('test-loop-control (read withdrawal): ok');
 }
