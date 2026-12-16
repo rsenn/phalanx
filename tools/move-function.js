@@ -27,6 +27,10 @@
  *   --no-deps             Skip top-level dependency closure
  *   --keep-outer          Do not lift closure vars (just report)
  *   --no-promote-closure  Disable automatic closure lifting
+ *   --lift-ctx=FN[,FN]    Pass ALL closure variables of FN in one object: FN(..., ctx) starts with
+ *                         `const { a, b } = ctx;`, the call sites get `makeCtx()` and the enclosing
+ *                         function gets `const makeCtx = () => ({ a, b, ... });` (kept up to date by
+ *                         every run). `*` for every moved function. --ctx-factory=NAME renames it.
  *   --lift-arg=SPEC       Force arg lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-state=SPEC     Force state export lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-helper=SPEC    Copy a function-scoped helper along ("fn:a,b" or "a,b", repeatable).
@@ -68,6 +72,8 @@ let noUndo = false;
 const forcedArgVars = new Map();
 const forcedStateVars = new Map();
 const forcedHelperVars = new Map();
+const ctxFns = new Set(); /* --lift-ctx: functions that take their closure variables as one `ctx` object */
+let ctxFactory = "makeCtx";
 
 // Verbose logger — writes to stderr with a consistent prefix
 let vlogDepth = 0;
@@ -121,6 +127,8 @@ for(const a of argv) {
   else if(a.startsWith("--undo-script=")) undoScriptPath = a.slice(14);
   else if(a.startsWith("--lift-arg=")) addSpec(forcedArgVars, a.slice(11));
   else if(a.startsWith("--lift-state=")) addSpec(forcedStateVars, a.slice(13));
+  else if(a.startsWith("--lift-ctx=")) a.slice(11).split(",").filter(Boolean).forEach(n => ctxFns.add(n));
+  else if(a.startsWith("--ctx-factory=")) ctxFactory = a.slice(14);
   else if(a.startsWith("--lift-helper=")) addSpec(forcedHelperVars, a.slice(14));
   else if(a.startsWith("--shared-state=")) sharedStateFile = a.slice(15);
   else if(a.startsWith("--thresh=")) threshold = parseInt(a.slice(9), 10);
@@ -314,7 +322,10 @@ vlog(
   }),
 );
 
+const isCtxFn = fnName => ctxFns.has(fnName) || ctxFns.has("*");
+
 function getForcedStrategy(fnName, varName) {
+  if(isCtxFn(fnName)) return "arg";
   if(forcedArgVars.get(fnName)?.has(varName) || forcedArgVars.get("*")?.has(varName)) return "arg";
   if(forcedStateVars.get(fnName)?.has(varName) || forcedStateVars.get("*")?.has(varName)) return "state";
   return null;
@@ -832,11 +843,30 @@ function buildMovedFunctionSnippet(plan) {
 
   let wrapCode = source.slice(wrapNode.start, wrapNode.end);
   if(argVars.length > 0) {
-    const fnSlice = source.slice(fnNode.start, fnNode.end);
-    const updatedFnSlice = appendParamsToFnText(fnSlice, fnNode, argVars);
+    let fnSlice = source.slice(fnNode.start, fnNode.end);
+    let added = argVars;
+
+    if(isCtxFn(plan.funcName)) {
+      if(fnNode.body?.type !== "BlockStatement") throw new Error(`--lift-ctx: ${plan.funcName} has an expression body`);
+      if(collectPatternNamesFromParams(fnNode.params || []).has("ctx")) throw new Error(`--lift-ctx: ${plan.funcName} already has a parameter ctx`);
+      /* the body starts with the destructuring of what it used to see through the closure */
+      const at = fnNode.body.start + 1 - fnNode.start;
+      const ls = source.lastIndexOf("\n", wrapNode.start - 1) + 1;
+      const nest = source.slice(ls, wrapNode.start).trim() === "" ? source.slice(ls, wrapNode.start) : "";
+      fnSlice = `${fnSlice.slice(0, at)}\n${nest}  const { ${[...argVars].sort().join(", ")} } = ctx;${fnSlice.slice(at)}`;
+      added = ["ctx"];
+    }
+
+    const updatedFnSlice = appendParamsToFnText(fnSlice, fnNode, added);
     const fnOffsetStart = fnNode.start - wrapNode.start;
     const fnOffsetEnd = fnNode.end - wrapNode.start;
     wrapCode = wrapCode.slice(0, fnOffsetStart) + updatedFnSlice + wrapCode.slice(fnOffsetEnd);
+  }
+  /* moved out of a function: the text loses the indentation it had inside it */
+  if(plan.decl.ancestorFns.length > 0) {
+    const lineStart = source.lastIndexOf("\n", wrapNode.start - 1) + 1;
+    const indent = source.slice(lineStart, wrapNode.start);
+    if(indent.trim() === "" && indent.length > 0) wrapCode = wrapCode.split("\n").map((l, i) => (i > 0 && l.startsWith(indent) ? l.slice(indent.length) : l)).join("\n");
   }
   wrapCode = makeExportedDeclaration(wrapCode);
   if(plan.comment.hasComment) {
@@ -847,6 +877,7 @@ function buildMovedFunctionSnippet(plan) {
 
 function getCallSiteArgEdits(funcName, argVars) {
   if(argVars.length === 0) return [];
+  if(isCtxFn(funcName)) argVars = [`${ctxFactory}()`];
   const calls = callSitesByName.get(funcName) ?? [];
   const edits = [];
   vlog(`  call-site edits for ${funcName}: ${calls.length} call(s), appending [${argVars.join(", ")}]`);
@@ -1107,7 +1138,7 @@ for(const funcName of funcNames) {
   } else {
     deps = noDeps ? { imports: [], decls: [], names: new Set(), unresolved: [] } : resolveDependencies(decl);
   }
-  const closure = !keepOuter && (promoteClosure || forcedArgVars.size > 0 || forcedStateVars.size > 0) && decl.ancestorFns.length > 0 ? findClosureVars(funcName, decl) : new Map();
+  const closure = !keepOuter && (promoteClosure || forcedArgVars.size > 0 || forcedStateVars.size > 0 || ctxFns.size > 0) && decl.ancestorFns.length > 0 ? findClosureVars(funcName, decl) : new Map();
 
   // Determine destination: explicit spec overrides classification
   let destination;
@@ -1569,6 +1600,42 @@ const edits = [];
 const seenNodes = new Set();
 const movedFuncsInSource = [];
 
+/* --lift-ctx: the factory `const makeCtx = () => ({ ... })` of each enclosing function lists every variable passed */
+{
+  const byFn = new Map();
+  for(const p of plans) {
+    if(!isCtxFn(p.funcName) || p.argVars.length === 0 || !p.decl.ancestorFns.length) continue;
+    const owner = p.decl.ancestorFns[p.decl.ancestorFns.length - 1];
+    const e = byFn.get(owner) ?? { names: new Set(), first: p.decl.wrapNode || p.decl.node };
+    p.argVars.forEach(n => e.names.add(n));
+    if((p.decl.wrapNode || p.decl.node).start < e.first.start) e.first = p.decl.wrapNode || p.decl.node;
+    byFn.set(owner, e);
+  }
+
+  for(const [owner, { names, first }] of byFn) {
+    const stmts = owner.body?.body ?? [];
+    const existing = stmts.find(st => st.type === "VariableDeclaration" && st.declarations.length === 1 && st.declarations[0].id?.name === ctxFactory);
+    const obj = existing?.declarations[0].init?.body;
+
+    if(obj?.type === "ObjectExpression") {
+      const have = new Set(obj.properties.map(pr => pr.key?.name));
+      const missing = [...names].filter(n => !have.has(n)).sort();
+      if(missing.length) {
+        const last = obj.properties[obj.properties.length - 1];
+        edits.push({ start: last ? last.end : obj.start + 1, end: last ? last.end : obj.start + 1, text: `${last ? ", " : " "}${missing.join(", ")}${last ? "" : " "}` });
+        vlog(`  ${ctxFactory}: +${missing.join(", ")}`);
+      }
+    } else if(existing) {
+      throw new Error(`--lift-ctx: ${ctxFactory} exists but is not \`() => ({ ... })\``);
+    } else if(doMove) {
+      const lineStart = source.lastIndexOf("\n", first.start - 1) + 1;
+      const indent = source.slice(lineStart, first.start).match(/^\s*/)[0];
+      edits.push({ start: lineStart, end: lineStart, text: `${indent}const ${ctxFactory} = () => ({ ${[...names].sort().join(", ")} });\n\n` });
+      vlog(`  ${ctxFactory}: created with ${[...names].sort().join(", ")}`);
+    }
+  }
+}
+
 for(const p of plans) {
   if(p.argVars.length > 0) {
     edits.push(...getCallSiteArgEdits(p.funcName, p.argVars));
@@ -1578,7 +1645,10 @@ for(const p of plans) {
     const node = p.decl.wrapNode || p.decl.node;
     if(!seenNodes.has(node)) {
       seenNodes.add(node);
-      const start = p.comment.hasComment ? p.comment.start : node.start;
+      let start = p.comment.hasComment ? p.comment.start : node.start;
+      /* a nested declaration owns its indentation: take it out with the text, or the next line gets it twice */
+      const lineStart = source.lastIndexOf("\n", start - 1) + 1;
+      if(p.decl.ancestorFns.length > 0 && source.slice(lineStart, start).trim() === "") start = lineStart;
       let end = node.end;
       while(end < source.length && (source[end] === "\n" || source[end] === "\r")) end++;
       edits.push({ start, end, text: "" });

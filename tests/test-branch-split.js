@@ -54,7 +54,7 @@ function main(opts) {
   return run;
 }
 const run = main({ x: 7 });
-for(const l of ["/clean", "/reads", "/loop", "/none"]) await run(l);
+for(const l of ["/clean", "/reads", "/loop", "/falls", "/none"]) await run(l);
 console.log(out.join(","));
 `);
 put('driver.js', `import fs from 'fs';
@@ -67,9 +67,12 @@ const res = {};
 let edits = [];
 for(const [tag, key, name] of [['clean', '/clean', 'cmdClean'], ['falls', '/falls', 'cmdFalls'], ['assigns', '/assigns', 'cmdAssigns'], ['reads', '/reads', 'cmdReads'], ['loop', '/loop', 'cmdLoop']]) {
   const r = splitBranch(src, ast, { line: lineOf('"' + key + '"'), name });
-  res[tag] = { ok: r.ok, errors: r.errors, params: r.params };
+  res[tag] = { ok: r.ok, errors: r.errors, params: r.params, falls: r.falls, closures: r.closures, closureWrites: r.closureWrites };
   if(r.ok) edits.push(...r.edits);
 }
+const src2 = 'function f(line) {\\n  const prompt = line;\\n  if(prompt === "/t") {\\n    this.x = 1;\\n    return;\\n  }\\n  if(prompt === "/a") {\\n    return arguments[0];\\n  }\\n}\\n';
+const ast2 = parse(src2, { sourceType: 'module', module: true, next: true, ranges: true, loc: true });
+for(const [tag, line] of [['thisUse', 3], ['argsUse', 7]]) { const r = splitBranch(src2, ast2, { line, name: 'cmdT' }); res[tag] = { ok: r.ok, errors: r.errors }; }
 res.none = splitBranch(src, ast, { line: 1, name: 'x' }).ok;
 const out = applyEdits(src, edits);
 fs.writeFileSync('${dir}/out.js', out);
@@ -78,7 +81,9 @@ console.log(JSON.stringify(res));
 
 const res = JSON.parse(sh(`bun ${dir}/driver.js 2>&1`).trim().split('\n').pop());
 check('a clean branch splits', res.clean.ok && res.clean.params.join() === 'prompt');
-check('falling through is refused', !res.falls.ok && /falls through/.test(res.falls.errors.join()));
+check('falling through is allowed and marked', res.falls.ok && res.falls.falls === true && res.clean.falls === false);
+check('a closure of main is reported', res.reads.closures.join() === 'state' && res.clean.closures.join() === 'opts' && res.clean.closureWrites.length === 0);
+check('this and arguments are refused', !res.thisUse.ok && /uses this/.test(res.thisUse.errors.join()) && !res.argsUse.ok && /uses arguments/.test(res.argsUse.errors.join()));
 check('assigning an enclosing local is refused', !res.assigns.ok && /assigns the local seen/.test(res.assigns.errors.join()));
 check('reading an enclosing local makes it a parameter', res.reads.ok && res.reads.params.join() === 'prompt,line');
 check('a continue inside its own loop is fine', res.loop.ok);

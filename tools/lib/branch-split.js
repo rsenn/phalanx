@@ -12,15 +12,20 @@
  *   number  line    any line inside the branch
  *   string  name    the new function's name
  *
- *   returns  { ok, edits, params, size, errors }; edits are
- *            { start, end, text } against the original source
+ *   returns  { ok, edits, params, size, falls, errors, closures,
+ *            closureWrites }; edits are { start, end, text } against
+ *            the original source
  *
  * `if(COND) { BODY }` becomes `if(COND) return void (await NAME(prompt));`
  * and `async function NAME(prompt) BODY` goes before the statement that
- * declares the enclosing function. Refused (ok false, errors say why): an
- * else, a body that does not end in return/throw, a write to a local of
- * the enclosing function, break/continue/`arguments`/`this` that change
- * meaning. A read local becomes a parameter.
+ * declares the enclosing function. A body that can fall through to the code
+ * after it (`falls`) ends with `return 'fall'` and the call site goes on
+ * unless the result is not 'fall'. Refused (ok false, errors say why): an
+ * else, a write to a local of the enclosing function, break/continue/
+ * `arguments`/`this` that change meaning. A read local becomes a parameter.
+ * `closures` are the locals of the functions around the enclosing one that
+ * the body uses (what a move to another file must pass on), `closureWrites`
+ * the ones it assigns.
  */
 import { collectLocals, collectPatternNames, isReferencePosition, isWritePosition, walkAst } from './ast.js';
 
@@ -104,9 +109,9 @@ const endsWithExit = block => {
   return last?.type === 'ReturnStatement' || last?.type === 'ThrowStatement';
 };
 
-export function splitBranch(source, ast, { line, name, keep = ['prompt'] }) {
+export function splitBranch(source, ast, { line, name, keep = ['prompt'], fall = true }) {
   const path = findBranch(ast, line);
-  if(!path) return { ok: false, edits: [], params: [], size: 0, errors: [`no branch (an if statement directly in a function body) at line ${line}`] };
+  if(!path) return { ok: false, edits: [], params: [], size: 0, errors: [`no branch (an if statement directly in a function body) at line ${line}`], closures: [], closureWrites: [] };
 
   const branch = path[path.length - 1];
   const fnNode = path[path.length - 3];
@@ -115,7 +120,8 @@ export function splitBranch(source, ast, { line, name, keep = ['prompt'] }) {
 
   if(branch.alternate) errors.push('has an else branch');
   if(body.type !== 'BlockStatement') errors.push('body is not a block');
-  else if(!endsWithExit(body)) errors.push('falls through (the body does not end in return or throw)');
+  else if(!endsWithExit(body) && !fall) errors.push('falls through (the body does not end in return or throw)');
+  const falls = body.type === 'BlockStatement' && !endsWithExit(body);
   errors.push(...escapes(body));
 
   /* the enclosing function's own locals the body reads or writes */
@@ -129,6 +135,17 @@ export function splitBranch(source, ast, { line, name, keep = ['prompt'] }) {
     if(isWritePosition(n, parent, key)) writes.add(n.name);
   });
   for(const w of writes) errors.push(`assigns the local ${w} of the enclosing function`);
+
+  /* the locals of the functions around the enclosing one (main): what a move out of the file has to pass on */
+  const closures = new Set();
+  const closureWrites = new Set();
+  const around = path.slice(0, path.length - 3).filter(n => FUNCS.has(n.type)).map(collectLocals);
+  walkAst(body, (n, parent, key) => {
+    if(n.type !== 'Identifier' || !isReferencePosition(n, parent, key) || inner.has(n.name) || outer.has(n.name)) return;
+    if(!around.some(l => l.has(n.name))) return;
+    closures.add(n.name);
+    if(isWritePosition(n, parent, key)) closureWrites.add(n.name);
+  });
 
   const params = [...reads].sort((a, b) => (keep.includes(b) - keep.includes(a)) || a.localeCompare(b));
   if(!params.includes('prompt') && keep.includes('prompt')) params.unshift('prompt');
@@ -144,11 +161,20 @@ export function splitBranch(source, ast, { line, name, keep = ['prompt'] }) {
   if(!anchor) errors.push('cannot find the statement that declares the enclosing function');
 
   const size = branch.loc.end.line - branch.loc.start.line + 1;
-  if(errors.length) return { ok: false, edits: [], params, size, errors };
+  if(errors.length) return { ok: false, edits: [], params, size, errors, closures: [...closures].sort(), closureWrites: [...closureWrites].sort() };
 
   const test = source.slice(branch.test.start, branch.test.end);
   const args = params.join(', ');
-  const bodyText = source.slice(body.start, body.end);
+  let bodyText = source.slice(body.start, body.end);
+  let call = `if(${test}) return void (await ${name}(${args}));`;
+
+  /* a body that can fall through to the code after the branch ends with `return 'fall'`; the call site goes on then */
+  if(falls) {
+    const closeIndent = source.slice(source.lastIndexOf('\n', body.end - 1) + 1, body.end - 1).match(/^\s*/)[0];
+    bodyText = `${bodyText.slice(0, bodyText.lastIndexOf('}')).replace(/[ \t]*$/, '')}${closeIndent}  return 'fall';\n${closeIndent}}`;
+    const here = source.slice(source.lastIndexOf('\n', branch.start - 1) + 1, branch.start).match(/^\s*/)[0];
+    call = `if(${test}) {\n${here}  if((await ${name}(${args})) !== 'fall') return;\n${here}}`;
+  }
   const lineStart = source.lastIndexOf('\n', anchor.start - 1) + 1;
   const indent = source.slice(lineStart, anchor.start).match(/^\s*/)[0];
 
@@ -156,9 +182,12 @@ export function splitBranch(source, ast, { line, name, keep = ['prompt'] }) {
     ok: true,
     params,
     size,
+    falls,
     errors: [],
+    closures: [...closures].sort(),
+    closureWrites: [...closureWrites].sort(),
     edits: [
-      { start: branch.start, end: branch.end, text: `if(${test}) return void (await ${name}(${args}));` },
+      { start: branch.start, end: branch.end, text: call },
       { start: lineStart, end: lineStart, text: `${indent}async function ${name}(${args}) ${bodyText}\n\n` },
     ],
   };
@@ -171,4 +200,30 @@ export function applyEdits(source, edits) {
   let out = source;
   for(const e of order) out = out.slice(0, e.start) + e.text + out.slice(e.end);
   return out;
+}
+
+/**
+ * commandName: the function name of a command branch, from its condition.
+ *
+ * ```js
+ * commandName('prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")', taken); // 'cmdHandoffModel'
+ * ```
+ *
+ *   string  test   the condition's source text
+ *   Set     taken  names already given; the result is added to it, a repeat gets 2, 3, ...
+ *
+ *   returns  the name, 'cmdX' when the condition names no command
+ */
+export function commandName(test, taken = new Set()) {
+  /* a condition that is a regex test of the whole prompt names the command and "Arg" */
+  const byRegex = /^\s*\/\^\\\/([a-z][\w-]*)/i.exec(test);
+  const literal = byRegex ? null : /["'`]\/([a-z][\w-]*)( [a-z][\w-]*)?\s*["'`]/i.exec(test);
+  const regex = /\\\/([a-z][\w-]*)/i.exec(test);
+  const camel = w => String(w ?? '').trim().split(/[-_]/).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join('');
+  const base = byRegex ? `cmd${camel(byRegex[1])}Arg` : literal ? `cmd${camel(literal[1])}${camel(literal[2])}` : regex ? `cmd${camel(regex[1])}` : 'cmdX';
+  let name = base;
+
+  for(let i = 2; taken.has(name); i++) name = `${base}${i}`;
+  taken.add(name);
+  return name;
 }

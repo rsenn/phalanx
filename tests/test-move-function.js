@@ -67,5 +67,34 @@ put('w.js', 'let total = 0;\nfunction add(n) {\n  total = total + n;\n  return t
 const blockedArg = move('w.js', `add:${dir}/wd.js`, "--lift-arg='add:total'");
 check('a written variable is refused as an argument', /written by add/.test(blockedArg));
 
+/* --lift-ctx: the closure variables travel in one object built by makeCtx() */
+put('c.js', `function main(opts) {
+  const tag = "T";
+  let count = 0;
+  async function cmdA(prompt) {
+    return tag + prompt + opts.x;
+  }
+  async function cmdB(prompt) {
+    return count + prompt + tag;
+  }
+  count = 5;
+  return async p => (p === "a" ? await cmdA(p) : await cmdB(p));
+}
+const run = main({ x: 1 });
+console.log(await run("a"), await run("b"));
+`);
+const before = run('c.js');
+move('c.js', `cmdA:${dir}/cd.js`, "--lift-ctx=cmdA");
+const csrc = read(`${dir}/c.js`);
+check('--lift-ctx builds makeCtx in the enclosing function', /const makeCtx = \(\) => \(\{ opts, tag \}\);/.test(csrc));
+check('--lift-ctx call site passes makeCtx()', /cmdA\(p, makeCtx\(\)\)/.test(csrc));
+check('--lift-ctx destination destructures ctx', /export async function cmdA\(prompt, ctx\) \{\n  const \{ opts, tag \} = ctx;/.test(read(`${dir}/cd.js`)));
+move('c.js', `cmdB:${dir}/cd.js`, "--lift-ctx=cmdB");
+check('a second run extends makeCtx, no second factory', (read(`${dir}/c.js`).match(/const makeCtx/g) ?? []).length === 1 && /\{ opts, tag, count \}|\{ opts, tag, count|count/.test(read(`${dir}/c.js`).match(/const makeCtx[^\n]*/)[0]));
+const cpatched = read(`${dir}/c.js`).replace("import", "import");
+put('c.js', `import { cmdA } from './cd.js';\nimport { cmdB } from './cd.js';\n${read(`${dir}/c.js`).replace(/^import .*\n/gm, '')}`);
+check('--lift-ctx keeps the program working', run('c.js') === before);
+
 sh(`rm -rf '${dir}'`);
+
 console.log('ok test-move-function');

@@ -1,5 +1,13 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/branch-split.js: closures of main per branch, fall-through
+	  bodies (return 'fall'), commandName.
+	* tools/lib/branches-cli.js: new; --list-branches and --split-branch
+	  (=all, diff in the dry run) moved out of extract-js.js.
+	* tools/move-function.js: --lift-ctx, --ctx-factory; a function moved
+	  out of another one is dedented and leaves no doubled indent.
+	* tests/test-branch-split.js, tests/test-move-function.js: new cases.
+	* doc/COMMANDS-PLAN.md: tool improvements T1-T14 marked done.
 	* lib/run-command.js (runCommand): the child runs under setsid (own
 	  session, no controlling tty), stdin from /dev/null, and the whole
 	  process group is killed on a timeout or too much output; SIGTTOU and
