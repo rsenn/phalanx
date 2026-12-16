@@ -1,5 +1,23 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js, lib/gateway/headroom.js, lib/gateway/model-status.js,
+	  lib/failover/turn-repair.js, lib/failover/retry-gate.js,
+	  lib/failover/wait.js, lib/agent/edit-check.js, lib/agent/peer.js,
+	  lib/tui/rawcolor.js, lib/tui/abbreviate.js,
+	  lib/session/usage-stats.js, lib/attach/clipboard.js, lib/paths.js,
+	  lib/project/project-brief.js, lib/project/reference-files.js: the
+	  14 free functions moved out of repl.js (9016 -> 8799 lines), by
+	  migration-free.sh; the smoke test was green after each step.
+	* tools/dest-map.json: formatElapsed and compactTable ->
+	  lib/session/usage-stats.js.
+	* tools/lib/script.js: generated scripts skip a step whose names are
+	  already moved, end with one MIGRATION-RESULT line (and write it to
+	  the state dir), run the smoke test every N steps with a timeout,
+	  refuse a dirty tracked tree, copy the plan spec into the state
+	  dir, and roll back newest first.
+	* tools/extract-js.js: --allow-dirty, --smoke-every, --smoke-timeout.
+	* tests/test-script-gen.js: new; tests/test-planner-e2e.js: result
+	  line and spec copy.
 	* doc/COMMANDS-PLAN.md: "Tool improvements needed" (T1-T12), kept
 	  up to date during the migration.
 	* tools/lib/branch-split.js: new; splitBranch, applyEdits turn a

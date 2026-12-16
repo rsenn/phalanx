@@ -70,7 +70,9 @@ let thresholds = [25, 50, 75];
 let smokeTestCmd = null;
 let commitEach = false;
 let commitMessageTpl = "migrate(%F): extract %N";
-let requireCleanTree = false;
+let requireCleanTree = true; /* --allow-dirty switches the check at the start of a script off */
+let smokeEvery = 1;
+let smokeTimeout = 0;
 let noRollbackOnFailure = false;
 let planDependencyOrder = true;
 let showHelp = false;
@@ -187,6 +189,9 @@ for(const a of argv) {
   else if(a === "--commit") commitEach = true;
   else if(a.startsWith("--commit-msg=")) commitMessageTpl = a.slice(13);
   else if(a === "--require-clean") requireCleanTree = true;
+  else if(a === "--allow-dirty") requireCleanTree = false;
+  else if(a.startsWith("--smoke-every=")) smokeEvery = Math.max(1, +a.slice(14) || 1);
+  else if(a.startsWith("--smoke-timeout=")) smokeTimeout = Math.max(0, +a.slice(16) || 0);
   else if(a === "--no-rollback-on-fail") noRollbackOnFailure = true;
   else if(a === "--dep-order") planDependencyOrder = true;
   else if(a === "--no-dep-order") planDependencyOrder = false;
@@ -271,6 +276,9 @@ Selection & display
   --model-out=FILE          Write what the planner knows (items, top-level decls) as JSON
   --list-branches           List the command branches (if(prompt === "/x") {...}) of the biggest arrow function: lines, size, outer locals used
   --split-branch=L:NAME,..  Turn each branch at line L into async function NAME (dry run; --yes writes FILE, FILE.bak keeps the old one)
+  --allow-dirty             The generated script starts with changes in tracked files (default: it refuses)
+  --smoke-every=N           The generated script runs the smoke test after every Nth step and the last (default 1)
+  --smoke-timeout=SECONDS   A smoke test that takes longer counts as failed (default: no limit)
   --check-map               Compare the classifier picks with the map, print the misses, exit
   --existing-margin=F       Take the best existing file when its score is >= F * thresh
                             instead of a new file (default 0.6; 1 = off)
@@ -2450,7 +2458,7 @@ for(const it of shown) {
 /* ---------------------------------------------------------------------------
    Migration plan generator
    --------------------------------------------------------------------------- */
-const scriptOpts = () => ({ file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure });
+const scriptOpts = () => ({ file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure, smokeEvery, smokeTimeout, specFile: planSpecFile ? path.resolve(planSpecFile) : "" });
 
 function buildMigrationPlan(targetPercent) {
   if(totalExtractable <= 0) return { items: [], coveredLines: 0, targetLines: 0, pct: 0 };

@@ -64,7 +64,7 @@ const spec = {
   decls: { counter: { mode: 'move', dest: `${dir}/lib/counter.js` }, cfg: { mode: 'arg' } },
 };
 put('spec.json', JSON.stringify(spec));
-const plan = sh(`bun tools/extract-js.js ${dir}/src.js --no-semantic --no-color --plan-spec=${dir}/spec.json --plan-out=${dir}/plan.sh 2>&1`);
+const plan = sh(`bun tools/extract-js.js ${dir}/src.js --no-semantic --no-color --plan-spec=${dir}/spec.json --plan-out=${dir}/plan.sh --allow-dirty 2>&1`);
 check('the spec resolves without errors', !/ERROR/.test(plan) && /wrote migration script/.test(plan));
 const report = plan.slice(plan.indexOf('Plan from'));
 check('the shared state gets its own step before its first user', /state\s+counter/.test(report) && report.indexOf('counter') < report.indexOf('function bump'));
@@ -72,6 +72,8 @@ check('the lifted variable is a parameter of its user', /arg bump: cfg/.test(rep
 
 const run = sh(`sh ${dir}/plan.sh 2>&1`);
 check('the script ran', /Migration complete: 4\/4/.test(run));
+check('the script ends with one result line', /MIGRATION-RESULT: ok 4\/4\s*$/.test(run));
+check('the spec is kept in the state dir', std.loadFile(`${dir}/.migration-state/plan-spec.json`) !== null);
 const src = read(`${dir}/src.js`);
 check('the helper was copied with the function', /const help = v => v \* 2/.test(read(`${dir}/lib/inner.js`)));
 check('the state file has the variable and its setter', /export let counter/.test(read(`${dir}/lib/counter.js`)) && /export function setCounter/.test(read(`${dir}/lib/counter.js`)));

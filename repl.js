@@ -57,7 +57,7 @@ import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-c
 import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
 import { ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
 import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from './lib/failover/handoff.js';
-import { buildBrief, briefSize, lastBrief, storeBrief } from './lib/project/project-brief.js';
+import { buildBrief, briefSize, lastBrief, storeBrief, gitIgnoredTopLevel } from './lib/project/project-brief.js';
 import { exploreProject } from './lib/project/explore.js';
 import { briefFrom } from './lib/project/brief-from.js';
 import { Estimator, barLine } from './lib/tui/fluent-progress.js';
@@ -70,7 +70,7 @@ import { astDetail, harnessAvailable } from './lib/agent/shell-ast.js';
 import { directEdit } from './lib/agent/direct-edit.js';
 import { elideOldTurns, elideToBudget } from './lib/agent/context-trim.js';
 import { AttachStore } from './lib/attach/attachments.js';
-import { readClipboardImage, readAttachmentFile } from './lib/attach/clipboard.js';
+import { readClipboardImage, readAttachmentFile, pickClipboardTool } from './lib/attach/clipboard.js';
 import { modalityOf, loadModalities, capabilitiesOf } from './lib/gateway/modalities.js';
 import { Transcript } from './lib/session/transcript.js';
 import { replayChunks, renderExport } from './lib/session/replay.js';
@@ -86,7 +86,7 @@ import { SessionStore } from './lib/session/session-store.js';
 import { Agent } from './lib/agent/agent.js';
 import { runCommand } from './lib/run-command.js';
 import { collectIngestFiles, ingestPrompt, foldNotes } from './lib/agent/ingest.js';
-import { isInterrupt, cooldownLeft } from './lib/failover/retry-gate.js';
+import { isInterrupt, cooldownLeft, retryMs } from './lib/failover/retry-gate.js';
 import { readingPrompt, parseReading, buildTriageHandoff } from './lib/triage-handoff.js';
 import { extractTextToolCalls } from './lib/clients/text-tool-calls.js';
 import { formatUsage } from './lib/session/usage.js';
@@ -94,15 +94,15 @@ import { estimateCost } from './lib/clients/pricing.js';
 import { ageText } from './lib/tui/session-browser.js';
 import { shareSpinner } from './lib/tui/shared-spinner.js';
 import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
-import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs } from './lib/session/usage-stats.js';
+import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs, formatElapsed, compactTable } from './lib/session/usage-stats.js';
 import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
-import { expandHome, toRelativePath, unquote } from './lib/paths.js';
+import { expandHome, toRelativePath, unquote, normalizePath, resolveDir } from './lib/paths.js';
 import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
 import { pickNext, probeModel, isTransient } from './lib/failover/standby.js';
 import { shouldAskAgain, withContinuation } from './lib/failover/continuation.js';
 import { diagnose } from './lib/agent/diagnose.js';
-import { modelHeadroom, platformShares } from './lib/gateway/headroom.js';
-import { editRejection, isCommentOnly, repeatsChange, asksForChange } from './lib/agent/edit-check.js';
+import { modelHeadroom, platformShares, tightestLimitModel } from './lib/gateway/headroom.js';
+import { editRejection, isCommentOnly, repeatsChange, asksForChange, omitToolsFor } from './lib/agent/edit-check.js';
 import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
@@ -133,7 +133,7 @@ import { netPaneLines, netCards, annotateRates, kindOf } from './lib/tui/net-pan
 import { SETTINGS, configDir, settingsPath, globalSettings, setSetting, unsetSetting, loadEnvFile, userSystemPrompt } from './lib/config.js';
 import { sessionKey, sessionFile, sessionDir, loadSessionState, saveSessionState, setLogName, readSession, addRoot, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings } from './lib/session/session-cache.js';
 import { scratchDir, ensureScratchDir, isInScratch } from './lib/session/scratchpad.js';
-import { findPeers, askPeer, peerAnswer } from './lib/agent/peer.js';
+import { findPeers, askPeer, peerAnswer, parentPid } from './lib/agent/peer.js';
 import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes, SKILL_NOTES_HEAD } from './lib/agent/skills.js';
 import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
 import { DelegateLocks } from './lib/agent/delegate-locks.js';
@@ -143,12 +143,12 @@ import { Delegates, KINDS, DELEGATE_NOTES, discoverGateway, memoryLines, plainMo
 import { gatewayReport, reportText } from './lib/gateway/gateway-report.js';
 import { releaseRecovered } from './lib/gateway/skips.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
-import { repairTurn } from './lib/failover/turn-repair.js';
+import { repairTurn, rollbackTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
 import { skipSummary } from './lib/failover/skip-summary.js';
 import { routeBreaker } from './lib/failover/breaker.js';
 import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
-import { modelStatusTable } from './lib/gateway/model-status.js';
+import { modelStatusTable, providerText } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
 import { Tui, listWidth } from './lib/tui/tui.js';
 import { siblingsOf } from './lib/gateway/siblings.js';
@@ -164,7 +164,7 @@ import { replyTrimmer, callHider } from './lib/reply-trim.js';
 import { isHarnessError } from './lib/agent/harness-error.js';
 import { done as doneQuip, slotQuip } from './lib/tui/quips.js';
 import { setDisplayRoot, relPaths, paintMarks } from './lib/rel-path.js';
-import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME } from './lib/tui/rawcolor.js';
+import { colorArgs, colorContent, colorResult, colorJson, colorMeta, colorReasoning, lastLines, fg, HEADER, HINT, THEME, fgHex, callText } from './lib/tui/rawcolor.js';
 import { setNoteSink, quotaMark, dualMeter, quotaPanel, file, highlight, note, card, controlNote, remoteText, replyMark, remoteMark, waveNote, banner, gradientRule, helpPanel, numberedDiff, toolLine, toolCallLine, toolResult, meter, pctCell, modeBadge, panel, reportPanel, shortPath } from './lib/look.js';
 import { stripAnsi } from 'terminal';
 import { enableCapabilities, queryCapabilities } from 'terminal/capabilities';
@@ -176,6 +176,9 @@ import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme,
 import { wrapTask } from './lib/tui/rewrap.js';
 import { localOllamaModels } from './lib/session/local-ollama-models.js';
 import { isExhaustedError, isUpstreamFailure } from './lib/failover/gateway-errors.js';
+import { waitUntil, backoff } from './lib/failover/wait.js';
+import { oneLine } from './lib/tui/abbreviate.js';
+import { isQuickJsProject } from './lib/project/reference-files.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -630,41 +633,6 @@ link for something that needs none of it):
 /** @returns {{ text: string, attached: string[] }} */
 const NUDGE = `You have not changed anything yet. Do not print file contents or code in your reply - make the change with a tool call now: for_each if the job repeats over many things, otherwise insert_above or edit_file (read_file first if you need to see the code).`;
 
-/* Least privilege for a batch item: a task that is only about adding comments
-   gets insert_above but not edit_file/write_file. Measured with qwen3.5:4b:
-   given edit_file it "inserts" by replacing a multi-line span and silently
-   drops or duplicates the declarations in it (path_parentlen/path_dirlen
-   vanished from a header); insert_above cannot destroy anything. */
-function omitToolsFor(task) {
-  return isCommentOnly(task) ? ["edit_file", "write_file", "run_command", "yield_control"] : ["yield_control"];
-}
-
-/** Absolute, normalised directory for `/cd arg`: ~ is the home directory, a relative arg is taken from the current root (not the process cwd), . and .. are folded. */
-function resolveDir(root, arg) {
-  arg = expandHome(unquote(arg));
-
-  const cwd = getcwd()[0];
-  const base = root.startsWith("/") ? root : root === "." ? cwd : `${cwd}/${root}`;
-  const parts = [];
-
-  for(const part of (arg.startsWith("/") ? arg : `${base}/${arg}`).split("/")) {
-    if(part === "" || part === ".") continue;
-    if(part === "..") parts.pop();
-    else parts.push(part);
-  }
-
-  return "/" + parts.join("/");
-}
-
-/** True if the project's top-level build files mention QuickJS. */
-function isQuickJsProject(root) {
-  for(const f of ["CMakeLists.txt", "README.md", "package.json"]) {
-    const text = loadFile(root === "." ? f : `${root}/${f}`);
-    if(text && /quickjs|qjsm?\b/i.test(text)) return true;
-  }
-  return false;
-}
-
 /* Unicode "quadrant" block glyphs (U+2596/2598/259D/2597 - each literally
    named QUADRANT LOWER-LEFT/UPPER-LEFT/UPPER-RIGHT/LOWER-RIGHT in the
    Unicode block-elements table), cycled to animate a spinner while
@@ -672,15 +640,6 @@ function isQuickJsProject(root) {
    for it (the first streamed token, or the whole non-streamed reply). */
 const SPINNER_FRAMES = ["▘", "▝", "▗", "▖"];
 const SPINNER_MS = 120;
-
-/** "1m 5s"/"42s" - only shown once a call has been running long enough
-    (see startSpinner() below) that knowing it's still alive, not stuck,
-    actually matters. */
-function formatElapsed(ms) {
-  const s = Math.floor(ms / 1000);
-  const m = Math.floor(s / 60);
-  return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
-}
 
 /* How long a call runs before the spinner starts showing elapsed time -
    the TCP connection can legitimately sit open and idle for minutes
@@ -945,12 +904,6 @@ let prefillHook = null;
 /* set by main(): compacts a conversation when it nears the window (or at once with force) */
 let compactHook = null;
 let handoffHook = null;
-
-/** drops the turn that began with `turnMsg` (an aborted or failed one); a no-op when compaction already folded it away */
-function rollbackTurn(messages, turnMsg) {
-  const i = messages.indexOf(turnMsg);
-  if(i >= 0) messages.length = i;
-}
 
 /** tokens a conversation will cost the next request: characters / 3.5 plus the tool schemas */
 const estimateTokens = msgs => Math.round(totalChars(msgs) / 3.5) + 1500;
@@ -1401,22 +1354,6 @@ function workLines(width, kv) {
   return out;
 }
 
-/**
- * the next likely candidate in the status pane's key pool: the candidate with the lowest month used
- * (the most headroom, so the one most likely to be picked next) and its month pct, { model, pct };
- * null when no candidate has a month cap. rest maps modelKey -> { used, month }
- */
-function tightestLimitModel(rest) {
-  if(!rest) return null;
-
-  let best = null;
-  for(const [model, cap] of Object.entries(rest)) {
-    if(cap.month == null || cap.month <= 0) continue; /* no month cap: no pct, not a candidate */
-    const pct = Math.round(((cap.used ?? 0) / cap.month) * 100);
-    if(best == null || pct < best.pct) best = { model, pct };
-  }
-  return best;
-}
 /** the status pane: what happens now, the current request, the sockets and their traffic */
 function statusPane(width) {
   const m = phase.meta;
@@ -1730,26 +1667,6 @@ const ROLE_COLOR = { system: ACCENT, user: WARN, assistant: ARROWS, tool: SHELL_
 onThemeChange(() => Object.assign(ROLE_COLOR, { system: ACCENT, user: WARN, assistant: ARROWS, tool: SHELL_VAR }));
 
 /** messages as text for a panel: a colored role line, then the content */
-/** a tool call's arguments, one "→ key: value" each: a command in ``` ```, a long or multi-line text in a fenced block, else the value */
-function callText(tc) {
-  const args = tc.args ?? tc.function?.arguments ?? {};
-  const arrow = k => `\x1b[38;2;192;132;252m→ ${k}:\x1b[0m`;
-  const lime = s => `\x1b[38;2;163;230;53m${s}\x1b[0m`;
-  if(typeof args !== "object" || args === null) return `${arrow("arguments")} ${colorJson(JSON.stringify(args))}`;
-
-  const entries = Object.entries(args);
-  if(!entries.length) return `${arrow("(no arguments)")}`;
-
-  return entries
-    .map(([k, v]) => {
-      if(typeof v !== "string") return `${arrow(k)} ${colorJson(JSON.stringify(v))}`;
-      if(k === "command" && !v.includes("\n")) return `${arrow(k)} ${lime(`\`\`\`${v}\`\`\``)}`;
-      if(v.includes("\n") || v.length > 120) return `${arrow(k)}\n${lime(`\`\`\`\n${v}\n\`\`\``)}`;
-      return `${arrow(k)} ${lime(v)}`;
-    })
-    .join("\n");
-}
-
 function messagesText(msgs) {
   return msgs
     .map(m => {
@@ -1803,37 +1720,8 @@ async function providerFallback(e, active, tried, attempts, opts) {
   return to.client;
 }
 
-/* sleeps until the exact epoch ms (a model's cooldown end), honouring abort; true when the time arrived, false when aborted */
-async function waitUntil(untilMs, abortRef) {
-  return new Promise(resolve => {
-    let timer;
-    abortRef.current = () => {
-      clearTimeout(timer);
-      resolve(false);
-    };
-    timer = setTimeout(
-      () => {
-        abortRef.current = null;
-        resolve(true);
-      },
-      Math.max(0, untilMs - Date.now()),
-    );
-  });
-}
-
 /* waits between the retries of a round whose every route failed; Esc / Ctrl-C ends the wait, false then */
 const BACKOFF_SECS = [30, 45, 60];
-
-function backoff(secs, abortRef) {
-  return new Promise(resolve => {
-    let timer;
-    abortRef.current = () => {
-      clearTimeout(timer);
-      resolve(false);
-    };
-    timer = setTimeout(() => resolve(true), secs * 1000);
-  });
-}
 
 async function chatRound(client, messages, opts, abortRef, chatOptions = {}) {
   const tried = new Set([client.model]);
@@ -2312,15 +2200,6 @@ function removeSnapshot() {
   harness.snap = harness.snapDir = null;
 }
 
-/** an absolute path without . and .. segments (the file need not exist) */
-function normalizePath(path) {
-  const out = [];
-  for(const part of path.split("/"))
-    if(part === "..") out.pop();
-    else if(part && part !== ".") out.push(part);
-  return `/${out.join("/")}`;
-}
-
 /** whether a write tool call would change a file of the running harness (only when it runs from source) */
 function touchesHarness(root, args) {
   if(!harness.target || typeof args?.path !== "string") return false;
@@ -2567,17 +2446,6 @@ function prepareSwitch(opts, key, saved = {}) {
 let restartHook = null;
 const RESTART_EXIT = 75;
 
-/** the pid of this process's parent (os has no getppid): the PPid line of /proc/self/status */
-function parentPid() {
-  try {
-    const f = fopen("/proc/self/status", "r");
-    const text = f.readAsString();
-    f.close();
-    return +/^PPid:\s*(\d+)/m.exec(text)[1];
-  } catch(e) {
-    return 0;
-  }
-}
 let restarting = false;
 
 /**
@@ -3391,27 +3259,6 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 }
 
 /**
- * Top-level (first path segment) names under `root` that .gitignore would
- * exclude, via `git ls-files --others --ignored --exclude-standard
- * --directory` - reused so gatherProjectContext()'s layout listing below
- * skips the same build/log/cache noise a git checkout already knows to
- * ignore (CMakeCache.txt, *.log, core dumps, ...) instead of guessing at
- * or hardcoding those patterns itself. Empty Set, not an error, for a
- * root that isn't a git repo at all.
- */
-async function gitIgnoredTopLevel(root) {
-  const { output, status } = await runCommand("git ls-files --others --ignored --exclude-standard --directory -- .", { cwd: root });
-  if(status !== 0) return new Set();
-
-  return new Set(
-    output
-      .split("\n")
-      .filter(Boolean)
-      .map(p => (p.indexOf("/") === -1 ? p : p.slice(0, p.indexOf("/")))),
-  );
-}
-
-/**
  * Runs an automatic list + read of the project root's own layout - a
  * shallow, top-level-only directory listing, plus the root README.md and
  * CMakeLists.txt if the project has them (via executeTool(), the same
@@ -3470,18 +3317,6 @@ async function gatherProjectContext(root) {
 /** Total char count across `msgs` - a rough proxy for outgoing request
     size (a diagnostic to catch a ballooning attachment, not a target to minimise), shown
     alongside the message count in /context. */
-/** The first installed clipboard tool (`wl-copy`, `xclip`, `xsel`,
-    `pbcopy`), or null if none - for /export's "Copy to clipboard". */
-function pickClipboardTool() {
-  for(const n of ["wl-copy", "xclip", "xsel", "pbcopy"]) {
-    const probe = popen(`command -v ${n} 2>/dev/null`, "r");
-    const found = probe?.readAsString().trim();
-    probe?.close();
-    if(found) return n;
-  }
-  return null;
-}
-
 function totalChars(msgs) {
   return msgs.reduce((n, m) => n + (typeof m.content === "string" ? m.content.length : JSON.stringify(m.content).length), 0);
 }
@@ -3713,12 +3548,6 @@ const STRENGTH_COLORS = [
 
 /** ANSI color for a model's strength tier. */
 const bold = s => `\x1b[1m${s}\x1b[22m`;
-const oneLine = (s, n = 90) =>
-  String(s ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, n);
-
 function strengthColor(tier) {
   const clamped = Math.max(0, Math.min(9, tier));
   return STRENGTH_COLORS[clamped];
@@ -3840,13 +3669,6 @@ async function withAvailability(fn) {
   return fn(availability);
 }
 
-/** the providers behind a model id: the gateway's platforms (a unified id may have several), else the owner it names */
-function providerText(m, avail) {
-  const p = avail?.byModel.get(m.name)?.platforms ?? [];
-  if(p.length) return p.length > 2 ? `${p.slice(0, 2).join(",")}+${p.length - 2}` : p.join(",");
-  return m.ownedBy && m.ownedBy !== "freellmapi" ? m.ownedBy : m.provider || "-";
-}
-
 /** Returns all available models with metadata, filtering out skipped ones. */
 /* the same inputs give the same list for 1.5 s: it costs about 100 ms and is asked for by every pane draw and failover check */
 const skippedSig = () => [...skippedModels].map(([k, v]) => `${k}:${v.until}`).join();
@@ -3936,13 +3758,6 @@ function skipModel(name, reason = "manual", ms = SKIP_COOLDOWN_MS, quiet = false
   return true;
 }
 
-/** how long a gateway error says to stay away, in ms (Retry-After header or the body's retryAtMs, plus a
-    cushion, clamped to 30s..30min), or null when it gives no time */
-function retryMs(e) {
-  const ms = e?.retryAfter > 0 ? e.retryAfter * 1000 : e?.retryAtMs > 0 ? e.retryAtMs - Date.now() : 0;
-  return ms > 0 ? Math.min(30 * 60000, Math.max(30000, ms + 15000)) : null;
-}
-
 /** the providers named in a gateway's "all models exhausted" error (its attempt trail), [] for any other error */
 function exhaustedPlatforms(error) {
   if(!isExhaustedError(error)) return [];
@@ -4012,38 +3827,6 @@ const servedVia = model => {
   return ps.length === 1 ? ps[0] : "";
 };
 const hopText = hop => hopLine(hop, hopStyle({ piped, dim, fgHex: (hex, text) => fgHex(hex, text), modelName }));
-
-/** 38;2;r;g;b text from a #rrggbb color */
-const fgHex = (hex, text) =>
-  `\x1b[38;2;${hex
-    .slice(1)
-    .match(/.{2}/g)
-    .map(h => parseInt(h, 16))
-    .join(";")}m${text}\x1b[0m`;
-
-/**
- * Lines of a table that fits `width` columns: every column as wide as its widest cell up to its cap
- * (0 = no cap), column `flex` takes what is left and its cells end in an ellipsis when cut. `paint(row,
- * col, text)` colors an already padded cell.
- */
-function compactTable(rows, width, flex, caps, paint) {
-  const n = rows[0].length;
-  const visibleLen = s => s.replace(/\x1b\[[0-9;]*m/g, "").length;
-  const w = rows[0].map((_, c) => Math.min(...[caps[c] || Infinity, Math.max(...rows.map(r => visibleLen(r[c])))]));
-  const fixed = w.reduce((a, x, c) => a + (c === flex ? 0 : x), 0) + (n - 1);
-  w[flex] = Math.max(10, Math.min(w[flex], width - fixed));
-
-  return rows.map((row, r) =>
-    row
-      .map((cell, c) => {
-        const vis = cell.replace(/\x1b\[[0-9;]*m/g, "");
-        const t = vis.length > w[c] ? `${vis.slice(0, w[c] - 1)}…` : cell;
-        return c === n - 1 ? paint(r, c, t) : paint(r, c, t.padEnd(w[c]));
-      })
-      .join(" ")
-      .trimEnd(),
-  );
-}
 
 /* Tab completion of a slash command's arguments (ChatREPL.argCompleter): the words a command takes, not file names.
    Returns the candidates, [] when the command takes no more words, null to leave the word to the file completion. */
