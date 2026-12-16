@@ -1,5 +1,41 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/loop-control.js (isReadOnlyCommand, isReadOnlyCall,
+	  createReadStreak): a run_command whose script only looks (sed -n,
+	  grep, cat, head, ls, git diff/log ...) counts as a read round, and is
+	  refused while the reads are withdrawn (`refuses`). 31 of 47 calls of
+	  a 48-round turn were such commands, invisible to the streak.
+	* repl.js (runToolLoop): asks streak.refuses before running a call.
+	* tests/test-loop-control.js: cases for both.
+	* lib/clients/openai-client.js (fetchJSON): /api/models, /api/fallback,
+	  /api/fallback/routing and /penalty-inspector are not parsed again when
+	  the text is the one of the last read.
+	* tests/test-fetch-json-cache.js: new.
+
+	* lib/agent/git-guard.js (destructiveGit, gitRefusal): new; a
+	  run_command script with git reset --hard, clean, checkout ., restore .,
+	  stash drop, push --force or branch -D is refused (not when the user
+	  confirms each command), with what to do instead.
+	* lib/agent/tool-requests.js (run_command): calls the guard.
+	* tests/test-git-guard.js: new.
+	* lib/agent/context-trim.js (stubOf): an elided result says which call it
+	  was, its line count and its first line, so the model does not run the
+	  same search again; stubs are not cut twice.
+	* tests/test-context-trim.js: digest cases.
+	* lib/agent/loop-control.js (createBoundedInterceptor): the read
+	  refusals say how many lines are left and what to do instead.
+	* lib/agent/attach-files.js (namedSlices): new; the line ranges a prompt
+	  names (`a.c:200-280`, `a.c lines 200-280`) are attached numbered.
+	* repl.js (main): attaches them; hops that ran out in the gateway chain
+	  give one event line; feeds routeBreaker from every request.
+	* lib/failover/breaker.js: new; a model with over 20% 429/5xx or a
+	  median over 30 s in its last 20 requests is skipped for 10 minutes.
+	* tests/test-breaker.js, tests/test-attach-files.js: new cases.
+	* tests/test-at-file-refs.js: reads shell-contract.js, attach-files.js
+	  grew over the limit of a whole attach.
+
+2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/clients/openai-client.js (#readEvents, chat): a data:
 	  {"error":...} frame, or a stream that ends with no text, no tool
 	  call, no reasoning and no finish_reason, rejects as an OpenAIError

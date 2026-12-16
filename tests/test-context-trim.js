@@ -38,4 +38,16 @@ check('the newest 4 stay', hist.slice(-8).filter(m => m.role === 'tool').every(m
 check('cut down to 70% of 24k tokens', hist.reduce((n, m) => n + m.content.length, 0) <= 24000 * 2.5 * 0.7 + 10000);
 check('a small window wins over the absolute budget', elideToBudget([{ role: 'user', content: 'u' }, tool(9000, 'q'), tool(9000, 'r'), tool(9000, 's'), tool(9000, 't'), tool(9000, 'v'), tool(9000, 'w')], 8000) > 0);
 
+/* the stub names the call, the lines and the first line */
+const dm = [
+  { role: 'user', content: 'turn 1' },
+  { role: 'assistant', content: '', toolCalls: [{ id: 'r1', name: 'read_file', args: { path: 'src/a.c', start: 200, end: 280 } }] },
+  { role: 'tool', name: 'read_file', toolCallId: 'r1', content: 'static int tar_next(void)\n' + 'line\n'.repeat(60) },
+  { role: 'user', content: 'turn 2' },
+];
+elideOldTurns(dm);
+check('digest names the call', dm[2].content.includes('read_file src/a.c 200-280'));
+check('digest has the line count and first line', dm[2].content.includes('61 lines') && dm[2].content.includes('starts "static int tar_next(void)"'));
+check('digest is still a stub', isStub(dm[2]));
+
 console.log('test-context-trim: ok');

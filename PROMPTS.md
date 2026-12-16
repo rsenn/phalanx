@@ -1302,3 +1302,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > when /bounded is off the waste detector should trigger: ⓘ stopped: loop waste: 3 rounds with no new information (repeated or failed calls) - tools withdrawn, the model answers from what it has
 ; say "continue" to go on
+
+## 2026-12-16 21:56 - roman
+
+> do a sesssion triage and look at sessino cache of the past 24h ... then decide which pending tasks are most important to do...

@@ -312,5 +312,15 @@ console.log('test-loop-control: ok');
 
   ok('READ_ONLY is the three read tools', ['read_file', 'grep', 'list_directory'].every(n => READ_ONLY.has(n)) && READ_ONLY.size === 3);
   ok('FEW_TURNS matches the usual wording', FEW_TURNS.test('try to get to the file edits in as few turns as possible') && FEW_TURNS.test('do it in two rounds') && !FEW_TURNS.test('fix the turns counter'));
+  /* run_command that only looks counts as a read, and is refused while the reads are withdrawn */
+  const { isReadOnlyCommand } = await import('../lib/agent/loop-control.js');
+  ok('sed -n is a look', isReadOnlyCommand("cd src && sed -n '200,280p' a.c | head -5"));
+  ok('grep and git diff are looks', isReadOnlyCommand('grep -n tar_next a.c; git diff -- a.c'));
+  ok('sed -i, redirection, build, rm are not', !isReadOnlyCommand('sed -i s/a/b/ a.c') && !isReadOnlyCommand('cat a > b') && !isReadOnlyCommand('cmake --build build') && !isReadOnlyCommand('grep x a && rm a') && !isReadOnlyCommand('find . -delete'));
+  const look = [{ name: 'run_command', args: { command: "sed -n '1,50p' a.c" } }];
+  st = createReadStreak({ limit: 3 });
+  for(let i = 0; i < 6; i++) st.round(look, { change: true, hold: true });
+  ok('looking commands start the streak and withdraw', st.withdrawn() && /withdrawn/.test(st.refuses(look[0])));
+  ok('a build is never refused', st.refuses({ name: 'run_command', args: { command: 'cmake --build build' } }) === null);
   console.log('test-loop-control (read withdrawal): ok');
 }

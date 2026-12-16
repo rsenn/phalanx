@@ -19,20 +19,20 @@ let r = extractFileRefs('fix @tests/test-at-file-refs.js', root, attachLimits(1e
 check('explicit @file', r.files.some(f => f.path === 'tests/test-at-file-refs.js'), r.files);
 
 // Test 2: explicit @sub/dir/file.js
-r = extractFileRefs('read @lib/agent/attach-files.js', root);
-check('explicit @sub/dir/file', r.files.some(f => f.path === 'lib/agent/attach-files.js'), r.files);
+r = extractFileRefs('read @lib/agent/shell-contract.js', root);
+check('explicit @sub/dir/file', r.files.some(f => f.path === 'lib/agent/shell-contract.js'), r.files);
 
 // Test 3: punctuation (@file.js) - parens should be stripped
-r = extractFileRefs('see (@lib/agent/attach-files.js) for details', root);
-check('punctuation (@file.js)', r.files.some(f => f.path === 'lib/agent/attach-files.js'), r.files);
+r = extractFileRefs('see (@lib/agent/shell-contract.js) for details', root);
+check('punctuation (@file.js)', r.files.some(f => f.path === 'lib/agent/shell-contract.js'), r.files);
 
 // Test 4: missing @missing.js -> should be in missing array
 r = extractFileRefs('read @tests/nonexistent-missing.js', root);
 check('missing @file in missing array', r.missing.includes('tests/nonexistent-missing.js'), r.missing);
 
 // Test 5: without @ still works
-r = extractFileRefs('read lib/agent/attach-files.js', root);
-check('without @ works', r.files.some(f => f.path === 'lib/agent/attach-files.js'), r.files);
+r = extractFileRefs('read lib/agent/shell-contract.js', root);
+check('without @ works', r.files.some(f => f.path === 'lib/agent/shell-contract.js'), r.files);
 
 // Test 6: @~/bar.txt - tilde expansion (should work if file exists)
 r = extractFileRefs('read @~/bar.txt', root);
@@ -78,9 +78,9 @@ try {
   check('@tmp with grep in its name attaches', r.files.some(f => f.path === GREPTMP), r.files);
 
   // a search order attaches only what is named with @; a bare token in the same prompt does not
-  r = extractFileRefs('use run_command to grep @lib/paths.js and lib/agent/attach-files.js', root);
+  r = extractFileRefs('use run_command to grep @lib/paths.js and lib/agent/shell-contract.js', root);
   check('search order attaches @lib/paths.js', r.files.some(f => f.path === 'lib/paths.js'), r.files);
-  check('search order skips a bare token', !r.files.some(f => f.path === 'lib/agent/attach-files.js'), r.files);
+  check('search order skips a bare token', !r.files.some(f => f.path === 'lib/agent/shell-contract.js'), r.files);
 } finally {
   rmSync(`${root}/${GREPTMP}`);
 }

@@ -146,13 +146,14 @@ import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
 import { skipSummary } from './lib/failover/skip-summary.js';
+import { routeBreaker } from './lib/failover/breaker.js';
 import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
 import { modelStatusTable } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
 import { Tui, listWidth } from './lib/tui/tui.js';
 import { siblingsOf } from './lib/gateway/siblings.js';
 import { loadRouteQueue } from './lib/gateway/route-queue.js';
-import { namedFiles } from './lib/agent/attach-files.js';
+import { namedFiles, namedSlices } from './lib/agent/attach-files.js';
 import { paceWindows, recentRate, spanShort } from './lib/gateway/pace.js';
 import { formatGatewayCanIKeepGoing, formatModelWhenDoesItComeBack, formatUsageWhichKeyRegainsQuota } from './lib/gateway/command-views.js';
 import { exitAfterNewnym, exitIp, measure, newExit, proxied, proxySettings, setProxyEnabled, torHost } from './lib/gateway/proxy-probe.js';
@@ -3266,9 +3267,10 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           const boundedOn = boundedNow();
           if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ scratchDir: scratchPadDir });
           const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
-          output = ic.allow
+          const heldRead = streak.refuses(tc);
+          output = heldRead ?? (ic.allow
             ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn), scope: messages, agentId: opts.agentId })
-            : ic.nudge;
+            : ic.nudge);
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
           if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
           // cache the result for duplicate detection
@@ -4571,7 +4573,9 @@ async function main() {
       meta.attempt = usageAttempt;
       meta.costEst = meta.usage?.cost == null ? estimateCost(opts.label ?? opts.provider, meta.model, meta.usage) : undefined;
       /* the hops that ran out before this answer: the client's own picks (standby, /model skip) leave them alone for a while */
-      for(const m of spentModels(meta.trail, meta.routedVia)) skipModel(m, "ran out in the gateway chain", TRAIL_SKIP_MS);
+      const spentHops = spentModels(meta.trail, meta.routedVia).filter(m => skipModel(m, "ran out in the gateway chain", TRAIL_SKIP_MS, true));
+      if(spentHops.length === 1) emit("failover", `${spentHops[0]} skipped for ${Math.ceil(TRAIL_SKIP_MS / 60000)} min: ran out in the gateway chain`, "warn");
+      else if(spentHops.length > 1) emit("failover", skipSummary({ providers: spentHops, count: spentHops.length, ms: TRAIL_SKIP_MS, reason: "ran out in the gateway chain" }), "warn");
       /* a platform whose every key ran out for one model: its models that no other platform serves go too, not one by one */
       const dry = spentPlatforms(meta.trail, meta.routedVia, p => availability?.keyCounts?.get(p) ?? 0);
       if(dry.length) {
@@ -4581,6 +4585,9 @@ async function main() {
       }
       agent.stats.add(meta);
       logUsage(client, cacheKey, agent.stats.last());
+      /* a model that mostly fails or is very slow leaves the route for a while */
+      const trip = meta.model && !/^auto(:|$)/.test(meta.model) ? routeBreaker.record(meta.model, meta) : null;
+      if(trip) skipModel(meta.model, trip.reason, trip.ms);
       /* a failure that no route answered (no routedVia: the gateway had nothing to try, so auto or the pinned name would take the blame
          of the whole pool) and an exception of our own code say nothing about a model: they are not rated */
       if(ratings && gatewayRef?.enabled && !(meta.error && (!meta.routedVia || isHarnessError(meta.error)))) {
@@ -8245,6 +8252,12 @@ async function main() {
         finalText += att.block;
         console.log(note(`attached whole, the route has a day limit: ${att.files.map(f => f.path).join(", ")}${att.skipped.length ? ` (too big: ${att.skipped.join(", ")})` : ""}`, "attach"));
       }
+    }
+
+    const slices = namedSlices(effectivePrompt, opts.root);
+    if(slices.slices.length) {
+      finalText += slices.block;
+      console.log(note(`attached the named line ranges: ${slices.slices.map(s => `${s.path}:${s.start}-${s.end}`).join(", ")}`, "attach"));
     }
 
     /* a small model told only "every function" tends to narrate a plan or

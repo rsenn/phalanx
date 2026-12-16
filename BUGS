@@ -40,6 +40,8 @@
 
     qjsm tools/triage.js --all --since 2026-12-14T19:00   (turn agnes#1, task improve-31-scratch-file-hygiene.tmp)
 
+    note: 2026-12-16 still open: in the new builds the long turns read with run_command (sed -n, grep -n: 31 of 47 calls), which the streak did not count; now it does and refuses them once withdrawn. Re-measure with `qjsm tools/triage.js --all --since 2026-12-17`
+
     note: 2026-12-15 the read tools are withdrawn after the 2nd hint (1st for few-turns/bounded tasks); check on the next real turn that the model edits instead of asking in prose, then close this
 
 - elided-reads-restart-the-search (lib/agent/context-trim.js, repl.js, 2026-12-15): a tool result elided to save context leaves only "(output elided ... run the tool again if needed)", so the model repeats the same grep/read_file (nemotron-3-ultra turn: 7 overlapping reads, first change at round 24 of 34)

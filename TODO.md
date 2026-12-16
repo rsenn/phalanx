@@ -348,23 +348,23 @@ Decided 2026-12-04: local Ollama models (`gemma4:e4b`, `qwen3.5:9b`, `qwen3:4b-i
 
 From the 24 h triage run of 2026-12-15; the matching defects are in `BUGS` (entries dated 2026-12-15).
 
-- **X5** (2026-12-15, M, H) digest for elided tool results: `(output elided ... run the tool again if needed)` becomes a line with file, range
+- **X5** DONE 2026-12-16 (digest in the stub). (2026-12-15, M, H) digest for elided tool results: `(output elided ... run the tool again if needed)` becomes a line with file, range
   and what was found (symbols, match count, first match), so the model does not repeat the search. Files: `lib/agent/context-trim.js`,
   `repl.js` (`elideToBudget`). Bug: `elided-reads-restart-the-search`. Check: a turn like nemotron#1 with fewer overlapping reads.
-- **X6** (2026-12-15, M, H/G) per-model circuit breaker in the route: a model with a 429/5xx rate over 20% of its last 20 requests, or a median
+- **X6** DONE 2026-12-16 (`lib/failover/breaker.js`, windows 20 / 20% / 30 s are a first guess, tune from usage.jsonl). (2026-12-15, M, H/G) per-model circuit breaker in the route: a model with a 429/5xx rate over 20% of its last 20 requests, or a median
   over 30 s, drops back for a window and the status pane says why. Candidates in 24 h: glm-5.3-flash, Qwen3.8-27B, the gemini-flash
   variants. Files: `lib/failover/failover.js`, `lib/gateway/route-queue.js`, `lib/gateway/latency.js`. Bugs:
   `provider-error-rate-not-routed-around`, `slow-models-stay-in-the-route`. Size the windows from `usage.jsonl` first.
-- **X7** (2026-12-15, S, H) one failover event per cause and window ("every key of electronhub ran out: 31 models skipped") instead of one per
+- **X7** DONE 2026-12-16 (batched; the flood is gone in events.jsonl since 03:00). (2026-12-15, S, H) one failover event per cause and window ("every key of electronhub ran out: 31 models skipped") instead of one per
   model; the 10 s "exit change failed" line once per outage. Files: `lib/failover/skips.js`, `lib/events.js`. Bug: `failover-event-flood`.
-- **X8** (2026-12-15, M, H) the loop stalls, rest after the 2026-12-15 steps (tail read of usage.jsonl, memoised lists and pane, 12 s quota
+- **X8** PARTLY DONE 2026-12-16 (stalls 1857 -> 628 in 24 h; big gateway tables not re-parsed when unchanged; still the top sections: `drawStatus.lines` 1.9 s in 9 stalls, `statusLines`, `getFilteredModels`, `likelyModels`, 105 stalls with cpuMs far below lagMs = not us; re-read `lag.jsonl` on 2026-12-18). (2026-12-15, M, H) the loop stalls, rest after the 2026-12-15 steps (tail read of usage.jsonl, memoised lists and pane, 12 s quota
   tables, stall rows with pid/session/cpuMs): read `lag.jsonl` after a day (`cpuMs` far below `lagMs` = a syscall or a pause, not
   us; `sections` name the rest), then fetch `/api/models` with an ETag or a slim endpoint (gateway wish, `doc/GATEWAY-PROPOSALS.md`).
   Bug: `ui-stalls-in-pane-and-model-lists`.
-- **X9** (2026-12-15, S, H) an `improve-*.tmp` style task that names its target files and line ranges: attach those slices to the first round
+- **X9** DONE 2026-12-16 (`namedSlices`, `path:A-B` only; check rounds to 1st change). (2026-12-15, S, H) an `improve-*.tmp` style task that names its target files and line ranges: attach those slices to the first round
   (like `@file`), so the model does not spend its first dozen rounds finding them. Files: `lib/agent/attach-files.js`,
   `lib/agent/loop-control.js` (`composeBoundedTask`). Check: rounds to the 1st change on the next two such tasks.
-- **X10** (2026-12-15, S, U/H) re-measure after a few days: `qjsm tools/triage.js --all --since 2026-12-16` against `--build 10a055a`; the 24 h
+- **X10** MEASURED 2026-12-16, NOT CLOSED: builds since the fixes show 9 of 16 turns failed (62%), all long shish tar tasks, 6 of the failures are user interrupts; the earlier 11 clean turns were short tasks, not comparable. Cause found: reads through run_command were not counted (fixed). Repeat with `--since 2026-12-17`. (2026-12-15, S, U/H) re-measure after a few days: `qjsm tools/triage.js --all --since 2026-12-16` against `--build 10a055a`; the 24 h
   numbers of 2026-12-15 mix builds from before the stop-gate, overlap and read-withdrawal fixes (`By build` section lists them).
   Closes `read-only-spiral-never-edits` if the failure rate of the new builds is lower.
 
