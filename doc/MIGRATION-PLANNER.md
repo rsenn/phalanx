@@ -3,6 +3,8 @@
 Tools: `tools/extract-js.js` (analysis, TUI, plan), `tools/move-function.js` (the mover), `tools/lib/` (shared code).
 Run all of them with `bun`, never `qjsm` (JIT; see `tools/lib/parse.js`).
 
+What is built, what is still wanted, the vetted free migrations and the acceptance status: `doc/MIGRATION-ROADMAP.md`.
+
 ## Layout of `tools/lib/`
 
 | File | What |

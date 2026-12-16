@@ -29,6 +29,18 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 In progress (a detour from the one above it; postponed parts are named):
 
+- **repl.js -> lib/ migration, free steps and the combined system, 2026-12-16** (`doc/MIGRATION-ROADMAP.md` has the whole
+  task, the findings, the vetted table and the acceptance status; it replaces `improve-41` and `improve-45`):
+  (1) DONE, committed: local model analysis (`tools/lib/ollama*.js`, `--explain`/`--json`/`--apply-jsdoc`); `modelGlobRe`
+      and `isModelGlob` moved (`4eed534`, `5b4d478`).
+  (2) NEXT, IN PROGRESS: apply the 15 vetted free steps, `migration-free.sh` (spec `migration-free-spec.json`, repo
+      root, untracked). Trialled in a worktree: 15/15, smoke green each step, repl.js 9012 -> 8786 lines. Left to do:
+      commit or stash the user's tree first, update `tools/dest-map.json` (compactTable, formatElapsed ->
+      `lib/session/usage-stats.js`), ChangeLog, reinstall. Postponed: totalChars, thinkNote, sessionsCommand,
+      sessionName, taskDir/subAgentDir (reasons in the doc).
+  (3) postponed, in order: wiring-cost signal + decision source in `--explain`/`--json`; pin challenge rules; cache matrix
+      (`PROMPT_VERSION`, `cache: hit|miss|stale`); backends Ollama -> chat-bridge -> static; LLM arbitration; script dry
+      run and a clean-tree check that ignores untracked files; the TUI check on `repl.js` itself.
 - **repl.js -> lib/ migration tooling, 2026-12-15** (`tools/extract-js.js`, `tools/move-function.js`, `doc/MIGRATION-PLANNER.md`):
   (1) DONE, uncommitted: `--lift-helper`, setter for shared `let` (`setX()`), refusal of `++`/`+=` writers
       (`tools/move-function.js`, `tests/test-move-function.js`); commit and push when the user says so.
