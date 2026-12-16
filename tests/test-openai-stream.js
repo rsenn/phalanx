@@ -3,6 +3,7 @@
 import { exit, setenv, open, loadFile } from 'std';
 import * as os from 'os';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
+import { Failover } from '../lib/failover/failover.js';
 
 /* a failing check exits at once, so the server and its files are removed here, not only in the finally below */
 let pid;
@@ -23,17 +24,46 @@ const check = (what, ok) => {
 
 const f = open(tmp, 'w');
 f.puts(`import http.server
+import json
+
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
-        self.rfile.read(int(self.headers.get('content-length', 0)))
-        self.send_response(200); self.send_header('content-type', 'text/event-stream'); self.end_headers()
+        content_length = int(self.headers.get('content-length', 0))
+        body = self.rfile.read(content_length)
+        req = json.loads(body) if body else {}
+        model = req.get('model', '')
+
+        self.send_response(200)
+        self.send_header('content-type', 'text/event-stream')
+        self.end_headers()
+
+        # error-frame: returns an error frame then [DONE]
+        if model == 'error-frame':
+            self.wfile.write(b'data: {"error":{"message":"Provider error (x/y): stream interrupted","type":"stream_error"}}\\n\\n')
+            self.wfile.write(b'data: [DONE]\\n\\n')
+            return
+
+        # empty: only [DONE], no content
+        if model == 'empty':
+            self.wfile.write(b'data: [DONE]\\n\\n')
+            return
+
+        # empty-with-finish: empty delta with finish_reason=stop, then [DONE]
+        if model == 'empty-with-finish':
+            self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\\n\\n')
+            self.wfile.write(b'data: [DONE]\\n\\n')
+            return
+
+        # default: split UTF-8 test
         for t in ('he', 'llo'):
             self.wfile.write(('data: {"choices":[{"delta":{"content":"%s"}}]}\\n\\n' % t).encode())
         # Test split multi-byte UTF-8 character (€: e2 82 ac) across chunk boundaries
         self.wfile.write(b'data: {"choices":[{"delta":{"content":"split\\xe2')
         self.wfile.write(b'\\x82\\xac"}}]}\\n\\n')
         self.wfile.write(b'data: [DONE]\\n\\n')
+
     def log_message(self, *a): pass
+
 srv = http.server.HTTPServer(('127.0.0.1', 0), H)
 open('${portFile}', 'w').write(str(srv.server_address[1]))
 srv.serve_forever()
@@ -54,10 +84,47 @@ try {
   setenv('OPENAI_API_URL', `http://127.0.0.1:${port}/v1`);
   setenv('OPENAI_API_KEY', 'k');
 
-  const c = new OpenAIClient({ model: 'm' });
-  let out = '';
-  const r = await Promise.race([c.chatStream([{ role: 'user', content: 'hi' }], {}, t => out += t), new Promise((_, rej) => os.setTimeout(() => rej(new Error('timeout')), 8000))]);
-  check('the streamed text arrives with split UTF-8', out === 'hellosplit€' && r.content === 'hellosplit€');
+  // case: error-frame
+  {
+    const c = new OpenAIClient({ model: 'error-frame' });
+    try {
+      await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {});
+      check('error-frame: chatStream should reject', false);
+    } catch(e) {
+      check('error-frame: e.name === OpenAIError', e.name === 'OpenAIError');
+      check('error-frame: message includes stream interrupted', e.message.includes('stream interrupted'));
+      check('error-frame: e.type === stream_error', e.type === 'stream_error');
+      check('error-frame: Failover.applies(e) === true', Failover.applies(e) === true);
+    }
+  }
+
+  // case: empty (no content, no finish_reason)
+  {
+    const c = new OpenAIClient({ model: 'empty' });
+    try {
+      await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {});
+      check('empty: chatStream should reject', false);
+    } catch(e) {
+      check('empty: e.name === OpenAIError', e.name === 'OpenAIError');
+      check('empty: message contains no content and no finish_reason', e.message.includes('no content and no finish_reason'));
+    }
+  }
+
+  // case: empty-with-finish (empty delta with finish_reason=stop)
+  {
+    const c = new OpenAIClient({ model: 'empty-with-finish' });
+    const r = await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {});
+    check('empty-with-finish: resolves', r.content === '');
+    check('empty-with-finish: meta.finish === stop', r.meta?.finish === 'stop');
+  }
+
+  // existing: split UTF-8
+  {
+    const c = new OpenAIClient({ model: 'm' });
+    let out = '';
+    const r = await Promise.race([c.chatStream([{ role: 'user', content: 'hi' }], {}, t => out += t), new Promise((_, rej) => os.setTimeout(() => rej(new Error('timeout')), 8000))]);
+    check('the streamed text arrives with split UTF-8', out === 'hellosplit€' && r.content === 'hellosplit€');
+  }
 } catch(e) {
   check(`chatStream threw: ${e.message}`, false);
 } finally {

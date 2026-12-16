@@ -80,6 +80,9 @@ In progress (a detour from the one above it; postponed parts are named):
   Still open: per-key breakdown and next likely model in the Status pane, token ledger, waste detection, quota calendar.
   Idea 2026-12-13 (`doc/UX-REWORK.md` section 12): request budget guard for tight limits (20 req/day), attach-first, multi-strike
   tool calls; waiting for the user's answers on the reserve and the stop behaviour.
+- **2026-12-16, improve-48**: `OpenAIError.partial` (an error frame after text went out) is set by
+  `lib/clients/openai-client.js` but not special-cased anywhere yet: a partial answer that is interrupted
+  by a gateway error frame must not re-ask silently; decide how the turn reports and continues it.
 - **Web gaps vs the TUI** (listed 2026-12-10; built: Quota tab, live panels, backlog from `transcript.jsonl`, system messages,
   full prompts, web-only Verbose; `/restart` + `sv restart phalanxd`, then check; remove when seen). Still open: the sidebar
   MODEL ROUTING table is the hard-coded `ROUTES` mock; the Raw view has no backlog; pickers (`/model next`, `/model health`, `/sessions`), `/view` pager and theme editor are TUI only;

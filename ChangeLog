@@ -1,6 +1,19 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
-	  client section; lib/failover/gateway-errors.js in the table.
+	* lib/clients/openai-client.js (#readEvents, chat): a data:
+	  {"error":...} frame, or a stream that ends with no text, no tool
+	  call, no reasoning and no finish_reason, rejects as an OpenAIError
+	  502 instead of returning an empty success; a 200 body with a
+	  top-level error rejects, too. A frame after text went out is
+	  marked err.partial (not special-cased yet, see TODO).
+	* lib/failover/gateway-errors.js (isUpstreamFailure): new, moved out
+	  of repl.js with isExhaustedError; "stream interrupted" and "stream
+	  ended with no content" count as an upstream failure, so an auto
+	  model that answers nothing is skipped and the round is asked again.
+	* tests/test-openai-stream.js: cases for the error frame, the empty
+	  stream and an empty stop.
+	* tests/test-gateway-errors.js: new.
+	* doc/ARCHITECTURE.md: the gateway error frame rules in the OpenAI
 	* lib/gateway/backoff.js (createBackoff): new.
 	* repl.js (autoExit): a failed run backs off 2, 4, 8, 10 minutes and
 	  says so once, instead of trying again every 20 seconds against a

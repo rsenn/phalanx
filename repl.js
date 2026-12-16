@@ -174,6 +174,7 @@ import { themeListLine } from './lib/tui/theme-editor.js';
 import { ENTRIES as THEME_ENTRIES, TOOL_COLORS, getColor, loadTheme, panelTheme, saveTheme, ACCENT, ARROWS, STOPS, CYAN, ERROR, FILE, FUCHSIA, GREY, NUMBERS, OK, onThemeChange, SHELL_STRING, SHELL_VAR, SIZES, SLATE, SPENT, TIMES, TOKENS, WARN, WHITE } from './lib/palette.js';
 import { wrapTask } from './lib/tui/rewrap.js';
 import { localOllamaModels } from './lib/session/local-ollama-models.js';
+import { isExhaustedError, isUpstreamFailure } from './lib/failover/gateway-errors.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -3941,16 +3942,6 @@ function retryMs(e) {
 }
 
 /** the providers named in a gateway's "all models exhausted" error (its attempt trail), [] for any other error */
-/** a gateway error that says no model could serve the request (429 routing_exhausted and the like) */
-function isExhaustedError(error) {
-  return /all models (rate-limited|exhausted|unavailable)|routing_exhausted/i.test(error ?? "");
-}
-
-/** the gateway tried its routes and every one failed upstream (502 provider_error / upstream_failed, empty completions and the like) */
-function isUpstreamFailure(error) {
-  return /upstream_failed|routed attempt\(s\) failed|upstream provider errors/i.test(error ?? "");
-}
-
 function exhaustedPlatforms(error) {
   if(!isExhaustedError(error)) return [];
   const trail = /Attempt trail:([^]*?)(?:\. Last error|$)/.exec(error)?.[1] ?? "";

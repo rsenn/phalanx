@@ -194,6 +194,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/modes.js` | `MODES` (`plan auto manual edits`), `needsApproval`, `toolAllowed`, `nextMode`, `PLAN_NOTE`, `describeWrite`. |
 | `lib/failover/cause-of-status.js` | `causeOfStatus`, `isTransientCause`: what the HTTP status and error code say about a failure. |
 | `lib/failover/continuation.js` | `withContinuation`, `shouldAskAgain`, `isCutConnection`, `CONTINUE_PROMPT`: a reply cut off mid-stream continues. |
+| `lib/failover/gateway-errors.js` | `isUpstreamFailure`, `isExhaustedError`: the text tests that decide a retry, shared by the pinned and the auto paths (moved from `repl.js`). |
 | `lib/tui/choose-dialog.js` | `dialogKey`, `visibleOptions`, `scrollWindow`, `pickAnswer`: the key handling of `ChatREPL#choose()` without the terminal. |
 | `lib/failover/turn-repair.js` | `repairTurn(messages, turnMsg, {sideEffects, reason})`: what to keep of a failed turn. |
 | `lib/failover/handoff.js` | `buildHandoff`, `summarize`, `digest`, `splitTurns`, `clipToolResults`, `buildKnowledge`, `HANDOFF_MODEL`: compacted conversation for a model switch or `/compact`. |
@@ -226,7 +227,8 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | File | Exports / role |
 |---|---|
 | `lib/gateway/freellm.js` | `Gateway` (§11), `keyCells`, `FREELLM_URL`. |
-| `lib/gateway/gateway-report.js` | `gatewayReport`, `reportText`: `/gateway status`. |
+| `lib/gateway/backoff.js` | `createBackoff`: exponential back-off for gateway calls that are not decisions (failed autoExit waits instead of retrying on the next tick). |
+| `lib/gateway/gateway-report.js` | `gatewayReport`, `reportText`: `/gateway status`; includes back-off state when the gateway is not answering. |
 | `lib/gateway/proxy-probe.js` | `proxySettings`, `setProxyEnabled`, `proxied`, `measure` (also stamps `proxyRtt`, a bare TCP connect to the proxy's host, and `exit`, its exit address), `exitIp`, `newExit` (Tor `NEWNYM`), `PROBE_URL`, `EXIT_IP_URL`. |
 | `lib/gateway/ip-check.js` | `externalIp`, `parseIp`, `isPublicIp`, `IP_HOSTS`. |
 | `lib/gateway/ip-fix.js` | `ipCandidates`, `routedKeys`, `routedAll`, `setKeyProxy`, `clearCooldowns`, `ipProxyTargets`, `ipLimitedPlatforms`, `ANON_PROXY`. §14. |
@@ -577,6 +579,10 @@ Common surface (all three clients): `chat(messages, {tools, toolChoice, ...})`
   `trail`/`detail`/`fallbacks` (the gateway's failed hops), `rateLimit`,
   `headers` (all `x-*`), `error`, `proxied` (set by `main`),
 - errors: `OpenAIError` with `status`, `detail`, `headers`, `body`, `code` (`'timeout'`).
+- a `data: {"error":...}` frame inside the stream (the gateway reports a failure after the headers
+  are committed) rejects the stream with that error, and a stream that ends with no text, no tool
+  call, no reasoning and no `finish_reason` rejects as 502 "stream ended with no content and no
+  finish_reason"; both count as an upstream failure for failover.
 
 **The shared message format** (callers build it once; each client converts it natively to its wire shape):
 
@@ -798,6 +804,12 @@ reads the HTTP status and the gateway's `error.code` first (`upstream_error`, `r
 400/404/413/422 = the request itself is wrong); only a failure without either (a dead connection, a timeout)
 is classified by the regex over its text. `isTransient`, `isTransientProbe` and `diagnose` all go that way;
 probe results carry `status` and `code` for it.
+
+**Gateway error frames (decided 2026-12-16).** An SSE stream that carries a `data: {"error":...}` frame (the
+gateway's committed-headers failure) or that ends with no text, no tool call, no reasoning and no
+`finish_reason` rejects as an `OpenAIError` 502, not an empty success; `isUpstreamFailure` (the text test,
+`lib/failover/gateway-errors.js`, shared by the pinned and the auto paths) matches both, so a round on an
+`auto` model skips the model that served it and asks the next one again.
 
 **Mid-stream failure (decided 2026-11-26, D9).** A streamed reply can fail after text was printed: a limit,
 an outage, a connection cut (`dropped after N ms`). Rules:
