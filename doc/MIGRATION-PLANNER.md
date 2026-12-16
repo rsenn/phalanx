@@ -73,7 +73,11 @@ against the AST (the AST wins; disagreements are printed). Automatic when Ollama
 fatal. `--ollama` forces it, `--no-ollama` turns it off, `--ollama-model=NAME`, `--ollama-url=URL`
 (else `$OLLAMA_HOST`), `--no-ollama-cache` (answers are cached in `tools/.ollama-cache.json`).
 `--apply-jsdoc` writes the generated JSDoc above each shown function: a dry run unless `--yes`,
-with `FILE.bak` as the backup. Code: `tools/lib/ollama-facts.js` (pure), `tools/lib/ollama.js` (bun).
+with `FILE.bak` as the backup. Both write only for items with no comment or a one-line comment (`--include-documented`
+lifts that). `--apply-comment` is the one in the project comment style (CLAUDE.md): the model gives a one-line summary,
+a type and a few words per parameter and for the return value, the code builds the block (lowercase, 75 columns,
+aligned columns; an existing one-liner stays the summary). It works on declarations that are not exported, so run it
+on `repl.js` BEFORE the functions move: the mover carries the leading comment along. Code: `tools/lib/ollama-facts.js` and `tools/lib/comments.js` (pure), `tools/lib/ollama.js` (bun).
 
 ## Test
 

@@ -1,5 +1,14 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/comments.js (leadingComment, needsComment, commentPrompt,
+	checkComment, renderComment): new. The comment above a function: find
+	the existing one, ask the local model for a summary and a few words per
+	parameter, build the block in the project style.
+	* tools/extract-js.js: --apply-comment writes it (dry run unless --yes),
+	--include-documented; --apply-jsdoc and --apply-comment now only touch
+	items with no comment or a one-liner.
+	* tests/test-comments.js: new.
+	* doc/MIGRATION-PLANNER.md: the flags.
 	* tools/lib/script.js (init_state, save_state): a migration script
 	resumed the state file of an EARLIER plan and silently skipped its
 	first steps (4/4 done from a 4-step run, so a 15-step plan began at

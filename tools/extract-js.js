@@ -23,6 +23,7 @@ import { scriptPrologue, scriptStepBlock } from './lib/script.js';
 import { findCycle, topoOrder } from './lib/graph.js';
 import { pickModel, analysisPrompt, crossCheck, renderJsdoc } from './lib/ollama-facts.js';
 import { ollamaUrl, installedModels, askJson, cacheKey, cacheGet, cachePut } from './lib/ollama.js';
+import { leadingComment, needsComment, commentPrompt, checkComment, renderComment } from './lib/comments.js';
 import { resolve as resolvePlan, moverArgs, normalizeSpec, canSelect, addWithDeps, removeWithDependents, moveStep } from './lib/migration-plan.js';
 
 let scheduleRenderTui = null; /* set by runTui() */
@@ -52,6 +53,8 @@ let ollamaUrlArg = "";
 let ollamaModelArg = "";
 let ollamaCache = true;
 let applyJsdoc = false;
+let applyComment = false;
+let includeDocumented = false;
 let assumeYes = false;
 let asJson = false;
 let outFile = null;
@@ -166,6 +169,8 @@ for(const a of argv) {
   else if(a === "--ollama") ollamaMode = "force";
   else if(a === "--no-ollama") ollamaMode = "";
   else if(a === "--apply-jsdoc") applyJsdoc = true;
+  else if(a === "--apply-comment") applyComment = true;
+  else if(a === "--include-documented") includeDocumented = true;
   else if(a === "--yes") assumeYes = true;
   else if(a.startsWith("--ollama-model=")) ollamaModelArg = a.slice(15);
   else if(a.startsWith("--ollama-url=")) ollamaUrlArg = a.slice(13);
@@ -240,7 +245,11 @@ Selection & display
                             move along, shared decls, call-site edits, collisions, layer)
   --ollama / --no-ollama    Force or disable the local Ollama analysis (default: automatic when it answers)
   --apply-jsdoc             Write the generated JSDoc above each shown item (dry run unless --yes; file.bak)
-  --yes                     Really write (with --apply-jsdoc)
+  --apply-comment           Write a project-style comment (summary, parameter columns) above each shown item
+                            that has none or a one-liner (dry run unless --yes; file.bak); --all or --grep
+                            chooses the items, the default list stops at 75% of the extractable lines
+  --include-documented      With --apply-comment / --apply-jsdoc: also items that already have a longer comment
+  --yes                     Really write (with --apply-jsdoc / --apply-comment)
   --ollama-model=NAME       Model (default qwen2.5-coder:latest, else any coder model)
   --semantic-mode=M         combine (default: static + semantic score) or legacy (semantic only overrides)
   --semantic-weight=F       share of the static score in the combined score (default 0.5)
@@ -2668,10 +2677,11 @@ function renderPlanSummary(plan) {
 /* ---------------------------------------------------------------------------
    JSON output
    --------------------------------------------------------------------------- */
-if(applyJsdoc && !ollamaMode) {
-  console.error("--apply-jsdoc needs Ollama (drop --no-ollama)");
+if((applyJsdoc || applyComment) && !ollamaMode) {
+  console.error("--apply-jsdoc and --apply-comment need Ollama (drop --no-ollama)");
   process.exit(1);
 }
+const commentResults = await commentShown(applyComment ? shown : []);
 const ollamaResults = await analyzeShown(explain || asJson || applyJsdoc || ollamaMode === "force" ? shown : []);
 if(asJson && !tui) {
   console.log(
@@ -2912,7 +2922,7 @@ async function analyzeShown(items) {
 function applyJsdocBlocks(items) {
   const jobs = items
     .map(it => ({ it, r: ollamaResults.get(it) }))
-    .filter(j => j.r?.jsdoc)
+    .filter(j => j.r?.jsdoc && needsComment(leadingComment(source, j.it.start), includeDocumented))
     .sort((a, b) => b.it.start - a.it.start);
   let text = source;
   for(const { it, r } of jobs) {
@@ -2921,7 +2931,8 @@ function applyJsdocBlocks(items) {
     const above = text.slice(0, lineStart).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n?$/); /* a JSDoc right above is replaced */
     const from = above ? lineStart - above[0].length : lineStart;
     const block = r.jsdoc.split("\n").map(l => indent + l).join("\n") + "\n";
-    outLine(`  ${it.name}: ${above ? "replace" : "add"} JSDoc\n${block}`);
+    outLine(`  ${it.name}: ${above ? "replace" : "add"} JSDoc`);
+    console.log(block.trimEnd());
     text = text.slice(0, from) + block + text.slice(lineStart);
   }
   if(!jobs.length) return outLine("no JSDoc to apply");
@@ -2929,6 +2940,92 @@ function applyJsdocBlocks(items) {
   fs.copyFileSync(file, file + ".bak");
   fs.writeFileSync(file, text);
   outLine(`wrote ${jobs.length} JSDoc block(s) to ${file}`);
+}
+
+/* the endpoint and model to use, or null (Ollama off, down, or no model) */
+async function ollamaBackend() {
+  if(!ollamaMode) return null;
+  const url = ollamaUrl(ollamaUrlArg);
+  const installed = await installedModels(url);
+  if(!installed) {
+    if(ollamaMode === "force" || applyComment) console.error(`ollama: no answer from ${url}`);
+    return null;
+  }
+  const model = pickModel(installed, ollamaModelArg);
+  return model ? { url, model } : null;
+}
+
+/* the parameter names of an item, "_" for a pattern */
+function paramNames(it) {
+  return (it.node.params ?? []).map(p => p.name ?? p.left?.name ?? p.argument?.name ?? "_");
+}
+
+/* item -> { spec } | { error } | { skip }, for the items that need a
+ * comment (none, or a one-liner); asks the local model once per item */
+async function commentShown(items) {
+  const results = new Map();
+  if(!items.length) return results;
+  const backend = await ollamaBackend();
+  if(!backend) return results;
+  for(const it of items) {
+    const c = leadingComment(source, it.start);
+    if(!needsComment(c, includeDocumented)) {
+      results.set(it, { skip: `has a comment of ${c.lines} lines` });
+      continue;
+    }
+    const keep = c && c.lines === 1 && !c.text.startsWith("@") ? c.text : "";
+    const names = paramNames(it);
+    const messages = commentPrompt({ file: path.basename(file), name: it.name, kind: it.kind, code: source.slice(it.start, it.end), params: names.filter(n => n !== "_"), existing: keep });
+    const key = cacheKey(messages, backend.model);
+    let got = ollamaCache ? cacheGet(key) : null;
+    if(!got) {
+      const r = await askJson(backend.url, backend.model, messages);
+      if(!r) {
+        results.set(it, { error: "no valid JSON from " + backend.model });
+        continue;
+      }
+      got = r.obj;
+      cachePut(key, got);
+    }
+    const checked = checkComment(got, names);
+    results.set(it, checked.spec ? { spec: checked.spec, keep, indent: c?.indent ?? "", replace: c } : checked);
+  }
+  return results;
+}
+
+/* writes the generated comments (bottom first so offsets hold); a
+ * one-liner is replaced and its words stay the summary; dry run unless
+ * --yes; file.bak is the backup */
+function applyCommentBlocks(items) {
+  const jobs = items
+    .map(it => ({ it, r: commentResults.get(it) }))
+    .filter(j => j.r)
+    .sort((a, b) => b.it.start - a.it.start);
+  let text = source;
+  let n = 0;
+  for(const { it, r } of jobs) {
+    if(r.skip) {
+      outLine(`  ${it.name}: skipped, ${r.skip}`);
+      continue;
+    }
+    if(r.error) {
+      outLine(`  ${it.name}: no comment, ${r.error}`);
+      continue;
+    }
+    const lineStart = text.lastIndexOf("\n", it.start - 1) + 1;
+    const indent = text.slice(lineStart, it.start).match(/^\s*/)[0];
+    const block = renderComment(r.spec, { indent, keep: r.keep });
+    const from = r.replace ? r.replace.from : lineStart;
+    outLine(`  ${it.name}: ${r.replace ? "replace" : "add"} comment`);
+    console.log(block.trimEnd());
+    text = text.slice(0, from) + block + text.slice(lineStart);
+    n++;
+  }
+  if(!n) return outLine("no comment to apply");
+  if(!assumeYes) return outLine("dry run: add --yes to write (backup: " + file + ".bak)");
+  fs.copyFileSync(file, file + ".bak");
+  fs.writeFileSync(file, text);
+  outLine(`wrote ${n} comment(s) to ${file}`);
 }
 
 function printOllama(it) {
@@ -3203,6 +3300,7 @@ outLine(`  ${cyan(arrow.name)} ${dim(`${path.basename(file)}:${arrow.startLine}`
     if(showCode) renderCodeDump();
     if(explain) renderExplain();
     if(applyJsdoc) applyJsdocBlocks(shown);
+    if(applyComment) applyCommentBlocks(shown);
     if(outFile) writeOutFile();
   }
   if(planSpecFile || modelOutFile) runPlanSpec();
