@@ -1,5 +1,8 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js: new; /help /redraw /mouse /split /view
+	  /theme /verbose /stream /status /mode /queue /events /tools
+	  /system /context* /log*, out of repl.js (8776 -> 8520 lines).
 	* lib/commands/session.js: new; /exit /undo /diff /reset /clear
 	  /rename /sessions /restart /last /export /files /compact /handoff
 	  /handoff-model, out of repl.js (cmdX(prompt, ctx), ctx from

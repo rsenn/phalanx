@@ -180,6 +180,7 @@ import { waitUntil, backoff } from './lib/failover/wait.js';
 import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
 import { cmdExit, cmdUndo, cmdDiff, cmdReset, cmdClear, cmdRename, cmdSessions, cmdRestart, cmdLast, cmdExport, cmdFiles, cmdCompact, cmdHandoff, cmdHandoffModel } from './lib/commands/session.js';
+import { cmdHelp, cmdRedraw, cmdMouse, cmdSplit, cmdView, cmdTheme, cmdVerbose, cmdStream, cmdStatus, cmdMode, cmdQueue, cmdEvents, cmdTools, cmdSystem, cmdContext, cmdContextTools, cmdContextArg, cmdContextAll, cmdLog, cmdLogTools } from './lib/commands/view.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6300,74 +6301,7 @@ async function main() {
       return;
     }
 
-  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui });
-
-  async function cmdHelp(prompt) {
-      if(!tui?.active) return void console.log(HELP_TEXT);
-      const render = () => helpPanel(HELP_TEXT, HELP_SECTIONS, tui.width);
-      tui.onPanelWidth(tui.openPanel(render()), render);
-      return;
-    }
-
-  async function cmdRedraw(prompt) {
-      if(!tui?.active) return void console.log(note("redraw needs the TUI"));
-      return void tui.redraw();
-    }
-
-  async function cmdMouse(prompt) {
-      if(!tui?.active) return void console.log(note("the mouse needs the TUI"));
-      if(prompt !== "/mouse") tui.setMouse(prompt.endsWith("on"));
-      return void console.log(`mouse: ${tui.mouse ? "on - the wheel scrolls the transcript, Shift-drag selects text" : "off - the terminal selects text, PgUp/PgDn scroll the transcript"}`);
-    }
-
-  async function cmdSplit(prompt) {
-      if(!tui?.active) return void console.log(note("the split needs the TUI"));
-
-      /* %N anywhere in the arguments: the pane takes N percent of the terminal (kept inside the bounds; /split %30 alone
-         resizes an open pane, or opens the diff pane at that size) */
-      const pct = /(?:^|\s)%(\d+(?:\.\d+)?)(?=\s|$)/.exec(prompt);
-      const rest = prompt
-        .slice("/split".length)
-        .replace(/(?:^|\s)%\d+(?:\.\d+)?(?=\s|$)/, " ")
-        .trim();
-      if(pct) tui.setPaneFrac(+pct[1] / 100);
-
-      let arg = rest || (pct && split.mode ? split.mode : split.mode ? "off" : "diff");
-      if(pct && arg === "off") return;
-      if(arg === "next" || arg === "prev") {
-        const views = ["off", "diff", "git", "status", "net", "quota", "context"];
-        arg = views[(views.indexOf(split.mode ?? "off") + (arg === "next" ? 1 : views.length - 1)) % views.length];
-      }
-      if(!["diff", "git", "status", "net", "quota", "context", "off"].includes(arg)) return void console.log("usage: /split [diff|git|status|net|quota|context|off|next|prev] [%N]");
-
-      clearTimeout(split.timer);
-      split.timer = null;
-      split.mode = arg === "off" ? null : arg;
-
-      if(arg === "git") await refreshGit();
-      if(arg === "status" || arg === "net" || arg === "quota" || arg === "context") {
-        const poll = async () => {
-          if(split.mode !== arg) return;
-          if(arg === "net") {
-            try {
-              split.sockets = ownSockets();
-            } catch(e) {
-              split.sockets = [];
-            }
-            annotateRates(split.sockets);
-          }
-          tui.drawPane();
-          split.timer = setTimeout(poll, pollDelay(net.active.length));
-        };
-        await poll();
-      }
-
-      if(!tui.setPane(split.mode ? paneLines : null) && split.mode) {
-        split.mode = null;
-        return void console.log(note("the window is too narrow for a split, 80 columns at least"));
-      }
-      return;
-    }
+  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote });
 
   async function cmdProxy(prompt) {
       if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
@@ -6444,13 +6378,6 @@ async function main() {
       return void console.log(proxyText(agent.stats));
     }
 
-  async function cmdView(prompt) {
-      const n = +prompt.slice(5).trim() || panels.length;
-      const p = panels[n - 1];
-      if(!p) return void console.log(panels.length ? `(panels are 1-${panels.length})` : "(no panel shown yet)");
-      return void repl.openPager(`#${n} ${p.title}`, p.text);
-    }
-
   async function cmdCd(prompt) {
       const arg = prompt.slice("/cd".length).trim();
       if(!arg) return void console.log(note(`root: ${opts.root}`));
@@ -6494,42 +6421,6 @@ async function main() {
       return;
     }
 
-  async function cmdStatus(prompt) {
-      const uptimeS = Math.round((Date.now() - startedAt) / 1000);
-      const t = agent.stats.totals();
-      const last = agent.stats.last();
-      console.log(
-        [
-          `model:    ${opts.provider}/${opts.model} @ ${endpoint}${opts.stream ? " (streaming)" : ""}${gateway?.enabled ? " (freellmapi gateway)" : ""}`,
-          ...(last ? [`last:     ${routeLine(last)}`] : []),
-          `usage:    ${t.requests} requests, ${fmtNum(t.total)} tokens (${fmtNum(t.prompt)} prompt, ${fmtNum(t.completion)} completion) - /usage for details`,
-          `root:     ${opts.root}`,
-          `messages: ${agent.messages.length - agent.baseMessageCount} (${agent.messages.length} incl. system prompt + project scan)`,
-          `log:      ${agent.log.path}`,
-          `uptime:   ${uptimeS}s`,
-        ].join("\n"),
-      );
-      return;
-    }
-
-  async function cmdMode(prompt) {
-      const arg = prompt.slice("/mode".length).trim();
-      if(arg && !MODES.includes(arg)) return void console.log(red(`error: no mode "${arg}" (${MODES.join(", ")})`));
-      if(arg) setMode(arg);
-      return void console.log(`mode: ${opts.mode} - ${MODE_INFO[opts.mode]}`);
-    }
-
-  async function cmdVerbose(prompt) {
-      if(prompt !== "/verbose") setVerbose(prompt.endsWith("on"));
-      tui?.drawStatus();
-      return void console.log(`verbose: ${ui.verbose ? "on" : "off"}`);
-    }
-
-  async function cmdQueue(prompt) {
-      const r = queueCommand(repl, prompt.slice("/queue".length));
-      return void console.log(r.kind === "error" ? red(r.text) : r.kind === "dim" ? dim(r.text) : r.text);
-    }
-
   async function cmdEnv(prompt) {
       if(prompt === "/env forget")
         return void console.log(note(forgetEnvRecord(cacheKey) ? "environment record deleted (this process keeps its variables; a start that has them set records them again)" : "nothing recorded"));
@@ -6537,20 +6428,6 @@ async function main() {
       return void console.log(
         `used by ${opts.label ?? opts.provider}: ${envNames.join(", ") || "(none)"}\nset now: ${inEnv.join(", ") || "(none)"}\nrecorded for this session (${cacheKey}, values masked):\n${envText(readEnvRecord(cacheKey))}`,
       );
-    }
-
-  async function cmdTheme(prompt) {
-      const arg = prompt.slice("/theme".length).trim();
-      if(arg && arg !== "list" && arg !== "reset") return void console.log("usage: /theme [list|reset]");
-
-      if(arg === "reset") {
-        loadTheme({});
-        return void console.log(note(saveTheme() ? "the default colours are back (theme.json emptied)" : "the default colours are back for this run (theme.json could not be written)"));
-      }
-
-      if(!arg && !piped && repl.openThemeEditor()) return;
-
-      return void console.log(THEME_ENTRIES.map(themeListLine).join("\n"));
     }
 
   async function cmdTriage(prompt) {
@@ -6618,12 +6495,6 @@ async function main() {
         } catch(e) {}
       }
       return void console.log(formatUsageWhichKeyRegainsQuota(keyData, mode));
-    }
-
-  async function cmdEvents(prompt) {
-      const words = prompt.slice("/events".length).trim().split(/\s+/).filter(Boolean);
-      const n = +words.find(w => /^\d+$/.test(w)) || 40;
-      return void console.log(eventsText({ n, filter: words.filter(w => !/^\d+$/.test(w)).join(" ") }));
     }
 
   async function cmdUsageHistory(prompt) {
@@ -7621,133 +7492,6 @@ async function main() {
       return;
     }
 
-  async function cmdTools(prompt) {
-      console.log(TOOLS.map(t => wrapHanging((t.function?.name ?? t.name).padEnd(14) + " ", (t.function?.description ?? t.description ?? "").split("\n")[0])).join("\n"));
-      return;
-    }
-
-  async function cmdSystem(prompt) {
-      const arg = prompt.slice("/system".length).trim();
-      const has = agent.messages[0]?.role === "system";
-      const defaultPrompt = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
-
-      if(!arg) return void console.log(has ? agent.messages[0].content : "(no system prompt)");
-
-      let text;
-      let m;
-      if(arg === "off") text = null;
-      else if((m = /^default(?:\s+(\d+)(?:-(\d+))?)?$/.exec(arg))) {
-        /* optionally only lines start[-end] (1-based) of the default prompt */
-        const lines = defaultPrompt.split("\n");
-        text = m[1] ? lines.slice(m[1] - 1, m[2] ? +m[2] : +m[1]).join("\n") : defaultPrompt;
-      } else if(arg.startsWith("file ")) {
-        text = loadFile(arg.slice(5).trim());
-        if(text === null) return void console.log(red(`error: cannot read ${arg.slice(5).trim()}`));
-      } else if(arg.startsWith("+")) text = (has ? agent.messages[0].content + "\n" : "") + arg.slice(1).trim();
-      else text = arg;
-
-      if(text !== null && !/^default\b/.test(arg)) text = withDelegateNote(text, opts.model);
-
-      if(has) {
-        if(text === null) {
-          agent.messages.shift();
-          agent.baseMessageCount = Math.max(0, agent.baseMessageCount - 1);
-        } else agent.messages[0].content = text;
-      } else if(text !== null) {
-        agent.messages.unshift({ role: "system", content: text });
-        agent.baseMessageCount++;
-      }
-
-      saveSession();
-      console.log(text === null ? "(system prompt removed)" : `(system prompt set: ${text.length} chars)`);
-      return;
-    }
-
-  async function cmdStream(prompt) {
-      if(prompt !== "/stream") opts.stream = prompt.endsWith("on");
-      console.log(`streaming: ${opts.stream ? "on" : "off"}`);
-      return;
-    }
-
-  async function cmdContext(prompt) {
-      const used = contextUsage({
-        messages: agent.messages,
-        baseMessageCount: agent.baseMessageCount,
-        tools: TOOLS.filter(x => toolAllowed(opts.mode, x.name)),
-        window: ctxWindowNow ?? 0,
-        compactAt: opts.compactAt,
-      });
-      const last = statsRef?.last();
-      console.log(renderContextUsage(used, { cols: repl.tui ? repl.tui.cols : (ttyGetWinSize(1)?.[0] ?? 100), lastPrompt: last?.usage?.prompt ?? 0, model: opts.model }));
-      return;
-    }
-
-  async function cmdContextTools(prompt) {
-      if(opts.debug) console.log(agent.messages.filter(isToolMessage));
-      else console.log(summarizeToolCalls(agent.messages) || "(no tool calls yet)");
-      return;
-    }
-
-  async function cmdLogTools(prompt) {
-      const turns = agent.messages.slice(agent.baseMessageCount);
-      if(opts.debug) console.log(turns.filter(isToolMessage));
-      else console.log(summarizeToolCalls(turns) || "(no tool calls yet)");
-      return;
-    }
-
-  async function cmdContextArg(prompt) {
-      const { verb, sel, rest: args } = parseContextArgs(prompt);
-
-      if(!verb) {
-        console.log(
-          note(
-            "/context [show|save|copy] SELECTION [FILE] - SELECTION is a message number as in /context all (1, #1, 1-3, 1,4, all); show opens the full text, save writes it to FILE (default <YYYY-MM-DD-HHMMSS>-context.txt in the working directory), copy puts it on the clipboard",
-            "info",
-          ),
-        );
-        return;
-      }
-
-      const picked = sel === null ? null : messageSelection(sel, agent.messages.length);
-
-      if(!picked)
-        return void console.log(note(`no such message: ${sel ?? args.join(" ")} (the context has ${agent.messages.length}, numbered 0-${agent.messages.length - 1}; /context all lists them)`, "warn"));
-
-      const text = picked.map(i => messageText(agent.messages[i], i)).join("\n\n");
-      const title = `context ${picked.length === agent.messages.length ? "all" : picked.map(i => `[${i}]`).join(" ")} · ${text.length} chars`;
-
-      if(verb === "show") {
-        if(tui?.active) repl.openPager(title, text);
-        else console.log(text);
-        return;
-      }
-
-      if(verb === "copy") return void copyText(text, "Context");
-
-      const given = expandHome(unquote(args.join(" ")));
-      const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
-      const path = given ? (given.startsWith("/") ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-context.txt`;
-      const f = fopen(path, "w");
-      if(!f) return void console.log(red(`(cannot write ${path})`));
-
-      f.puts(`${text}\n`);
-      f.close();
-      return void console.log(`\x1b[32m✓ Context saved to:\x1b[0m ${path} ${dim(`(${text.length} chars)`)}`);
-    }
-
-  async function cmdContextAll(prompt) {
-      if(opts.debug) console.log(agent.messages);
-      else console.log(`context: ${agent.messages.length} messages, ${totalChars(agent.messages)} chars\n${summarizeMessages(agent.messages)}`);
-      return;
-    }
-
-  async function cmdLog(prompt) {
-      const turns = agent.messages.slice(agent.baseMessageCount);
-      if(opts.debug) console.log(turns);
-      else console.log(turns.length ? summarizeMessages(turns) : "(no conversation yet)");
-      return;
-    }
-
   async function cmdJs(prompt) {
       repl.evalAndPrintStart(prompt.slice("/js ".length).trim());
       return;
@@ -7795,17 +7539,17 @@ async function main() {
       return;
     }
 
-    if(prompt === "/help") return void (await cmdHelp(prompt));
+    if(prompt === "/help") return void (await cmdHelp(prompt, makeCtx()));
 
-    if(prompt === "/redraw") return void (await cmdRedraw(prompt));
+    if(prompt === "/redraw") return void (await cmdRedraw(prompt, makeCtx()));
 
-    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt));
+    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt, makeCtx()));
 
-    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt));
+    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt, makeCtx()));
 
     if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt));
 
-    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt));
+    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt, makeCtx()));
 
     if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
 
@@ -7813,11 +7557,11 @@ async function main() {
 
     if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt));
 
-    if(prompt === "/status") return void (await cmdStatus(prompt));
+    if(prompt === "/status") return void (await cmdStatus(prompt, makeCtx()));
 
-    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt));
+    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt, makeCtx()));
 
-    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt));
+    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt, makeCtx()));
 
     if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
       const arg = prompt.replace(/^\/\S+/, "").trim();
@@ -7835,14 +7579,14 @@ async function main() {
       return;
     }
 
-    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt));
+    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt, makeCtx()));
 
     if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt, makeCtx()));
 
     if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
 
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt));
+    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt, makeCtx()));
 
     if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt, makeCtx()));
 
@@ -7901,25 +7645,25 @@ async function main() {
 
     if(prompt === "/tools") return void (await cmdTools(prompt));
 
-    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt));
+    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt, makeCtx()));
 
-    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt));
+    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt, makeCtx()));
 
     if(prompt === "/files") return void (await cmdFiles(prompt, makeCtx()));
 
     /* /context usage: where the model's window goes, as a grid and a table per category */
-    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt));
+    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt, makeCtx()));
 
-    if(prompt === "/context tools") return void (await cmdContextTools(prompt));
+    if(prompt === "/context tools") return void (await cmdContextTools(prompt, makeCtx()));
 
-    if(prompt === "/log tools") return void (await cmdLogTools(prompt));
+    if(prompt === "/log tools") return void (await cmdLogTools(prompt, makeCtx()));
 
     /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt));
+    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt, makeCtx()));
 
-    if(prompt === "/context all") return void (await cmdContextAll(prompt));
+    if(prompt === "/context all") return void (await cmdContextAll(prompt, makeCtx()));
 
-    if(prompt === "/log") return void (await cmdLog(prompt));
+    if(prompt === "/log") return void (await cmdLog(prompt, makeCtx()));
 
     if(prompt === "/export") return void (await cmdExport(prompt, makeCtx()));
 
