@@ -1,5 +1,9 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js (main): the 57 command branches of runLineNow are named
+	  functions (cmdUndo, cmdModel, ...) declared before it, by
+	  `extract-js.js --split-branch=all`; the branch is one line calling
+	  the function. Same behaviour, smoke and tests unchanged.
 	* tools/lib/branch-split.js: closures of main per branch, fall-through
 	  bodies (return 'fall'), commandName.
 	* tools/lib/branches-cli.js: new; --list-branches and --split-branch

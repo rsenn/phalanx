@@ -6282,14 +6282,7 @@ async function main() {
    The counter lives in a module‑level let so it survives across turns. */
   let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-  const runLineNow = async line => {
-    const prompt = line.trim();
-    if(!prompt) return;
-
-    if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
-
-    /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
-    if(prompt.startsWith("/each ")) {
+  async function cmdEach(prompt) {
       const [listCmd, task] = prompt.slice("/each ".length).split(/\s+::\s+/);
       if(!listCmd || !task) return void console.log("usage: /each <command that prints one item per line> :: <task, with {} where the item goes>");
 
@@ -6306,33 +6299,31 @@ async function main() {
       return;
     }
 
-    //console.log('ChatREPL', prompt);
-
-    if(prompt === "/exit" || prompt === "/quit") {
+  async function cmdExit(prompt) {
       flushState();
       return repl.exit(0);
     }
 
-    if(prompt === "/undo") {
+  async function cmdUndo(prompt) {
       const undone = undoJournal();
       console.log(undone.length ? `(restored: ${undone.join(", ")})` : "(nothing to undo - no file was changed by the last prompt)");
       return;
     }
 
-    if(prompt === "/diff") {
+  async function cmdDiff(prompt) {
       const { output } = await runCommand("git diff --stat && git diff", { cwd: opts.root });
       console.log(output || "(no changes)");
       return;
     }
 
-    if(prompt === "/reset") {
+  async function cmdReset(prompt) {
       agent.messages.length = agent.baseMessageCount;
       saveSession();
       console.log(note("conversation reset", "ok"));
       return;
     }
 
-    if(prompt === "/clear") {
+  async function cmdClear(prompt) {
       // Keep the system prompt (first message if it has role 'system')
       const systemPrompt = agent.messages[0]?.role === "system" ? agent.messages[0] : null;
       agent.messages.length = 0;
@@ -6343,36 +6334,25 @@ async function main() {
       return;
     }
 
-    if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
-      const word = prompt.replace(/^\/\w+\s*/, "").trim();
-      const make = () => keysText({ filter: word, color: !piped, keyColor: ACCENT, width: tui?.active ? tui.width - 4 : 0 });
-      if(!make()) return void console.log(note(`no section matches "${word}": ${keySectionTitles().join(", ")}`, "warn"));
-      if(!tui?.active) return void console.log(make());
-      /* live: the table is made again at the new width when the side pane is resized */
-      const render = () => panel("keyboard shortcuts", make(), tui.width);
-      tui.onPanelWidth(tui.openPanel(render()), render);
-      return;
-    }
-
-    if(prompt === "/help") {
+  async function cmdHelp(prompt) {
       if(!tui?.active) return void console.log(HELP_TEXT);
       const render = () => helpPanel(HELP_TEXT, HELP_SECTIONS, tui.width);
       tui.onPanelWidth(tui.openPanel(render()), render);
       return;
     }
 
-    if(prompt === "/redraw") {
+  async function cmdRedraw(prompt) {
       if(!tui?.active) return void console.log(note("redraw needs the TUI"));
       return void tui.redraw();
     }
 
-    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") {
+  async function cmdMouse(prompt) {
       if(!tui?.active) return void console.log(note("the mouse needs the TUI"));
       if(prompt !== "/mouse") tui.setMouse(prompt.endsWith("on"));
       return void console.log(`mouse: ${tui.mouse ? "on - the wheel scrolls the transcript, Shift-drag selects text" : "off - the terminal selects text, PgUp/PgDn scroll the transcript"}`);
     }
 
-    if(prompt === "/split" || prompt.startsWith("/split ")) {
+  async function cmdSplit(prompt) {
       if(!tui?.active) return void console.log(note("the split needs the TUI"));
 
       /* %N anywhere in the arguments: the pane takes N percent of the terminal (kept inside the bounds; /split %30 alone
@@ -6421,7 +6401,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) {
+  async function cmdProxy(prompt) {
       if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
 
       const arg = prompt.slice("/proxy".length).trim();
@@ -6496,18 +6476,14 @@ async function main() {
       return void console.log(proxyText(agent.stats));
     }
 
-    if(prompt === "/view" || prompt.startsWith("/view ")) {
+  async function cmdView(prompt) {
       const n = +prompt.slice(5).trim() || panels.length;
       const p = panels[n - 1];
       if(!p) return void console.log(panels.length ? `(panels are 1-${panels.length})` : "(no panel shown yet)");
       return void repl.openPager(`#${n} ${p.title}`, p.text);
     }
 
-    if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
-
-    if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
-
-    if(prompt === "/cd" || prompt.startsWith("/cd ")) {
+  async function cmdCd(prompt) {
       const arg = prompt.slice("/cd".length).trim();
       if(!arg) return void console.log(note(`root: ${opts.root}`));
       if(arg === "-" && !agent.prevRoot) return void console.log(note("no previous directory", "warn"));
@@ -6550,7 +6526,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/status") {
+  async function cmdStatus(prompt) {
       const uptimeS = Math.round((Date.now() - startedAt) / 1000);
       const t = agent.stats.totals();
       const last = agent.stats.last();
@@ -6568,41 +6544,25 @@ async function main() {
       return;
     }
 
-    if(prompt === "/mode" || prompt.startsWith("/mode ")) {
+  async function cmdMode(prompt) {
       const arg = prompt.slice("/mode".length).trim();
       if(arg && !MODES.includes(arg)) return void console.log(red(`error: no mode "${arg}" (${MODES.join(", ")})`));
       if(arg) setMode(arg);
       return void console.log(`mode: ${opts.mode} - ${MODE_INFO[opts.mode]}`);
     }
 
-    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") {
+  async function cmdVerbose(prompt) {
       if(prompt !== "/verbose") setVerbose(prompt.endsWith("on"));
       tui?.drawStatus();
       return void console.log(`verbose: ${ui.verbose ? "on" : "off"}`);
     }
 
-    if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
-      const arg = prompt.replace(/^\/\S+/, "").trim();
-
-      if(arg === "off") {
-        if(!control) return void console.log(note("no control socket open", "warn"));
-        control.close();
-        control = null;
-        tui?.drawStatus();
-        return void console.log(note("control socket closed"));
-      }
-
-      if(control) return void console.log(note(`control socket already open: ${control.path}, session name: ${opts.name}`));
-      startControl(arg ? resolveDir(".", arg) : undefined);
-      return;
-    }
-
-    if(prompt === "/queue" || prompt.startsWith("/queue ")) {
+  async function cmdQueue(prompt) {
       const r = queueCommand(repl, prompt.slice("/queue".length));
       return void console.log(r.kind === "error" ? red(r.text) : r.kind === "dim" ? dim(r.text) : r.text);
     }
 
-    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) {
+  async function cmdSessions(prompt) {
       const args = prompt.slice("/sessions".length).trim().split(/\s+/).filter(Boolean);
 
       /* the browser: a list and the details of the highlighted session, Enter loads it, i inspects it */
@@ -6636,7 +6596,7 @@ async function main() {
       return void console.log(sessionsCommand(args[0] === "list" ? [] : args, cacheKey));
     }
 
-    if(prompt === "/env" || prompt === "/env forget") {
+  async function cmdEnv(prompt) {
       if(prompt === "/env forget")
         return void console.log(note(forgetEnvRecord(cacheKey) ? "environment record deleted (this process keeps its variables; a start that has them set records them again)" : "nothing recorded"));
       const inEnv = envNames.filter(n => getenv(n));
@@ -6645,8 +6605,7 @@ async function main() {
       );
     }
 
-    /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-    if(prompt === "/theme" || prompt.startsWith("/theme ")) {
+  async function cmdTheme(prompt) {
       const arg = prompt.slice("/theme".length).trim();
       if(arg && arg !== "list" && arg !== "reset") return void console.log("usage: /theme [list|reset]");
 
@@ -6660,7 +6619,7 @@ async function main() {
       return void console.log(THEME_ENTRIES.map(themeListLine).join("\n"));
     }
 
-    if(prompt === "/rename" || prompt.startsWith("/rename ")) {
+  async function cmdRename(prompt) {
       /* no argument: a new funny name */
       const name = prompt.slice("/rename".length).trim() || funnyName(listSessions().map(s => s.name));
       if(!/^[\w.:@+-]+$/.test(name)) return void console.log(red("error: a session name is letters, digits and . _ : @ + - only"));
@@ -6672,7 +6631,7 @@ async function main() {
       return void console.log(note(`session name: ${name}${control ? "" : " - takes effect with /remote-control"}`));
     }
 
-    if(prompt === "/triage" || prompt.startsWith("/triage ")) {
+  async function cmdTriage(prompt) {
       const words = prompt.slice("/triage".length).trim().split(/\s+/).filter(Boolean);
       const here = words[0] === "here";
       const handoff = words[0] === "handoff";
@@ -6725,7 +6684,7 @@ async function main() {
       return void console.log(r.output.trimEnd());
     }
 
-    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) {
+  async function cmdUsage(prompt) {
       const mode = prompt.replace(/^(\/usage|-u)\s*/, "").trim() || "day";
       if(mode === "stats" || mode === "summary") {
         return void console.log(agent.stats.summary());
@@ -6739,23 +6698,20 @@ async function main() {
       return void console.log(formatUsageWhichKeyRegainsQuota(keyData, mode));
     }
 
-    /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
-    if(prompt === "/events" || prompt.startsWith("/events ")) {
+  async function cmdEvents(prompt) {
       const words = prompt.slice("/events".length).trim().split(/\s+/).filter(Boolean);
       const n = +words.find(w => /^\d+$/.test(w)) || 40;
       return void console.log(eventsText({ n, filter: words.filter(w => !/^\d+$/.test(w)).join(" ") }));
     }
 
-    /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) {
+  async function cmdUsageHistory(prompt) {
       const days = Math.max(1, +prompt.slice("/usage history".length).trim() || 7);
       const past = new UsageStats();
       past.records = readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - days * 86400e3 });
       return void console.log(past.summary(`last ${days} day${days > 1 ? "s" : ""}`));
     }
 
-    /* /budget [N|off]: the token budget of this run (--token-budget) */
-    if(prompt === "/budget" || prompt.startsWith("/budget ")) {
+  async function cmdBudget(prompt) {
       const arg = prompt.slice("/budget".length).trim();
       if(/^requests(\s|$)/.test(arg)) {
         const v = arg.slice(8).trim();
@@ -6780,19 +6736,17 @@ async function main() {
       );
     }
 
-    if(prompt === "/quota") {
+  async function cmdQuota(prompt) {
       const data = quotaData(agent.stats.records);
       return void console.log(data && tui?.active && !piped ? quotaPanel(data, tui.width) : quotaText(agent.stats.records));
     }
 
-    if(prompt === "/last" || prompt.startsWith("/last ")) {
+  async function cmdLast(prompt) {
       const n = +prompt.slice(5).trim() || 0;
       return void console.log(formatMeta(agent.stats.get(n)));
     }
 
-    if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
-
-    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) {
+  async function cmdGateway(prompt) {
       const restCmd = prompt.replace(/^(\/gateway|-g)\s*/, "").trim();
       if(restCmd === "can" || restCmd === "can-i-keep-going" || restCmd === "check") {
         const route = routeMeta()?.model || opts.model;
@@ -6826,7 +6780,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) {
+  async function cmdModel(prompt, client) {
       let arg = prompt.replace(/^(\/model|-m)\s*/, "").trim();
 
       if(arg === "when" || arg === "when-does-it-come-back" || arg.startsWith("when ")) {
@@ -7280,7 +7234,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/provider" || prompt.startsWith("/provider ")) {
+  async function cmdProvider(prompt) {
       const arg = prompt.slice("/provider".length).trim();
       if(!arg) return void console.log(`current provider: ${opts.label ?? opts.provider}`);
       if(!["ollama", "gemini", "openai", "freellm", "bridge"].includes(arg)) {
@@ -7292,7 +7246,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) {
+  async function cmdFallback(prompt) {
       const arg = prompt.slice("/fallback".length).trim();
       if(!arg) {
         if(opts.fallbackModel) return void console.log(`fallback model: ${opts.fallbackModel}`);
@@ -7307,7 +7261,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/standby" || prompt.startsWith("/standby ")) {
+  async function cmdStandby(prompt) {
       if(!gateway?.enabled) return void console.log(note("/standby needs a freellmapi gateway: --provider freellm"));
       const arg = prompt.slice("/standby".length).trim();
 
@@ -7353,9 +7307,10 @@ async function main() {
         await refreshStandby(true);
         return void console.log(show());
       }
+      return 'fall';
     }
 
-    if(prompt === "/skill" || prompt.startsWith("/skill ")) {
+  async function cmdSkill(prompt) {
       const [first = "", ...more] = prompt.slice("/skill".length).trim().split(/\s+/).filter(Boolean);
       const loadedNames = () => agent.messages.filter(m => m.role === "user" && typeof m.content === "string" && m.content.startsWith('(skill "')).map(m => /^\(skill "([^"]+)"/.exec(m.content)[1]);
 
@@ -7411,7 +7366,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/config" || prompt.startsWith("/config ")) {
+  async function cmdConfig(prompt) {
       const [verb = "", key, ...value] = prompt.slice("/config".length).trim().split(/\s+/).filter(Boolean);
 
       if(verb === "set" || verb === "unset") {
@@ -7430,7 +7385,7 @@ async function main() {
       );
     }
 
-    if(prompt === "/agents" || prompt.startsWith("/agents ")) {
+  async function cmdAgents(prompt) {
       const [verb = "list", arg] = prompt.slice("/agents".length).trim().split(/\s+/).filter(Boolean);
       const rows = bgAgents.list();
 
@@ -7457,7 +7412,7 @@ async function main() {
       );
     }
 
-    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) {
+  async function cmdBounded(prompt, client) {
       const arg = prompt.slice("/bounded".length).trim();
       const profileBounded = !!profileFor(statsRef?.last()?.routedVia ?? client?.model ?? opts.model)?.bounded;
       
@@ -7477,7 +7432,7 @@ async function main() {
       return;
     }
 
-    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) {
+  async function cmdDelegate(prompt) {
       const [verb = "", ...rest] = prompt.slice("/delegate".length).trim().split(/\s+/).filter(Boolean);
       /* `ollama/MODEL` is a model of the local Ollama server whatever the primary's provider is: keyed `ollama:MODEL` */
       const key = id => (/^ollama\//.test(id) ? `ollama:${plainModel(id)}` : (id = plainModel(id)).includes(":") && /^(openai|freellm|ollama|bridge|gemini):/.test(id) ? id : delegateKey(opts, id));
@@ -7565,14 +7520,14 @@ async function main() {
       return void console.log(lines.join("\n"));
     }
 
-    if(prompt === "/restart" || prompt === "/restart force") {
+  async function cmdRestart(prompt) {
       const force = prompt === "/restart force";
       console.log(waveNote(force ? "restarting now with the current session state (no check)" : "restarting with the current session state"));
       console.log(red(await restartHook(force ? { force } : undefined)));
       return;
     }
 
-    if(prompt === "/route" || prompt.startsWith("/route ")) {
+  async function cmdRoute(prompt, client) {
       const arg = prompt.slice("/route".length).trim();
       if(!gateway?.enabled) return void console.log(note("/route needs a gateway that routes: --provider freellm, or a chat-bridge"));
       if(keyScope.models && arg && arg !== "list" && arg !== "new")
@@ -7632,13 +7587,13 @@ async function main() {
       return void console.log(waveNote(`routing: ${target}${!target.startsWith("auto") && target !== "fusion" ? " (pinned, the gateway will not switch to another model)" : ""}`));
     }
 
-    if(prompt === "/compact" || prompt.startsWith("/compact ")) {
+  async function cmdCompact(prompt) {
       const keep = prompt.slice("/compact".length).trim();
       await compactHook(agent.messages, { force: true, keepTurns: keep ? +keep : undefined });
       return;
     }
 
-    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) {
+  async function cmdHandoffModel(prompt) {
       const arg = prompt.slice("/handoff-model".length).trim();
       const now = opts.handoffModel ?? HANDOFF_MODEL;
 
@@ -7663,7 +7618,7 @@ async function main() {
       return void console.log(waveNote(`handoff model: ${arg}${have ? "" : " (ollama list did not answer, not checked)"}`));
     }
 
-    if(prompt === "/brief" || prompt.startsWith("/brief ")) {
+  async function cmdBrief(prompt) {
       const arg = prompt.slice("/brief".length).trim();
 
       if(arg === "show") {
@@ -7787,17 +7742,17 @@ async function main() {
       return;
     }
 
-    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) {
+  async function cmdHandoff(prompt) {
       await handoffHook(agent.messages, prompt.slice("/handoff".length).trim());
       return;
     }
 
-    if(prompt === "/tools") {
+  async function cmdTools(prompt) {
       console.log(TOOLS.map(t => wrapHanging((t.function?.name ?? t.name).padEnd(14) + " ", (t.function?.description ?? t.description ?? "").split("\n")[0])).join("\n"));
       return;
     }
 
-    if(prompt === "/system" || prompt.startsWith("/system ")) {
+  async function cmdSystem(prompt) {
       const arg = prompt.slice("/system".length).trim();
       const has = agent.messages[0]?.role === "system";
       const defaultPrompt = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
@@ -7834,19 +7789,18 @@ async function main() {
       return;
     }
 
-    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") {
+  async function cmdStream(prompt) {
       if(prompt !== "/stream") opts.stream = prompt.endsWith("on");
       console.log(`streaming: ${opts.stream ? "on" : "off"}`);
       return;
     }
 
-    if(prompt === "/files") {
+  async function cmdFiles(prompt) {
       console.log(agent.fileExchange.dump());
       return;
     }
 
-    /* /context usage: where the model's window goes, as a grid and a table per category */
-    if(prompt === "/context" || prompt === "/context usage") {
+  async function cmdContext(prompt) {
       const used = contextUsage({
         messages: agent.messages,
         baseMessageCount: agent.baseMessageCount,
@@ -7859,21 +7813,20 @@ async function main() {
       return;
     }
 
-    if(prompt === "/context tools") {
+  async function cmdContextTools(prompt) {
       if(opts.debug) console.log(agent.messages.filter(isToolMessage));
       else console.log(summarizeToolCalls(agent.messages) || "(no tool calls yet)");
       return;
     }
 
-    if(prompt === "/log tools") {
+  async function cmdLogTools(prompt) {
       const turns = agent.messages.slice(agent.baseMessageCount);
       if(opts.debug) console.log(turns.filter(isToolMessage));
       else console.log(summarizeToolCalls(turns) || "(no tool calls yet)");
       return;
     }
 
-    /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") {
+  async function cmdContextArg(prompt) {
       const { verb, sel, rest: args } = parseContextArgs(prompt);
 
       if(!verb) {
@@ -7913,20 +7866,20 @@ async function main() {
       return void console.log(`\x1b[32m✓ Context saved to:\x1b[0m ${path} ${dim(`(${text.length} chars)`)}`);
     }
 
-    if(prompt === "/context all") {
+  async function cmdContextAll(prompt) {
       if(opts.debug) console.log(agent.messages);
       else console.log(`context: ${agent.messages.length} messages, ${totalChars(agent.messages)} chars\n${summarizeMessages(agent.messages)}`);
       return;
     }
 
-    if(prompt === "/log") {
+  async function cmdLog(prompt) {
       const turns = agent.messages.slice(agent.baseMessageCount);
       if(opts.debug) console.log(turns);
       else console.log(turns.length ? summarizeMessages(turns) : "(no conversation yet)");
       return;
     }
 
-    if(prompt === "/export") {
+  async function cmdExport(prompt) {
       const transcript = renderExport(agent.messages.slice(agent.baseMessageCount)) || "(empty conversation)";
 
       const k = await repl.choose("Select export method", ["Copy to clipboard", "Save to file"]);
@@ -7954,10 +7907,182 @@ async function main() {
       return;
     }
 
-    if(prompt.startsWith("/js ")) {
+  async function cmdJs(prompt) {
       repl.evalAndPrintStart(prompt.slice("/js ".length).trim());
       return;
     }
+
+  async function cmdRun(prompt) {
+      const cmd = prompt.slice("/run ".length).trim();
+      if(!cmd) return;
+
+      const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
+      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
+      console.log(output || "(no output)");
+      return;
+    }
+
+  const runLineNow = async line => {
+    const prompt = line.trim();
+    if(!prompt) return;
+
+    if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
+
+    /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
+    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt));
+
+    //console.log('ChatREPL', prompt);
+
+    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt));
+
+    if(prompt === "/undo") return void (await cmdUndo(prompt));
+
+    if(prompt === "/diff") return void (await cmdDiff(prompt));
+
+    if(prompt === "/reset") return void (await cmdReset(prompt));
+
+    if(prompt === "/clear") return void (await cmdClear(prompt));
+
+    if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
+      const word = prompt.replace(/^\/\w+\s*/, "").trim();
+      const make = () => keysText({ filter: word, color: !piped, keyColor: ACCENT, width: tui?.active ? tui.width - 4 : 0 });
+      if(!make()) return void console.log(note(`no section matches "${word}": ${keySectionTitles().join(", ")}`, "warn"));
+      if(!tui?.active) return void console.log(make());
+      /* live: the table is made again at the new width when the side pane is resized */
+      const render = () => panel("keyboard shortcuts", make(), tui.width);
+      tui.onPanelWidth(tui.openPanel(render()), render);
+      return;
+    }
+
+    if(prompt === "/help") return void (await cmdHelp(prompt));
+
+    if(prompt === "/redraw") return void (await cmdRedraw(prompt));
+
+    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt));
+
+    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt));
+
+    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt));
+
+    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt));
+
+    if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
+
+    if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
+
+    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt));
+
+    if(prompt === "/status") return void (await cmdStatus(prompt));
+
+    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt));
+
+    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt));
+
+    if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
+      const arg = prompt.replace(/^\/\S+/, "").trim();
+
+      if(arg === "off") {
+        if(!control) return void console.log(note("no control socket open", "warn"));
+        control.close();
+        control = null;
+        tui?.drawStatus();
+        return void console.log(note("control socket closed"));
+      }
+
+      if(control) return void console.log(note(`control socket already open: ${control.path}, session name: ${opts.name}`));
+      startControl(arg ? resolveDir(".", arg) : undefined);
+      return;
+    }
+
+    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt));
+
+    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt));
+
+    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
+
+    /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
+    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt));
+
+    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt));
+
+    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt));
+
+    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt));
+
+    /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
+    if(prompt === "/events" || prompt.startsWith("/events ")) return void (await cmdEvents(prompt));
+
+    /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
+    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt));
+
+    /* /budget [N|off]: the token budget of this run (--token-budget) */
+    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt));
+
+    if(prompt === "/quota") return void (await cmdQuota(prompt));
+
+    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt));
+
+    if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
+
+    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt));
+
+    if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) return void (await cmdModel(prompt, client));
+
+    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt));
+
+    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt));
+
+    if(prompt === "/standby" || prompt.startsWith("/standby ")) {
+      if((await cmdStandby(prompt)) !== 'fall') return;
+    }
+
+    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt));
+
+    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt));
+
+    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt));
+
+    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client));
+
+    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt));
+
+    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt));
+
+    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client));
+
+    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt));
+
+    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt));
+
+    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt));
+
+    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt));
+
+    if(prompt === "/tools") return void (await cmdTools(prompt));
+
+    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt));
+
+    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt));
+
+    if(prompt === "/files") return void (await cmdFiles(prompt));
+
+    /* /context usage: where the model's window goes, as a grid and a table per category */
+    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt));
+
+    if(prompt === "/context tools") return void (await cmdContextTools(prompt));
+
+    if(prompt === "/log tools") return void (await cmdLogTools(prompt));
+
+    /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
+    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt));
+
+    if(prompt === "/context all") return void (await cmdContextAll(prompt));
+
+    if(prompt === "/log") return void (await cmdLog(prompt));
+
+    if(prompt === "/export") return void (await cmdExport(prompt));
+
+    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt));
 
     if(prompt.startsWith("!")) {
       const cmd = prompt.slice(1).trim();
@@ -7996,15 +8121,7 @@ async function main() {
       return;
     }
 
-    if(prompt.startsWith("/run ")) {
-      const cmd = prompt.slice("/run ".length).trim();
-      if(!cmd) return;
-
-      const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
-      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
-      console.log(output || "(no output)");
-      return;
-    }
+    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt));
 
     /* any other / command is unknown: say so instead of sending it to the model */
     if(prompt.startsWith("/")) {
