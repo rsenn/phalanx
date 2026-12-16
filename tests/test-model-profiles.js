@@ -14,7 +14,7 @@ const check = (what, ok) => {
 check('agnes', profileFor('agnes-2.5-flash')?.family === 'agnes' && profileFor('freellm/agnes-2.5-flash')?.family === 'agnes');
 check('nemotron-3-ultra by route', profileFor('kilo/nvidia/nemotron-3-ultra-550b-a55b:free')?.family === 'nemotron-3-ultra' && profileFor('nemotron-3-ultra-550b')?.family === 'nemotron-3-ultra');
 check('others get none', profileFor('gpt-oss-120b') === null && profileFor('nemotron-3-nano') === null && profileFor(undefined) === null && profileFor('auto') === null);
-check('tool limits', toolLimits(profileFor('agnes-x')).readBytes < 64 * 1024 && Object.keys(toolLimits(null)).length === 0);
+check('tool limits', toolLimits(profileFor('agnes-x')).readBytes < 64 * 1024 && toolLimits(null, false).readBytes === 64 * 1024 && toolLimits(profileFor('agnes-x'), false).whole === true && toolLimits(profileFor('agnes-x')).whole === undefined);
 check('notes are known to the default-prompt check', PROFILE_NOTES.includes(WORK_STYLE) && WORK_STYLE.includes('yield_control'));
 
 /* stop gate: failures the old gate did not see */

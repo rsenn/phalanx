@@ -1293,3 +1293,12 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 00:56 - roman
 
 > update the improve-48-fix-empty-reply.tmp  instructions with what you know now
+
+## 2026-12-16 01:35 - roman
+
+> [screenshot: bounded-mode read_file refusals "1 lines, 123 chars" ending in a STOP GATE] this is a problem... when /bounded is "off", then allow whole file reads and don't restrict to 120 lines
+
+## 2026-12-16 01:55 - roman
+
+> when /bounded is off the waste detector should trigger: ⓘ stopped: loop waste: 3 rounds with no new information (repeated or failed calls) - tools withdrawn, the model answers from what it has
+; say "continue" to go on
