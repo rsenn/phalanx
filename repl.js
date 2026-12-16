@@ -183,6 +183,7 @@ import { cmdExit, cmdUndo, cmdDiff, cmdReset, cmdClear, cmdRename, cmdSessions, 
 import { cmdHelp, cmdRedraw, cmdMouse, cmdSplit, cmdView, cmdTheme, cmdVerbose, cmdStream, cmdStatus, cmdMode, cmdQueue, cmdEvents, cmdTools, cmdSystem, cmdContext, cmdContextTools, cmdContextArg, cmdContextAll, cmdLog, cmdLogTools } from './lib/commands/view.js';
 import { cmdGateway, cmdQuota, cmdUsage, cmdUsageHistory, cmdBudget, cmdProvider, cmdTriage } from './lib/commands/gateway.js';
 import { cmdRoute, cmdFallback, cmdStandby } from './lib/commands/routing.js';
+import { cmdCd, cmdEnv, cmdConfig, cmdSkill, cmdBrief, cmdBounded, cmdDelegate, cmdAgents, cmdEach, cmdJs, cmdRun } from './lib/commands/project.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6286,24 +6287,7 @@ async function main() {
    The counter lives in a module‑level let so it survives across turns. */
   let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-  async function cmdEach(prompt) {
-      const [listCmd, task] = prompt.slice("/each ".length).split(/\s+::\s+/);
-      if(!listCmd || !task) return void console.log("usage: /each <command that prints one item per line> :: <task, with {} where the item goes>");
-
-      const { output, status } = await runCommand(listCmd, { cwd: opts.root });
-      const items = output
-        .split("\n")
-        .map(l => l.trim())
-        .filter(Boolean);
-      if(status !== 0 || !items.length) return void console.log(`(no items: exit ${status})\n${output}`);
-
-      const summary = await forEach(items, task);
-      agent.messages.push({ role: "user", content: `(ran /each over ${items.length} items: ${task})` }, { role: "assistant", content: summary });
-      saveSession();
-      return;
-    }
-
-  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet });
+  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet, bgAgents, delegateCache, delegateCandidates, delegateKey, delegateNotesOn, delegates, envNames, forEach, gatherProjectContext, isDefaultSystem, lastDelegate, localTrace, realRoot, retargetHarness, runLine, stepLog });
 
   async function cmdProxy(prompt) {
       if(!gateway?.enabled || gateway.isBridge) return void console.log(note("no freellmapi gateway: the endpoint does not answer /v1/usage the freellmapi way"));
@@ -6378,58 +6362,6 @@ async function main() {
       } else if(arg) return void console.log("usage: /proxy [on|off|auto [on|off]|probe|exit|keyless [apply|clear|fix]]");
 
       return void console.log(proxyText(agent.stats));
-    }
-
-  async function cmdCd(prompt) {
-      const arg = prompt.slice("/cd".length).trim();
-      if(!arg) return void console.log(note(`root: ${opts.root}`));
-      if(arg === "-" && !agent.prevRoot) return void console.log(note("no previous directory", "warn"));
-
-      const dir = arg === "-" ? agent.prevRoot : resolveDir(opts.root, arg);
-      if(fileMode(dir) !== S_IFDIR) return void console.log(red(`error: ${dir}: not a directory`));
-
-      agent.prevRoot = opts.root;
-      opts.root = dir;
-      agent.rootsList = addRoot(agent.rootsList, realRoot(dir), "cd");
-      agent.log.cd(realRoot(agent.prevRoot), realRoot(dir));
-      retargetHarness(dir);
-      agent.sentFiles.setRoot(opts.root);
-      agent.fileExchange.setRoot(opts.root);
-      control?.update({ root: opts.root });
-
-      /* the system prompt's QuickJS notes and the project scan describe the old root */
-      if(isDefaultSystem(agent.messages[0], agent.prevRoot)) agent.messages[0].content = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
-      else if(agent.messages[0]?.role === "system" && agent.prevRoot.length > 1 && agent.messages[0].content.includes(agent.prevRoot))
-        console.log(note("System prompt context is now stale (it names the old root). Run /system default or /system <text> to set the new context.", "warn"));
-
-      /* the scan (layout, README, CMakeLists) of the new root replaces the old one, or is added to a resumed session that has none */
-      const scan = agent.messages.findIndex(m => m.role === "user" && m.content.startsWith("(automatic project scan"));
-      if(scan >= 0 || (!opts.failsafe && opts.label !== "bridge")) {
-        const projectContext = await gatherProjectContext(opts.root);
-        const content = `(automatic project scan at session start)\n\n${projectContext}`;
-        if(scan >= 0) agent.messages[scan].content = content;
-        else
-          agent.messages.splice(
-            agent.messages[0]?.role === "system" ? 1 : 0,
-            0,
-            { role: "user", content },
-            { role: "assistant", content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." },
-          );
-        agent.log.toolResults(projectContext);
-      }
-
-      saveSession();
-      console.log(note(`root: ${opts.root}`));
-      return;
-    }
-
-  async function cmdEnv(prompt) {
-      if(prompt === "/env forget")
-        return void console.log(note(forgetEnvRecord(cacheKey) ? "environment record deleted (this process keeps its variables; a start that has them set records them again)" : "nothing recorded"));
-      const inEnv = envNames.filter(n => getenv(n));
-      return void console.log(
-        `used by ${opts.label ?? opts.provider}: ${envNames.join(", ") || "(none)"}\nset now: ${inEnv.join(", ") || "(none)"}\nrecorded for this session (${cacheKey}, values masked):\n${envText(readEnvRecord(cacheKey))}`,
-      );
     }
 
   async function cmdModel(prompt, client) {
@@ -6886,355 +6818,6 @@ async function main() {
       return;
     }
 
-  async function cmdSkill(prompt) {
-      const [first = "", ...more] = prompt.slice("/skill".length).trim().split(/\s+/).filter(Boolean);
-      const loadedNames = () => agent.messages.filter(m => m.role === "user" && typeof m.content === "string" && m.content.startsWith('(skill "')).map(m => /^\(skill "([^"]+)"/.exec(m.content)[1]);
-
-      if(!first) {
-        const all = listSkills();
-        if(!all.length)
-          return void console.log(
-            note(
-              `no skills: ${skillDirs()
-                .map(d => d.path)
-                .join(" or ")} hold SKILL.md directories`,
-            ),
-          );
-
-        const have = new Set(loadedNames());
-        const w = listWidth();
-        const lines = compactTable(
-          [["skill", "from", "description"], ...all.map(sk => [`${have.has(sk.name) ? "● " : ""}${sk.name}`, sk.source, sk.description || "-"])],
-          w,
-          2,
-          [28, 6, 0],
-          (r, c, text) => (r === 0 ? `\x1b[1m${text}\x1b[0m` : c === 0 ? fgHex(ACCENT, text) : dim(text)),
-        );
-        console.log(`${waveNote(`${all.length} skills${have.size ? `, ${have.size} loaded (●)` : ""}`)}\n${lines.join("\n")}\n${dim("/skill NAME [request] loads one, /skill off NAME unloads it")}`);
-        return;
-      }
-
-      if(first === "loaded") return void console.log(loadedNames().length ? loadedNames().join(", ") : "(no skill loaded)");
-
-      if(first === "off" || first === "unload") {
-        const marker = more[0] ? skillMarker(more[0]) : '(skill "';
-        const before = agent.messages.length;
-        for(let i = agent.messages.length - 1; i >= 0; i--)
-          if(agent.messages[i].role === "user" && typeof agent.messages[i].content === "string" && agent.messages[i].content.startsWith(marker)) agent.messages.splice(i, 1);
-        if(agent.messages.length === before) return void console.log(dim(more[0] ? `(skill "${more[0]}" is not loaded)` : "(no skill loaded)"));
-        saveSession();
-        return void console.log(waveNote(`unloaded ${before - agent.messages.length} skill${before - agent.messages.length > 1 ? "s" : ""}`));
-      }
-
-      const sk = findSkill(first);
-      if(!sk) return void console.log(red(`error: no skill "${first}" (/skill lists them)`));
-      if(sk.ambiguous) return void console.log(red(`error: "${first}" matches ${sk.ambiguous.join(", ")}`));
-
-      /* the newest copy replaces an older one, so reloading does not pile up */
-      for(let i = agent.messages.length - 1; i >= 0; i--)
-        if(agent.messages[i].role === "user" && typeof agent.messages[i].content === "string" && agent.messages[i].content.startsWith(skillMarker(sk.name))) agent.messages.splice(i, 1);
-      agent.messages.push({ role: "user", content: skillMessage(sk) });
-      saveSession();
-      console.log(waveNote(`skill ${sk.name} loaded (${fmtNum(sk.body.length)} chars${sk.cut ? ", cut" : ""}) from ${sk.path}`));
-
-      /* /skill NAME request...: then the request is an ordinary prompt */
-      if(more.length) return runLine(more.join(" "));
-      return;
-    }
-
-  async function cmdConfig(prompt) {
-      const [verb = "", key, ...value] = prompt.slice("/config".length).trim().split(/\s+/).filter(Boolean);
-
-      if(verb === "set" || verb === "unset") {
-        if(!key) return void console.log(`usage: /config ${verb} KEY${verb === "set" ? " VALUE" : ""}   (${Object.keys(SETTINGS).join(", ")})`);
-        const err = verb === "set" ? (value.length ? setSetting(key, value.join(" ")) : `usage: /config set ${key} VALUE`) : unsetSetting(key);
-        if(err) return void console.log(red(`error: ${err}`));
-        return void console.log(waveNote(`${verb === "set" ? `${key} = ${value.join(" ")}` : `${key} unset`} in ${settingsPath()}, used by the next start (a command-line option still wins)`));
-      }
-
-      if(verb) return void console.log("usage: /config [set KEY VALUE|unset KEY]");
-
-      const saved = globalSettings();
-      const rows = Object.keys(SETTINGS).map(k => [k, k in saved ? String(saved[k]) : dim("-"), String(opts[k] ?? "")]);
-      return void console.log(
-        `${waveNote(`config  ${configDir()}`)}\n${formatTable([["setting", "saved", "now"], ...rows])}\n${dim("settings.json holds defaults for the options, delegates.json what the sub-agent models did")}`,
-      );
-    }
-
-  async function cmdAgents(prompt) {
-      const [verb = "list", arg] = prompt.slice("/agents".length).trim().split(/\s+/).filter(Boolean);
-      const rows = bgAgents.list();
-
-      if(verb === "show") {
-        const r = arg && bgAgents.get(arg);
-        if(!r) return void console.log(arg ? red(`error: no sub-agent ${arg}`) : "usage: /agents show ID");
-        return void console.log(
-          `${r.id}  ${r.kind}  ${r.state === "running" ? "running" : r.ok ? "done" : "failed"}  ${(r.ms / 1000).toFixed(0)} s\n${dim("task")}  ${r.task}\n${r.state === "running" ? dim("no result yet") : r.text}`,
-        );
-      }
-
-      const states = { running: r => r.state === "running", done: r => r.state !== "running" && r.ok, failed: r => r.state !== "running" && !r.ok };
-      const pick = verb === "list" ? states[arg] : null;
-      if(verb !== "list" || (arg && !pick)) return void console.log("usage: /agents [list [running|done|failed]|show ID]");
-
-      const shown = pick ? rows.filter(pick) : rows;
-      if(!shown.length) return void console.log(note(rows.length ? `no ${arg} sub-agents` : "no background sub-agents (spawn_agent with background: true starts one)"));
-
-      return void console.log(
-        formatTable([
-          ["id", "kind", "state", "s", "task"],
-          ...shown.map(r => [r.id, r.kind, r.state === "running" ? "running" : r.ok ? "done" : "failed", String((r.ms / 1000).toFixed(0)), r.task.slice(0, 60)]),
-        ]),
-      );
-    }
-
-  async function cmdBounded(prompt, client) {
-      const arg = prompt.slice("/bounded".length).trim();
-      const profileBounded = !!profileFor(statsRef?.last()?.routedVia ?? client?.model ?? opts.model)?.bounded;
-      
-      if(!arg) {
-        opts.bounded = !(opts.bounded ?? profileBounded);
-      } else if(arg === "on") {
-        opts.bounded = true;
-      } else if(arg === "off") {
-        opts.bounded = false;
-      } else if(arg === "auto") {
-        opts.bounded = undefined;
-      } else {
-        return void console.log("usage: /bounded [on|off|auto]");
-      }
-      const on = opts.bounded ?? profileBounded;
-      console.log(note(`bounded: ${on ? "on" : "off"} (${opts.bounded === undefined ? "auto/profile" : "manual"})`));
-      return;
-    }
-
-  async function cmdDelegate(prompt) {
-      const [verb = "", ...rest] = prompt.slice("/delegate".length).trim().split(/\s+/).filter(Boolean);
-      /* `ollama/MODEL` is a model of the local Ollama server whatever the primary's provider is: keyed `ollama:MODEL` */
-      const key = id => (/^ollama\//.test(id) ? `ollama:${plainModel(id)}` : (id = plainModel(id)).includes(":") && /^(openai|freellm|ollama|bridge|gemini):/.test(id) ? id : delegateKey(opts, id));
-      const plain = id => id.replace(/^[a-z]+:/, "");
-      const refreshPrompt = () => {
-        if(isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = formatSystemPrompt(opts.root) + systemNotes(opts.root, opts.model);
-        else if(agent.messages[0]?.role === "system") agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
-      };
-
-      if(verb === "on" || verb === "off") {
-        delegates.enabled = verb === "on";
-        refreshPrompt();
-        return void console.log(waveNote(`delegation ${verb}${verb === "on" ? "" : ": the model is no longer told it may delegate, spawn_agent still works"}`));
-      }
-
-      if(verb === "add") {
-        if(!rest[0]) return void console.log("usage: /delegate add MODEL [docs|build|summary|repetitive|other ...]  (the kinds it is pinned for)");
-        const kinds = rest.slice(1).filter(k => KINDS.includes(k));
-        delegates.add(key(rest[0]), kinds);
-        delegateCache.at = 0;
-        refreshPrompt();
-        return void console.log(waveNote(`${rest[0]} is a delegate${kinds.length ? ` for ${kinds.join(", ")}` : ""}`));
-      }
-
-      if(verb === "remove" || verb === "ban" || verb === "unban") {
-        if(!rest[0]) return void console.log(`usage: /delegate ${verb} MODEL`);
-        if(verb === "remove") delegates.remove(key(rest[0]));
-        else delegates.ban(key(rest[0]), verb === "ban");
-        delegateCache.at = 0;
-        refreshPrompt();
-        return void console.log(
-          waveNote(`${rest[0]} ${verb === "remove" ? "removed from the delegates set by hand" : verb === "ban" ? "will not get delegated work" : "may get delegated work again"}`),
-        );
-      }
-
-      if(verb === "pin") {
-        if(!KINDS.includes(rest[0])) return void console.log(`usage: /delegate pin ${KINDS.join("|")} [MODEL]  (no MODEL unpins)`);
-        delegates.pin(rest[0], rest[1] ? key(rest[1]) : null);
-        return void console.log(waveNote(rest[1] ? `${rest[1]} leads for ${rest[0]}` : `${rest[0]} is chosen by memory again`));
-      }
-
-      if(verb === "good" || verb === "bad") {
-        const target = rest[0] ? { id: key(rest[0]), kind: rest[1] && KINDS.includes(rest[1]) ? rest[1] : (lastDelegate?.kind ?? "other") } : lastDelegate;
-        if(!target) return void console.log(red("error: no delegated run yet (or name a model: /delegate good MODEL [KIND])"));
-        delegates.vote(target.id, target.kind, verb === "good" ? 1 : -1);
-        return void console.log(waveNote(`noted: ${plain(target.id)} did ${verb} work for ${target.kind}`));
-      }
-
-      if(verb === "forget") {
-        delegates.forget();
-        return void console.log(waveNote("the memory of delegated runs is cleared (set-by-hand delegates stay)"));
-      }
-
-      if(verb) return void console.log("usage: /delegate [on|off|add MODEL [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget]");
-
-      const cands = await delegateCandidates(opts);
-      const lines = [waveNote(`delegation  ${delegates.enabled ? (delegateNotesOn ? "on, the model is told it may delegate" : "on, but off for this provider or mode") : "off"}`)];
-
-      for(const kind of KINDS) {
-        const ranked = delegates
-          .rank(
-            kind,
-            cands.map(id => delegateKey(opts, id)),
-          )
-          .slice(0, 3);
-        lines.push(
-          `  ${dim(kind.padEnd(11))}${ranked.length ? ranked.map(r => `${plain(r.id)}${r.pinned ? " (pinned)" : ""}${r.tried ? ` ${r.ok}/${r.ok + r.fail}` : ""}`).join(", ") : "(no candidate: the primary model does it itself)"}`,
-        );
-      }
-
-      const peerList = findPeers({ root: opts.root, selfPid: getpid(), all: true });
-      lines.push(
-        `  ${dim("workers".padEnd(11))}${peerList.length ? peerList.map(p => `${p.name} (${p.provider}/${p.model}${p.worker ? "" : ", not a worker: no /reset"})`).join(", ") : `(none on this project: phalanx --worker --provider gemini --root ${opts.root})`}`,
-      );
-
-      const mem = memoryLines(delegates, fmtMs);
-      if(mem.length) lines.push("", dim("memory:"), ...mem.map(l => `  ${l}`));
-      if(delegates.data.banned.length) lines.push("", `${dim("banned")}  ${delegates.data.banned.map(plain).join(", ")}`);
-      lines.push(
-        "",
-        dim(
-          `candidates are found on the ${opts.provider === "openai" ? "gateway" : "Ollama host"}: reliable, fast, tool-capable, not the strongest; /delegate add MODEL pins your own. File: ${configDir()}/delegates.json`,
-        ),
-      );
-      return void console.log(lines.join("\n"));
-    }
-
-  async function cmdBrief(prompt) {
-      const arg = prompt.slice("/brief".length).trim();
-
-      if(arg === "show") {
-        const last = lastBrief(opts.root);
-        return void console.log(last ? `${last.brief}\n\n${dim(`${last.brief.length} chars, by ${last.by}, ${new Date(last.at).toLocaleString()}`)}` : note("no brief yet: /brief builds one"));
-      }
-
-      /* /brief save [FILE]: the last brief to a file (FILE relative to the working directory, else <YYYY-MM-DD-HHMMSS>-brief.txt there) */
-      if(arg === "save" || arg.startsWith("save ")) {
-        const last = lastBrief(opts.root);
-        if(!last) return void console.log(note("no brief yet: /brief builds one"));
-
-        const given = expandHome(unquote(arg.slice("save".length).trim()));
-        const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
-        const path = given ? (given.startsWith("/") ? given : `${getcwd()[0]}/${given}`) : `${getcwd()[0]}/${ts}-brief.txt`;
-        const f = fopen(path, "w");
-        if(!f) return void console.log(red(`(cannot write ${path})`));
-
-        f.puts(`${last.brief}\n`);
-        f.close();
-        return void console.log(`\x1b[32m✓ Brief saved to:\x1b[0m ${path} ${dim(`(${last.brief.length} chars)`)}`);
-      }
-
-      /* /brief from FILE [CHARS]: only the doc files FILE names (and those name), no tree, no source */
-      const fromM = /^from\s+(\S.*?)(?:\s+(\d+))?$/.exec(arg);
-      if(/^from(\s|$)/.test(arg) && !fromM) return void console.log(note("usage: /brief from FILE [CHARS]"));
-      const fromFile = fromM ? expandHome(unquote(fromM[1])) : null;
-      const explore = /^explore(\s|$)/.test(arg);
-      const sizeArg = fromM ? (fromM[2] ?? "") : explore ? arg.slice("explore".length).trim() : arg;
-      const chars = /^\d+$/.test(sizeArg) ? +sizeArg : briefSize(ctxWindowNow ?? opts.numCtx);
-      const model = opts.handoffModel ?? HANDOFF_MODEL;
-      console.log(
-        waveNote(
-          `brief: ${chars} chars for ${opts.model}${/^\d+$/.test(sizeArg) ? "" : ` (a ${fmtNum(ctxWindowNow ?? opts.numCtx)}-token window)`}, ${explore ? "explored" : fromFile ? `from the files named in ${relPaths(fromFile)}, condensed` : "condensed"} by ${model} ...`,
-        ),
-      );
-
-      let cancelled = false;
-      agent.abortRef.current = () => {
-        cancelled = true;
-        stopBrief?.();
-        return true;
-      };
-      let stopBrief = null;
-      let briefError = null;
-
-      let r;
-      let steps = null;
-      try {
-        steps = stepLog(relPaths(`brief ${arg}`.trim()));
-        const watch = {
-          show: relPaths,
-          onError: e => (briefError = e),
-          onProgress: l => steps.add(relPaths(l)),
-          onStep: ev => steps.onStep(ev.text ? { ...ev, text: relPaths(ev.text) } : ev),
-          register: stop => (stopBrief = stop),
-          onClient: c => watchNet(traceChat(c, localTrace("brief")), "brief"),
-        };
-        if(fromFile) {
-          const x = await briefFrom(fromFile, { size: chars, model, host: opts.host, port: opts.port, cwd: opts.root, ...watch });
-          if(x?.missing.length) console.log(note(`not found or not a doc: ${relPaths(x.missing.slice(0, 8).join(", "))}${x.missing.length > 8 ? ` (+${x.missing.length - 8})` : ""}`));
-          if(x && !x.brief) return void console.log(note(`${relPaths(fromFile)} names no readable doc files`));
-          if(x) {
-            storeBrief(opts.root, x.brief, model);
-            r = { brief: x.brief, files: x.files, by: model };
-          }
-        }
-        if(explore) {
-          const x = await exploreProject(opts.root, { size: chars, model, host: opts.host, port: opts.port, ...watch });
-          if(x) {
-            storeBrief(opts.root, x.brief, model);
-            r = { brief: x.brief, files: x.reads, by: model, explored: x };
-          } else if(!cancelled) console.log(note("explore failed, condensing the documents instead"));
-        }
-        if(!cancelled && !fromFile)
-          r ??= await buildBrief(opts.root, {
-            onError: e => (briefError = e),
-            size: chars,
-            model,
-            host: opts.host,
-            port: opts.port,
-            refresh: arg === "refresh",
-            onProgress: line => steps.add(line),
-            onStep: steps.onStep,
-            register: stop => (stopBrief = stop),
-            onClient: c => watchNet(traceChat(c, localTrace("brief")), "brief"),
-          });
-      } finally {
-        steps?.close();
-        agent.abortRef.current = null;
-      }
-
-      if(cancelled) return void console.log(waveNote("brief cancelled"));
-      if(!r) {
-        /* the cause, as the client raised it: "timed out after 4m" means the server was stuck or looping */
-        const why = briefError
-          ? String(briefError.message ?? briefError)
-              .split("\n")[0]
-              .slice(0, 160)
-          : [...net.records].reverse().find(x => x.label === "brief" && x.meta.error)?.meta.error;
-        return void console.log(red(`error: ${model} failed${why ? `: ${why}` : ""} (ollama running? the model installed? another session using it?)`));
-      }
-
-      /* it replaces the automatic scan, else it becomes the base messages */
-      const at = agent.messages.findIndex((m, i) => i < agent.baseMessageCount && m.role === "user" && /^\((automatic project scan|project brief)/.test(m.content ?? ""));
-      r.brief = relPaths(r.brief); /* safety net: paths inside the documents' own text */
-      const content = `(project brief, compiled on request)\n\n${r.brief}`;
-
-      if(at >= 0) agent.messages[at] = { ...agent.messages[at], content };
-      else {
-        agent.messages.splice(agent.baseMessageCount, 0, { role: "user", content }, { role: "assistant", content: "Got it - I have the project brief above." });
-        agent.baseMessageCount += 2;
-      }
-
-      saveSession();
-      console.log(
-        waveNote(
-          `brief in place: ${r.brief.length} chars from ${r.files} ${r.explored ? `files read in ${r.explored.rounds} rounds, ~${fmtNum(r.explored.tokens)} tokens` : "documents"}${r.cached ? " (cached)" : ""}; /brief show prints it, /brief refresh rebuilds, /brief CHARS sets the size`,
-        ),
-      );
-      return;
-    }
-
-  async function cmdJs(prompt) {
-      repl.evalAndPrintStart(prompt.slice("/js ".length).trim());
-      return;
-    }
-
-  async function cmdRun(prompt) {
-      const cmd = prompt.slice("/run ".length).trim();
-      if(!cmd) return;
-
-      const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
-      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
-      console.log(output || "(no output)");
-      return;
-    }
-
   const runLineNow = async line => {
     const prompt = line.trim();
     if(!prompt) return;
@@ -7242,7 +6825,7 @@ async function main() {
     if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
 
     /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
-    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt));
+    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt, makeCtx()));
 
     //console.log('ChatREPL', prompt);
 
@@ -7283,7 +6866,7 @@ async function main() {
 
     if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
 
-    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt));
+    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt, makeCtx()));
 
     if(prompt === "/status") return void (await cmdStatus(prompt, makeCtx()));
 
@@ -7311,7 +6894,7 @@ async function main() {
 
     if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt, makeCtx()));
 
-    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
+    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt, makeCtx()));
 
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
     if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt, makeCtx()));
@@ -7349,15 +6932,15 @@ async function main() {
       if((await cmdStandby(prompt, makeCtx())) !== 'fall') return;
     }
 
-    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt));
+    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt, makeCtx()));
 
-    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt));
+    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt, makeCtx()));
 
-    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt));
+    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt, makeCtx()));
 
-    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client));
+    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client, makeCtx()));
 
-    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt));
+    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt, makeCtx()));
 
     if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt, makeCtx()));
 
@@ -7367,7 +6950,7 @@ async function main() {
 
     if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt, makeCtx()));
 
-    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt));
+    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt, makeCtx()));
 
     if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt, makeCtx()));
 
@@ -7395,7 +6978,7 @@ async function main() {
 
     if(prompt === "/export") return void (await cmdExport(prompt, makeCtx()));
 
-    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt));
+    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt, makeCtx()));
 
     if(prompt.startsWith("!")) {
       const cmd = prompt.slice(1).trim();
@@ -7434,7 +7017,7 @@ async function main() {
       return;
     }
 
-    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt));
+    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt, makeCtx()));
 
     /* any other / command is unknown: say so instead of sending it to the model */
     if(prompt.startsWith("/")) {

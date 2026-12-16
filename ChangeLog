@@ -1,5 +1,8 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/project.js: new; /cd /env /config /skill /brief
+	  /bounded /delegate /agents /each /js /run, out of repl.js
+	  (8248 -> 7831 lines).
 	* lib/commands/gateway.js, lib/commands/routing.js: new; /gateway
 	  /quota /usage /usage history /budget /provider /triage and /route
 	  /fallback /standby, out of repl.js (8520 -> 8248 lines). /proxy
@@ -11,6 +14,9 @@
 	  how often the model came back in the last hour (`3x in the last
 	  hour`), so a flapping model reads as one.
 	* tests/test-availability-events.js: room and flap count.
+	* lib/tui/chat-repl.js (constructor), lib/tui/keys-help.js:
+	  Alt-PgUp/PgDn scroll the open pane by a page (also as ESC ESC [5~
+	  from tmux); without a pane they go to the top / end as before.
 	* lib/commands/view.js: new; /help /redraw /mouse /split /view
 	  /theme /verbose /stream /status /mode /queue /events /tools
 	  /system /context* /log*, out of repl.js (8776 -> 8520 lines).
