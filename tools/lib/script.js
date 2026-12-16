@@ -1,6 +1,6 @@
 /* tools/lib/script.js: the shell script of a migration: state file, backups, mover calls, smoke test, rollback
  *
- *   opts  { file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure }
+ *   opts  { file, smokeTestCmd, commitEach, requireCleanTree, noRollbackOnFailure, commentsCmd }
  */
 
 /* shell prologue of a migration script: state file, backups, smoke test, rollback */
@@ -109,11 +109,19 @@ export function scriptPrologue(opts, stepCount) {
   lines.push(`    rollback`);
   lines.push(`    exit 0`);
   lines.push(`    ;;`);
+  if(opts.commentsCmd) {
+    /* "$0 comments" shows the comments the local model would write, "$0 comments --yes" writes them */
+    lines.push(`  comments)`);
+    lines.push(`    shift`);
+    lines.push(`    ${opts.commentsCmd} "$@"`);
+    lines.push(`    exit 0`);
+    lines.push(`    ;;`);
+  }
   lines.push(`  "")`);
   lines.push(`    init_state`);
   lines.push(`    ;;`);
   lines.push(`  *)`);
-  lines.push(`    echo "Usage: $0 [rollback]" >&2`);
+  lines.push(`    echo "Usage: $0 [rollback${opts.commentsCmd ? "|comments [--yes]" : ""}]" >&2`);
   lines.push(`    exit 2`);
   lines.push(`    ;;`);
   lines.push(`esac`);

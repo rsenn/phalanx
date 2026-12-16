@@ -98,8 +98,8 @@ export function commentPrompt(f) {
 }
 
 /* lowercase first word unless it is an identifier (an uppercase letter
- * after the first, a digit, _ or $) */
-const lowerFirst = t => (/^[A-Za-z][a-z]*(\s|$)/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+ * after the first, a digit, _ or $): "True if" -> "true if", "OllamaClient" stays */
+const lowerFirst = t => t.replace(/^([A-Z])([a-z]*)(?![\w$])/, (m, c, rest) => c.toLowerCase() + rest);
 
 /* the model's answer checked against the parameter names the AST found.
  *
@@ -129,8 +129,21 @@ export function checkComment(raw, names) {
   return { spec: { summary: lowerFirst(summary), params, returns: r && !/^(null|nothing|none|undefined)$/i.test(r) ? r : null } };
 }
 
-/* cuts text to at most `max` characters at a word boundary */
-const clip = (t, max) => (t.length <= max ? t : t.slice(0, max).replace(/\s+\S*$/, ''));
+/* a row of the columns: `head` then the text, the text wrapped to the
+ * width with continuation lines indented under it */
+function column(head, text) {
+  const room = WIDTH - head.length;
+  const out = [];
+  let cur = '';
+  for(const w of text.split(' ')) {
+    if(cur && cur.length + 1 + w.length > room) {
+      out.push(cur);
+      cur = w;
+    } else cur = cur ? `${cur} ${w}` : w;
+  }
+  out.push(cur);
+  return out.map((l, i) => ` *${i ? ' '.repeat(head.length) : head}${l}`);
+}
 
 /* the comment block in the project style.
  *
@@ -142,7 +155,7 @@ const clip = (t, max) => (t.length <= max ? t : t.slice(0, max).replace(/\s+\S*$
  *   returns  the block with a final line break
  */
 export function renderComment(spec, { indent = '', keep = '' } = {}) {
-  const summary = keep || spec.summary;
+  const summary = keep ? lowerFirst(keep) : spec.summary;
   const rows = [];
   const hasCols = spec.params.length > 0 || spec.returns;
 
@@ -166,11 +179,11 @@ export function renderComment(spec, { indent = '', keep = '' } = {}) {
     rows.push(' *');
     for(const p of spec.params) {
       const head = `   ${tw ? p.type.padEnd(tw) + '  ' : ''}${p.name.padEnd(nw)}  `;
-      rows.push(` *${head}${clip(p.desc, WIDTH - head.length)}`);
+      rows.push(...column(head, p.desc));
     }
   }
   if(spec.returns) {
-    rows.push(' *', ` *   returns  ${clip(spec.returns, WIDTH - 13)}`);
+    rows.push(' *', ...column('   returns  ', spec.returns));
   }
   rows.push(' */');
   return rows.map(r => indent + r).join('\n') + '\n';

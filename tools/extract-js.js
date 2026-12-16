@@ -55,6 +55,7 @@ let ollamaCache = true;
 let applyJsdoc = false;
 let applyComment = false;
 let includeDocumented = false;
+let planComments = false;
 let assumeYes = false;
 let asJson = false;
 let outFile = null;
@@ -171,6 +172,7 @@ for(const a of argv) {
   else if(a === "--apply-jsdoc") applyJsdoc = true;
   else if(a === "--apply-comment") applyComment = true;
   else if(a === "--include-documented") includeDocumented = true;
+  else if(a === "--plan-comments") planComments = true;
   else if(a === "--yes") assumeYes = true;
   else if(a.startsWith("--ollama-model=")) ollamaModelArg = a.slice(15);
   else if(a.startsWith("--ollama-url=")) ollamaUrlArg = a.slice(13);
@@ -248,6 +250,8 @@ Selection & display
   --apply-comment           Write a project-style comment (summary, parameter columns) above each shown item
                             that has none or a one-liner (dry run unless --yes; file.bak); --all or --grep
                             chooses the items, the default list stops at 75% of the extractable lines
+  --plan-comments           With --plan-spec/--plan-out: the script gets a "comments [--yes]" command (comments for the
+                            functions it moves, before step 1)
   --include-documented      With --apply-comment / --apply-jsdoc: also items that already have a longer comment
   --yes                     Really write (with --apply-jsdoc / --apply-comment)
   --ollama-model=NAME       Model (default qwen2.5-coder:latest, else any coder model)
@@ -3195,8 +3199,11 @@ function buildPlanModel() {
 function buildScriptFromSteps(resolved) {
   const shq = x => `'${String(x).replace(/'/g, `'\\''`)}'`;
   const steps = resolved.steps;
-  const lines = ["#!/bin/sh", "set -eu", "", `# Migration plan for ${file} from a plan spec (${steps.length} steps, order as listed)`, `# Usage: $0 [rollback]`, ""];
-  lines.push(...scriptPrologue(scriptOpts(), steps.length));
+  const fnNames = steps.filter(st => st.kind !== "state").flatMap(st => st.names);
+  /* the comments of the functions about to move, from the local model (run before step 1: the mover carries the comment along) */
+  const commentsCmd = planComments ? ["bun", shq(fileURLToPath(import.meta.url)), shq(file), "--no-semantic", "--no-color", "--all", shq(`--grep=/^(${fnNames.join("|")})$/`), "--apply-comment"].join(" ") : "";
+  const lines = ["#!/bin/sh", "set -eu", "", `# Migration plan for ${file} from a plan spec (${steps.length} steps, order as listed)`, `# Usage: $0 [rollback${commentsCmd ? "|comments [--yes]" : ""}]`, ""];
+  lines.push(...scriptPrologue({ ...scriptOpts(), commentsCmd }, steps.length));
   steps.forEach((st, i) => {
     const slot = i + 1;
     const name = st.names.join("+");

@@ -59,6 +59,9 @@ check('block shape', block.startsWith('  /* drops the turn') && block.endsWith('
 check('columns aligned', block.includes(' *   Array   messages  the conversation') && block.includes(' *   number  n         how many'));
 check('returns row', block.includes(' *   returns  how many messages were cut'));
 check('width', block.split('\n').every(l => l.length <= 75 + 4));
+check('a long return wraps under its text', (() => { const b = renderComment({ summary: 's', params: [], returns: 'word '.repeat(30).trim() }).split('\n'); return b.filter(l => l.startsWith(' *            word')).length >= 1 && b.every(l => l.length <= 79); })());
+check('kept one-liner starts lowercase', renderComment(spec, { keep: 'True if ready' }).startsWith('/* true if ready'));
+check('kept identifier keeps its case', renderComment(spec, { keep: 'OllamaClient wrapper' }).startsWith('/* OllamaClient wrapper'));
 check('kept one-liner is the summary', renderComment(spec, { keep: 'my words' }).startsWith('/* my words\n'));
 check('no type column when no types', !renderComment({ summary: 's', params: [{ name: 'a', type: '', desc: 'd' }], returns: null }).includes('  a  d  '));
 

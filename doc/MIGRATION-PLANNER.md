@@ -76,7 +76,8 @@ fatal. `--ollama` forces it, `--no-ollama` turns it off, `--ollama-model=NAME`, 
 with `FILE.bak` as the backup. Both write only for items with no comment or a one-line comment (`--include-documented`
 lifts that). `--apply-comment` is the one in the project comment style (CLAUDE.md): the model gives a one-line summary,
 a type and a few words per parameter and for the return value, the code builds the block (lowercase, 75 columns,
-aligned columns; an existing one-liner stays the summary). It works on declarations that are not exported, so run it
+aligned columns; an existing one-liner stays the summary). In a plan script made with `--plan-comments`, `sh SCRIPT comments` shows the comments for the functions the plan
+moves and `sh SCRIPT comments --yes` writes them (run it before the plan). It works on declarations that are not exported, so run it
 on `repl.js` BEFORE the functions move: the mover carries the leading comment along. Code: `tools/lib/ollama-facts.js` and `tools/lib/comments.js` (pure), `tools/lib/ollama.js` (bun).
 
 ## Test

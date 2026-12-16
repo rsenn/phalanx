@@ -1,5 +1,12 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/lib/script.js, tools/extract-js.js (buildScriptFromSteps):
+	--plan-comments gives a plan script a `comments [--yes]` command: the
+	comments of the functions it moves, from the local model, shown or
+	written before step 1.
+	* tools/lib/comments.js (renderComment): long parameter and return texts
+	wrap under their column instead of being cut; a kept one-liner starts
+	lowercase.
 	* tools/lib/comments.js (leadingComment, needsComment, commentPrompt,
 	checkComment, renderComment): new. The comment above a function: find
 	the existing one, ask the local model for a summary and a few words per
