@@ -75,10 +75,11 @@ import { modalityOf, loadModalities, capabilitiesOf } from './lib/gateway/modali
 import { Transcript } from './lib/session/transcript.js';
 import { replayChunks, renderExport } from './lib/session/replay.js';
 import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
-import { TOOLS, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
+import { TOOLS, unboundedTools, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
 import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
 import { fileMode, SKIP_DIRS, modelGlobRe, isModelGlob } from './lib/match.js';
 import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
+import { queueCommand } from './lib/tui/queue-command.js';
 import { ControlSocket, controlDir, listSessions } from './lib/agent/control-socket.js';
 import { SessionLog } from './lib/session/session-log.js';
 import { SessionStore } from './lib/session/session-store.js';
@@ -144,6 +145,7 @@ import { releaseRecovered } from './lib/gateway/skips.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
+import { skipSummary } from './lib/failover/skip-summary.js';
 import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
 import { modelStatusTable } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
@@ -2947,7 +2949,10 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     return result.content;
   }
 
-  const tools = (forEach ? TOOLS : TOOLS.filter(t => t.name !== "for_each" && t.name !== "ask_user")).filter(
+  const profileNow = () => profileFor(statsRef?.last()?.routedVia ?? client.model ?? opts.model);
+  const boundedNow = () => opts.bounded ?? !!profileNow()?.bounded;
+  const toolSet = boundedNow() ? TOOLS : unboundedTools(TOOLS);
+  const tools = (forEach ? toolSet : toolSet.filter(t => t.name !== "for_each" && t.name !== "ask_user")).filter(
     t => !opts.omitTools?.includes(t.name) && toolAllowed(opts.mode, t.name) && (t.name !== "shell_execute_harness" || harnessAvailable()),
   );
 
@@ -2963,7 +2968,6 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   const writesAtStart = writeCount; // this loop's own changes, not an earlier item's
   const progress = createProgress({ limit: opts.maxStale ?? DEFAULT_MAX_STALE });
   /* the family of the model that answers (a gateway route names it in routedVia) can tighten the limits, see lib/agent/model-profiles.js */
-  const profileNow = () => profileFor(statsRef?.last()?.routedVia ?? client.model ?? opts.model);
   let stopNoted = false;
   const coverage = createCoverage();
   /* circuit breaker: the same tool failing 3 times in a row ends the turn (lib/agent/loop-control.js) */
@@ -2994,7 +2998,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     /* a takeover candidate is being assessed (considerTakeover): the running model pauses at this step */
     await takeoverHook?.hold(messages);
     const stalled = progress.stalled(opts.maxStale ?? profileNow()?.maxStale ?? DEFAULT_MAX_STALE);
-    const wasted = isLoopWaste({ recent: roundKinds });
+    const wasted = isLoopWaste({ recent: roundKinds, bounded: boundedNow() });
     const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && repeatRounds < MAX_REPEAT_ROUNDS && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, recent: roundKinds, edits: editRounds }) : 0;
     if(extended) {
       maxRounds = extended;
@@ -3257,11 +3261,11 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         try {
           if(tc.name === "for_each") usedForEach = true;
           if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
-          const boundedOn = opts.bounded ?? !!profileNow()?.bounded;
+          const boundedOn = boundedNow();
           if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ scratchDir: scratchPadDir });
           const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
           output = ic.allow
-            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow()), scope: messages, agentId: opts.agentId })
+            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn), scope: messages, agentId: opts.agentId })
             : ic.nudge;
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
           if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
@@ -3498,7 +3502,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /mode [NAME]    - show or set the mode: ${MODES.map(m => `${m} (${MODE_INFO[m]})`).join(", ")}. Shift-Tab or Alt-Tab cycles it
 /verbose [on|off] - show full tool results, every request and response with all gateway headers (Ctrl-O toggles)
 /remote-control [PATH|off] - open the control socket now (like --listen), so phalanx-ctl or Claude Code can type into this session; off closes it. /listen is the same command
-/queue [list|clear|drop N] - the prompts waiting behind the running request (Enter queues one while the model works, Ctrl-X Ctrl-S sends the typed one now and cancels the running request); the queue is saved with the session and runs again after a restart
+/queue [list|clear|drop N|flush|pick N] - the prompts waiting behind the running request (Enter queues one while the model works); flush cancels the running request and sends them all now, pick N sends only number N now; Ctrl-X Ctrl-S sends the typed prompt now (it goes first, the running request is cancelled, the queue follows); on an empty line it does what /queue flush does. The queue lives in memory only
 /env [forget]    - the environment variables this session records (API keys, masked); forget deletes the record
 /sessions [list|prune [DAYS]] - browse the saved sessions (Enter loads one, i inspects it); list prints them, prune deletes the ones unused for DAYS (30)
 /theme [list|reset] - edit the colour palette full-screen (rgb sliders, every change shows at once, s saves ~/.config/phalanx/theme.json); list prints the colours, reset puts the defaults back and saves
@@ -3516,7 +3520,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /handoff [--local] [--size N] [--replace] [TEXT] - the model in use writes a document for another assistant (a web chat, another model) from this conversation, reading more files first when the knowledge is not in it yet; TEXT says what to keep and is given to the reader as its instructions. Then copy it to the clipboard / save it. --local has the local summarizer take notes from the results already read instead. The conversation stays unless --replace swaps it for the document. Esc cancels
 /compact [N]    - summarize the older turns now with a local model and keep the last N (default 3) verbatim; also done automatically at --compact-at percent of the context window
 /standby [on|off|probe|switch|MODEL|auto] - the warm standby model: what the gateway would use next, probed with a tool call (--standby starts it on); switch takes it over, MODEL pins one, spawn_agent with model "standby" runs a sub-agent on it
-/bounded [on|off|auto] - bounded task guard: caps read_file to <=120 lines, normalizes cmd->command, and blocks bare /tmp paths; on forces it, off disables it, auto follows the model profile
+/bounded [on|off|auto] - bounded task guard: caps read_file to <=120 lines, normalizes cmd->command, and blocks bare /tmp paths; on forces it, off disables it and lets read_file return whole files, auto follows the model profile
 /config [set KEY VALUE|unset KEY] - the global settings in ~/.config/phalanx/settings.json: defaults for options (provider, model, mode, compactAt, standby, ...), a command-line option wins; without arguments shows saved and current values
 /skill [NAME [request]|off [NAME]|loaded] - load a skill (SKILL.md from ~/.config/phalanx/skills/ or ~/.claude/skills/) into the conversation, then answer the request if one follows; without arguments lists the skills; off unloads one (or all)
 /agents [list [running|done|failed]|show ID] - the sub-agents started with spawn_agent background: true: list (default, optionally one state) or show one's task and result; runs at once, never queued
@@ -3918,13 +3922,14 @@ function resolveModel(pattern, known, remote) {
   return models.find(m => m.name === pattern)?.name;
 }
 
-/** Marks a model as skipped with cooldown. */
-function skipModel(name, reason = "manual", ms = SKIP_COOLDOWN_MS) {
+/** Marks a model as skipped with cooldown; `quiet`: the caller prints one line for the batch. Returns whether it was set. */
+function skipModel(name, reason = "manual", ms = SKIP_COOLDOWN_MS, quiet = false) {
   /* a skip that is already longer stays, with its reason: a short Retry-After must not unskip a model that was dry for longer */
   const until = Date.now() + ms;
-  if(skippedModels.get(name)?.until >= until) return;
+  if(skippedModels.get(name)?.until >= until) return false;
   skippedModels.set(name, { until, reason, since: Date.now() });
-  emit("failover", `${name} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
+  if(!quiet) emit("failover", `${name} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
+  return true;
 }
 
 /** how long a gateway error says to stay away, in ms (Retry-After header or the body's retryAtMs, plus a
@@ -3957,13 +3962,17 @@ function exhaustedPlatforms(error) {
 function skipModels(pattern, reason = "manual", known = null, ms = SKIP_COOLDOWN_MS) {
   const re = isModelGlob(pattern) ? modelGlobRe(pattern) : null;
   let n = 0;
+  const hit = [];
 
   for(const name of allModelNames(known)) {
     if(re ? re.test(name) : name === pattern) {
-      skipModel(name, reason, ms);
+      if(skipModel(name, reason, ms, true)) hit.push(name);
       n++;
     }
   }
+
+  if(hit.length === 1) emit("failover", `${hit[0]} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
+  else if(hit.length > 1) emit("failover", skipSummary({ providers: [pattern], count: hit.length, ms, reason }), "warn");
   return n;
 }
 
@@ -4152,7 +4161,7 @@ function completeArgs(cmd, args, word) {
     case "/view":
       return n === 0 ? panels.map((_, i) => String(i + 1)) : [];
     case "/queue":
-      return n === 0 ? ["list", "clear", "drop"] : [];
+      return n === 0 ? ["list", "clear", "drop", "flush", "pick"] : [];
     case "/compact":
     case "/quota":
     case "/last":
@@ -4573,8 +4582,11 @@ async function main() {
       for(const m of spentModels(meta.trail, meta.routedVia)) skipModel(m, "ran out in the gateway chain", TRAIL_SKIP_MS);
       /* a platform whose every key ran out for one model: its models that no other platform serves go too, not one by one */
       const dry = spentPlatforms(meta.trail, meta.routedVia, p => availability?.keyCounts?.get(p) ?? 0);
-      if(dry.length)
-        for(const [m, e] of availability?.byModel ?? []) if(e.platforms?.length && e.platforms.every(p => dry.includes(p))) skipModel(m, `every key of ${dry.join(", ")} ran out`, TRAIL_SKIP_MS);
+      if(dry.length) {
+        let gone = 0;
+        for(const [m, e] of availability?.byModel ?? []) if(e.platforms?.length && e.platforms.every(p => dry.includes(p)) && skipModel(m, `every key of ${dry.join(", ")} ran out`, TRAIL_SKIP_MS, true)) gone++;
+        if(gone) emit("failover", skipSummary({ providers: dry, count: gone, ms: TRAIL_SKIP_MS, reason: "every key ran out", keys: dry.reduce((n, p) => n + (availability?.keyCounts?.get(p) ?? 0), 0) }), "warn");
+      }
       agent.stats.add(meta);
       logUsage(client, cacheKey, agent.stats.last());
       /* a failure that no route answered (no routedVia: the gateway had nothing to try, so auto or the pinned name would take the blame
@@ -6787,19 +6799,8 @@ async function main() {
     }
 
     if(prompt === "/queue" || prompt.startsWith("/queue ")) {
-      const arg = prompt.slice("/queue".length).trim();
-      const q = repl.queue;
-
-      if(arg === "clear") return void console.log(dim(`dropped ${repl.clearQueue()} queued prompt(s)`));
-
-      const drop = /^drop\s+(\d+)$/.exec(arg);
-      if(drop) {
-        const gone = repl.dropQueued(+drop[1]);
-        return void console.log(gone === undefined ? red(`error: no queued prompt ${drop[1]}`) : dim(`dropped: ${gone.slice(0, 60)}`));
-      }
-
-      if(arg && arg !== "list") return void console.log("usage: /queue [list|clear|drop N]");
-      return void console.log(q.length ? q.map((t, i) => `${i + 1}. ${t.length > 100 ? `${t.slice(0, 99)}…` : t}`).join("\n") : "(no prompts queued)");
+      const r = queueCommand(repl, prompt.slice("/queue".length));
+      return void console.log(r.kind === "error" ? red(r.text) : r.kind === "dim" ? dim(r.text) : r.text);
     }
 
     if(prompt === "/sessions" || prompt.startsWith("/sessions ")) {
@@ -7336,7 +7337,7 @@ async function main() {
             const ps = availability?.byModel.get(m)?.platforms ?? [];
             return ps.length && ps.every(p => spent.includes(p)) && availability?.byModel.get(m)?.blocked !== false;
           });
-          for(const m of names) (skipModel(m, "provider exhausted", skipRetryMs ?? SKIP_COOLDOWN_MS), byProvider++); /* the names come from `known`: no lookup per model */
+          for(const m of names) (skipModel(m, "provider exhausted", skipRetryMs ?? SKIP_COOLDOWN_MS, true), byProvider++); /* the names come from `known`: no lookup per model */
           if(byProvider) {
             const err = skipError ?? agent.stats.last()?.error ?? "";
             const why = isUpstreamFailure(err) ? "every route failed upstream" : /quota|exhausted/i.test(err) && !/rate.?limit/i.test(err) ? "quota used up" : "rate limited";
@@ -8235,7 +8236,7 @@ async function main() {
 
     const effectivePrompt = prompt;
 
-    const { text: withFiles, attached } = attachFiles(effectivePrompt, opts.root, agent.fileExchange, ctxWindowNow ?? opts.numCtx);
+    const { text: withFiles, attached, fingerprints } = attachFiles(effectivePrompt, opts.root, agent.fileExchange, ctxWindowNow ?? opts.numCtx, agent.messages);
     agent.log.prompt(effectivePrompt, attached);
 
     let finalText = withFiles;
@@ -8273,7 +8274,7 @@ async function main() {
       console.log(note(`continue: at most ${CONTINUE_ROUNDS} rounds, status of the earlier work added`));
     }
 
-    const turnMsg = { role: "user", content: finalText, request: effectivePrompt };
+    const turnMsg = { role: "user", content: finalText, request: effectivePrompt, attachedFiles: fingerprints };
     const attachments = attachStore.take(effectivePrompt);
     if(attachments.length) {
       turnMsg.attachments = attachments;

@@ -1,5 +1,46 @@
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/context-files.js (fingerprint, contextFiles,
+	  unchangedNote): new. The files an earlier user message still carries
+	  (attachedFiles) are known from agent.messages itself, so /reset,
+	  /clear, compaction, handoff and /undo need no invalidation.
+	* lib/project/file-refs.js (extractFileRefs, attachFiles): a file
+	  whose unchanged copy is still in the conversation is not attached
+	  again (an explicit @path is); the turn says "Already in this
+	  conversation, unchanged: ..." and the attached: line lists only new
+	  files.
+	* repl.js (the attachFiles call, turnMsg): passes agent.messages,
+	  records attachedFiles on the user message.
+	* tests/test-context-file-cache.js: new.
+
+	* lib/tui/prompt-queue.js, lib/tui/queue-command.js,
+	  tests/test-queue-control.js: new. The /queue command and its tests.
+	* lib/tui/chat-repl.js (flushQueue, pickQueued, #sendNow, sendNow):
+	  /queue flush and pick N, Ctrl-X Ctrl-S on an empty line sends the
+	  queue; a steered prompt is no longer deleted with the queue.
+	* repl.js (/queue), lib/tui/keys-help.js, README.md,
+	  doc/ARCHITECTURE.md: the new sub-commands and the chord.
+
+	* lib/failover/skip-summary.js, tests/test-skip-summary.js: new. One
+	  event line for a batch of skipped models.
+	* repl.js (skipModel, skipModels, meta handler): a provider that runs
+	  out prints one failover line (provider, model count, skip time,
+	  keys) instead of one per model; skippedModels still has every model.
+
+	* lib/agent/loop-budget.js (isLoopWaste), repl.js (runToolLoop),
+	tests/test-loop-budget.js: /bounded off never stops a turn for loop waste;
+	the waste detector is part of the bounded guard (the repeat and stall
+	guards still apply).
+	* lib/agent/tool-requests.js (executeTool, readFile, unboundedTools):
+	/bounded off reads whole files. The clamp of every read_file to 120
+	lines now applies only in bounded mode (limits.bounded), the soft cut
+	to 150 lines is skipped with limits.whole, and unboundedTools gives
+	read_file a schema that needs only a path.
+	* lib/agent/model-profiles.js (toolLimits): second argument bounded;
+	off gives whole reads up to 64 KB, on adds bounded: true.
+	* repl.js (runToolLoop): the tool list and the limits follow /bounded.
+	* tests/test-bounded-off.js: new.
+	* doc/ARCHITECTURE.md: /bounded off note in the bounded-mode gotcha.
 	* tools/lib/script.js, tools/extract-js.js (buildScriptFromSteps):
 	--plan-comments gives a plan script a `comments [--yes]` command: the
 	comments of the functions it moves, from the local model, shown or

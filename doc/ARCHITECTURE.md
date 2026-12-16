@@ -243,6 +243,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 |---|---|
 | `lib/tui/tui.js` | `Tui`: layout, history with kinds, panels, split pane, status/input rows. §15. |
 | `lib/tui/chat-repl.js` | `ChatREPL extends REPL`: line editor, queue, dialogs (`choose`, `confirm`, `ask`), pager host, shortcut keys. §15. |
+| `lib/tui/prompt-queue.js` | pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
 | `lib/tui/pager.js` | `Pager`: full-screen scrolling view, optionally a selectable list with column filters. |
 | `lib/palette.js` | Every colour of the TUI as a `#rrggbb` string (`STOPS`, `ACCENT`, `REPLY`, `TOOL_COLORS`, the raw-content colours, ...); `look.js` and `rawcolor.js` take their colours from here. |
 | `lib/look.js` | `note`, `card`, `banner`, `quotaCell`, `pctCell`, `toolLine`, `toolResult`, `highlight`, ...; `panel`, `meter`, `gradientRule`, `sideBySide`, `shortPath` are thin wrappers over `terminal/widgets` that pass the palette. |
@@ -274,7 +275,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/session/replay.js` | `replayEntries`, `replayChunks`: the saved messages as transcript entries; a resumed session (and a restart) draws the newest screenful into the scrollback, the rest on scrolling up. Test: `tests/test-replay.js`. |
 | `lib/config.js` | `SETTINGS`, `globalSettings`, `setSetting`, `loadEnvFile`, `userSystemPrompt`, `writeConfigFile` (atomic write). |
 | `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota`, `loadQuota`, `flushPersist`, `trimLogs`. |
-| `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; `File: path` blocks in a reply are written; diffs of what was exchanged. |
+| `lib/project/context-files.js`, `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; unchanged copies still in the conversation are skipped; `File: path` blocks in a reply are written; diffs of what was exchanged. |
 | `lib/project/project-brief.js`, `lib/project/explore.js` (`/brief explore`), `lib/tui/fluent-progress.js` (`Estimator`, `barLine`: the bar on the running step's log line, see `stepLog` in `repl.js`), `lib/project/brief-from.js` (`/brief from FILE`: paths extracted by the harness, doc files only, depth 1), `lib/project/reference-files.js`, `lib/project/binding-context.js`, `lib/project/imports.js` | Project scan, reference docs for QuickJS projects. |
 | `lib/agent/skills.js` | `/skill`: instruction files loaded into the conversation; `skillNotes` (system-prompt list) and `loadSkillResult` (the `load_skill` tool). |
 | `lib/agent/agent.js` | `Agent`: the per-conversation state moved out of `main()` so far (J1 step 3, `doc/J1-STATE.md`); `main()` holds one `agent`. |
@@ -414,6 +415,7 @@ Ctrl-C while a request runs (decided 2026-12-08): the 1st press aborts the runni
 idle it is the base REPL's own (an empty line asks to press again). The prompt queue is volatile: not in `session.json`
 or the restart state, never restored, so a start is idle. Force quit (decided 2026-12-09): Ctrl-C ×3 within 2 s, or
 one Ctrl-C within 5 s after a Ctrl-C ×2 / Esc ×3 stop (the stop can take longer than the 2 s window: the 3rd press
+/queue flush and /queue pick N (decided 2026-12-16): they only reorder #queue and call the abort; the single drainer stays the .then in #run, so nothing is sent twice. Ctrl-X Ctrl-S on an empty line is /queue flush. A steered prompt goes first and the older queue follows it.
 must not start counting again). Stop gate (`createStopGate`, `lib/agent/loop-control.js`):
 the same tool failing (`error...`) 3 times in a row ends the turn after the round's results, with a system message
 `STOP GATE TRIGGERED: ...`.
@@ -1120,7 +1122,7 @@ input rows (grow with text); status rows (3). Everything printed with
 ### `lib/tui/chat-repl.js` `ChatREPL extends REPL`
 
 - `handleCmd(expr, from)` (submitted line): queueing while busy (`#queue`,
-  `restoreQueue`, `dropQueued`), steering (`Ctrl-X Ctrl-S` → `sendNow`, stop words
+  `restoreQueue`, `dropQueued`, `flushQueue`, `pickQueued`), steering (`Ctrl-X Ctrl-S` → `sendNow`, stop words
   cancel the request), `onImmediate`/`immediate` (instant commands run beside a
   running request), `/model NAME` while busy switches and re-sends.
 - `runNow(line)`: run a command from a shortcut key at once.
@@ -1491,6 +1493,17 @@ A glob such as `tests/test-*.js` once matched about 60 files and the first 12 in
   would pair up wrongly and hide a real pattern. Backticks mean code and are not prose either.
 - **Priority.** The budget is spent on literal file paths first (in prompt order), then on the matches of a narrow
   glob, then on the picks of a directory (`src/`). Before, whatever came first in the text won.
+- **Unchanged files are not re-attached (2026-12-16).** Every user message that carried files gets an `attachedFiles:
+  [{ path, fp }]` field. `contextFiles(agent.messages)` builds a Map path→fp from the messages still in the conversation;
+  a later message wins. Before attaching, `extractFileRefs` fingerprints each candidate (length + 32-bit FNV-1a of the
+  content). If the path is in the map with the same fp the file is skipped; it does not count against the budget. An
+  explicit `@path` in the prompt is always attached (the user is asking for it). The model sees one line: "Already in
+  this conversation, unchanged: a.js, b.js"; the console shows "in context, unchanged: a.js, b.js" (kind "skip"). The
+  `attached:` line then lists only the files really attached. `/reset`, `/clear`, compaction, handoff, `/undo` and
+  session resume need no invalidation - they work because the message carrying the file is gone or still there.
+- **Gotcha: `SentFiles` is for output files only, `FileExchange.recordSent` is a log.** Neither decides what is
+  attached. `SentFiles` numbers the `<model>-output-N.ext` files the model writes. `FileExchange.recordSent` is called
+  only when files are actually attached; it is a flat list of every send and survives `/clear`.
 - What does not fit is named with size and lines (`Not attached`), at most `MAX_REFS` 10 rows and "... and N more".
 - **The note on screen** lists at most 6 names of files not attached and counts the rest.
 - Unchanged: `MAX_DIR_FILES` 4, templates (`lib/{name}.c`, `<name>.c`) are not paths, generated and binary files
@@ -2117,6 +2130,11 @@ reads as `✗ 1 lines, 121 chars` even though the file was never opened and no s
 is wrong and what to do (e.g. `read_file needs start and end, at most 120 lines per call ... e.g. start=1 end=120`);
 do not reintroduce "Read limit reached" for the missing-`start`/`end` case - that phrasing made a model conclude the
 file itself was too large and fall back to `cat` in `run_command`. The over-120-line case keeps the real limit message.
+
+`/bounded off` (decided 2026-12-16) lifts every read cap, not only the interceptor: `runToolLoop` offers `unboundedTools(TOOLS)`
+(`read_file` takes just `path`, no 120-line text), and `toolLimits(profile, false)` gives `whole: true` and 64 KB. Then
+`executeTool` does not force `start`/`end` (that clamp, at most 120 lines, runs only with `limits.bounded`) and
+`readFile` skips the 150-line soft cut. `/bounded off` also turns off the loop-waste stop (`isLoopWaste({ bounded })`); the repeat and stall guards stay. Bounded on or auto-with-a-bounded-profile is unchanged. Test: `tests/test-bounded-off.js`.
 
 `console.warn` and `console.error` write to `std.err`, `console.log` to `std.out`. The TUI redirects both `puts` into the
 transcript (`Tui.start`); anything that writes to fd 2 by another route (a child process sharing the terminal, `os.write(2,
