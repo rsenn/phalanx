@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/help-text.js (HELP_TEXT, HELP_SECTIONS, REPORT_COMMANDS),
+	  lib/agent/system-prompt.js (BUILTIN_SYSTEM_PROMPT, NOTOOLS_PROMPT, QJS_NOTES):
+	  the big constant texts out of repl.js.
 	* lib/agent/spawn-agent.js (abortSubAgents, ingestRun), lib/agent/delegate-candidates.js,
 	  lib/tui/session-ui.js (subAgentLines, routingLines, mirrorLive, flushLive,
 	  mirrorPanel, leftCell, paneSoon), lib/session/persist.js (flushState, logUsage),
