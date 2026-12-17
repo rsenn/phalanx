@@ -205,10 +205,12 @@ import { snapshotHarness, purgeSnapshots, initHarness, touchesHarness, editsHarn
 import { delegateCandidates } from './lib/agent/delegate-candidates.js';
 import { HELP_TEXT, HELP_SECTIONS, REPORT_COMMANDS } from './lib/commands/help-text.js';
 import { BUILTIN_SYSTEM_PROMPT, NOTOOLS_PROMPT, QJS_NOTES } from './lib/agent/system-prompt.js';
-import { runLine } from './lib/commands/run-line.js';
+import { runLine, backgroundReport } from './lib/commands/run-line.js';
 import { gatewayView } from './lib/commands/gateway-view.js';
 import { makeClient, makeExploreClient } from './lib/clients/make-client.js';
 import { updateCtxWindow } from './lib/commands/gateway.js';
+import { exploreEvent, explored, refreshExplored, watchLive, diagnoseModel, refreshRouteQueue, exploreOrder } from './lib/gateway/explore-run.js';
+import { keyScopeCommand, showLikelyRoutes } from './lib/commands/model-key.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -687,20 +689,6 @@ const TIPS = [
 const skippedModels = new Map();
 
 /** the strength tier of a model id as /model list has it: the gateway's intelligence score when it has one, else the name */
-/**
- * options that make an exploration run sensible (lib/gateway/exploration.js): the platforms of a model, so a provider that just
- * rate-limited is not probed again at once, and the order, best rated first with the models that served a request in the
- * last 24 hours ahead of the rest
- */
-const exploreOrder = () => {
-  let served = new Set();
-  try {
-    served = servedIds(readUsage({ origin: gatewayRef?.enabled ? gatewayRef.origin : undefined, sinceMs: Date.now() - 86400e3 }), catalogId);
-  } catch(e) {}
-  /* seed: other facts in every run's tier 1 probe, so a provider that caches prompts cannot answer from an earlier one */
-  return { ...exploreOrderOf({ served, platformsOf: id => availability?.byModel.get(id)?.platforms ?? [], rateOf }), seed: Date.now() };
-};
-
 const tierOf = id => modelStrength(id, availability?.byModel.get(id)?.intelligence).tier;
 
 /** Rainbow gradient colors for model strength: purple (strongest) through red (weakest). */
@@ -1029,7 +1017,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)],
   });
 
   if(opts.shellUi) {
@@ -1219,123 +1207,11 @@ async function main() {
     exploreLanes = [];
   }
 
-  function exploreEvent(n, id, ev) {
-    paneSoon(); /* the status pane shows the exploration progress */
-    if(ev.type === "start") emit("explore", `worker ${n + 1} asks ${id} (${ev.queued} more queued)`);
-    else if(ev.type === "done") {
-      const r = ev.result;
-      emit(
-        "explore",
-        r.ok
-          ? `${id} is usable${quotaNote(id)}: ${fmtMs(r.latencyMs ?? r.ms)}, ${r.toolOk ? "calls tools" : "no tool calls"}${r.deep ? `, ${Math.round(r.deep.tokens / 1000)}k context ${r.deep.ok ? "ok" : r.deep.transient ? "not tested (provider busy)" : "failed"}` : ""}`
-          : r.diagnosis
-            ? `${id} failed, diagnosed: ${r.diagnosis.cause} - ${r.diagnosis.detail}`
-            : `${id} failed: ${String(r.error ?? "no answer").slice(0, 100)}`,
-        r.ok ? "good" : "warn",
-      );
-    }
-
-    if(!tui?.active) return;
-
-    const L = (exploreLanes[n] ??= { pane: null, lines: [], history: [], count: 0 });
-    const title = id ? `⌕ exploration · worker ${n + 1} · ${id}` : `⌕ exploration · worker ${n + 1} · idle after ${ev.count} model${ev.count === 1 ? "" : "s"}`;
-
-    if(ev.type === "start") L.lines = [dim(`${ev.queued} more queued`)];
-    else if(ev.type === "step") {
-      if(ev.kind === "ask") L.lines.push(`\x1b[33m↑ ${ev.step}:\x1b[0m ${dim(oneLine(ev.text))}`);
-      else if(ev.kind === "known") L.lines.push(`${dim(`⌁ ${ev.step}:`)} ${oneLine(ev.text)}`);
-      else L.lines.push(`\x1b[${ev.ok === false ? 31 : 32}m↓\x1b[0m ${oneLine(ev.text) || dim("(empty)")} ${dim(fmtMs(ev.ms))}`);
-    } else if(ev.type === "done") {
-      const r = ev.result;
-      L.lines.push(
-        r.ok
-          ? `\x1b[32m✔ usable\x1b[0m ${fmtMs(r.latencyMs ?? r.ms)}${r.toolOk ? ", calls tools" : ", no tool calls"}${r.deep ? ` · ${Math.round(r.deep.tokens / 1000)}k context: ${r.deep.ok ? `3/3 facts${r.deep.tps ? `, ${r.deep.tps} tok/s` : ""}` : oneLine(r.deep.error ?? `${r.deep.recall}/3 facts`, 50)}` : ""}`
-          : `\x1b[31m✗ ${oneLine(r.error, 100)}\x1b[0m`,
-      );
-      L.history.push(`${r.ok ? "✔" : "✗"} ${id}`);
-      L.count++;
-    }
-
-    const body =
-      [...(L.history.length > (ev.type === "done" ? 1 : 0) ? [dim(L.history.slice(ev.type === "done" ? -5 : -4, ev.type === "done" ? -1 : undefined).join("  "))] : []), ...L.lines.slice(-14)].join(
-        "\n",
-      ) || dim("starting");
-    if(!L.pane) L.pane = livePanel(title, body, { type: "info", kind: 1 });
-    else L.pane.update(title, body);
-  }
-
-  /**
-   * the async exploration found out about a model: say so in the log when it answers, and put it in the
-   * standby slot when that is empty (the probe has warmed it up already)
-   */
-  function explored(id, r, quiet = false) {
-    if(!quiet) ratings?.recordProbe(id, { ok: r.ok, toolOk: r.toolOk, systemOk: r.systemOk, latencyMs: r.latencyMs ?? r.ms, deep: r.deep, transient: isTransientProbe(r) });
-    tui?.drawStatus();
-    if(!r.ok) return;
-
-    const takeStandby = inKeyScope(id) && standby.on && !standby.busy && !standbyReady() && r.toolOk && !currentIds().includes(id) && !standby.bad.has(id);
-    if(takeStandby) Object.assign(standby, { id, name: id, state: "ready", ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? "", error: "", at: Date.now() });
-
-    /* a model that answered but failed the deep context test is a failure: it shows in the verbose view only (the explore event says so) */
-    const ctxLost = r.deep && !r.deep.ok && !r.deep.transient;
-    if((!quiet || takeStandby) && !ctxLost)
-      console.log(
-        card(
-          "🔎",
-          `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} ${quiet ? "is usable" : "responds"} in ${fgHex(WARN, fmtMs(r.latencyMs ?? r.ms))}, ${r.toolOk ? fgHex(SHELL_STRING, "✔ calls tools") : fgHex(ERROR, "✘ no tool calls")}${r.deep ? `, ${r.deep.ok ? fgHex(CYAN, `🧬 ${Math.round(r.deep.tokens / 1000)}k context holds`) : r.deep.transient ? fgHex(WARN, `⏳ ${Math.round(r.deep.tokens / 1000)}k context not tested (provider busy)`) : fgHex(FUCHSIA, `💥 ${Math.round(r.deep.tokens / 1000)}k context lost`)}` : ""}${quiet ? "" : dim(" - warm")}${takeStandby ? `, ${fgHex(ACCENT, "now the standby")}` : ""}`,
-          [],
-          ACCENT,
-        ),
-      );
-    if(takeStandby) tui?.drawStatus();
-
-    considerTakeover(id, { ...r, ms: r.latencyMs ?? r.ms }).catch(e => console.log(note(`takeover: ${String(e.message).split("\n")[0]}`, "warn")));
-  }
-
   /**
    * a model the exploration found may take over the running task: the running model pauses at its next step
    * (takeoverHook.hold) while the candidate gets a compacted handoff of the conversation and says what it would do;
    * if that works the user is asked, only then the model is switched. The context is never cleared.
    */
-  /**
-   * what is known about the models that passed their prompts, found out without prompting any of them: the gateway
-   * answers a TCP connect, the usage and quota it reports (availability) say whether the model is limited, and the
-   * requests of this session served by it. Models usable now go through explored() again (standby slot, takeover).
-   */
-  async function refreshExplored(av, { notify = true } = {}) {
-    if(!exploration || !gateway?.origin) return;
-
-    const m = /^https?:\/\/([^/:]+)(?::(\d+))?/.exec(gateway.origin);
-    const port = m ? (m[2] ?? (gateway.origin.startsWith("https") ? 443 : 80)) : null;
-    const reachable = m ? (await runCommand(`timeout 2 bash -c 'exec 3<>/dev/tcp/${m[1]}/${port}'`, { timeoutMs: 4000 }).catch(() => ({ status: 1 }))).status === 0 : undefined;
-
-    const served = new Map();
-    for(const r of agent.stats.records) if(!r.error && r.at) for (const n of [r.model, r.routedVia?.slice((r.platform?.length ?? -1) + 1)]) if (n) served.set(n, { at: r.at, ms: r.ms });
-
-    const now = Date.now();
-    const live = {};
-    for(const [id, e] of av?.byModel ?? [])
-      if(exploration.verified(id)) live[id] = { at: now, reachable, blocked: !!e.blocked, kinds: e.kinds, until: e.until ?? null, servedAt: served.get(id)?.at, servedMs: served.get(id)?.ms };
-
-    exploration.setLive(live);
-    if(notify) for(const [id, l] of Object.entries(live)) if (l.reachable !== false && !l.blocked && l.until == null) explored(id, exploration.get(id), true);
-  }
-
-  /* the live state of the verified models, every 2 minutes while the session is idle: no request to the gateway (the last availability and one TCP connect), no takeover or standby side effects */
-  function watchLive() {
-    setTimeout(async () => {
-      try {
-        if(exploration && gateway?.enabled && availability && !repl?.busy && !exploration.pending.size) {
-          await refreshExplored(availability, { notify: false });
-          tui?.drawStatus();
-        }
-      } catch(e) {
-      } finally {
-        watchLive();
-      }
-    }, 120000);
-  }
-
   /* a client of its own per explored model, on the REPL's thread */
   /**
    * every key that profits from another exit address goes through the socks proxy by itself: the keys of keyless
@@ -1373,22 +1249,6 @@ async function main() {
   /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
   let rqAt = 0;
   let rqBusy = false;
-  async function refreshRouteQueue() {
-    if(rqBusy || !gateway?.enabled || !gateway.hasLimits || gateway.isBridge || !availability) return;
-    if(Date.now() - rqAt < 15e3 && routeQueue?.model === opts.model) return;
-    rqBusy = true;
-
-    try {
-      routeQueue = await loadRouteQueue(gateway, availability, { model: opts.model });
-      rqAt = Date.now();
-      paneSoon();
-      tui?.drawStatus();
-    } catch(e) {
-    } finally {
-      rqBusy = false;
-    }
-  }
-
   /**
    * the pace time of a limited model runs out: say so when it does (not only when something looks at the gateway
    * again), then look at the gateway, which reports the models that are usable again or still limited
@@ -1397,119 +1257,6 @@ async function main() {
   const paceSeen = new Set();
   let paceTicks = 0;
   /**
-   * the startup list: the routes the harness is likely to use, best rating first, with what is known about each (the
-   * cached verdict of the exploration, its latency, tools, context, the monthly token budget). The best ones that were
-   * never probed are probed in the background and the list is filled in as the answers come.
-   */
-  async function showLikelyRoutes(limit = 8) {
-    if(gateway.hasLimits && !availability) availability = await loadAvailability(gateway).catch(() => availability);
-    await gateway.models().catch(() => null);
-
-    const pool = availability
-      ? [...availability.byModel].filter(([id, e]) => !e.blocked && !e.permanent && e.status !== "needsKey").map(([id]) => id)
-      : gateway
-          .modelsCached()
-          .filter(m => (m.execution_status ?? "ready") === "ready")
-          .map(m => m.id);
-    /* the best rated usable ones; a model whose probe failed (busy, gone, no key, ...) is not a likely route, and drops out of the list when its probe fails */
-    const picks = () =>
-      sortByRating(
-        pool
-          .filter(id => id !== "auto" && id !== "fusion" && !id.startsWith("auto:") && inKeyScope(id))
-          .filter(id => {
-            const e = exploration.get(id);
-            return !(e && e.ok === false && exploration.fresh(id));
-          }),
-      ).slice(0, limit);
-    let ids = picks();
-
-    if(!ids.length) return void console.log(note("no usable model route yet - /gateway providers shows what the gateway has", "warn"));
-
-    const text = () => {
-      ids = picks();
-      return fitTable(
-        panelInner(),
-        bar => [
-          ["rate", "model", "route", "probe", "context", "month tokens"].map(h => `\x1b[1m${h}\x1b[0m`),
-          ...ids.map(id => {
-            const i = modelInfo(id, gatewayRef);
-            const e = availability?.byModel.get(id);
-            return [ratingCell(rateOf(id)), id, (e?.platforms ?? []).join(",") || "-", probeBrief(exploration, id), i.ctx ? fmtNum(i.ctx) : "-", i.budget > 0 ? pctCell(i.used / i.budget, bar) : "-"];
-          }),
-        ],
-        [2, 3, 1],
-        [5, 4],
-      );
-    };
-
-    const todo = ids.filter(id => !exploration.fresh(id) || exploration.needsDeep(id)).slice(0, 6);
-    const title = () => `likely routes · ${ids.length} best rated${todo.length && exploration.pending.size ? ` · probing ${exploration.pending.size}` : ""}`;
-    const foot = dim("✔ verified · ◌ probing · · not probed yet · a model whose probe failed is left out, /model health tells why · /model next chooses");
-
-    const pane = tui?.active ? livePanel(title(), `${text()}\n${foot}`, { type: "info" }) : null;
-    if(!pane) console.log(`${waveNote(title())}\n${text()}\n${foot}`);
-    const refresh = () => pane?.update(title(), `${text()}\n${foot}`);
-
-    if(todo.length) {
-      const tools = {};
-      for(const m of gateway.modelsCached()) if(typeof m.capabilities?.tools === "boolean") tools[m.id] = m.capabilities.tools;
-      exploration.run(todo, makeExploreClient, {
-        ...exploreOrder(),
-        tools,
-        deep: deepFor(ids),
-        diagnose: diagnoseModel,
-        onEvent: exploreEvent,
-        onResult: (id, r) => {
-          ratings?.recordProbe(id, { ok: r.ok, toolOk: r.toolOk, systemOk: r.systemOk, latencyMs: r.latencyMs ?? r.ms, deep: r.deep, transient: isTransientProbe(r) });
-          explored(id, r, true);
-          refresh();
-        },
-        onDone: ({ explored: n, usable }) => {
-          exploreLanes = [];
-          emit("explore", `startup exploration finished: ${usable} of ${n} models usable`, usable ? "good" : "warn");
-          refresh();
-        },
-      });
-      emit("explore", `${todo.length} likely routes are probed in the background`);
-      refresh();
-    }
-  }
-
-  /** why a probe failed (lib/agent/diagnose.js): the error, the gateway's picture of the model, its provider and keys, one more try; run by the exploration worker */
-  async function diagnoseModel(id, result) {
-    const [keys, provs] = await Promise.all([
-      gateway.api("/api/keys").catch(() => []),
-      gateway
-        .providers()
-        .then(p => p.providers ?? [])
-        .catch(() => []),
-    ]);
-
-    return diagnose({
-      id,
-      error: result.error,
-      status: result.status,
-      code: result.code,
-      entry: availability?.byModel.get(id),
-      keys: Array.isArray(keys) ? keys : [],
-      providers: provs,
-      retry: async () => {
-        const c = makeExploreClient(id);
-        const timer = setTimeout(() => c.abort(), 30000);
-        try {
-          const r = await c.chat([{ role: "user", content: "Reply with the word OK." }], { max_tokens: 16 });
-          return { ok: String(r.content ?? "").trim().length > 0 || !!r.toolCalls?.length };
-        } catch(e) {
-          return { ok: false, error: String(e.detail ?? e.message ?? e).split("\n")[0] };
-        } finally {
-          clearTimeout(timer);
-          c.destroy();
-        }
-      },
-    });
-  }
-
-  /**
    * tier 1 of the exploration (a synthetic compacted context sized to the model's window, lib/gateway/probe-context.js) runs for
    * the 30 best rated of `ids` only: it costs several thousand tokens per model, and verified results are kept
    */
@@ -1517,86 +1264,6 @@ async function main() {
     const top = new Set(sortByRating(ids).slice(0, 30));
     return id => (top.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
   };
-
-  /**
-   * /model key:ID[,key:ID...]: the models reachable through those gateway keys are listed and the selection of models
-   * (the model list, /model NAME, the next model after a skip, the standby, the takeover, the exploration) is
-   * restricted to them; key:off lifts it. The gateway picks the key of a request itself, so this restricts which
-   * models are chosen, not which key of a platform serves them (shared says where another key could).
-   */
-  async function keyScopeCommand(arg) {
-    if(!gateway?.hasLimits || gateway.isBridge) return void console.log(red("error: this needs a gateway with a dashboard session: /gateway login"));
-
-    const p = arg === "key" ? { show: true } : parseKeyScope(arg);
-    if(p.error) return void console.log(red(`error: ${p.error}`));
-
-    if(p.show)
-      return void console.log(
-        keyScope.models
-          ? note(`the model selection is restricted to the keys ${keyScope.ids.join(", ")}: ${keyScope.models.size} models (/model key:off lifts it, /model list shows them)`)
-          : note("no key restriction: /model key:ID,key:ID restricts the models to those of gateway keys (/gateway keys lists the ids)"),
-      );
-
-    if(p.off) {
-      keyScope.ids = [];
-      keyScope.models = null;
-      tui?.drawStatus();
-      return void console.log(note("key restriction lifted: every model of the gateway can be chosen again"));
-    }
-
-    const data = await loadKeyData(gateway);
-    keyIdsCache = data.keys.map(k => k.id);
-    const set = modelsOfKeys(data, p.ids);
-
-    if(set.missing.length) return void console.log(red(`error: no such key: ${set.missing.join(", ")} (/gateway keys lists the ids)`));
-    if(!set.ids.size) return void console.log(red(`error: the keys ${p.ids.join(", ")} reach no model (disabled, or every model is outside their scope)`));
-
-    availability = await loadAvailability(gateway, { fresh: true }).catch(() => availability);
-    keyScope.ids = p.ids;
-    keyScope.models = set.ids;
-    tui?.drawStatus();
-
-    const rows = [...set.models]
-      .map(([id, rs]) => ({ id, rs, e: availability?.byModel.get(id), tier: modelStrength(id, availability?.byModel.get(id)?.intelligence) }))
-      .sort((a, b) => a.tier.tier - b.tier.tier || a.id.localeCompare(b.id));
-    const width = tui?.active ? tui.width - 5 : 0;
-    const flag = r => (r.e?.blocked ? `\x1b[33m⏸ ${kindsText(r.e)}\x1b[0m` : "\x1b[32m✔\x1b[0m");
-    console.log(
-      `${waveNote(`${rows.length} models reachable through key${p.ids.length > 1 ? "s" : ""} ${p.ids.join(", ")}`)}\n${fitTable(
-        width,
-        () => [
-          ["model", "via", "keys", "strength", "now", "probe"],
-          ...rows.map(r => [
-            r.id,
-            r.rs
-              .map(x => x.platform)
-              .filter((v, i, a) => a.indexOf(v) === i)
-              .join(","),
-            [...new Set(r.rs.flatMap(x => x.keyIds))].join(","),
-            r.tier.label,
-            flag(r),
-            probeBrief(exploration, r.id),
-          ]),
-        ],
-        0,
-      )}`,
-    );
-    for(const s of set.shared) console.log(note(`${s.platform}: ${s.others} other enabled key${s.others > 1 ? "s" : ""} can serve its requests, too - the gateway picks the key itself`, "warn"));
-
-    /* the model in use (auto included) is outside the set: the best usable one of it takes over */
-    if(!set.ids.has(opts.model)) {
-      const best = rows.find(r => !r.e?.blocked && !(skippedModels.get(r.id)?.until > Date.now()));
-      if(!best) return void console.log(note(`every model of these keys is limited right now, ${opts.model} stays (and is outside the selection)`, "warn"));
-
-      opts.model = best.id;
-      client.model = best.id;
-      repl.setPromptName?.(best.id);
-      control?.update({ model: best.id });
-      await updateCtxWindow?.();
-      tui?.drawStatus();
-      console.log(note(`model: ${best.id}, the strongest usable model of these keys (the conversation is kept)`));
-    }
-  }
 
   const takeover = { busy: false, gate: null, declined: new Map() };
   takeoverHook = { hold: msgs => (msgs === agent.messages ? takeover.gate : null) };
@@ -1954,24 +1621,6 @@ async function main() {
   };
 
   /* one input line: a /command or a prompt for the model */
-  /**
-   * a report that takes a while(a /gateway view asks the gateway several things) runs in the background: its panel is
-   * there at once saying it is loading, the prompt stays free, and the panel fills when the text is ready
-   */
-  function backgroundReport(prompt, make) {
-    const title = prompt.length > 40 ? prompt.slice(0, 39) + "…" : prompt;
-    const pane = livePanel(title, dim("loading …"), { type: "info" });
-    const t0 = Date.now();
-
-    make()
-      .then(text => {
-        const out = String(text ?? "");
-        control?.output(stripAnsi(out));
-        pane.update(`${title} · ${fmtMs(Date.now() - t0)}`, out || "(nothing)");
-      })
-      .catch(e => pane.update(`${title} · failed`, `\x1b[31m${e.detail ?? e.message}\x1b[0m`, { border: ERROR }));
-  }
-
   /* waste detection: count consecutive tool steps without progress.
    "progress" means a file was written/edited, a reply was generated,
    or the turn completed normally. 3 such steps without progress triggers

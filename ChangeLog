@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/explore-run.js (exploreEvent, explored, refreshExplored, watchLive,
+	  diagnoseModel, refreshRouteQueue, exploreOrder), lib/commands/model-key.js
+	  (keyScopeCommand, showLikelyRoutes), lib/commands/run-line.js
+	  (backgroundReport): exploration closures of main out of repl.js.
 	* lib/commands/run-line.js (runLine, runLineNow), lib/agent/approvals.js (forEach,
 	  approve, askUser), lib/session/persist.js (persistState),
 	  lib/commands/gateway-view.js, lib/gateway/gateway-report.js (probeGateway),
