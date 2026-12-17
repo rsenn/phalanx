@@ -1,5 +1,5 @@
 /* test-loop-budget.js: round budget that follows progress, waste that follows repeats */
-import { EXTENSION_STEP, HARD_MAX_ROUNDS, SOFT_MAX_ROUNDS, callKey, classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from '../lib/agent/loop-budget.js';
+import { EXTENSION_STEP, HARD_MAX_ROUNDS, callKey, classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from '../lib/agent/loop-budget.js';
 import { stopLine } from '../lib/agent/loop-control.js';
 
 const check = (what, ok) => {
@@ -8,7 +8,7 @@ const check = (what, ok) => {
 const REFUSAL = 'read limit reached (120 lines per turn) - edit the file or run a command instead.';
 
 /* a run of rounds against the cap the way runToolLoop drives it: [{calls, outputs, repeats, wrote, stale}] */
-function run(rounds, { maxRounds = SOFT_MAX_ROUNDS, explicit = false } = {}) {
+function run(rounds, { maxRounds = 12, explicit = false } = {}) {
   const kinds = [];
   let edits = 0;
   let cap = maxRounds;
@@ -32,7 +32,7 @@ const read = i => ({ calls: [{ name: 'read_file', args: { path: `f${i}.js`, star
 const edit = i => ({ calls: [{ name: 'edit_file', args: { path: `f${i}.js` } }], outputs: ['edited'], repeats: 0, wrote: true });
 const same = { calls: [{ name: 'grep', args: { pattern: 'x', path: 'lib' } }], outputs: ['(no matches)'], repeats: 1, stale: true };
 
-check('constants', SOFT_MAX_ROUNDS === 12 && EXTENSION_STEP === 12 && HARD_MAX_ROUNDS === 48);
+check('constants', EXTENSION_STEP === 12 && HARD_MAX_ROUNDS === 48);
 check('callKey sorts keys', callKey({ name: 'a', args: { b: 1, a: 2 } }) === callKey({ name: 'a', args: { a: 2, b: 1 } }));
 check('read refusal is recognised', isReadLimitRefusal(REFUSAL) && isReadLimitRefusal('error: read_file requires start and end (<=120 lines total). Read limit reached - edit the file or run a command instead.') && !isReadLimitRefusal('(no matches)'));
 

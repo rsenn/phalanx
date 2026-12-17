@@ -35,9 +35,9 @@ In progress (a detour from the one above it; postponed parts are named):
   failover for a pinned model that cools down (only models that returned tool calls lately; return when it is back) and pacing below
   the key limit (`lib/failover/`, `repl.js` chatRound limit branch ~1790); (3) low reasoning effort for read/edit turns; (4) one-line
   stubs for old edit/read results; `/continue N` auto-continue; (6) per-task known-failures list, near-duplicate call steering.
-- **Session-context module and /model, 2026-12-17** (asked by the user, IN PROGRESS): replace `makeCtx()` by a `lib/session/runtime.js`
-  object that `main` fills once, rename the reassigned variables to `runtime.X` in repl.js, commands import `runtime`, then move
-  `cmdModel` and split it by subcommand. Plan in `doc/COMMANDS-PLAN.md`.
+- **Session-context module and /model, 2026-12-17** (asked by the user): `lib/session/runtime.js` replaced `makeCtx()` (done), and
+  `/model` moved to `lib/commands/model.js` (done). Left: split `cmdModel` by subcommand, then the registry `lib/commands/index.js`
+  and the turn body. Plan in `doc/COMMANDS-PLAN.md`.
 
 - **repl.js -> lib/ migration, free steps and the combined system, 2026-12-16** (`doc/MIGRATION-ROADMAP.md` has the whole
   task, the findings, the vetted table and the acceptance status; it replaces `improve-41` and `improve-45`):
@@ -486,9 +486,9 @@ Tick the box when a task is done and its tests pass. Each task is one commit-siz
 until a value is changed. Size S unless noted.
 
 Table and layers:
-- [ ] V1 `lib/agent/limits.js`: `LIMITS` (name, default, group, description) for the loop and detector rows of
+- [x] V1 `lib/agent/limits.js`: `LIMITS` (name, default, group, description) for the loop and detector rows of
       `doc/LIMITS.md`; `limitOf(name, layers)`; `tests/test-limits.js` (defaults equal today's constants).
-- [ ] V2 layers in `limitOf`: command line > session > profile > settings > default; a test for the order and for a
+- [x] V2 layers in `limitOf`: command line > session > profile > settings > default; a test for the order and for a
       value of 0 meaning off.
 - [ ] V3 `maxRounds`, `maxStale`, `tokenBudget`: read through `limitOf` (repl.js reads the option, not a constant).
 - [ ] V4 `continueRounds`, `subAgentRounds`, `directRounds`, `roundGrace`: replace the constants and the `12`.
