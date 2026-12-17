@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/grep-guard.js: new; a plain recursive grep gets timeout 15
+	and head -200, with a note in the output.
+	* lib/agent/tool-requests.js (run_command): uses it.
+	* tests/test-grep-guard.js: new.
+	* TODO.md (X2): done.
 	* repl.js, lib/session/restart.js, lib/agent/subagent-dir.js, lib/clients/think-note.js,
 	  lib/tui/session-browser.js, lib/project/project-brief.js, lib/attach/clipboard.js,
 	  lib/tui/transcript-text.js, lib/gateway/{skips,key-models,availability,model-status}.js:

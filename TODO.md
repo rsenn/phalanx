@@ -228,7 +228,7 @@ Open decisions (the user):
   models. Change: `run_command` gets `timeout_seconds` (max 120) and `background: true` (returns a log path), the hint names both; a
   `grep -r` without `-m`/`--include` on a path over 1000 files is rewritten with `timeout 15` and `| head -50` and says so.
   DONE 2026-12-17: `timeout_seconds` (max 600) and `background: true` (pid and a log under `~/.cache/phalanx/runs/`), the hint names
-  both. OPEN: the `grep -r` rewrite (it changes the command the model wrote; decide whether the hint alone is enough first).
+  both. `grep -r` rewrite DONE 2026-12-17 (`lib/agent/grep-guard.js`: one plain recursive grep gets `timeout 15` and `| head -200`, with a note; not with --include/-m/-l, not in a pipeline; /bounded off skips it). The "over 1000 files" test was dropped: the time limit does the same.
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
   DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. OPEN: the handoff repro.
