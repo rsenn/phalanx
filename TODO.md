@@ -239,7 +239,6 @@ Open decisions (the user):
 - **Y6 Extracted from qjs-lws** (2026-12-08): no remote yet: create the GitHub repo, then push (the qjs-lws side is 2ee1ad8 there,
   not pushed). NOT run: the full compile of qjs-lws and libwebsockets from the clone (`BUILD_QJS_LWS`), a cross build, a machine
   without quickjs. A self-contained `CLAUDE.md` instead of the import is the user's decision. Saved transcripts (`20*-*.txt`) are ignored, not deleted.
-- **Y7** rename phalanx: sessions started before the install still write the old dirs (none live now).
 
 ## Plan IDs (details; the plan has steps, files and checks)
 

@@ -1,5 +1,7 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Y7 removed (~/.cache/ollama-repl has not been written since
+	2026-12-08; no live session uses the old directory).
 	* lib/session/persist.js (usageRow), lib/tui/session-ui.js (watchNet),
 	lib/agent/spawn-agent.js: usage.jsonl rows of a sub-agent carry its
 	delegate kind (`kind`).
