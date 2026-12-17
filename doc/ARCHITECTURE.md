@@ -1388,22 +1388,27 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 
 `usage.jsonl` says whether a request worked (99% do, for every model that carries traffic) and how long it took; it says
 nothing about whether the model got the task done. `runToolLoop` therefore writes one line when it ends, whatever the way
-(`lib/agent/turn-record.js`, `appendTurn` in `lib/session/persist.js`):
+(`lib/agent/turn-record.js`, `appendTurn`/`readTurns` in `lib/session/persist.js`, 90 days). The loop sets a few facts where
+it decides something (`createTurnFacts`); everything else is read from the messages and the usage records of the loop.
+`qjsm tools/turn-stats.js [--days N] [--since DATE] [--agents] [--json]` reads it per model (`lib/session/turn-stats.js`).
 
-| field | meaning |
+| group | fields |
 |---|---|
-| `at, session, origin, agent` | end time, session key, gateway, sub-agent id (absent for the user's turn) |
-| `models` | routed model ids in the order they served the turn; `requested` the name asked for |
-| `rounds, calls, failed` | tool rounds, tool calls, calls whose result `isFailure` |
-| `edits` | files changed (`writeCount` delta) and `editRounds` rounds that changed something |
-| `nudges, jobNudges, gate` | harness nudges, task-file nudges, the tool that tripped the stop gate (absent if none) |
-| `stop` | `ok`, `yield`, `gate`, `round-limit`, `repeat`, `stale`, `waste`, `budget`, `no-change` (nudges used up), `interrupted`, `error` |
-| `change` | the request asked for a change (`wantsChange`): `edits: 0` then counts against the model |
-| `tokens, ms` | prompt and completion tokens and wall time of the turn |
+| who, when | `at, startAt, ms, sinceLastMs` (gap to the previous turn of the session: a quick follow-up is often a correction), `session, origin, agent` (a sub-agent run), `build`, `v` |
+| model | `requested`, `models` (routed ids in the order they served the turn), `family` (profile), `mode`, `direct` |
+| task | `task` (first 200 chars of the request, to group similar tasks), `taskChars`, `change` (`wantsChange`) |
+| requests | `requests, retries, failedRequests, fallbacks, tokens {prompt, completion, reasoning, cached}, peakPrompt, requestMs, ttfbMs` |
+| tools | `rounds, calls, failed, tools {name: n}, seq` (tool names per round, 60 at most), `spawned` |
+| edits | `edits` (files changed), `editCalls, editFailed, editRounds, firstEditRound`, `runs, runFailed, firstRunRound, lastExit`, `verified` (a run that exited 0 after the last edit) |
+| loop | `roundKinds` (newInfo, repeat, noTool, ...), `nudges, jobNudges, gate` (tool that tripped the stop gate), `extended, grace, maxRounds`, `limits` (session overrides), `bounded` |
+| end | `stop`: `ok yield gate round-limit repeat stale waste budget reserve no-change interrupted error`; `error` (first line); `replyChars, endedInProse, codeBlocks` |
 
-The fit (a later task) reads `readTurns`: per model the share of change turns that ended `ok` or `yield` with `edits > 0`, the
-rounds to the first edit and the tokens per finished turn, compared between models on similar requests, not over all turns
-(the hard tasks go to the strong models, so a plain failure rate ranks them last).
+A line with `type: "undo"` (`at, session, files`) is written by `/undo` when it restored files: the user took the last turn back.
+
+The fit (task F8) compares models on similar requests, not over all turns: the hard tasks go to the strong models, so a plain
+failure rate ranks them last. Useful cuts: change turns that ended `ok`/`yield` with `edits > 0` (`done`), the share that is
+`verified`, rounds to the first edit, tokens and seconds per finished turn, `interrupted`/`gate` shares, an `undo` after the turn,
+a short `sinceLastMs` with a different `task`; group by the leading words of `task` or by `taskChars` and `change`.
 
 ### Tool-call view of /context and /log (decided 2026-12-04)
 

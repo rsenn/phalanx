@@ -1,5 +1,13 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/turn-record.js, tool-loop.js (runToolLoop), lib/session/persist.js
+	(appendTurn, readTurns, logTurn, turnsPath, trimLogs): every tool loop writes
+	a row to turns.jsonl (edits, verified, nudges, stop reason, tokens, task
+	prefix, round sequence, ...); /undo (lib/commands/session.js) writes an undo
+	signal.
+	* lib/session/turn-stats.js, tools/turn-stats.js: the per-model numbers.
+	* tests/test-turn-record.js, test-turn-record-loop.js, test-turn-stats.js: new.
+	* doc/ARCHITECTURE.md (Turn outcomes), README.md, TODO.md (F8).
 	* repl.js, ctl.js, lib/, tests/, tools/: import quickjs:os instead of the
 	bare os (unambiguous on Bun, where os is Bun's own builtin); the QuickJS
 	runners accept both. tools/extract-js.js keeps the bare os: it runs

@@ -600,7 +600,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   directories: `exploration.json` (what the exploration found per model),
   `ratings.json` (the rating state), `usage.jsonl` (a line per request:
   model, route, tokens, time, error, the retry number in its round; 90 days; `qjsm usage-baseline.js
-  [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `quota.json` (the last quota
+  [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `turns.jsonl` (a line per tool loop: the outcome of a turn - edits, verified by a run, nudges, stop reason, tokens, the first words of the task; 90 days; `qjsm tools/turn-stats.js [--days N]` shows it per model), `quota.json` (the last quota
   snapshot per gateway: usage, limits, token budgets - it stands in for
   the live numbers until the gateway answers, `/gateway quota` says so),
   `quota.jsonl` (the month's use per platform every 15 minutes; 180 days) and
