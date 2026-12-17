@@ -15,6 +15,7 @@ Not branches, stay until Stage 6: the preamble (`resetJournal`, 6483-6490) and t
 | `lib/commands/view.js` | `/help /redraw /mouse /split /view /theme /verbose /stream /status /mode /queue /events /tools /system /context* /log*` | 237 |
 | `lib/commands/gateway.js` | `/proxy /gateway /quota /usage /usage history /budget /triage /route /fallback /standby /provider` | 337 |
 | `lib/commands/model/` | `/model` 453 lines, split by subcommand (one file per area: `pick.js`, `skip.js`, `health.js`, `next.js`, ...) | 453 |
+| `lib/commands/bg.js` | `/bg` (added 2026-12-17: shell jobs; `list logs stop wait prune`, internal `--notify`) | 90 |
 | `lib/commands/project.js` | `/cd /env /config /skill /brief /bounded /delegate /agents /each /js /run` | 407 |
 
 `gateway.js` is the biggest after `/model`; split it into `gateway.js` (`/gateway /quota /usage /budget /provider`),

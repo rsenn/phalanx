@@ -253,6 +253,12 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/tui/context-view.js` | `/context` and `/log` helpers: `messageText`, `messageSelection`, `summarizeMessages`, `summarizeToolCalls`, `parseContextArgs`. |
 | `lib/gateway/key-events.js` | `reportKeys`: a key that went unhealthy or healthy again, from any look at the key list (availability load, `/gateway keys`), said once. |
 | `lib/failover/hop-line.js` | `hopLine`: the one transcript line of an automatic model switch (§10). |
+| `lib/agent/background-shells.js` | `BackgroundShells`: the registry of shell jobs (`bg` and `fg`), log file plus bounded memory tail, exit events, `wait`, `stop`. Not `background-agents.js`. |
+| `lib/agent/shell-events.js` | `formatShellEvents` (the user message), `deliverShellEvents`, `formatWait`, `shellsStatus`. |
+| `lib/agent/shell-turn.js` | `runShellExitTurn` (the turn an exit starts), `wakeOnShellExit` (the idle wake-up), `WAKE_LINE`. |
+| `lib/commands/bg.js` | `/bg list|logs|stop|wait|prune` and the internal `/bg --notify`. |
+| `lib/tui/shells-pane.js` | `ShellsPanel`: the bottom panel (list, details with a source-mode ScrollView). |
+| `lib/tui/exit-shells.js` | `exitQuestion`, `EXIT_OPTIONS`: the 3-way question when the session ends with jobs running. |
 | `lib/tui/ip-pane.js` | `ipGroups`, `ipChangeParts`, `ipChangePanel`: the old/new exit address pane with the models that could work again (§14). |
 | `lib/ansi.js` | `piped` (stdout is not a tty), `red`, `yellow`, ... |
 | `lib/session/usage-stats.js` | `UsageStats` (session ledger), `fitTable`, `formatTable`, `fmtNum`, `fmtMs`, `routeLine`, `routeName`, `formatMeta`. |
@@ -644,7 +650,7 @@ reply ("asking once more") otherwise dies on that error. Who destroyed the conte
 `lib/agent/tool-requests.js` `TOOLS`: `list_directory`, `read_file`, `grep`,
 `insert_above`, `edit_file`, `write_file`, `for_each`, `run_command`,
 `ask_user`, `restart_harness`, `spawn_agent`, `shell_parse`, `shell_splice`,
-`shell_execute_harness`. `executeTool(name, args, ctx)`
+`shell_execute_harness`, `wait_background`. `executeTool(name, args, ctx)`
 runs them; file writes go through the journal (`/undo`). Which tools exist in a
 turn: `runToolLoop` filters by `forEach`/`opts.omitTools`/`toolAllowed(mode, name)`.
 `lib/agent/modes.js`: `plan` read-only, `auto` free, `manual` asks for every write and
@@ -2047,6 +2053,37 @@ The harness pushes its lws sockets to control-socket clients; the web console dr
   as `annotateRates` does in the TUI); the pane shows 10 rows at most. Chip: `SOCKS` when the peer port is 9050, else
   `DIRECT`; a red `✗` for a state other than ESTAB.
 - Open: `#pane-network` sits in the right column of `web/console.html` (the 3-pane monitor grid is Reasoning/Tools/Execution).
+
+### Background shells (decided 2026-12-17)
+
+`run_command` with `background: true`, and every foreground `run_command`, is a job of `bgShells`
+(`lib/agent/state.js`, a `BackgroundShells`). This is the shell registry; sub-agents stay in `background-agents.js`.
+
+- **Entry**: `{ id 'bg-N'|'fg-N', kind, command, cwd, startedAt, elapsedMs, state, exitCode, pid, logPath, tailBuffer }`.
+  States: `pending-approval` (no process, no event yet), `running`, `exited`, `killed` (a stop), `failed` (declined,
+  rejected at the shell contract, spawn error). `start`, `list`, `logs`, `stop`, `wait`, `waitAll`, `prune`; `beginFg`
+  registers a command the tool call waits for (`runCommand` gets `onSpawn` and `isStopped`, so `x` kills it).
+- **Contract**: a background job waits for `confirmRun` (`approve`); with `shish --ast-harness` it runs through
+  `runHarness` (`confirmAst`, output teed through `onOutput`), else through `spawnShell` (own session, output appended
+  to the log by the child, so it survives the harness). Logs: `<scratchpad>/shells/bg-N-<ms>.log`; memory keeps the last
+  32 KB. Foreground jobs have no log file (their output is an unlinked scratch file read for the panel).
+- **Events**: a background job that ends (any state) enqueues `{ type: 'shell-exit', id, kind, command, exitCode, state,
+  elapsedMs, logPath, tail, reason }`; foreground ones never. `takeEvents()` hands each out once, in exit order.
+- **Delivery** (never mid-turn): `runPromptTurn` puts pending events in front of the user message (`deliverShellEvents`);
+  idle, `wakeOnShellExit` queues `/bg --notify` with `repl.restoreQueue` (runs at once when idle, after the turn when
+  busy), `runShellExitTurn` then makes the user-role message and runs the tool loop. Many events are one message with
+  the tail lines shared out (`formatShellEvents`). A piped run has no idle prompt: `runToolLoop` waits for the shells
+  (`waitAll({ ack: false })`) before it ends and delivers them as a message; at exit leftovers are killed.
+- **wait_background** `{ ids?: string[], timeout_seconds?: number (default 120, max 600) }`: no ids = every active
+  background job. Returns one block per job (state, exit code, time, log, last lines), `STILL RUNNING` at the timeout.
+  A job returned by a wait is marked delivered: no second notification. The wait is a promise on the loop, other
+  completions still queue. Allowed in plan mode (read-only).
+- **TUI**: `ShellsPanel` owns the input rows like a `choose` dialog (`ChatREPL#openShells`, Down at an empty prompt);
+  the status line shows `❯_ N bg`, reversed while the panel is open. `ChatREPL#requestExit` asks before `/exit`, Ctrl-D,
+  Ctrl-C ×2 or ×3 when jobs run: stop and exit / `detach()` (foreground jobs end, background ones are left) and exit /
+  stay. A signal (SIGTERM) and `/restart` kill the jobs (`killAll` in the cleanup handler) unless detached.
+- **Tests**: `tests/test-background-shells.js` (registry, events, wait, the idle wake-up through a fake client and the
+  real tool loop), `tests/test-shells-pane.js` (panel, Down, exit prompt; needs a terminal: `script -qec ...`).
 
 ### yield_control (decided 2026-12-08)
 

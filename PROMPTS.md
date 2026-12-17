@@ -1346,3 +1346,136 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-17 03:20 - Roman Senn
 
 > Handoff for phalanx-2: finish V10-V19 (`/limits`, settings.json, session.json, groups, read/output limits, docs), then continue with the next self-contained open TODO.md items without asking; coordinate with `phalanx` via SendMessage before touching repl.js; explicit `git add`, no trailers; report at milestones.
+
+## 2026-12-17 08:45 - Roman Senn
+
+> Add background shells to phalanx. Phalanx currently has no background-shell concept: run_command runs synchronously and prints inline. We want behavior equivalent to Claude Code's background task system, integrated into phalanx's TUI and model loop.
+>
+> Read these first for the terminal layer you must build on:
+> - terminal.md (full API docs for lib/terminal/*)
+> - ../qjs-modules/lib/terminal/ (core.js, screen.js, scrollview.js, widgets.js, keys.js, lineeditor.js, style.js, sgr.js, capabilities.js)
+> - lib/tui/ip-pane.js, net-pane.js, quota-pane.js (pane precedents)
+> - lib/agent/shell-contract.js, shell-ui.js, shell-ui-server.js, background-agents.js
+>   (existing shell/agent pieces; background-agents.js is background AGENTS, not shells
+>   — reuse its completion/queue path where it already drives turns)
+>
+> ### 1. Core registry and process management (lib/agent/background-shells.js)
+>
+> - Route through shellRun / shell-contract (confirmAst, approvals) so background
+>   commands still obey the shell contract. A background command that needs
+>   approval must stay in state 'pending-approval' until approved; no completion
+>   event fires until it actually runs and exits.
+> - run_command gets background: true (or & / --bg); returns the job id immediately.
+> - Registry entry: {id, kind: 'bg'|'fg', command, cwd, startedAt, elapsedMs,
+>   state: 'pending-approval'|'running'|'exited'|'killed'|'failed', exitCode, pid,
+>   logPath, tailBuffer}.
+> - Foreground shells are registered too: a synchronous run_command creates a
+>   kind:'fg' entry that is 'running' while it executes and 'exited' when done,
+>   so the panel shows fg and bg jobs in one list. Foreground jobs are driven by
+>   the tool call itself (the model is waiting on the result; no notification
+>   needed), but the user can see and stop them (x).
+> - Operations: start(command, opts) -> id, list(), logs(id), stop(id), wait(id),
+>   waitAll(), prune().
+> - Capture stdout/stderr non-blocking. Tee to BOTH a per-job log file under the
+>   scratchpad AND a bounded in-memory tail ring buffer for the TUI (like tee(1):
+>   full log on disk, tail in memory).
+> - Cleanup on exit: do NOT silently kill. On Ctrl-C (x3) or /exit, if shells are
+>   running, show:
+>       "Background work is running
+>        The following will stop when you exit:"
+>       [list of running shells, truncated commands]
+>       1. Exit and stop tasks   2. Move to background and exit   3. Stay
+>   Keys: 1/2/3 or up/down + Enter to confirm, Esc to cancel. Default: 1.
+> - Keep distinct from lib/agent/background-agents.js.
+>
+> ### 2. Model turn communication — must behave like Claude Code's task
+> ### notifications, not "the model reads a log on the user's next prompt"
+>
+>   a. On child exit (and on user stop / spawn failure), emit a structured event
+>      into the harness command queue:
+>        { type: 'shell-exit', id, kind, command, exitCode, state, elapsedMs,
+>          logPath, tail: bounded tail lines }
+>      Enqueue even when the user is idle — completion must be able to START a
+>      new turn with no user input.
+>
+>   b. Queue discipline: a running turn is never preempted. The event queues
+>      until the current turn ends, then drains between turns and becomes part
+>      of the next turn's model context (user-role attachment/message).
+>
+>   c. Idle wake-up: when the harness is waiting at the prompt with no turn in
+>      flight, the enqueue must wake the turn loop (same path as yield_control)
+>      so a turn starts immediately.
+>
+>   d. Payload the model sees: id, command, state (exited/killed/failed),
+>      exitCode, elapsed, logPath, and a bounded tail (N lines). NOT the full
+>      log inline — the model reads logPath via read_file if it needs more.
+>
+>   e. Exactly-once delivery in exit order; mark each notification delivered so
+>      it is never injected twice. Coalesce multiple completions that pile up
+>      during a long turn into one attachment ("N background shells exited:
+>      ...") with a capped total tail.
+>
+>   f. Killed (x / /bg stop) and spawn-failed jobs also emit events (state
+>      'killed' / 'failed') so the model learns the command didn't complete
+>      normally.
+>
+>   g. Print/non-interactive mode: background jobs are killed on exit (or
+>      awaited) — do not leave notifications undelivered. Define this explicitly
+>      so we don't reproduce the Claude Code -p lost-notification bug.
+>
+> ### 2j. Model can explicitly wait on background tasks
+>
+>   - Expose a model-callable wait operation (tool and/or /bg wait):
+>     wait(ids?, { timeoutMs }) -> blocks until the listed background jobs finish
+>     (or timeout), returns [{id, command, state, exitCode, elapsedMs, logPath,
+>     tail}] (or a timeout marker per still-running id). A wait-all form for
+>     "wait for everything I started".
+>   - Same queue discipline: waiting inside a turn doesn't deadlock the harness
+>     (the wait yields to the turn loop; other completions can still deliver); a
+>     timeout returns what's still running rather than throwing.
+>   - Document the tool name/args in doc/ARCHITECTURE.md and add a test: model
+>     starts a background sleep, calls wait, gets the exit code and tail, and
+>     can read the log.
+>
+> ### 3. TUI panel (bottom panel, modeled on lib/tui/ip-pane.js / net-pane.js / quota-pane.js)
+>
+> - Trigger: Down arrow at an empty prompt opens the shells panel (with the
+>   'N shells' status indicator highlighted).
+> - List view:
+>   - Header: "Background" / "N active shells"
+>   - Row: > bullet + fg/bg marker + truncated command + state (running/exited/...)
+>   - Footer: "↑/↓ to select · Enter to view · x to stop · Esc to close"
+> - Details view (Enter on a row):
+>   - Status, Runtime, full Command (wrapped), and Output.
+>   - Output uses terminal/scrollview.js ScrollView in source mode (setWidth +
+>     pushText) so output grows/wraps correctly and re-wraps efficiently on
+>     terminal resize.
+>   - Footer: "← to go back · Esc/Enter/Space to close · x to stop"
+> - Navigation:
+>   - ↑/↓ move selection; Enter opens details; ← goes back to list from details;
+>     Esc/Enter/Space closes the panel; x stops the selected shell (fg or bg).
+> - Status line indicator when jobs are active (e.g. '2 bg' alongside proxy/spinner).
+> - Use terminal/core's windowSize, decodeKeys, Screen/Region, and the widgets
+>   (boxLines, panel, rule, statusBar, fitTable) as the other panes do.
+>
+> ### 4. Slash command
+>
+>   /bg list | logs <id> | stop <id> | wait <id>   (match lib/commands/index.js registry convention)
+>
+> ### 5. Tests and docs
+>
+> - tests/test-background-shells.js:
+>   - start a sleep, list, logs, stop, wait;
+>   - test the exit-prompt three-way choice (stop tasks / move to background / stay);
+>   - test that shell completion enqueues a notification (and does not interrupt an
+>     in-flight turn);
+>   - prove the idle wake-up path: start a background sleep that exits after ~1s
+>     while the REPL is idle at the prompt with no user input, and assert a new
+>     model turn begins carrying the shell-exit attachment;
+>   - test wait: start a background job, model waits, gets exit code and tail, can
+>     read the log; timeout returns still-running marker;
+>   - test foreground shells appear in the list and can be stopped;
+>   - verify the prompt stays free while jobs run.
+> - Update doc/ARCHITECTURE.md, doc/COMMANDS-PLAN.md, TODO.md.
+>
+> Commit with a GNU-style ChangeLog entry; no Co-Authored-By / Claude-Session trailers.

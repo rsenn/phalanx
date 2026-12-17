@@ -27,6 +27,13 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Y10 Background shells, 2026-12-17** (built, tests green; design in `doc/ARCHITECTURE.md` "Background shells"): registry,
+  exit events with idle wake-up, `wait_background`, `/bg`, the Down panel, the exit prompt. Open, in order: (1) check in a
+  real session after `/restart` (a background `sleep 5` while idle starts a turn; Down panel; `/exit` prompt); (2) a job moved
+  to the background by "Move to background and exit" in harness mode (`shish --ast-harness`) loses its output tee: the log
+  stops at the exit; (3) foreground jobs keep no log file, the panel shows their live tail only; (4) the web console has no
+  jobs view (`/bg` works there as a command); (5) `/restart` kills the shells: carry them over the re-exec.
+
 - **Limits table and small items, 2026-12-17** (DONE, committed; plan and rules in `doc/LIMITS.md`, how to add a limit in
   `doc/ARCHITECTURE.md`): every loop limit and detector is one entry of `lib/agent/limits.js` (`/limits`, `settings.json`
   `limits`, `session.json`); `phalanx-ctl kill|list` state, `run_command background`, grep guard, retry measurement, plugin

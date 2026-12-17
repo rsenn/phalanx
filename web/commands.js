@@ -52,6 +52,7 @@ const SLASH = [
   ["/standby", "/standby [on|off|probe|switch|MODEL|auto]", "the warm standby model", ["on", "off", "probe", "switch", "auto"]],
   ["/config", "/config [set KEY VALUE|unset KEY]", "the global settings", ["set", "unset"]],
   ["/skill", "/skill [NAME [request]|off [NAME]|loaded]", "load a skill into the conversation", ["off", "loaded"]],
+  ["/bg", "/bg [list|logs ID [N]|stop ID|all|wait [ID...] [S]|prune]", "the shell jobs", ["list", "logs", "stop", "stop all", "wait", "prune"]],
   ["/agents", "/agents [list [running|done|failed]|show ID]", "the sub-agents", ["list", "list running", "list done", "list failed", "show"]],
   ["/delegate", "/delegate [on|off|add|remove|pin|ban|unban|good|bad|forget]", "sub-agent delegation", ["on", "off", "add", "remove", "pin", "ban", "unban", "good", "bad", "forget"]],
   ["/bounded", "/bounded [on|off|auto]", "the bounded task guard", ["on", "off", "auto"]],

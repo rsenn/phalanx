@@ -790,7 +790,19 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `background: true` starts the sub-agent without waiting: its result comes
   back as a message (`/agents` lists them, `/agents show agent-N` prints one's task and result; it runs at once, even while the model works), two write jobs never get the
   same files, and the notes of a docs or summary run are checked for cited
-  files that do not exist. The system prompt also names the skills; the
+  files that do not exist.
+
+  **Background shells.** `run_command` with `background: true` returns a shell id (`bg-3`) at once; the job goes through the
+  same approval and shell contract as any command (it waits in `pending-approval` until you say yes) and its output goes
+  to a log file under the session scratchpad. When it ends, the next turn starts with a message holding its id, command,
+  state, exit code, time, log path and last lines, even if you typed nothing: the model reads the log with `read_file`
+  for more. Several that end during a long turn arrive as one message, each exactly once. `wait_background` (tool;
+  `/bg wait`) blocks on chosen jobs or on all of them, returning what ended and what still runs at the timeout. Commands
+  that run in the foreground are listed too (`fg`) and can be stopped. `/bg` lists (`logs ID [N]`, `stop ID|all`,
+  `wait [ID...] [S]`, `prune`); Down at an empty prompt opens the panel while a job runs (Enter shows one job's command and output, `x`
+  stops it, Esc closes); the status line shows `❯_ N bg`. `/exit` or Ctrl-C ×3 with jobs running asks: 1 stop them and
+  exit (default), 2 leave the background ones running and exit, 3 stay. A piped run waits for its shells before it ends.
+  The system prompt also names the skills; the
   model loads one with `load_skill` (the same text as `/skill NAME`).
 - Delegation to another instance: `phalanx --worker --provider gemini
   --root .` starts a worker (it listens like `--listen`, is named
@@ -904,6 +916,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | Keys | What it does |
 | --- | --- |
 | `Esc`, `Ctrl-C` | cancel the running request; Esc ×3 or Ctrl-C ×2 within 2 s (or `/stop`) stops the whole loop and clears the queue (a lone Esc with nothing running is ignored) |
+| `Down` | on an empty prompt while a shell job runs, open the shell jobs panel (`/bg`): ↑/↓ select, Enter details, ← back, `x` stops, Esc/Space close |
 | `Esc Esc` | on an empty line, quit |
 | `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request; on an empty line it sends the whole queue |
 | `Shift-Tab`, `Alt-Tab` | cycle the mode: plan, auto, manual, edits |

@@ -1,5 +1,38 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/background-shells.js: new. BackgroundShells, the registry of
+	shell jobs (bg and fg): states, log file plus bounded tail, exit events,
+	wait, stop, detach.
+	* lib/agent/shell-events.js, lib/agent/shell-turn.js: new. The exit
+	events as one user message, the turn they start by themselves
+	(runShellExitTurn) and the idle wake-up (wakeOnShellExit).
+	* lib/agent/tool-requests.js (runTool): run_command background: true
+	starts a registry job (approval waits in pending-approval), a
+	foreground command is registered and can be stopped; new tool
+	wait_background.
+	* lib/agent/turn.js (runPromptTurn): pending exit events go in front of
+	the prompt.
+	* lib/agent/tool-loop.js (runToolLoop): a piped run waits for its shells
+	before it ends.
+	* lib/run-command.js (runCommand, spawnShell), lib/agent/shell-ast.js
+	(runHarness): onSpawn, isStopped and onOutput hooks.
+	* lib/commands/bg.js, lib/commands/index.js, lib/commands/help-text.js,
+	lib/tui/complete-args.js, lib/boot/repl.js: /bg list, logs, stop, wait,
+	prune; the wake-up and the exit hook are wired.
+	* web/commands.js: The /bg command (shell jobs) is in the slash popup.
+	* lib/tui/chat-repl.js (choose): one dialog at a time, a second question
+	waits for the first.
+	* lib/tui/shells-pane.js, lib/tui/exit-shells.js, lib/tui/chat-repl.js
+	(openShells, requestExit), lib/tui/session-ui.js, lib/tui/keys-help.js:
+	Down at an empty prompt opens the shells panel; /exit and Ctrl-C x3 ask
+	before stopping running shells; "N bg" in the status line.
+	* tests/test-background-shells.js, tests/test-shells-pane.js: new; they
+	cover the harness path, the idle wake-up on a real ChatREPL and the
+	dialog order.
+	* tests/test-commands-registry.js: 57 commands.
+	* README.md, doc/ARCHITECTURE.md, doc/COMMANDS-PLAN.md, TODO.md: the
+	background shells.
+
 	* README.md: usage-baseline --since and --retries, the sub-agent kind,
 	plugin skills, run_command background and the grep guard.
 	* TODO.md: a status entry for the limits work and the small items.
