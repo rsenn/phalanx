@@ -334,7 +334,7 @@ Open decisions (the user):
 ### Agents, peers, providers
 
 - **J5 rest** (H, S) Gemini has no delegation; N waiting `qjsm` processes after N restarts are documented only (no `execve`); a session started before the AF_UNIX fix holds the abstract socket name. Decided: the primary is not told the candidates (token cost).
-- **J6 rest** (H, S) plugin skills (`~/.claude/plugins`) and a skill's `allowed-tools` / `argument-hint` are ignored. Check live: does a small model load the right skill, is the ~15-line list worth its tokens.
+- **J6 rest** (H, S) (DONE 2026-12-17: plugin skills from `~/.claude/plugins/cache/*/*/<newest>/skills` as `plugin:skill`, listed after the user's own in the note; `argument-hint` and `allowed-tools` shown in the loaded message, not enforced) Check live: does a small model load the right skill, is the ~15-line list worth its tokens.
 - **J1** (H, L, after H3 and J3) several conversations in one process; steps in "right now".
 - **J2** (H, M, after J1) `phalanx-ctl -a NAME` and a `multi` NDJSON mode.
 - **J4** (H, L) Claude Code as a provider through headless `claude -p` stream-json. Spike DONE (`doc/PLAN.md` J4); next: a pure-model `ClaudeCodeClient` (Claude's tools off, phalanx's tool format) vs a front-end over Claude's own loop, undecided. Never read the subscription's OAuth token out of `~/.claude/`.

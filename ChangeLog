@@ -1,5 +1,11 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/skills.js (pluginSkillDirs, byVersion, listSkills,
+	skillMessage, skillNotes): skills of Claude Code plugins as plugin:skill
+	(newest version), argument-hint and allowed-tools shown in the loaded
+	message; plugin skills come last in the system-prompt note.
+	* tests/test-skills-plugins.js: new.
+	* TODO.md (J6): progress.
 	* lib/tui/session-ui.js: new; the live UI of the session out of main (status and
 	  pane lines, spinners, panels, network feed helpers, reportLine).
 	* tools/check-expose.js: new; every expose() name must be in scope of main.
