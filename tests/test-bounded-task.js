@@ -27,7 +27,7 @@ for(const header of [
   check(`missing header ${header}`, rendered.includes(header));
 }
 for(const rule of [
-  'Do NOT call `read_file` without `start`/`end`, and do NOT read >120 lines total.',
+  'Do NOT call `read_file` without `start`/`end`, and do NOT read >1500 lines total (at most 400 per call).',
   'Do NOT probe `package.json`, `which`, or `node --input-type=module`.',
   'Use `command` (not `cmd`) in `run_command`.',
   'Round 1: verify anchors only if needed (or go straight to `edit_file`).',
@@ -60,10 +60,10 @@ try {
 // 4. Interceptor clips unbounded read_file, caps >120 lines, normalizes cmd -> command
 const intercept = createBoundedInterceptor();
 const unbounded = createBoundedInterceptor()({ name: 'read_file', args: { path: 'repl.js' } }, 0);
-check('clips an unbounded read_file to the first 120 lines and says so', unbounded.allow === true && unbounded.args.start === 1 && unbounded.args.end === 120 && /showing lines 1-120/.test(unbounded.note) && /start=121/.test(unbounded.note));
+check('clips an unbounded read_file to the first 400 lines and says so', unbounded.allow === true && unbounded.args.start === 1 && unbounded.args.end === 400 && /showing lines 1-400/.test(unbounded.note) && /start=401/.test(unbounded.note));
 
-const overCap = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 200 } }, 0);
-check('refuses >120 line read_file', overCap.allow === false && overCap.nudge.includes('read limit reached'));
+const overCap = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 600 } }, 0);
+check('refuses >400 line read_file', overCap.allow === false && overCap.nudge.includes('read limit reached'));
 
 const boundedRead = intercept({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 60 } }, 0);
 check('allows <=120 line read_file', boundedRead.allow === true);
@@ -80,8 +80,8 @@ check('/tmp guard allows $REPO command', okRepo.allow === true);
 
 // 6. a test file is always readable, and an edit gives the read budget back
 const i2 = createBoundedInterceptor();
-i2({ name: 'read_file', args: { path: 'repl.js', start: 1, end: 120 } }, 0);
-check('budget used up', i2({ name: 'read_file', args: { path: 'repl.js', start: 200, end: 210 } }, 0).allow === false);
+for(let i = 0; i < 4; i++) i2({ name: 'read_file', args: { path: 'repl.js', start: 1 + i * 375, end: 375 + i * 375 } }, 0);
+check('budget used up (1500 lines a turn)', i2({ name: 'read_file', args: { path: 'repl.js', start: 1500, end: 1510 } }, 0).allow === false);
 check('tests/ file exempt from budget', i2({ name: 'read_file', args: { path: 'tests/test-x.js', start: 1, end: 100 } }, 0).allow === true);
 i2({ name: 'edit_file', args: { path: 'repl.js' } }, 1);
 check('edit resets the read budget', i2({ name: 'read_file', args: { path: 'repl.js', start: 200, end: 210 } }, 2).allow === true);

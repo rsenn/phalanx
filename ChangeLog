@@ -1,3 +1,21 @@
+2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
+
+	* doc/LIMITS.md: new; the loop limits and detectors in one table,
+	  layers, /limits, order of work.
+	* TODO.md (V): 19 bounded tasks for it, with tick-boxes.
+	* lib/agent/loop-control.js (createBoundedInterceptor): bounded reads
+	  are 400 lines a call and 1500 a turn (were 120 a turn); unfinishedJob,
+	  jobNudge: a reply with no tool call while the task file (@x.tmp) has
+	  no x.tmp.done is sent back (up to 6 times a turn); announcedAction
+	  also catches offers (`I can edit ...`) and a numbered plan at the end.
+	* lib/agent/outline.js: new; the outline tool lists the definitions of
+	  one file with line numbers.
+	* lib/agent/tool-requests.js, modes.js, direct-edit.js: outline,
+	  400-line bounded clip.
+	* repl.js (runToolLoop): the job nudge.
+	* tests/test-outline.js, tests/test-outline-tool.js, tests/test-
+	  bounded-task.js, tests/test-loop-control.js: cases.
+
 2026-12-16  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/commands/proxy.js: new; /proxy (7831 -> 7758 lines), with

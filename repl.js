@@ -107,7 +107,7 @@ import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
 import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, unfinishedJob, jobNudge, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
 import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from './lib/agent/loop-budget.js';
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
@@ -248,7 +248,7 @@ const USAGE = [
   ["--no-tui", "plain scrolling output instead of the full-terminal interface (input box and status line at the bottom). The TUI is used only when stdin and stdout are a terminal."],
   ["--failsafe", "no system prompt, project scan, file attachment, tool loop or File: auto-write: just the bare conversation."],
   [
-    "--bounded", "enable the bounded task guard (<=120 line read_file cap, cmd->command, bare /tmp guard)"],
+    "--bounded", "enable the bounded task guard (<=400 line read_file cap, cmd->command, bare /tmp guard)"],
   [
     "--mode MODE",
     `what the model may do without asking: ${MODES.join(", ")} (default ${DEFAULT_MODE}). plan: read-only, answers with a plan. auto: nothing asks. manual: every file change and command asks. edits: file changes run, commands ask. Shift-Tab (or Alt-Tab) cycles them.`,
@@ -2835,6 +2835,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   );
 
   let nudges = 0;
+  let jobNudges = 0;
   let graceUsed = 0;
   let reserveAsked = false;
   /* loop guard: calls already made this turn (name+args -> times seen) and
@@ -2975,7 +2976,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       /* A change was asked for, but the model answered in prose (typically by
          printing the "updated" file) without touching anything - qwen2.5-coder
          does this. Send it back to work, up to MAX_NUDGES times. */
-      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE && m.content !== ANNOUNCED_NUDGE).at(-1);
+      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE && m.content !== ANNOUNCED_NUDGE && !/^\(the task file /.test(m.content)).at(-1);
       if(
         shouldNudge({
           request: last?.request ?? last?.content ?? "",
@@ -2990,6 +2991,15 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         nudges++;
         if(!opts.quiet) console.log(note(`nudge: ${NUDGE}`));
         messages.push({ role: "user", content: NUDGE });
+        continue;
+      }
+
+      /* a job from a task file (@x.tmp) whose x.tmp.done is not there yet: the reply is not the end, up to 6 nudges a turn */
+      const openTask = !final && opts.mode !== "plan" && jobNudges < 6 ? unfinishedJob(last?.request ?? last?.content ?? "", result.content, p => fileMode(`${opts.root}/${p}`) !== 0) : "";
+      if(openTask) {
+        jobNudges++;
+        if(!opts.quiet) console.log(note(`nudge: ${openTask} is not marked .done yet (${jobNudges} of 6)`));
+        messages.push({ role: "user", content: jobNudge(openTask) });
         continue;
       }
 

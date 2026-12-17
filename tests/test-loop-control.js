@@ -310,7 +310,7 @@ console.log('test-loop-control: ok');
   for(let i = 0; i < 8; i++) st.round(read, { change: false, hold: true, eager: true });
   ok('an analysis keeps its reads', st.withdrawn() === false);
 
-  ok('READ_ONLY is the three read tools', ['read_file', 'grep', 'list_directory'].every(n => READ_ONLY.has(n)) && READ_ONLY.size === 3);
+  ok('READ_ONLY is the read tools', ['read_file', 'grep', 'list_directory', 'outline'].every(n => READ_ONLY.has(n)) && READ_ONLY.size === 4);
   ok('FEW_TURNS matches the usual wording', FEW_TURNS.test('try to get to the file edits in as few turns as possible') && FEW_TURNS.test('do it in two rounds') && !FEW_TURNS.test('fix the turns counter'));
   /* run_command that only looks counts as a read, and is refused while the reads are withdrawn */
   const { isReadOnlyCommand } = await import('../lib/agent/loop-control.js');
@@ -332,5 +332,13 @@ console.log('test-loop-control: ok');
   ok('third failure trips', gate.result('run_command', bad) === 'run_command');
   ok('the first trip has a grace, the next has none', gate.graceLeft() && (gate.spendGrace(), !gate.graceLeft()));
   ok('after the grace the count starts again', gate.result('run_command', bad) === null && /changes? the approach|Change the approach/.test(stopGateRetryText('run_command')));
+  /* offers, plans, and a job whose task file is not done */
+  const { unfinishedJob } = await import('../lib/agent/loop-control.js');
+  ok('an offer is an announcement', announcedAction('I can edit src/a.c, build and test it.') && announcedAction('Plan:\n1. read the file\n2. edit it\n3. run the tests'));
+  const none = () => false;
+  ok('open task file, short reply: back to work', unfinishedJob('read and execute tasks from @improve-3-x.tmp', 'I can edit X, build, test.', none) === 'improve-3-x.tmp');
+  ok('task file renamed to .done: finished', unfinishedJob('do @improve-3-x.tmp', 'I can edit X', p => p === 'improve-3-x.tmp.done') === '');
+  ok('a question or a block is left alone', unfinishedJob('do @a.tmp', 'Shall I go on?', none) === '' && unfinishedJob('do @a.tmp', 'I am blocked: the test server is down and I need your decision', none) === '');
+  ok('no task file in the prompt: no job', unfinishedJob('fix the bug', 'I can edit X', none) === '');
   console.log('test-loop-control (read withdrawal): ok');
 }
