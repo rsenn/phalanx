@@ -212,6 +212,7 @@ import { updateCtxWindow } from './lib/commands/gateway.js';
 import { exploreEvent, explored, refreshExplored, watchLive, diagnoseModel, refreshRouteQueue, exploreOrder } from './lib/gateway/explore-run.js';
 import { keyScopeCommand, showLikelyRoutes } from './lib/commands/model-key.js';
 import { bootSession } from './lib/boot/session.js';
+import { bootClient } from './lib/boot/client.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -849,9 +850,14 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
-  let cacheKey, restored, envNames, envRestored, realRoot, startRoot, agent, bridgeProc;
+  let client, cacheKey, restored, envNames, envRestored, realRoot, startRoot, agent, bridgeProc, opts, gateway, gatewayHeaders, currentIds, exploreLanes, autoProxyBusy, autoProxyUnreachable, ipSeen, exhaustSeen, ipLimitedAt, ipExploreTimer, AUTO_EXIT_GAP_MS, autoExitAt, autoExitBusy, autoExitBackoff, direct, DIRECT_MIN_MS, DIRECT_RETRY_MS, directBlocked, bypassManaged, rqAt, rqBusy, AVAILABILITY_REFRESH_MS, paceSeen, paceTicks, deepFor, takeover, saveSession, rememberModel, aboutRows, startControl, repl, endpoint, startedAt, confirmRun, wasteSteps, attachStore, saveText;
 
-  const opts = parseArgs(scriptArgs.slice(1));
+  
+
+
+  
+
+  opts = parseArgs(scriptArgs.slice(1));
 
   /* what lib/ reads of the session (lib/session/runtime.js); a name leaves this table when it moves into lib/ */
   expose({
@@ -1020,7 +1026,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)],
   });
 
   if(opts.shellUi) {
@@ -1029,91 +1035,16 @@ async function main() {
     console.log(`shell view: http://127.0.0.1:${opts.shellUi}/`);
   }
   await bootSession();
-  if(opts.provider === "bridge") {
-    try {
-      bridgeProc = await startBridge({ scriptPath: scriptArgs[0], cdpHost: opts.cdpHost, cdpPort: opts.cdpPort, allowPaid: opts.allowPaid });
-    } catch(e) {
-      PrintError(e);
-      exit(1);
-    }
-
-    opts.provider = "openai";
-    opts.label = "bridge";
-    opts.baseUrl = bridgeProc.url;
-    opts.apiKey = "bridge";
-    opts.streamUsage = false; // the bridge emulates OpenAI, extra fields are not checked there
-  }
-
-  let client;
-  try {
-    client = opts.provider === "gemini" ? new GeminiClient(opts) : opts.provider === "openai" ? new OpenAIClient(opts) : new OllamaClient(opts);
-  } catch(e) {
-    PrintError(e);
-    exit(1);
-  }
-
-  /* every request's route and tokens, for /usage, /last and the status line */
-  agent.stats = statsRef = new UsageStats();
-  paneAgent = agent;
-  paneOpts = opts;
-  /* context window of the model that answered last, for the status line */
-
-  if("onPhase" in client) client.onPhase = (name, meta) => setPhase(name, { meta });
-  watchNet(client, "main");
-
-  if("onMeta" in client)
-    client.onMeta = meta => {
-      meta.proxied = proxied(proxyInfo.settings, meta.platform);
-      meta.attempt = usageAttempt;
-      meta.costEst = meta.usage?.cost == null ? estimateCost(opts.label ?? opts.provider, meta.model, meta.usage) : undefined;
-      /* the hops that ran out before this answer: the client's own picks (standby, /model skip) leave them alone for a while */
-      const spentHops = spentModels(meta.trail, meta.routedVia).filter(m => skipModel(m, "ran out in the gateway chain", TRAIL_SKIP_MS, true));
-      if(spentHops.length === 1) emit("failover", `${spentHops[0]} skipped for ${Math.ceil(TRAIL_SKIP_MS / 60000)} min: ran out in the gateway chain`, "warn");
-      else if(spentHops.length > 1) emit("failover", skipSummary({ providers: spentHops, count: spentHops.length, ms: TRAIL_SKIP_MS, reason: "ran out in the gateway chain" }), "warn");
-      /* a platform whose every key ran out for one model: its models that no other platform serves go too, not one by one */
-      const dry = spentPlatforms(meta.trail, meta.routedVia, p => availability?.keyCounts?.get(p) ?? 0);
-      if(dry.length) {
-        let gone = 0;
-        for(const [m, e] of availability?.byModel ?? []) if(e.platforms?.length && e.platforms.every(p => dry.includes(p)) && skipModel(m, `every key of ${dry.join(", ")} ran out`, TRAIL_SKIP_MS, true)) gone++;
-        if(gone) emit("failover", skipSummary({ providers: dry, count: gone, ms: TRAIL_SKIP_MS, reason: "every key ran out", keys: dry.reduce((n, p) => n + (availability?.keyCounts?.get(p) ?? 0), 0) }), "warn");
-      }
-      agent.stats.add(meta);
-      logUsage(client, cacheKey, agent.stats.last());
-      /* a model that mostly fails or is very slow leaves the route for a while */
-      const trip = meta.model && !/^auto(:|$)/.test(meta.model) ? routeBreaker.record(meta.model, meta) : null;
-      if(trip) skipModel(meta.model, trip.reason, trip.ms);
-      /* a failure that no route answered (no routedVia: the gateway had nothing to try, so auto or the pinned name would take the blame
-         of the whole pool) and an exception of our own code say nothing about a model: they are not rated */
-      if(ratings && gatewayRef?.enabled && !(meta.error && (!meta.routedVia || isHarnessError(meta.error)))) {
-        const rid = catalogId(meta.routedVia ?? meta.requested ?? opts.model);
-        ratings.recordResult(rid, { ok: !meta.error, ms: meta.ms, error: meta.error });
-        if(meta.error && !/rate.?limit|429|quota|cooldown|exhaust|too many|credit|limited/i.test(String(meta.error?.message ?? meta.error)))
-          emit(
-            "rating",
-            `${rid} failed a request (${String(meta.error?.message ?? meta.error)
-              .split("\n")[0]
-              .slice(0, 80)}): its rating goes down, now ${rateOf(rid) ?? "-"}`,
-            "warn",
-          );
-      }
-      if(standby.on && standbyHook) standbyHook.refresh().catch(() => {});
-      tui?.drawStatus();
-
-      /* the gateway's quota counters moved, and the model that answered may have another window */
-      gateway?.refresh().then(async () => {
-        if(!meta.error) ctxWindowNow = agent.ctxWindow = (await gateway.effectiveContext(meta, opts.model)) ?? agent.ctxWindow;
-        tui?.drawStatus();
-      });
-    };
+  await bootClient();
 
   /* a freellmapi gateway answers /v1/usage: its extra queries become available */
-  let gateway = null;
+  gateway = null;
 
   /* sticky routing id; a real freellmapi (not the chat-bridge) also gets the task type, a soft bias towards stronger models for agentic turns */
-  const gatewayHeaders = sid => ({ "x-session-id": sid, ...(gateway?.enabled && !gateway.isBridge ? { "x-freellm-task-type": "code" } : {}) });
+  gatewayHeaders = sid => ({ "x-session-id": sid, ...(gateway?.enabled && !gateway.isBridge ? { "x-freellm-task-type": "code" } : {}) });
 
   /* the gateway's upstream proxy and its measured latency; the first probe runs in the background */
-  const currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
+  currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
 
   siblingHook = {
     client: () => client,
@@ -1146,7 +1077,7 @@ async function main() {
    * the verbose view of the async exploration: one live panel per worker lane showing the model it is asking, each
    * request and answer, and the verdict; the panel goes on with the lane's next model and says when the lane is done
    */
-  let exploreLanes = [];
+  exploreLanes = [];
   function resetExploreLanes() {
     for(const L of exploreLanes) L?.pane?.close();
     exploreLanes = [];
@@ -1165,14 +1096,14 @@ async function main() {
    * off by --no-auto-proxy, /proxy auto off and /proxy keyless clear. It does not change the exit address: /proxy exit
    * or /proxy keyless fix does.
    */
-  let autoProxyBusy = false;
-  let autoProxyUnreachable = null;
-  const ipSeen = new Set();
-  const exhaustSeen = new Set();
-  const ipLimitedAt = new Map(); /* platform -> when it was last seen limited per IP address (this session) */
+  autoProxyBusy = false;
+  autoProxyUnreachable = null;
+  ipSeen = new Set();
+  exhaustSeen = new Set();
+  ipLimitedAt = new Map(); /* platform -> when it was last seen limited per IP address (this session) */
 
   /** after the exit address changed: look at the gateway again soon, so the models that are accessible again are reported */
-  let ipExploreTimer = null;
+  ipExploreTimer = null;
 
   /**
    * every keyless provider is exhausted (all their models limited per IP address, so nothing is left to try without a
@@ -1180,37 +1111,37 @@ async function main() {
    * old and the new address and the models that could work again. Their keys go through the proxy first (autoProxy).
    * Off with --no-auto-proxy and /proxy auto off.
    */
-  const AUTO_EXIT_GAP_MS = 10 * 60e3;
-  let autoExitAt = 0;
-  let autoExitBusy = false;
-  const autoExitBackoff = createBackoff({ base: 120000, max: AUTO_EXIT_GAP_MS });
+  AUTO_EXIT_GAP_MS = 10 * 60e3;
+  autoExitAt = 0;
+  autoExitBusy = false;
+  autoExitBackoff = createBackoff({ base: 120000, max: AUTO_EXIT_GAP_MS });
 
-  const direct = (directTrials = new Map());
-  const DIRECT_MIN_MS = 90e3;
-  const DIRECT_RETRY_MS = 30 * 60e3;
-  const directBlocked = new Map();
-  const bypassManaged = new Set();
+  direct = directTrials = new Map();
+  DIRECT_MIN_MS = 90e3;
+  DIRECT_RETRY_MS = 30 * 60e3;
+  directBlocked = new Map();
+  bypassManaged = new Set();
 
   /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
-  let rqAt = 0;
-  let rqBusy = false;
+  rqAt = 0;
+  rqBusy = false;
   /**
    * the pace time of a limited model runs out: say so when it does (not only when something looks at the gateway
    * again), then look at the gateway, which reports the models that are usable again or still limited
    */
-  const AVAILABILITY_REFRESH_MS = 60000;
-  const paceSeen = new Set();
-  let paceTicks = 0;
+  AVAILABILITY_REFRESH_MS = 60000;
+  paceSeen = new Set();
+  paceTicks = 0;
   /**
    * tier 1 of the exploration (a synthetic compacted context sized to the model's window, lib/gateway/probe-context.js) runs for
    * the 30 best rated of `ids` only: it costs several thousand tokens per model, and verified results are kept
    */
-  const deepFor = ids => {
+  deepFor = ids => {
     const top = new Set(sortByRating(ids).slice(0, 30));
     return id => (top.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
   };
 
-  const takeover = { busy: false, gate: null, declined: new Map() };
+  takeover = { busy: false, gate: null, declined: new Map() };
   takeoverHook = { hold: msgs => (msgs === agent.messages ? takeover.gate : null) };
 
   /* provider failover: a route that refuses (bad key), is out of quota or down is cooled down and the request
@@ -1431,11 +1362,11 @@ async function main() {
     }
   }
 
-  const saveSession = () => (agent.store.save(agent.messages, agent.baseMessageCount), persistState());
+  saveSession = () => (agent.store.save(agent.messages, agent.baseMessageCount), persistState());
 
   /* context window of the model, for the status line */
   /* the model a /model command picked outlives the process: the next start of this session goes on with it unless --model is given */
-  const rememberModel = () => saveSessionState(cacheKey, { model: opts.model });
+  rememberModel = () => saveSessionState(cacheKey, { model: opts.model });
  /* a direct provider: --num-ctx is the size the history is kept under */
   await updateCtxWindow();
 
@@ -1446,13 +1377,13 @@ async function main() {
     pipe?.close();
     return out || null;
   })();
-  const aboutRows = () =>
+  aboutRows = () =>
     aboutRowsOf({ opts, commit, endpoint, gateway, remote: !!control, root: shortPath(realpath(opts.root)[0] ?? opts.root), logPath: shortPath(agent.log.path), modeInfo: MODE_INFO, file });
   /* the control socket (--listen, /remote-control), see startControl() */
-  let startControl;
+  
 
   /* full-terminal layout when a person types into a terminal */
-  let repl;
+  
   /* keys typed while the terminal was asked what it can do, fed to the editor once it exists */
   let typeahead = "";
   let caps = null;
@@ -1474,8 +1405,7 @@ async function main() {
     tui.start();
   }
 
-  const endpoint =
-    opts.provider === "gemini" ? "generativelanguage.googleapis.com" : opts.provider === "openai" ? client.baseUrl.replace(/^https?:\/\//, "").replace(/\/v1$/, "") : `${opts.host}:${opts.port}`;
+  endpoint = opts.provider === "gemini" ? "generativelanguage.googleapis.com" : opts.provider === "openai" ? client.baseUrl.replace(/^https?:\/\//, "").replace(/\/v1$/, "") : `${opts.host}:${opts.port}`;
   if(tui) {
     showBanner();
   } else {
@@ -1531,12 +1461,12 @@ async function main() {
   // /reset clears conversation history, not the auto-loaded project scan.
   agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
   saveSession();
-  const startedAt = Date.now();
+  startedAt = Date.now();
 
   /* asked per call, so a mode change (Shift-Tab) applies to the next one */
   /* tools the user allowed for the rest of the session ("Yes, always") */
 
-  const confirmRun = cmd =>
+  confirmRun = cmd =>
     needsApproval(opts.mode, "run_command")
       ? approve("run_command", "$ run_command", cmd, "Run this command?", ["Yes, run it once", "Yes, and every command this session without asking", "No"])
       : Promise.resolve(true);
@@ -1571,7 +1501,7 @@ async function main() {
    or the turn completed normally. 3 such steps without progress triggers
    a warning; 15 total steps without completing also triggers a warning.
    The counter lives in a module‑level let so it survives across turns. */
-  let wasteSteps = 0; /* { number of consecutive steps without progress } */
+  wasteSteps = 0; /* { number of consecutive steps without progress } */
 
   /* the git pane's text, colored */
   async function refreshGit() {
@@ -1589,7 +1519,7 @@ async function main() {
     })
   );
   /* images and audio for the next prompt: Ctrl-V and a pasted path put a label in the line (doc/MODALITIES.md) */
-  const attachStore = new AttachStore();
+  attachStore = new AttachStore();
   const keep = (a, what) => {
     if(!a || a.error) {
       console.log(note(a?.error ?? "no image in the clipboard (wl-paste or xclip needed)", "warn"));
@@ -1761,7 +1691,7 @@ async function main() {
   setCompactHook(compactNow);
 
   /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */
-  const saveText = (text, suffix, what) => {
+  saveText = (text, suffix, what) => {
     const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
     const path = `${getcwd()[0]}/${ts}-${sessionName(opts).replaceAll(/[:/]/g, "-")}-${suffix}.txt`;
     const f = fopen(path, "w");

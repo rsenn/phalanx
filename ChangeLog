@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/client.js: new; bootBridge, bootClient out of main.
+	* tools/hoist-main.js: new; main declares its expose()d locals up front, so
+	  lib/ boot code can read them before main reaches their old declaration.
 	* lib/boot/session.js: new; bootSession (session state, scratch dir, env,
 	  agent, bridge) out of main.
 	* tools/wrap-phase.js: new; wraps a run of main's statements into one function
