@@ -1,5 +1,12 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/explore-run.js (exploreOrder): availability was not
+	declared (ReferenceError); read from runtime.
+
+	* lib/tui/tui.js, lib/tui/chat-repl.js: import quickjs:util and
+	quickjs:repl (Node builtins on Bun).
+	* tests/test-exploration.js: probeCells was declared twice.
+
 	* lib/agent/turn-record.js, tool-loop.js (runToolLoop), lib/session/persist.js
 	(appendTurn, readTurns, logTurn, turnsPath, trimLogs): every tool loop writes
 	a row to turns.jsonl (edits, verified, nudges, stop reason, tokens, task

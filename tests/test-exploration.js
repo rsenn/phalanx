@@ -58,7 +58,7 @@ import { isTransientProbe } from '../lib/gateway/exploration.js';
   chk('busy is shown as a warning, not a cross', /busy/.test(probeBrief(ex, 'm')) && !/✗/.test(probeBrief(ex, 'm')));
 }
 
-import { probeCells, costText } from '../lib/gateway/exploration.js';
+import { costText } from '../lib/gateway/exploration.js';
 {
   const chk = (w, ok) => { if(!ok) throw new Error(`test-exploration: ${w}`); };
   const plain = s => s.replace(/\x1b\[[0-9;]*m/g, '');
