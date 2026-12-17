@@ -8,13 +8,14 @@ const check = (what, ok) => {
 const names = commands.map(c => c[0]);
 const at = n => names.indexOf(n);
 
-check('55 commands', names.length === 55);
+check('56 commands', names.length === 56);
 check('names are unique', new Set(names).size === names.length);
-check('exit is tried first', at('exit') === 0);
+const pick = p => commands.find(c => c[1](p))?.[0];
+check('limits and exit come first', at('limits') === 0 && at('exit') === 1);
+check('/limits x', pick('/limits x') === 'limits');
 check('usage before usageHistory', at('usage') < at('usageHistory'));
 check('contextTools before contextArg', at('contextTools') < at('contextArg'));
 check('contextAll after contextArg, excluded there', at('contextAll') > at('contextArg'));
-const pick = p => commands.find(c => c[1](p))?.[0];
 check('/usage history is taken by usage', pick('/usage history') === 'usage');
 check('/model x', pick('/model x') === 'model' && pick('-m x') === 'model');
 check('/context all', pick('/context all') === 'contextAll');

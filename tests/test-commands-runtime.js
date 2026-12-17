@@ -15,10 +15,11 @@ const table = /expose\(\{([\s\S]*?)\n  \}\);/.exec(repl)?.[1] ?? '';
 const exposed = new Set([...table.matchAll(/(\w+): \[\(\) =>/g)].map(m => m[1]));
 check('the expose table is found and not empty', exposed.size > 40);
 
-const [files] = os.readdir('lib/commands');
+const dirs = ['lib/commands', 'lib/agent/turn.js'];
+const list = dirs.flatMap(d => (d.endsWith('.js') ? [d] : os.readdir(d)[0].filter(x => x.endsWith('.js')).map(f => `${d}/${f}`)));
 let n = 0;
-for(const f of files.filter(x => x.endsWith('.js'))) {
-  const text = std.loadFile(`lib/commands/${f}`);
+for(const f of list) {
+  const text = std.loadFile(f);
   const used = [...text.matchAll(/const \{([^}]*)\} = runtime;/g)].flatMap(m => m[1].split(',').map(s => s.trim()).filter(Boolean));
   const direct = [...text.matchAll(/(?<![/\w])runtime\.(?!js\b)(\w+)/g)].map(m => m[1]);
   if(used.length || direct.length) check(`${f} imports runtime`, /import \{ runtime \} from '\.\.\/session\/runtime\.js';/.test(text));

@@ -184,6 +184,7 @@ import { isQuickJsProject } from './lib/project/reference-files.js';
 import { cmdStandby } from './lib/commands/routing.js';
 import { cmdEach } from './lib/commands/project.js';
 import { runSlashCommand } from './lib/commands/index.js';
+import { runShellTurn, runPromptTurn } from './lib/agent/turn.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6361,7 +6362,7 @@ async function main() {
     usageSession: [() => usageSession, v => (usageSession = v)],
     explored: [() => explored],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys],
   });
 
   const runLineNow = async line => {
@@ -6408,60 +6409,13 @@ async function main() {
       return;
     }
 
-    /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-
-    /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
-
-    /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-
-    /* /budget [N|off]: the token budget of this run (--token-budget) */
-
     if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
     if(prompt === "/standby" || prompt.startsWith("/standby ")) {
       if((await cmdStandby(prompt)) !== 'fall') return;
     }
 
-    /* /context usage: where the model's window goes, as a grid and a table per category */
-
-    /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-
-    if(prompt.startsWith("!")) {
-      const cmd = prompt.slice(1).trim();
-      if(!cmd) return;
-
-      const { output, status, timedOut } = await runCommand(cmd, { cwd: opts.root });
-      console.log(note(`exit ${status}${timedOut ? ", timed out" : ""}`));
-      console.log(output || "(no output)");
-
-      /* Send the output to the model as a tool result, explicitly telling it
-         which command was run and that its output (stdout+stderr, merged)
-         now follows, so it can react to it. */
-      const turnMsg = { role: "user", content: prompt };
-      agent.messages.push(turnMsg);
-      agent.messages.push({
-        role: "tool",
-        name: "run_command",
-        toolCallId: "!-user",
-        content: `The user ran the shell command: ${cmd}\nIts output (stdout and stderr merged) follows:\n\n${output || "(no output)"}`,
-      });
-      agent.log.toolResults(`$ ${cmd}\n${output || "(no output)"}`);
-
-      /* The command output is now in the conversation as a tool result, so
-         run a model round right away and let it react to it. */
-      let reply;
-      try {
-        reply = await runToolLoop(client, agent.messages, opts, agent.log, confirmRun, askUser, agent.abortRef, forEach);
-      } catch(e) {
-        PrintError(e);
-        /* the command ran and its output was shown: it stays in the conversation, only the failed reaction goes */
-        repairTurn(agent.messages, turnMsg, { sideEffects: true, reason: e.message });
-        saveSession();
-        return;
-      }
-      saveSession();
-      return;
-    }
+    if(prompt.startsWith("!")) return void (await runShellTurn(prompt, client));
 
     /* any other / command is unknown: say so instead of sending it to the model */
     if(prompt.startsWith("/")) {
@@ -6469,119 +6423,7 @@ async function main() {
       return void console.log(red(`error: unknown command "/${cmd}" - type /help for available commands`));
     }
 
-    if(opts.failsafe) {
-      agent.log.prompt(prompt, []);
-
-      const turnMsg = { role: "user", content: prompt };
-      agent.messages.push(turnMsg);
-
-      let reply;
-      try {
-        ({ content: reply } = await chatRound(client, agent.messages, opts, agent.abortRef));
-      } catch(e) {
-        PrintError(e);
-        rollbackTurn(agent.messages, turnMsg); // don't leave a dangling/partial turn behind
-        return;
-      }
-
-      agent.messages.push({ role: "assistant", content: reply });
-      agent.log.reply(reply, client.model);
-      saveSession();
-      return;
-    }
-
-    const effectivePrompt = prompt;
-
-    const { text: withFiles, attached, fingerprints } = attachFiles(effectivePrompt, opts.root, agent.fileExchange, ctxWindowNow ?? opts.numCtx, agent.messages);
-    agent.log.prompt(effectivePrompt, attached);
-
-    let finalText = withFiles;
-    if(looksLikeBindingPrompt(effectivePrompt)) {
-      const { text: bindingText, attached: bindingAttached } = bindingContext(opts.root);
-      if(bindingText) {
-        console.log(note(`attached binding reference: ${bindingAttached.join(", ")}`, "attach"));
-        finalText = `${finalText}\n\n${bindingText}`;
-      }
-    }
-
-    /* a route with a day limit: the files the prompt names go in whole, the model needs no read rounds for them */
-    if(requestWindow()) {
-      const att = namedFiles(effectivePrompt, opts.root);
-      if(att.files.length) {
-        finalText += att.block;
-        console.log(note(`attached whole, the route has a day limit: ${att.files.map(f => f.path).join(", ")}${att.skipped.length ? ` (too big: ${att.skipped.join(", ")})` : ""}`, "attach"));
-      }
-    }
-
-    const slices = namedSlices(effectivePrompt, opts.root);
-    if(slices.slices.length) {
-      finalText += slices.block;
-      console.log(note(`attached the named line ranges: ${slices.slices.map(s => `${s.path}:${s.start}-${s.end}`).join(", ")}`, "attach"));
-    }
-
-    /* a small model told only "every function" tends to narrate a plan or
-       start doing them one by one in a single context - say how to do it */
-    if(opts.mode === "plan") finalText += PLAN_NOTE;
-    /* only for a change that repeats: a request to look, gather or explain "all of them" is not a batch edit */
-    const repeatsJob = opts.mode !== "plan" && repeatsChange(effectivePrompt);
-    if(repeatsJob) console.log(note("added to the prompt: use for_each for a repeated job"));
-    if(repeatsJob)
-      finalText +=
-        "\n\n(This job repeats over many things: list ALL of the items the request names (e.g. every function declared in the header - not only the files attached above) and call for_each once - do not do them yourself one by one, and do not just describe a plan.)";
-
-    /* a bare `continue` after earlier tool work: a status line and a short round budget, not the whole loop again */
-    const status = isBareContinue(effectivePrompt) ? continueStatus(agent.messages, WRITE_TOOLS) : "";
-    if(status) {
-      finalText += `\n\n${status}`;
-      console.log(note(`continue: at most ${limitsFor(opts)("continueRounds")} rounds, status of the earlier work added`));
-    }
-
-    const turnMsg = { role: "user", content: finalText, request: effectivePrompt, attachedFiles: fingerprints };
-    const attachments = attachStore.take(effectivePrompt);
-    if(attachments.length) {
-      turnMsg.attachments = attachments;
-      const cache = loadModalities();
-      for(const kind of new Set(attachments.map(a => a.kind)))
-        if(modalityOf(cache, opts.model, kind) === false) console.log(note(`${opts.model} is not known to take ${kind} input; sent anyway`, "warn"));
-    }
-    elideOldTurns(agent.messages); // the results of turns before the last one are stubs from here on
-    agent.messages.push(turnMsg);
-
-    let reply;
-    const writesBefore = writeCount;
-    try {
-      const direct = directEdit(
-        effectivePrompt,
-        opts,
-        TOOLS.map(t => t.name),
-      );
-      if(direct && !opts.quiet) console.log(note(`direct edit task: ${direct.tools.length} tools, at most ${direct.opts.maxRounds} rounds`));
-      reply = await runToolLoop(
-        client,
-        agent.messages,
-        direct?.opts ?? (status ? { ...opts, maxRounds: Math.min(opts.maxRounds, limitsFor(opts)("continueRounds")) } : opts),
-        agent.log,
-        confirmRun,
-        askUser,
-        agent.abortRef,
-        forEach,
-      );
-    } catch(e) {
-      if(e.stopped || stopRequested) console.log(note(`stopped (${stopKeys}): the loop was interrupted`, "warn"));
-      else PrintError(e);
-      /* a turn that changed files or ran commands keeps its finished rounds (the model must know), anything else goes whole */
-      const ran = agent.messages.slice(Math.max(0, agent.messages.indexOf(turnMsg))).some(m => m.role === "tool" && m.name === "run_command");
-      if(repairTurn(agent.messages, turnMsg, { sideEffects: writeCount > writesBefore || ran, reason: e.message }) === "kept")
-        console.log(dim("the finished tool rounds of this turn stay in the conversation"));
-      return;
-    }
-
-    const written = await applyFileBlocks(reply, opts.root, agent.sentFiles, agent.fileExchange);
-    agent.log.modified(written);
-    const scratch = scratchFiles(agent.messages.slice(Math.max(0, agent.messages.indexOf(turnMsg))));
-    if(scratch.length) console.log(note(`scratch file${scratch.length === 1 ? "" : "s"} left in the project root: ${scratch.join(", ")} (delete ${scratch.length === 1 ? "it" : "them"} unless wanted)`, "warn"));
-    saveSession();
-    if(split.mode === "git") await refreshGit();
+    return void (await runPromptTurn(prompt, client));
   };
 
   /* the git pane's text, colored */
