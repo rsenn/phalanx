@@ -1,5 +1,7 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-config.js: new; settings.json types, the env file, system.md.
+	* TODO.md (G4, P5): progress.
 	* lib/agent/grep-guard.js: new; a plain recursive grep gets timeout 15
 	and head -200, with a note in the output.
 	* lib/agent/tool-requests.js (run_command): uses it.

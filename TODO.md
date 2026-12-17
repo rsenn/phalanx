@@ -190,7 +190,7 @@ Open decisions (the user):
 - **P4 Session management** (design in `doc/ARCHITECTURE.md` "Sessions"): the `--resume` temp file stays (it carries `allowPaid`
   and the `--no-*` switches); not tried in a real terminal with a model; `/sessions prune 7` never ran against the 147 `auto-*` directories (first use by the user).
 - **P5 Loop control** (design in `doc/ARCHITECTURE.md`): fuzzy rules for `grep` and `list_directory` if such loops show up; an
-  optional `done` tool for models that call tools reliably; `--max-stale` is not saved in `session.json`.
+  optional `done` tool for models that call tools reliably. (`--max-stale` is saved in `session.json` since 2026-12-17.)
 - **P6 `/stop` hint** counts queued prompts and sub-agents only, not the turn's remaining tool rounds or delegated peer runs
   (`lib/tui/chat-repl.js:459-465`, `lib/tui/keys-help.js:51`).
 
@@ -309,7 +309,7 @@ Open decisions (the user):
 
 - **G1 rest** (H, S each) more events: learned cooldowns, rating moves of 10+, key quota, quota stand-in replaced, keyless fix steps, provider status changes, standby as sub-agent.
 - **G2** (H, M) read `quota.jsonl` back (trend for `/gateway forecast` and B4); mark preloaded quota as stale in the status bar.
-- **G4** (H, M) config cleanup: briefs to the cache, restore the `/model` cycle position, `/rename` moves session files, migrate old `<model>.json/.log`, debug logs out of the cwd, tests for `lib/session/session-cache.js` and the env parser.
+- **G4** (H, M) config cleanup: briefs to the cache, restore the `/model` cycle position, `/rename` moves session files, migrate old `<model>.json/.log`, debug logs out of the cwd, tests for `lib/session/session-cache.js` and the env parser (DONE 2026-12-17: `tests/test-session-cache.js`, `tests/test-config.js`).
 - **G6** (H, M) verbose panels and net-pane labels for local-model calls (`/handoff`, `/compact`, `/handoff-model`, `/each`); cap the `/brief` panel.
 
 ### Terminal UI
