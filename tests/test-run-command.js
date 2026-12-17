@@ -63,3 +63,15 @@ console.log('test-run-command: cd hint ok');
 }
 if(fails) throw new Error(`${fails} failed`);
 console.log('test-run-command: detached ok');
+
+/* background: the call returns at once, the log fills later */
+{
+  const { backgroundScript } = await import('../lib/run-command.js');
+  const log = `/mnt/data/tmp/phalanx-bg-test-${Date.now()}.log`;
+  const t0 = Date.now();
+  const bg = await runCommand(backgroundScript('sleep 0.3; echo done-bg', log), { cwd: '/tmp' });
+  const [pid, file] = bg.output.trim().split(' ');
+  eq('background returns at once', [Date.now() - t0 < 250, /^\d+$/.test(pid), file], [true, true, log]);
+  await runCommand('sleep 0.6');
+  eq('background log', (await runCommand(`cat '${log}'; rm -f '${log}'`)).output, 'done-bg\n');
+}

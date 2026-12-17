@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-requests.js (run_command), lib/run-command.js
+	  (backgroundScript): `background: true` starts the command detached and
+	  returns its pid and a log file; the timeout hint names it.
+	* tests/test-run-command.js: background.
+	* TODO.md (X2): progress.
 	* repl.js (HELP_TEXT, HELP_SECTIONS, completeArgs, saveSession): /limits;
 	  session.json keeps maxStale and the session limits; the bounded caps,
 	  read limits, context budget and compact hint read the table.
