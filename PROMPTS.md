@@ -1479,3 +1479,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > - Update doc/ARCHITECTURE.md, doc/COMMANDS-PLAN.md, TODO.md.
 >
 > Commit with a GNU-style ChangeLog entry; no Co-Authored-By / Claude-Session trailers.
+
+## 2026-12-17 09:40 - Roman Senn
+
+> In the Web UI we got duplicate reasoning panes..  and reasoning panes which are interrupted after showing the first word..

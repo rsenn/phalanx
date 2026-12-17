@@ -651,6 +651,12 @@ function activity(v, ev) {
 
   /* a redraw of a live panel (same id) is not a new block: the answer keeps streaming into its pane */
   if(aside) {
+    /* the TUI's "reasoning" panel repeats the reasoning stream; drawn only when no stream was seen this turn (a client
+       attached mid-turn: the panel holds the reasoning so far), and then the stream stays out of it */
+    if(phase == "panel" && /^\W*reasoning/i.test(String(ev.title ?? "").replace(/\x1b\[[0-9;]*m/g, ""))) {
+      if(v.rsSeen) return;
+      v.rsPanel = ev.id;
+    }
     if(!(ev.id && v.panels.has(ev.id))) v.cur = null;
     return phase == "panel" ? panelBlock(v, ev) : mon(v, "tnote", noteHtml(ev.text));
   }
@@ -663,6 +669,10 @@ function activity(v, ev) {
     v.reqs = 0;
   } // attached mid-turn: time from the first event seen
   renderSessions();
+
+  if(phase == "request") v.rsSeen = v.rsPanel = null;
+  if(phase == "reasoning" && v.rsPanel && v.panels.has(v.rsPanel)) return;
+  if(phase == "reasoning") v.rsSeen = true;
 
   if(phase == "reasoning" || phase == "answer") {
     /* a stream that opens with nothing (a turn that only calls tools) makes no empty pane */

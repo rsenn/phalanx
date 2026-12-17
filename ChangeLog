@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (live event handler): Reasoning is shown once, as the
+	streamed box; the TUI's reasoning panel no longer repeats it or cuts the
+	box off after the first word. A client that attaches mid-turn still gets
+	the reasoning so far, from the panel.
+
 	* lib/gateway/explore-run.js (exploreOrder): availability was not
 	declared (ReferenceError); read from runtime.
 

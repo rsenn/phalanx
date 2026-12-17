@@ -95,10 +95,13 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
 - Tests: `qjsm tests/test-NAME.js`; a test that needs a terminal says so and is run as
   `script -qec "qjsm tests/test-NAME.js" /dev/null`. A change is not done until the tests that touch it pass; a new
   behaviour gets a test.
+- Build directory: always `build/<host-triplet>/` (today `build/x86_64-linux-gnu`), never plain `build/`. Every
+  `cmake -S . -B ...` and `cmake --install ...` below uses `build/$(gcc -dumpmachine)`; a bare `-B build` litters
+  `build/` with a second tree.
 - Every changeset (any file listed under ChangeLog above, `web/` included) ends with a reinstall and a restart of the
-  web server, without asking: `cmake -S . -B build && sudo -n cmake --install build && sudo -n sv restart phalanxd`
+  web server, without asking: `cmake -S . -B build/$(gcc -dumpmachine) && sudo -n cmake --install build/$(gcc -dumpmachine) && sudo -n sv restart phalanxd`
   (the install tree is root-owned; passwordless sudo). Then say that running TUI sessions still need `/restart`.
-- After a change under `lib/` or `repl.js` that a running session should get: run `cmake -S . -B build && cmake --install build`
+- After a change under `lib/` or `repl.js` that a running session should get: run `cmake -S . -B build/$(gcc -dumpmachine) && cmake --install build/$(gcc -dumpmachine)`
   here (`CMakeLists.txt`: installs `repl.js`, `ctl.js` and `lib/` with the qjs-lws import prefix stripped; finds qjs-lws, else clones and builds it, `BUILD_QJS_LWS`), then `/restart` the session. A
   running session keeps the code it started with.
 - Keyboard table: a new or changed key goes in `lib/tui/keys-help.js` (`KEY_SECTIONS`); the README block is made from
