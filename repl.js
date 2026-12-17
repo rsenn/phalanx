@@ -218,6 +218,7 @@ import { bootModels } from './lib/boot/models.js';
 import { bootResume } from './lib/boot/resume.js';
 import { bootStart } from './lib/boot/start.js';
 import { bootApprovals } from './lib/boot/approvals.js';
+import { bootRepl } from './lib/boot/repl.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -855,6 +856,7 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+
   let keep;
 
   let typeahead;
@@ -1039,7 +1041,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook, v => (providerHook = v)],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError, v => (skipError = v)], skipRetryMs: [() => skipRetryMs, v => (skipRetryMs = v)], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun, v => (confirmRun = v)], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore, v => (attachStore = v)], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows, v => (aboutRows = v)], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT], typeahead: [() => typeahead, v => (typeahead = v)], statusLines: [() => statusLines], keep: [() => keep, v => (keep = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError, v => (skipError = v)], skipRetryMs: [() => skipRetryMs, v => (skipRetryMs = v)], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun, v => (confirmRun = v)], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore, v => (attachStore = v)], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys, v => (stopKeys = v)], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText, v => (saveText = v)], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources, v => (instantSources = v)], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows, v => (aboutRows = v)], startControl: [() => startControl, v => (startControl = v)], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT], typeahead: [() => typeahead, v => (typeahead = v)], statusLines: [() => statusLines], keep: [() => keep, v => (keep = v)],
   });
 
   if(opts.shellUi) {
@@ -1069,235 +1071,7 @@ async function main() {
 
   await bootApprovals();
 
-  repl = new ChatREPL(opts.model, reportLine, opts.root, () => (agent.abortRef.current?.() ?? false) || abortSubAgents(), sessionFile(cacheKey, "history"));
-  repl.onAttachClipboard = () => keep(readClipboardImage());
-
-  /* the suggestion survives a restart: kept in the session directory until the next prompt is sent or Tab takes it */
-  const suggestFile = sessionFile(cacheKey, "suggestion.txt");
-  repl.onPrefillChange = text => {
-    try {
-      const f = fopen(suggestFile, "w");
-      f?.puts(text);
-      f?.close();
-    } catch(e) {}
-  };
-  const kept = (loadFile(suggestFile) ?? "").trim();
-  /* no saved suggestion (the yield came before they were saved): the last turn ended in yield_control, take its prompt */
-  const lastMsg = agent.messages.at(-1);
-  const yieldCall =
-    lastMsg?.role === "tool" && lastMsg.name === "yield_control"
-      ? agent.messages.findLast(m => m.role === "assistant" && (m.toolCalls ?? m.tool_calls ?? []).some(tc => tc.id === lastMsg.toolCallId))
-      : null;
-  const fromYield = String((yieldCall?.toolCalls ?? yieldCall?.tool_calls ?? []).find(tc => tc.id === lastMsg.toolCallId)?.args?.suggested_next_prompt ?? "").trim();
-  if(kept || fromYield) repl.setPrefill(kept || fromYield);
-  repl.onAttachPath = path => keep(readAttachmentFile(path), path.split("/").pop());
-
-  /* the model of the last /model command of this session, unless --model names one now (an uninstalled ollama model is dropped) */
-  const lastModel = loadSessionState(cacheKey).model;
-  if(lastModel && !opts.modelGiven && lastModel !== opts.model && (opts.provider !== "ollama" || (ollamaModels() ?? []).some(m => m === lastModel || `${m}:latest` === lastModel))) {
-    opts.model = client.model = lastModel;
-    repl.setPromptName(lastModel);
-    control?.update({ model: lastModel });
-    await updateCtxWindow();
-    console.log(note(`model: ${opts.provider}/${lastModel} - the last /model of this session`));
-  }
-
-  /* the /model pattern of the last run of this session */
-  const lastPattern = loadSessionState(cacheKey).modelPattern;
-  if(envRestored.length) console.log(note(`environment from the session (not set in this shell): ${envRestored.map(n => `${n}=${maskValue(n, getenv(n))}`).join(", ")}`, "resume"));
-  if(restored.length)
-    console.log(
-      note(
-        `settings of the last run of this session: ${restored.map(k => `${k}=${k === "verbose" ? ui.verbose : opts[k]}`).join(", ")} (the command line wins; /sessions lists the saved ones)`,
-        "resume",
-      ),
-    );
-  if(lastPattern) console.log(dim(`last /model pattern of this session: ${lastPattern} (/model ${lastPattern} cycles it)`));
-
-  /* commands that only flip a flag or show something do not wait for the running request: typed while the
-     model works they act at once (output goes straight to the transcript, not into a panel, because a panel
-     captures stdout and would swallow the streamed reply). Piped input keeps its order. */
-  if(!piped) {
-    const GATEWAY_VIEW = /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models))?(\s|$)/;
-    const INSTANT = [
-      GATEWAY_VIEW,
-      /^\/budget(\s|$)/,
-      /^\/usage\s+history(\s|$)/,
-      /^\/events(\s|$)/,
-      /^\/verbose(\s|$)/,
-      /^\/split(\s|$)/,
-      /^\/(mouse|stream|diff|log|view|export|context)(\s|$)/,
-      /^\/(remote-control|listen)(\s|$)/,
-      /^\/run\s/,
-      /^\/(model|provider)$/,
-      /^\/(fallback|handoff-model)(\s|$)/,
-      /^\/route(\s+list)?$/,
-      /^\/brief\s+show$/,
-      /^\/proxy(\s+(on|off|keyless))?$/,
-      /^\/(help|keys|shortcuts|status|usage|about|uptime|tools|mode|last|requests)(\s|$)/,
-      /^\/gateway(\s+(usage|providers|keys|forecast|quota|limits|limited|models)\b.*)?$/,
-      /^\/standby(\s+(on|off))?$/,
-      /^\/bounded(\s+(on|off|auto))?$/,
-      /^\/delegate(\s+(on|off|add|remove|pin)\b.*)?$/,
-      /^\/agents(\s|$)/,
-      /^\/config(\s+(set|unset)\b.*)?$/,
-      /^\/skill(\s+loaded)?$/,
-      /^\/rename(\s|$)/,
-      /^\/queue(\s|$)/,
-      /^\/(context|files)(\s|$)/,
-      /^\/system$/,
-      /^\/cd(\s|$)/,
-      /^\/model\s+list\b/,
-      /^\/model\s+health\b/,
-      /^\/model\s+(skip|unskip)(\s|$)/,
-      /^\/(theme|sessions|env)(\s|$)/,
-    ];
-    instantSources = INSTANT.map(re => re.source);
-    repl.immediate = line => INSTANT.some(re => re.test(line.trim()));
-    /* a /gateway view typed while the model works goes to the background report, the rest runs as it is */
-    repl.onImmediate = line => (GATEWAY_VIEW.test(line.trim()) ? reportLine(line) : runLine(line));
-    repl.getModel = () => opts.model;
-  }
-
-  if(tui) {
-    repl.tui = tui;
-    repl.pagerHeader = (cols, label) => gradientRule(cols, label);
-    repl.addCleanupHandler(() => tui.close());
-    /* plain text only: a key command (Enter) before the REPL runs would call its null readline callback, left-over reply bytes are dropped */
-    if(/^[^\x00-\x1f\x7f]+$/.test(typeahead)) repl.insert(typeahead);
-  }
-
-  repl.argCompleter = completeArgs;
-  repl.commandNames = [
-    ...new Set(
-      [...HELP_TEXT.matchAll(/(?:^|, )(\/[a-z-]+)/gm)].map(m => m[1]),
-      "/listen",
-      "/quit",
-    ),
-  ].sort(); /* hyphenated names whole; the aliases the help only mentions */
-
-  /* a key press outside the TUI has no status line: say it in one line and draw the prompt again */
-  const keyNote = text => {
-    if(tui?.active) return tui.drawStatus();
-    console.log(`\n${dim(text)}`);
-    repl.readlinePrintPrompt();
-    repl.update();
-  };
-
-  /* a line typed on the TUI reaches the Web UI as a note: web-sent lines are echoed by the web itself */
-  repl.onTyped = text => {
-    const ev = { n: journalN(), note: true, text: `\x1b[38;2;45;212;191m❯\x1b[0m \x1b[1;97m${text}\x1b[0m`, kind: "info" };
-    control?.activity("note", ev);
-    journal?.add(ev);
-  };
-
-  repl.onCycleMode = () => {
-    setMode(nextMode(opts.mode));
-    keyNote(`(mode: ${opts.mode} - ${MODE_INFO[opts.mode]})`);
-  };
-
-  repl.onToggleVerbose = () => {
-    setVerbose(!ui.verbose);
-    keyNote(`(verbose: ${ui.verbose ? "on" : "off"})`);
-  };
-
-  /* everything the REPL prints (console.log goes through it too) is
-     copied to the clients of the control socket, once one is open */
-  const puts = stdout.puts.bind(stdout);
-  stdout.puts = s => {
-    control?.output(s);
-    return puts(s);
-  };
-
-  repl.onIdle = () => {
-    flushLive();
-    control?.activity("idle");
-    control?.event({ type: "ready" });
-  };
-  repl.onPrompt = (kind, text) => control?.event({ type: "waiting", kind, text });
-  repl.onPromptEvent = ev => control?.event(ev); // ask_open / ask_resolved
-  repl.onExit = flushState; // every way out (/exit bypass, Ctrl-D) saves the state first
-  repl.addCleanupHandler(() => repl.prompts.cancelAll("exit")); // nothing waits on a session that ends
-  repl.addCleanupHandler(() => control?.close());
-  repl.addCleanupHandler(() => restarting || removeSnapshot());
-
-  /* auto-compaction and /compact: replaces the older turns of a conversation by a summary
-     (lib/failover/handoff.js, written by a local model) and keeps the last few verbatim. Auto only
-     fires once the window is known and `compactAt` percent of it is in use, and not again
-     until the conversation has grown noticeably, so a conversation that stays large
-     (one huge recent turn) is not re-summarized every round. */
-
-  setCompactHook(compactNow);
-
-  /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */
-  saveText = (text, suffix, what) => {
-    const ts = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
-    const path = `${getcwd()[0]}/${ts}-${sessionName(opts).replaceAll(/[:/]/g, "-")}-${suffix}.txt`;
-    const f = fopen(path, "w");
-    if(!f) return void console.log(red(`(cannot write ${path})`));
-
-    f.puts(text);
-    f.close();
-    console.log(`\x1b[32m✓ ${what} saved to:\u001b[0m ${path}`);
-  };
-
-  setHandoffHook(handoffNow);
-
-  setRestartHook(restartNow);
-
-  startControl = openControl;
-
-  /* a --listen that cannot be honoured ends the run: whatever should have attached would wait for nothing */
-  if(opts.listen !== undefined && !startControl(opts.listen || undefined)) exit(1);
-
-  /* over a chat-bridge, a pinned site that hits its limit hands the turn to the
-     next available one by itself, with a compacted conversation (lib/failover/failover.js);
-     auto is routed by the bridge */
-  if(gateway?.isBridge && !opts.noFailover) {
-    const failover = new Failover(client);
-
-    failoverHook = {
-      failover,
-      handoff: async (msgs, callOpts) => {
-        const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
-        if(!callOpts.quiet) console.log(note(`handoff: summarizing older turns with ${opts.handoffModel ?? HANDOFF_MODEL} ...`));
-
-        const h = await buildHandoff(msgs, base, { keepTurns: opts.handoffTurns ?? 3, model: opts.handoffModel ?? HANDOFF_MODEL, host: opts.host, port: opts.port });
-        if(!h) return;
-
-        const before = msgs.length;
-        msgs.splice(0, msgs.length, ...h.messages);
-        if(msgs === agent.messages) saveSession();
-        if(!callOpts.quiet) console.log(note(`handoff: ${before} -> ${msgs.length} messages, ${h.cut} older ones summarized by ${h.by}, the last turns kept`));
-      },
-      onSwitch: name => {
-        opts.model = name;
-        client.model = name;
-        repl.setPromptName(name);
-        control?.update({ model: name });
-        updateCtxWindow();
-      },
-    };
-  }
-
-  repl.addCleanupHandler(() => {
-    saveSession();
-    agent.log.close();
-    client.destroy();
-    bridgeProc?.stop();
-  });
-
-  repl.onStop = keys => {
-    stopRequested = true;
-    stopKeys = keys;
-  };
-  repl.pendingSubAgents = () => activeSubClients.size;
-
-  /* a kill (SIGTERM, a closed terminal) must not lose the 20 s quota snapshot, the 5 s cooldowns and the ratings */
-  for(const sig of [15, 1]) signal(sig, () => (flushState(), repl.exit(128 + sig)));
-
-  /* where the loop stalls: /events lag, ~/.cache/phalanx/lag.jsonl (lib/lag.js) */
-  startLagWatch({ describe: () => `${phase.name}${phase.tool ? ` ${phase.tool}` : ""}`, name: () => opts.name });
+  await bootRepl();
   await repl.run();
   flushState();
 }

@@ -1,5 +1,7 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/start.js (bootStart), lib/boot/approvals.js (bootApprovals),
+	  lib/boot/repl.js (bootRepl): the rest of main's boot sequence out of repl.js.
 	* lib/boot/resume.js: new; bootResume (session log, resume file, saved
 	  messages) out of main.
 	* lib/boot/state.js (bootSessionState), lib/boot/models.js (bootModels): the
