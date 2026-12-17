@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/peer.js (peerRunsActive), lib/boot/repl.js: the stop hint
+	counts delegated peer runs.
+	* lib/agent/turn.js: namedFiles gets the attachment caps of the limits.
+	* tests/test-peer-runs.js: new.
+	* TODO.md: P6 removed, I1 narrowed.
 	* lib/agent/state.js, lib/gateway/state.js, lib/session/state.js: new; the
 	  top-level state and helpers of repl.js, by area. A value nothing
 	  reassigns is exported and imported by its readers; a reassigned one is a

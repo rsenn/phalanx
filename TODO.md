@@ -190,13 +190,6 @@ Open decisions (the user):
   and the `--no-*` switches); not tried in a real terminal with a model; `/sessions prune 7` never ran against the 147 `auto-*` directories (first use by the user).
 - **P5 Loop control** (design in `doc/ARCHITECTURE.md`): fuzzy rules for `grep` and `list_directory` if such loops show up; an
   optional `done` tool for models that call tools reliably. (`--max-stale` is saved in `session.json` since 2026-12-17.)
-- **P6 `/stop` hint** counts queued prompts and sub-agents only, not the turn's remaining tool rounds or delegated peer runs
-  (`lib/tui/chat-repl.js:459-465`, `lib/tui/keys-help.js:51`).
-  DONE 2026-12-17: `pendingText({peerRuns})` and the `repl.pendingPeerRuns` hook in `chat-repl.js`. OPEN: set the hook next to
-  `repl.pendingSubAgents` in `repl.js` (phalanx owns it while it migrates; the count of delegated peer runs is `delegates.js`), and count the turn's tool rounds.
-
-## T. Theme editor (design in `doc/ARCHITECTURE.md` "Theme editor")
-
 - **T1** panel styles: not tried in a real terminal with live panels (reasoning, tool call) and the net pane open while flipping
   modes. Postponed: a text colour per type.
 - **T2** look for a flicker of the prompt in a real terminal when the map is built; the mouse was reported not to work (click mode
@@ -315,7 +308,7 @@ Open decisions (the user):
 
 ### Files, context, compaction
 
-- **I1** (H, S each) (limits half DONE 2026-12-17: `attachFileBytes`, `attachTotalBytes`, `attachFiles` are in the table and `namedFiles(text, root, caps)` takes them; OPEN: pass `limitsFor(opts)` at the `namedFiles` call in `repl.js`) attachment limits as option and command, a 100 KB allowance for named files, absolute paths under an extra root; `/noattach` or a leading `!`.
+- **I1** (H, S each) attachment: the limits are `/limits` entries now (`attachFileBytes`, `attachTotalBytes`, `attachFiles`); open: absolute paths under an extra root, `/noattach` or a leading `!`.
 - **I3** (H, M) compaction accuracy: real token counts as trigger, a gateway model as summarizer, pinned skills, gentler cuts of one long turn.
 - **I4** (H, M) takeover: abort an expensive in-flight request, hold sub-agents too.
 - **I5** (H, M) a handoff-aware prompt budget for duck (16000 chars); `tools: false` in `/v1/models` so the repl switches to `--no-tools` by itself.
