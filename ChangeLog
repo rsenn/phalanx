@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js: new; runToolLoop out of repl.js (its limit reads
+	  stay on lib/agent/limits.js).
+	* repl.js (expose): the names the tool loop reads.
 	* lib/agent/control-socket.js, ctl.js: the hello carries idleMs; `list`
 	shows how long a busy session was quiet.
 	* tests/test-ping.js: idleMs.

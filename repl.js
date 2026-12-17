@@ -48,31 +48,27 @@
  *     independent of `TRAFFIC`.
  */
 
-import { sessionsCommand } from './lib/tui/session-browser.js';
-import { gatherProjectContext } from './lib/project/project-brief.js';
+import { sessionsCommand, ageText } from './lib/tui/session-browser.js';
+import { gatherProjectContext, buildBrief, briefSize, lastBrief, storeBrief, gitIgnoredTopLevel } from './lib/project/project-brief.js';
 import { taskDir, subAgentDir } from './lib/agent/subagent-dir.js';
 import { thinkNote } from './lib/clients/think-note.js';
-import { copyText } from './lib/attach/clipboard.js';
-import { messagesText } from './lib/tui/transcript-text.js';
+import { copyText, readClipboardImage, readAttachmentFile, pickClipboardTool } from './lib/attach/clipboard.js';
+import { messagesText, backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
 import { prepareSwitch, prepareRestart } from './lib/session/restart.js';
-import { providerFallback } from './lib/clients/provider-fallback.js';
-import { deliverBackground } from './lib/agent/background-agents.js';
-import { unskipModels } from './lib/gateway/skips.js';
-import { catalogId } from './lib/gateway/key-models.js';
-import { allModelNames } from './lib/clients/ollama-client.js';
-import { leftPct } from './lib/gateway/model-status.js';
-import { quotaNote } from './lib/gateway/availability.js';
-
+import { providerFallback, ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
+import { deliverBackground, BackgroundAgents } from './lib/agent/background-agents.js';
+import { unskipModels, releaseRecovered } from './lib/gateway/skips.js';
+import { catalogId, loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from './lib/gateway/key-models.js';
+import { allModelNames, OllamaClient, ollamaModels } from './lib/clients/ollama-client.js';
+import { leftPct, modelStatusTable, providerText } from './lib/gateway/model-status.js';
+import { quotaNote, noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
 import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
 import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from 'os';
 import { rmSync } from 'fs';
-import { OllamaClient, ollamaModels } from './lib/clients/ollama-client.js';
 import { GeminiClient } from './lib/clients/gemini-client.js';
 import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-client.js';
 import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
-import { ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
 import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from './lib/failover/handoff.js';
-import { buildBrief, briefSize, lastBrief, storeBrief, gitIgnoredTopLevel } from './lib/project/project-brief.js';
 import { exploreProject } from './lib/project/explore.js';
 import { briefFrom } from './lib/project/brief-from.js';
 import { Estimator, barLine } from './lib/tui/fluent-progress.js';
@@ -85,7 +81,6 @@ import { astDetail, harnessAvailable } from './lib/agent/shell-ast.js';
 import { directEdit } from './lib/agent/direct-edit.js';
 import { elideOldTurns, elideToBudget } from './lib/agent/context-trim.js';
 import { AttachStore } from './lib/attach/attachments.js';
-import { readClipboardImage, readAttachmentFile, pickClipboardTool } from './lib/attach/clipboard.js';
 import { modalityOf, loadModalities, capabilitiesOf } from './lib/gateway/modalities.js';
 import { Transcript } from './lib/session/transcript.js';
 import { replayChunks, renderExport } from './lib/session/replay.js';
@@ -107,7 +102,6 @@ import { readingPrompt, parseReading, buildTriageHandoff } from './lib/triage-ha
 import { extractTextToolCalls } from './lib/clients/text-tool-calls.js';
 import { formatUsage } from './lib/session/usage.js';
 import { estimateCost } from './lib/clients/pricing.js';
-import { ageText } from './lib/tui/session-browser.js';
 import { shareSpinner } from './lib/tui/shared-spinner.js';
 import { relevantEnv, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envText, maskValue } from './lib/session/session-env.js';
 import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta, quotaText, formatTable, fitTable, fmtNum, fmtMs, formatElapsed, compactTable } from './lib/session/usage-stats.js';
@@ -133,7 +127,6 @@ import { funnyName } from './lib/session/session-name.js';
 import { NetActivity } from './lib/tui/net-activity.js';
 import { traceChat } from './lib/clients/trace-chat.js';
 import { betterReason, stepText } from './lib/failover/takeover.js';
-import { loadKeyData, parseKeyScope, modelsOfKeys, modelInfo } from './lib/gateway/key-models.js';
 import { externalIp } from './lib/gateway/ip-check.js';
 import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
 import { startLagWatch, timed } from './lib/lag.js';
@@ -142,7 +135,6 @@ import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
 import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
 import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from './lib/session/persist.js';
 import { hopLine, hopStyle } from './lib/failover/hop-line.js';
-import { backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
 import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
 import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
 import { ipGroups, ipChangePanel, ipChangeParts } from './lib/tui/ip-pane.js';
@@ -155,17 +147,13 @@ import { listSkills, findSkill, skillMessage, skillMarker, skillDirs, skillNotes
 import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
 import { DelegateLocks } from './lib/agent/delegate-locks.js';
 import { checkNote } from './lib/agent/delegate-check.js';
-import { BackgroundAgents } from './lib/agent/background-agents.js';
 import { Delegates, KINDS, DELEGATE_NOTES, discoverGateway, memoryLines, plainModel } from './lib/agent/delegates.js';
 import { gatewayReport, reportText } from './lib/gateway/gateway-report.js';
-import { releaseRecovered } from './lib/gateway/skips.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn, rollbackTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
 import { skipSummary } from './lib/failover/skip-summary.js';
 import { routeBreaker } from './lib/failover/breaker.js';
-import { noteIpChange, saveCooldowns, loadCooldowns, loadAvailability, tightestLimit, kindsText, limitsText, limitedText, backText, untilText, recordLocalFailure, groupId, requestsLeftOf } from './lib/gateway/availability.js';
-import { modelStatusTable, providerText } from './lib/gateway/model-status.js';
 import { recordLatency } from './lib/gateway/latency.js';
 import { Tui, listWidth } from './lib/tui/tui.js';
 import { siblingsOf } from './lib/gateway/siblings.js';
@@ -200,6 +188,7 @@ import { cmdStandby } from './lib/commands/routing.js';
 import { cmdEach } from './lib/commands/project.js';
 import { runSlashCommand } from './lib/commands/index.js';
 import { runShellTurn, runPromptTurn } from './lib/agent/turn.js';
+import { runToolLoop } from './lib/agent/tool-loop.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -2575,503 +2564,6 @@ const DIRECT_TOKEN_BUDGET = 1000000;
 /** the tokens (prompt + completion) this run has spent, from the usage stats */
 const spentTokens = () => statsRef?.totals().total ?? 0;
 
-
-/**
- * Drives the tool-calling loop (see SYSTEM_PROMPT/TOOLS): runs one
- * chat round with TOOLS (lib/agent/tool-requests.js) offered, and if the reply
- * asks for one or more tool calls, executes each one (executeTool()) and
- * feeds its result back as a `tool`-role message, then repeats - up to
- * MAX_TOOL_ROUNDS - until a reply with no tool calls (or the round cap) is
- * reached. On the capping round, `tools` is omitted and `toolChoice:
- * 'none'` passed instead, forcing a real text answer rather than silently
- * dropping a request the model still wanted to make. `messages` is mutated
- * in place (a user turn, then one assistant turn - and any `tool` turns -
- * per round); callers that want to roll back an aborted turn should
- * snapshot `messages.length` before calling this.
- *
- * @returns {Promise<string>} the final reply shown to the user
- */
-async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abortRef, forEach) {
-  /* a sub-agent's lines carry its gutter (agentConsole); this shadows the global console for the whole function, per call, so agents running at once do not mix */
-  const console = agentConsole(opts.agentId);
-  const callLine = text => (opts.agentId ? globalThis.console.log(agentLines(opts.agentId, text, { tag: true })) : console.log(text));
-  const tagWidth = opts.agentId ? String(opts.agentId).length + 3 : 0;
-
-  if(opts.noTools) {
-    /* chat-only model: one plain round, the reply carries File: blocks */
-    const result = await chatRound(client, messages, opts, abortRef, {});
-    messages.push({ role: "assistant", content: result.content });
-    log.reply(result.content, client.model);
-    return result.content;
-  }
-
-  const profileNow = () => profileFor(statsRef?.last()?.routedVia ?? client.model ?? opts.model);
-  const lim = limitsFor(opts, profileNow);
-  const progress = createProgress({ limit: lim("maxStale") });
-  const boundedNow = () => opts.bounded ?? !!profileNow()?.bounded;
-  const toolSet = boundedNow() ? TOOLS : unboundedTools(TOOLS);
-  const tools = (forEach ? toolSet : toolSet.filter(t => t.name !== "for_each" && t.name !== "ask_user")).filter(
-    t => !opts.omitTools?.includes(t.name) && toolAllowed(opts.mode, t.name) && (t.name !== "shell_execute_harness" || harnessAvailable()),
-  );
-
-  let nudges = 0;
-  let jobNudges = 0;
-  let graceUsed = 0;
-  let reserveAsked = false;
-  /* loop guard: calls already made this turn (name+args -> times seen) and
-     how many rounds in a row consisted only of repeats */
-  const seenCalls = new Map();
-  /* cache of tool call results (sig -> { output, round }) for returning on duplicates */
-  const toolCache = new Map();
-  let repeatRounds = 0;
-  const writesAtStart = writeCount; // this loop's own changes, not an earlier item's
-  /* the family of the model that answers (a gateway route names it in routedVia) can tighten the limits, see lib/agent/model-profiles.js */
-  let stopNoted = false;
-  const coverage = createCoverage();
-  /* circuit breaker: the same tool failing 3 times in a row ends the turn (lib/agent/loop-control.js) */
-  const gate = createStopGate(lim("stopGate"));
-  /* 3 read-only rounds in a row get one line telling the model to write the plan or the change */
-  const streak = createReadStreak({ limit: lim("readStreak") });
-  let compactNoted = false;
-  let gateTripped = null;
-  /* the pre-write rules of lib/agent/edit-check.js: the request of this turn, whether for_each was used, whether it was asked for */
-  const request = messages.findLast(m => m.request)?.request;
-  const canForEach = tools.some(t => t.name === "for_each");
-  let usedForEach = false;
-  let forEachNudged = false;
-  let yielded = null; // { summary, next } once the model calls yield_control
-  const spawnable = tools.some(t => t.name === "spawn_agent");
-
-  let boundedInterceptor = null;
-  /* the round cap follows progress unless the user fixed it (lib/agent/loop-budget.js) */
-  let maxRounds = opts.maxRounds;
-  const roundKinds = [];
-  let editRounds = 0;
-  const extendable = opts.autoExtend !== false && !opts.maxRoundsExplicit;
-  if(!opts.agentId) turnRounds = roundKinds;
-  for(let round = 0; ; round++) {
-    checkStop();
-    if(opts.agentId && stoppedAgents.has(opts.agentId)) throw Object.assign(new Error("interrupted"), { stopped: true });
-    deliverBackground(messages, spawnable, opts);
-    /* a takeover candidate is being assessed (considerTakeover): the running model pauses at this step */
-    await takeoverHook?.hold(messages);
-    const stalled = progress.stalled(lim("maxStale"));
-    const wasted = isLoopWaste({ recent: roundKinds, limit: lim("wasteRounds"), bounded: boundedNow() });
-    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && !hits(repeatRounds, lim("repeatRounds")) && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, extendStep: lim("extendStep"), hardMaxRounds: Math.max(lim("hardMaxRounds"), maxRounds), wasteRounds: lim("wasteRounds"), recent: roundKinds, edits: editRounds }) : 0;
-    if(extended) {
-      maxRounds = extended;
-      if(!opts.quiet) console.log(note(extendNote(extended, roundKinds, editRounds)));
-      emit("loop", extendNote(extended, roundKinds, editRounds), "info");
-    }
-    const final = round >= maxRounds - 1 + graceUsed || hits(repeatRounds, lim("repeatRounds")) || stalled || wasted;
-    const stopText = stopLine({ round, maxRounds, wasted, repeatRounds, maxRepeat: lim("repeatRounds"), staleRounds: progress.staleRounds, stalled, wasteRounds: lim("wasteRounds") });
-    if(stopText && !stopNoted) {
-      stopNoted = true;
-      if(!opts.quiet) console.log(note(stopText));
-      emit("loop", stopText, "warn");
-    }
-    /* the budget of the run is spent: no request goes out, not even for a `continue` (a prompt restarts maxRounds, the budget stays) */
-    if(opts.tokenBudget > 0 && spentTokens() >= opts.tokenBudget) {
-      const text = `token budget reached: ${fmtNum(spentTokens())} of ${fmtNum(opts.tokenBudget)} tokens spent in this run, stopped before the next request - /budget N raises the limit, /budget off removes it`;
-      if(!opts.quiet) console.log(note(text));
-      return text;
-    }
-
-    /* a route with a tight day limit (20 requests): stop and ask before the last requests are spent, never silently */
-    const win = opts.requestReserve > 0 ? requestWindow() : null;
-    if(win) {
-      /* the gateway reports the freest key of the model (per-key limit): it counts down as that key is used, the others have more */
-      const left = win.limit - win.used;
-
-      if(left <= opts.requestReserve && !reserveAsked) {
-        reserveAsked = true;
-        const text = `request reserve reached: the freest key of ${win.route} has ${Math.max(0, left)} of ${win.limit} requests left today`;
-        emit("quota", text, "warn");
-        const k = chooseRef && !opts.agentId && !opts.quiet ? await chooseRef(`${text} - go on?`, ["Go on", "Stop here"]) : 1;
-        if(k !== 0) {
-          const stopped = `${text}: stopped before the next request - /budget requests N changes the reserve, /budget requests off removes it, /model switches the route`;
-          if(!opts.quiet) console.log(note(stopped, "warn"));
-          return stopped;
-        }
-      }
-    }
-
-    await compactHook?.(messages);
-    const elidedReadsBefore = messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length;
-    elideToBudget(messages, ctxWindowNow ?? opts.numCtx, lim("contextBudget"), lim("keepResults"));
-    if(messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length > elidedReadsBefore) coverage.clear();
-    if(final && messages.at(-1)?.content !== WITHDRAWN_NOTE) messages.push({ role: "user", content: WITHDRAWN_NOTE });
-    /* a change task that only read for two hinted streaks gets no read tools until it edits or runs something (loop-control.js, createReadStreak) */
-    const offered = streak.withdrawn() ? tools.filter(t => !READ_ONLY.has(t.name)) : tools;
-    const result = await chatRound(client, messages, opts, abortRef, final ? { toolChoice: "none" } : { tools: offered });
-    shellLeft = result.reasoning || result.content || "";
-
-    /* models that write the call as text (qwen2.5-coder) - see lib/clients/text-tool-calls.js */
-    if(!result.toolCalls?.length && !final) {
-      const text = extractTextToolCalls(result.content, tools);
-      if(text.toolCalls) Object.assign(result, text);
-    } else if(!result.toolCalls?.length) {
-      /* the tools-withdrawn round: a call written as text is not run, but the stop must not be silent */
-      const text = extractTextToolCalls(result.content, tools);
-      if(text.toolCalls && graceUsed < lim("roundGrace")) {
-        /* a guard withdrew the tools: the call the model wrote as text runs anyway, one more round (at most roundGrace times) */
-        graceUsed++;
-        Object.assign(result, text);
-        if(!opts.quiet)
-          console.log(
-            note(
-              `${hits(repeatRounds, lim("repeatRounds")) ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${lim("roundGrace")}`,
-            ),
-          );
-      } else if(text.toolCalls) {
-        result.content = text.content;
-        /* each refused call as the tool line it would have been (name and arguments), in the warning colour */
-        if(!opts.quiet)
-          for(const tc of text.toolCalls)
-            console.log(note(`tool call not run (tools withdrawn): ${stripAnsi(toolCallLine(tc.name, tc.args, Math.max(40, (tui?.active ? tui.width : 100) - 40)))}`, "warn"));
-      }
-    }
-    /* the XML of a text call is not printed while streaming: one that could not be read must not vanish */
-    if(!result.toolCalls?.length && /<tool_call>|<function=[\w.-]+>/.test(result.content ?? "") && !opts.quiet)
-      console.log(
-        note(
-          `tool call not run: the model wrote ${[...result.content.matchAll(/<function=([\w.-]+)>/g)].map(m => m[1]).join(", ") || "a call"} as text, but the tool is not offered or the format is broken`,
-          "warn",
-        ),
-      );
-
-    messages.push({ role: "assistant", content: result.content, ...(result.toolCalls ? { toolCalls: result.toolCalls } : {}) });
-    log.reply(result.content, client.model);
-
-    if(!result.toolCalls?.length && spawnable && (bgAgents.running() > 0 || bgAgents.list().some(r => r.state === "done" && !r.taken))) {
-      /* the parent is done talking, a background sub-agent is not: wait for it and hand its result over */
-      if(!opts.quiet) console.log(note(`waiting for ${bgAgents.running()} background sub-agent${bgAgents.running() === 1 ? "" : "s"}`));
-      await bgAgents.waitAny();
-      checkStop();
-      if(deliverBackground(messages, spawnable, opts)) continue;
-    }
-
-    if(!result.toolCalls?.length) {
-      /* A change was asked for, but the model answered in prose (typically by
-         printing the "updated" file) without touching anything - qwen2.5-coder
-         does this. Send it back to work, up to maxNudges times. */
-      const last = messages.filter(m => m.role === "user" && m.content !== NUDGE && m.content !== ANNOUNCED_NUDGE && !/^\(the task file /.test(m.content)).at(-1);
-      if(
-        shouldNudge({
-          request: last?.request ?? last?.content ?? "",
-          reply: result.content,
-          nudges,
-          max: lim("maxNudges"),
-          wrote: writeCount !== writesAtStart,
-          final,
-          mode: opts.mode,
-        })
-      ) {
-        nudges++;
-        if(!opts.quiet) console.log(note(`nudge: ${NUDGE}`));
-        messages.push({ role: "user", content: NUDGE });
-        continue;
-      }
-
-      /* a job from a task file (@x.tmp) whose x.tmp.done is not there yet: the reply is not the end, up to 6 nudges a turn */
-      const openTask = !final && opts.mode !== "plan" && jobNudges < 6 ? unfinishedJob(last?.request ?? last?.content ?? "", result.content, p => fileMode(`${opts.root}/${p}`) !== 0) : "";
-      if(openTask) {
-        jobNudges++;
-        if(!opts.quiet) console.log(note(`nudge: ${openTask} is not marked .done yet (${jobNudges} of 6)`));
-        messages.push({ role: "user", content: jobNudge(openTask) });
-        continue;
-      }
-
-      /* "Now I will write the files:" and no call: the turn would end with the action not done */
-      if(!final && opts.mode !== "plan" && nudges < lim("maxNudges") && announcedAction(result.content)) {
-        nudges++;
-        if(!opts.quiet) console.log(note("nudge: announced an action without a tool call"));
-        messages.push({ role: "user", content: ANNOUNCED_NUDGE });
-        continue;
-      }
-
-      /* the nudges are used up and the model still answered in prose: say so instead of ending silently */
-      if(
-        nudges >= lim("maxNudges") &&
-        shouldNudge({ request: last?.request ?? last?.content ?? "", reply: result.content, nudges: 0, max: lim("maxNudges"), wrote: writeCount !== writesAtStart, final, mode: opts.mode })
-      ) {
-        const text = `stopped: no change after ${nudges} nudges, the model answered in prose`;
-        if(!opts.quiet) console.log(note(text));
-        emit("loop", text, "warn");
-      }
-
-      return result.content;
-    }
-
-    if(!opts.quiet && !tui?.active) console.log(dim(result.toolCalls.map(tc => `(${tc.name} ${JSON.stringify(tc.args).slice(0, 160)})`).join("\n")));
-
-    let repeats = 0;
-
-    for(const tc of result.toolCalls) {
-      if(yielded) {
-        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: "(skipped: the turn was yielded to the user)" });
-        continue;
-      }
-
-      /* yield_control: the turn ends here instead of a 40-round loop ending in an interrupt, see doc/TRIAGE.md (failure mode 5) */
-      if(tc.name === "yield_control") {
-        yielded = { summary: String(tc.args?.summary ?? "").trim(), next: String(tc.args?.suggested_next_prompt ?? "").trim() };
-        control?.activity("toolcall", { name: tc.name, args: tc.args });
-        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: "yielded: the user sees your summary and decides the next step" });
-        continue;
-      }
-
-      const sig = callSig(tc);
-      const seen = seenCalls.get(sig) ?? 0;
-      seenCalls.set(sig, seen + 1);
-
-      if(seen > 0 && !NEVER_CACHED.has(tc.name)) {
-        repeats++;
-        const cached = toolCache.get(sig);
-        const output = cached
-          ? `(cached result from earlier ${tc.name} call): ${cached.output}`
-          : `error: you already made this exact ${tc.name} call (${seen}x) - repeating it will not change the result. Try a different approach (different arguments, read_file to re-check the current contents first) or stop and explain what is blocking you.`;
-        if(!opts.quiet) {
-          if(cached) {
-            console.log(note(`repeated ${tc.name} call - returned cached result from earlier identical call; same args produce same result`));
-          } else {
-            console.log(note(`repeated ${tc.name} call - skipped: identical to a prior attempt this turn or blocked by a pre-write check. Actionable next steps: check current file lines with read_file/sed/grep within line limits, adjust old_string/new_string or use insert_above instead, or summarize what is known.`));
-          }
-        }
-        log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
-        progress.result(output, { repeat: true });
-        gateTripped ??= gate.result(tc.name, output, lim("stopGate"));
-        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
-        continue;
-      }
-
-      /* lines it already has: a repeat for the loop guard, the tool still runs (see "Loop control" in doc/ARCHITECTURE.md) */
-      const covered = tc.name === "read_file" && coverage.covers(tc.args ?? {});
-      let output;
-      const selfEdit = WRITE_TOOLS.has(tc.name) && !opts.selfEdit && opts.mode !== "plan" && touchesHarness(opts.root, tc.args);
-      const asked = needsApproval(opts.mode, tc.name) || selfEdit;
-
-      control?.activity("toolcall", { name: tc.name, args: tc.args });
-
-      /* the ⚙ panel shows the arguments, then the result and the time in the same place (TUI verbose view) */
-      let toolPanel = null;
-      const toolT0 = Date.now();
-      const finishTool = out => {
-        if(!toolPanel) return;
-        const text = String(out ?? "");
-        const bad = /^(error|\(declined)/.test(text);
-        toolPanel.update(
-          `⚙ ${tc.name} · ${bad ? "✗" : "✔"} ${text.split("\n").length} lines, ${text.length} chars · ${fmtMs(Date.now() - toolT0)}`,
-          `${colorArgs(tc.args)}\n${dim("─".repeat(20))}\n${text ? colorResult(tc.name, tc.name === "read_file" ? text : relPaths(text), { code: tc.name === "read_file" }) : "(empty)"}`,
-          { border: bad ? ERROR : SHELL_VAR },
-        );
-        toolPanel = null;
-      };
-
-      if(!opts.quiet) {
-        if(tui?.active) {
-          toolPanel = livePanel(`⚙ ${tc.name} · running`, colorArgs(tc.args), { type: "tool", kind: 1 });
-          inKind(2, () => callLine(toolCallLine(tc.name, tc.args, tui.width - tagWidth)));
-        } else callLine(toolLine(tc.name, tc.args ?? {}));
-      }
-
-      /* Handle special tools that need access to repl.js context */
-      if(tc.name === "restart_harness") {
-        output = (await restartHook?.()) ?? "error: restart is not available here";
-        finishTool(output);
-        toolCache.set(sig, { output, round });
-        // a successful restart exits the process, only an error gets here
-        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
-        continue;
-      }
-
-      if(tc.name === "spawn_agent") {
-        setPhase("tool", { tool: tc.name });
-        if(tc.args.background === true) {
-          const args = { ...tc.args, background: false };
-          const id = bgAgents.start(String(args.task ?? ""), KINDS.includes(args.kind) ? args.kind : "other", id =>
-            spawnAgent(client, messages, opts, log, confirmRun, askUser, abortRef, forEach, { ...args, agentId: id }),
-          );
-          output = `${id} started in the background; its result arrives as a message when it is done. Keep working on something else, do not poll for it. Your answer waits until it has finished.`;
-          finishTool(output);
-          progress.result(output);
-          messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
-          setPhase("idle");
-          continue;
-        }
-
-        const stop = tui?.active && !opts.quiet ? startSpinner(`spawning agent for: ${tc.args.task.slice(0, 60)}`) : () => {};
-        try {
-          output = await spawnAgent(client, messages, opts, log, confirmRun, askUser, abortRef, forEach, tc.args);
-          finishTool(output);
-          toolCache.set(sig, { output, round });
-        } finally {
-          stop();
-          setPhase("idle");
-        }
-        progress.result(output);
-        messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
-        continue;
-      }
-
-      /* the mode may have changed since the tools were offered (Shift-Tab mid-turn) */
-      const refused = editRejection({ tool: tc.name, args: tc.args, request, canForEach, usedForEach, nudged: forEachNudged, item: opts.item, commentOnly: opts.commentOnly });
-      if(refused?.nudge) forEachNudged = true;
-
-      // Pre-write edit rejections are guidance, not failures. Clear the seenCalls
-      // so a retry after fixing the issue isn't flagged as a "repeated call".
-      if(refused) {
-        seenCalls.delete(sig);
-        toolCache.delete(sig);
-      }
-
-      if(refused && toolAllowed(opts.mode, tc.name)) output = refused.text;
-      else if(!toolAllowed(opts.mode, tc.name)) output = `error: ${tc.name} is not available in ${opts.mode} mode - only read the code and answer with a plan`;
-      else if(selfEdit && !(await approveSelf?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {}))) output = "(declined by the user - nothing was changed)";
-      else if(!selfEdit && needsApproval(opts.mode, tc.name) && tc.name !== "run_command" && !(await approveWrite?.(describeWrite(tc.name, tc.args ?? {}), tc.name, tc.args ?? {})))
-        output = "(declined by the user - nothing was changed)";
-      else {
-        setPhase("tool", { tool: tc.name });
-        const stop = tui?.active && !opts.quiet ? startSpinner(`running ${tc.name}`) : () => {};
-        try {
-          if(tc.name === "for_each") usedForEach = true;
-          if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
-          const boundedOn = boundedNow();
-          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ maxReadLines: lim("boundedCallLines"), maxTurnLines: lim("boundedTurnLines"), scratchDir: scratchPadDir });
-          const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
-          const heldRead = streak.refuses(tc);
-          output = heldRead ?? (ic.allow
-            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn, lim), scope: messages, agentId: opts.agentId })
-            : ic.nudge);
-          if(ic.note && ic.allow) output = `${ic.note}\n${output}`;
-          if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
-          if(tc.name === "shell_execute_harness" && shellRun) shellUi.finish(shellRun, output);
-          // cache the result for duplicate detection
-          toolCache.set(sig, { output, round });
-        } finally {
-          stop();
-          setPhase("idle");
-          if(output === undefined) finishTool("error: the tool failed");
-        }
-      }
-
-      /* an edit or a command may have changed what earlier reads and runs returned: the same call is a new call again
-         (edit, run smoke.sh, edit, run smoke.sh) - only an immediate repeat of the command itself is still caught */
-      if((WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? "")) || tc.name === "run_command") {
-        seenCalls.clear();
-        toolCache.clear();
-        coverage.clear();
-        if(tc.name === "run_command") {
-          seenCalls.set(sig, 1);
-          toolCache.set(sig, { output, round });
-        }
-      }
-
-      if(WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? "")) {
-        changes.push({ title: `${tc.name} ${tc.args?.path ?? ""}`, diff: numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), at: Date.now() });
-        if(split.mode === "diff") tui?.drawPane();
-      }
-
-      /* TUI: a file change as a numbered diff, anything else as one summary line */
-      if(tui?.active && !opts.quiet) {
-        if(WRITE_TOOLS.has(tc.name) && !asked && !/^(error|\(declined)/.test(output))
-          showPanel(`✔ ${tc.name} ${tc.args?.path ?? ""}`, numberedDiff(tc.name, tc.args ?? {}, loadFile(underRoot(opts.root, tc.args?.path)), true), { type: "tool", kind: 1 });
-        else inKind(1, () => console.log(toolResult(output)));
-        inKind(2, () => console.log(toolResult(output)));
-      }
-
-      if(toolPanel) finishTool(output);
-      else if(!opts.quiet && tui?.active)
-        showPanel(
-          `⎿ ${tc.name} result · ${output.split("\n").length} lines, ${output.length} chars`,
-          output ? colorResult(tc.name, tc.name === "read_file" ? output : relPaths(output), { code: tc.name === "read_file" }) : "(empty)",
-          { type: /^error/.test(output) ? "error" : "tool", kind: 1 },
-        );
-      else if(ui.verbose && !opts.quiet) {
-        const lines = output.split("\n");
-        const shown = lines.slice(0, 200).join("\n");
-        console.log(dim(`[${tc.name} result, ${output.length} chars]`));
-        console.log(piped ? shown : colorContent(shown, { code: tc.name === "read_file" }));
-        if(lines.length > 200) console.log(dim(`... (${lines.length - 200} more lines)`));
-      } else if(!opts.quiet) {
-        console.log(toolResult(output));
-      }
-      {
-        const cut = String(output).slice(0, 2000); // the web paints the same colours as the TUI
-        control?.activity("toolresult", { name: tc.name, text: cut, ansi: colorResult(tc.name, tc.name === "read_file" ? cut : relPaths(cut), { code: tc.name === "read_file" }) });
-      }
-      if(tc.name === "shell_parse" && control?.hasClients && !/^error/.test(output)) {
-        /* the web inspector's AST tab: the tree the model just asked for */
-        try {
-          control.inspect({ ast: { source: "parse", script: String(tc.args?.script ?? ""), ast: JSON.parse(output), blocked: [], at: Date.now() } });
-        } catch(e) {}
-      }
-      log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
-      if(tc.name === "read_file") coverage.add(tc.args ?? {}, output);
-
-      // Detect overlap-blocked read (already in conversation) and count as repeat
-      const overlapBlocked = tc.name === "read_file" &&
-        /unchanged, and already in this conversation/.test(String(output ?? ""));
-
-      if(covered || overlapBlocked) {
-        repeats++;
-        if(!opts.quiet) console.log(note("read_file overlaps an earlier read - counted as a repeat"));
-      }
-
-      /* the 120-line refusal is guidance: it adds no stale lines (loop-budget.js) */
-      if(!isReadLimitRefusal(output)) progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered || overlapBlocked });
-      gateTripped ??= gate.result(tc.name, output, lim("stopGate"));
-      messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
-    }
-
-    /* yield_control: the turn ends, the summary and the suggested prompt go to the user, the input line holds the prompt */
-    if(yielded) {
-      const text = `${yielded.summary}${yielded.next ? `\n\nNext: ${yielded.next}` : ""}`;
-      if(!opts.quiet) console.log(`\n${text}`);
-      if(yielded.next) prefillHook?.(yielded.next);
-      return text;
-    }
-
-    /* every call of the round has its result now: the turn ends here, the model gets the reason for the next one */
-    /* the first trip of a turn goes on once, with the error and a warning; the second stops */
-    if(gateTripped && gate.graceLeft()) {
-      const text = stopGateRetryText(gateTripped, lim("stopGate"));
-      const last = messages.at(-1);
-      if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${text}`;
-      if(!opts.quiet) console.log(note(text.replace("[harness] ", "nudge: "), "warn"));
-      gate.spendGrace();
-      gateTripped = null;
-    }
-
-    if(gateTripped) {
-      const text = stopGateText(gateTripped, lim("stopGate"));
-      messages.push({ role: "system", content: text });
-      if(!opts.quiet) console.log(note(text, "warn"));
-      emit("loop", text, "warn");
-      return text;
-    }
-
-    if(!compactNoted && hits(statsRef?.last()?.usage?.prompt ?? 0, lim("compactHint"))) {
-      compactNoted = true;
-      if(!opts.quiet) console.log(note(`the last request sent ${fmtNum(statsRef.last().usage.prompt)} prompt tokens: /compact shrinks the conversation`));
-    }
-
-    const hint = streak.round(result.toolCalls, { change: opts.mode === "plan" || wantsChange(request ?? ""), spawn: tools.some(t => t.name === "spawn_agent"), hold: opts.mode !== "plan" && wantsChange(request ?? ""), eager: FEW_TURNS.test(request ?? "") || !!(opts.bounded ?? profileNow()?.bounded) });
-    if(hint && !final && nudges < lim("maxNudges")) {
-      nudges++;
-      const last = messages.at(-1);
-      if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${hint}`;
-      if(!opts.quiet) console.log(note(hint.replace("[harness] ", "nudge: ")));
-    }
-
-    const stale = progress.endRound();
-    const outputs = messages.slice(-result.toolCalls.length).map(m => m.content);
-    const wrote = result.toolCalls.some((tc, i) => WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(outputs[i] ?? ""));
-    if(wrote) editRounds++;
-    roundKinds.push(classifyRound({ calls: result.toolCalls, outputs, repeats, wrote, stale }));
-    repeatRounds = repeats === result.toolCalls.length ? repeatRounds + 1 : 0;
-  }
-}
 
 /** Total char count across `msgs` - a rough proxy for outgoing request
     size (a diagnostic to catch a ballooning attachment, not a target to minimise), shown
@@ -6015,6 +5507,29 @@ async function main() {
     updateCtxWindow: [() => updateCtxWindow],
     usageSession: [() => usageSession, v => (usageSession = v)],
     explored: [() => explored],
+    NEVER_CACHED: [() => NEVER_CACHED],
+    NUDGE: [() => NUDGE],
+    approveSelf: [() => approveSelf],
+    approveWrite: [() => approveWrite],
+    changes: [() => changes],
+    checkStop: [() => checkStop],
+    chooseRef: [() => chooseRef],
+    confirmAst: [() => confirmAst],
+    inKind: [() => inKind],
+    livePanel: [() => livePanel],
+    prefillHook: [() => prefillHook],
+    scratchPadDir: [() => scratchPadDir],
+    showPanel: [() => showPanel],
+    spawnAgent: [() => spawnAgent],
+    startSpinner: [() => startSpinner],
+    stoppedAgents: [() => stoppedAgents],
+    takeoverHook: [() => takeoverHook],
+    touchesHarness: [() => touchesHarness],
+    underRoot: [() => underRoot],
+    shellUi: [() => shellUi],
+    turnRounds: [() => turnRounds, v => (turnRounds = v)],
+    shellLeft: [() => shellLeft, v => (shellLeft = v)],
+    shellRun: [() => shellRun, v => (shellRun = v)],
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
