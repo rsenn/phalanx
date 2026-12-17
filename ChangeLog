@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model-explore.js, model-skip.js: new; /model explore,
+	  health, next and skip/unskip split out of cmdModel.
+	* lib/commands/model.js (cmdModel): dispatch, list, scope, sweep and the
+	  switch only.
+	* repl.js (expose): explored, which /model explore and health use.
 	* lib/agent/limits.js: new; LIMITS table of the loop limits and
 	  detectors, limitOf() with the layers cli > session > profile >
 	  settings > default, limitsFor(opts, profile).

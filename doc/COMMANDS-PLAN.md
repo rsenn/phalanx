@@ -86,7 +86,7 @@ Rule: every stage report ends with the tool problems it met, and they are added 
   it when its owner moves into `lib/` and the commands import it. The 51 are the ordinary leaf migration of `TODO.md`; the 24 need
   a decision (a session-context module in `lib/` that `main` fills once, instead of a list rebuilt per call).
 - `/model` (`cmdModel`) is in `lib/commands/model.js`: the six module variables it assigns go through `runtime` setters, `modelCycle`
-  is local to the file. 57/57 commands moved. Left: split `cmdModel` by subcommand, the registry `lib/commands/index.js`, the turn body.
+  is local to the file. 57/57 commands moved. `cmdModel` is split: `model-explore.js` (explore, health), `model-skip.js` (next, skip). Left: the registry `lib/commands/index.js`, the turn body.
 
 | # | Tool | Improvement | Found | State |
 |---|---|---|---|---|
