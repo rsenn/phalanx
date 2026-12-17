@@ -1,5 +1,12 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js: new; the live UI of the session out of main (status and
+	  pane lines, spinners, panels, network feed helpers, reportLine).
+	* tools/check-expose.js: new; every expose() name must be in scope of main.
+	* lib/agent/limits.js, attach-files.js (namedFiles): the attachment caps
+	are table entries (attachFileBytes, attachTotalBytes, attachFiles) and
+	a `caps` argument.
+	* tests/test-attach-files.js, test-limits.js, TODO.md (I1): progress.
 	* usage-baseline.js, lib/session/usage-baseline.js (retryTurns):
 	--retries [N] lists the turns that needed N or more tries of a round.
 	* tests/test-usage-baseline.js, TODO.md (B2): progress.

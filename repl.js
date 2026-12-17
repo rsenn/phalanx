@@ -197,6 +197,7 @@ import { showModelList } from './lib/commands/model-list.js';
 import { spawnAgent } from './lib/agent/spawn-agent.js';
 import { compactHook, setCompactHook } from './lib/failover/compact-hook.js';
 import { autoProxy, keylessProxy, watchPace, recheckAfterIpChange, loadProxy } from './lib/gateway/auto-proxy.js';
+import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine } from './lib/tui/session-ui.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -372,67 +373,12 @@ const SPINNER_MS = 120;
    Claude Code's own "still working" indicator. */
 const SPINNER_ELAPSED_THRESHOLD_MS = 60_000;
 
-/** Starts an animated "<glyph> Thinking...(1m 5s)" line - the elapsed-time
-    suffix only appears past SPINNER_ELAPSED_THRESHOLD_MS - and returns a
-    function that stops it and clears the line. */
-function plainSpinner(label) {
-  const t0 = Date.now();
-  const nextQuip = slotQuip();
-  let timer;
-  let lastLen = 0;
-  let lastText = "";
-
-  const tick = () => {
-    const elapsed = Date.now() - t0;
-    const suffix = elapsed >= SPINNER_ELAPSED_THRESHOLD_MS ? ` (${formatElapsed(elapsed)})` : "";
-    const text = `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${label ?? nextQuip(phase.name, elapsed)}...${suffix}`;
-
-    /* \r and clear-to-end-of-line: the frame is overwritten in place, only when it differs */
-    if(text !== lastText) {
-      stdout.puts(`\r${text}\x1b[K`);
-      stdout.flush();
-      lastText = text;
-    }
-    lastLen = text.length;
-    timer = setTimeout(tick, SPINNER_MS);
-  };
-
-  tick();
-
-  /* Idempotent - safe to call more than once (chatRound() below always
-     calls this in a `finally`, on top of whichever call site already
-     stopped it on success) - a second call is a harmless no-op instead
-     of re-clearing an already-cleared timer or re-printing the blank
-     line. Without this, a failed chat()/chatStream() call (the timer was
-     never explicitly stopped on that path) left the tick() loop running
-     forever - confirmed directly: it kept overwriting the terminal with
-     "\r<glyph> Thinking..." every SPINNER_MS, right through the next
-     prompt and whatever the user typed into it, garbling both. */
-  return () => {
-    if(timer == null) return;
-
-    clearTimeout(timer);
-    timer = null;
-    stdout.puts(`\r${" ".repeat(lastLen)}\r`);
-    stdout.flush();
-  };
-}
-
 /* requests that run at the same time (sub-agents, /each) share one spinner: their own timers took turns writing the one
    status line and flickered (lib/tui/shared-spinner.js) */
 const spinners = shareSpinner(label => (tui?.active ? tuiSpinner(label) : plainSpinner(label)));
-function startSpinner(label) {
-  return spinners(label);
-}
-
 /* the TUI shows the spinner in the rule above the input, elapsed time always */
 /* what the session does right now: the rule above the input says it, the status pane shows it */
 const phase = { name: "idle", since: Date.now(), meta: null, tool: null };
-
-function setPhase(name, extra = {}) {
-  Object.assign(phase, { name, since: Date.now(), tool: null }, extra);
-  paneSoon();
-}
 
 /* the status pane is redrawn at most every PANE_MS: a fast model changes the phase several times a second */
 const PANE_MS = 250;
@@ -458,87 +404,6 @@ const fmtBytes = n => (n == null ? "-" : n < 1024 ? `${n}B` : n < 1048576 ? `${(
 
 /** "sub-agent: MODEL @ endpoint" while a sub-agent runs (spawnAgent), else '': every phase text carries it */
 let subAgentInfo = "";
-
-/** the phase in words, null when idle */
-function phaseText() {
-  const t = phaseTextBase();
-  return subAgentInfo ? (t ? `${t} · ${subAgentInfo}` : subAgentInfo) : t;
-}
-
-function phaseTextBase() {
-  const m = phase.meta ?? {};
-  const secs = Math.max(0.001, (Date.now() - phase.since) / 1000);
-
-  switch (phase.name) {
-    case "sending":
-      return `sending the request, ${fmtBytes(m.bytesOut)}`;
-    case "waiting":
-      return `waiting for the model${proxyInfo.settings?.active ? ", upstream through the proxy" : ""}`;
-    case "headers":
-      return `waiting for the first token (headers in, ${m.status ?? "-"}${m.routedVia ? ` from ${m.routedVia}` : ""})`;
-    case "receiving":
-      return `receiving the reply${m.routedVia ? ` from ${m.routedVia}` : ""}`;
-    case "reasoning":
-      return `model reasoning, ${fmtBytes(m.bytesIn)} in`;
-    case "streaming":
-      return `streaming the reply, ${m.chunks} chunks ${(m.chunks / secs).toFixed(1)}/s, ${fmtBytes(m.bytesIn)} in`;
-    case "tool-call":
-      return `receiving a tool call, ${fmtBytes(m.bytesIn)} in`;
-    case "tool":
-      return `running ${phase.tool}`;
-    case "sub-agent":
-      return phase.tool;
-    case "you":
-      return "waiting for you";
-  }
-
-  return null;
-}
-
-/* the rule says a quip for the phase (see lib/tui/quips.js), then what really happens */
-function tuiSpinner(label) {
-  const t0 = Date.now();
-  const nextQuip = slotQuip();
-  let timer;
-  let facts = "";
-  let factsAt = -Infinity;
-  let lastText = "";
-
-  const tick = () => {
-    const now = Date.now();
-    const elapsed = now - t0;
-
-    /* the facts (rates, byte counts) are rebuilt twice a second, not on every frame */
-    if(now - factsAt >= 500) {
-      facts = phaseText() ?? label;
-      factsAt = now;
-    }
-
-    /* waiting for the user: no animation, no quip; the time is how long the question has been open */
-    const text =
-      phase.name === "you"
-        ? `✎ waiting for you · ${formatElapsed(now - phase.since)}`
-        : `${SPINNER_FRAMES[Math.floor(elapsed / SPINNER_MS) % SPINNER_FRAMES.length]} ${nextQuip(phase.name, elapsed)}…${facts ? ` · ${facts}` : ""} ${formatElapsed(elapsed)}`;
-
-    if(text !== lastText) {
-      lastText = text;
-      tui.setActivity(text);
-    }
-    timer = setTimeout(tick, SPINNER_MS);
-  };
-
-  tick();
-  tui.drawStatus();
-
-  return () => {
-    if(timer == null) return;
-
-    clearTimeout(timer);
-    timer = null;
-    tui.setActivity("");
-    tui.drawStatus();
-  };
-}
 
 /**
  * One chat() or chatStream() call, printed the same way either way -
@@ -692,68 +557,6 @@ const changes = [];
 /* the right-hand pane (/split): mode diff, git, status or net, and what it shows */
 const split = { mode: null, git: "", sockets: [], timer: null };
 
-/**
- * the log of a long local-model job (/brief): one pane titled `title`, a line per step (a file condensed, an explore
- * round) streamed into it, without the "brief: " prefix. The running step's line ends in a bar that fills by an
- * estimate (lib/tui/fluent-progress.js) and freezes into a plain line when the step ends. Outside the TUI the
- * lines are printed. `onStep` and `add` go to briefFrom, buildBrief, exploreProject; `close()` freezes the last line.
- */
-function stepLog(title) {
-  const est = new Estimator({ rate: 400 });
-  const lines = []; /* finished lines */
-  let running = null; /* the text of the running step */
-  let pane = null;
-  let timer = null;
-  const strip = t => String(t).replace(/^brief:\s*/, "");
-
-  const body = () => [...lines.map(l => dim(l)), ...(running !== null ? [barLine(running, est, Math.max(20, tui.width - 8), ARROWS)] : [])].join("\n");
-
-  const paint = () => {
-    if(!tui?.active) return;
-    if(pane) pane.update(title, body());
-    else pane = livePanel(title, body(), { tail: true });
-  };
-
-  const freeze = () => {
-    clearTimeout(timer);
-    timer = null;
-    if(running === null) return;
-    est.end();
-    lines.push(running);
-    running = null;
-  };
-
-  return {
-    /** a plain line */
-    add(text) {
-      lines.push(strip(text));
-      if(tui?.active) paint();
-      else console.log(dim(text));
-    },
-
-    onStep(ev) {
-      freeze();
-      if(ev.type === "end") return void paint();
-
-      running = strip(ev.text);
-      est.begin(ev.weight);
-      if(!tui?.active) return void console.log(dim(ev.text));
-
-      paint();
-      timer = setTimeout(function tick() {
-        paint();
-        timer = setTimeout(tick, 250);
-      }, 250);
-    },
-
-    close() {
-      freeze();
-      paint();
-      if(pane) flushLive();
-    },
-  };
-}
-
 /* the HTTP requests in flight or just done, for the network pane (/split net) */
 const net = new NetActivity();
 
@@ -762,28 +565,6 @@ const net = new NetActivity();
 const projFactor = 1.2;
 let projTurns = 0; /* prompts finished while the routed model stayed */
 let projRoute = null; /* the routed model the count belongs to */
-
-/**
- * the traffic of a local-model call the REPL does not drive itself (/brief) as verbose panels: in the TUI always
- * written, tagged verbose-only, so Ctrl+O shows them later; outside it printed while verbose is on
- */
-function localTrace(label) {
-  return ev => {
-    const n = ev.messages?.length;
-
-    if(ev.dir === "out") {
-      const title = `→ ${ev.model} (${label}) · ${n} messages, ${fmtNum(totalChars(ev.messages))} chars`;
-      if(tui?.active) showPanel(title, messagesText(ev.messages), { type: "request", kind: 1 });
-      else if(ui.verbose) console.log(dim(`${title}\n${stripAnsi(messagesText(ev.messages))}`));
-      return;
-    }
-
-    const title = `← ${ev.model} (${label}) · ${fmtMs(ev.ms)}${ev.error ? " · failed" : ""}`;
-    const text = ev.error ? `\x1b[31m${ev.error}\x1b[0m` : colorContent(ev.content || "(empty)");
-    if(tui?.active) showPanel(title, text, { type: ev.error ? "error" : "request", kind: 1 });
-    else if(ui.verbose) console.log(dim(`${title}\n${stripAnsi(text)}`));
-  };
-}
 
 /** a client reports to the network pane: OpenAI clients by their phases, the others by wrapping their calls */
 let usageSession = null; /* the session key of the usage rows, set by main() */
@@ -800,65 +581,6 @@ function logUsage(client, session, meta, label) {
   appendUsage(origin, session, meta.platform ? meta : { ...meta, platform: usageProvider }, label);
 }
 
-function watchNet(client, label) {
-  /* the other clients (explore, standby, sub-agent) log their requests too, with the label; the main client's onMeta does it itself */
-  if(label !== "main" && label !== "local fallback" && "onMeta" in client) {
-    const prev = client.onMeta;
-    client.onMeta = meta => {
-      prev?.(meta);
-      logUsage(client, usageSession, meta, label);
-    };
-  }
-  if("onPhase" in client) {
-    const prev = client.onPhase;
-    const lend = new Map(); /* meta -> stop of the spinner this request started */
-    const own = !["main", "sub-agent"].includes(label); /* the main client and sub-agents show their own phase and spinner */
-    client.onPhase = (name, meta) => {
-      prev?.(name, meta);
-      net.phase(label, name, meta);
-
-      /* local-model work outside a turn (/brief, exploration, standby): the same spinner and quips as a turn */
-      if(own && tui?.active) {
-        if(name === "idle") {
-          lend.get(meta)?.();
-          lend.delete(meta);
-          if(phase.meta === meta) setPhase("idle");
-        } else {
-          if(!lend.has(meta)) lend.set(meta, startSpinner());
-          if(phase.name === "idle" || phase.meta === meta) setPhase(name, { meta });
-        }
-      }
-      if(split.mode === "net") tui?.drawPane();
-    };
-  } else net.wrap(client, label);
-  return client;
-}
-
-/**
- * how a connection of the network pane leaves: a socket to the SOCKS proxy itself is socks; a request the gateway serves
- * through a platform goes the way the gateway's proxy settings send that platform (a key's own proxy, else the global
- * one unless bypassed); a connection to the gateway without a request says what its platforms do in general; anything
- * else (a local model, the browser) is direct. null when the proxy settings are not known (no dashboard session).
- */
-function netRoute(sock, rec) {
-  const st = proxyInfo.settings;
-  const socksPort = /:(\d+)\/?$/.exec(st?.url ?? "")?.[1] ?? "9050";
-  const peerPort = /:(\d+)$/.exec(sock?.peer ?? "")?.[1];
-  if(peerPort && /^socks/.test(st?.url ?? "socks") && peerPort === socksPort) return "socks";
-
-  const platform = rec?.meta?.platform ?? rec?.meta?.routedVia?.split("/")[0];
-  if(st && platform) {
-    const p = proxied(st, platform);
-    if(p != null) return p ? "socks" : "direct";
-  }
-
-  const url = rec?.meta?.url ?? "";
-  const gatewayPort = /:(\d+)/.exec(gatewayRef?.origin ?? "")?.[1];
-  if(!(peerPort && peerPort === gatewayPort) && !(url && gatewayPort && url.includes(`:${gatewayPort}`))) return "direct";
-  if(!st) return null;
-  return st.active || st.keyProxies.size ? (st.active && !st.bypass.length && !st.keyProxies.size ? "socks" : "mixed") : "direct";
-}
-
 /** lines of the pane, width cells wide (Tui clips them) */
 /* the pane is drawn from several places in a burst (poll, phase change, resize): one build serves them for 300 ms */
 const paneLinesMemo = memoTtl(
@@ -868,41 +590,6 @@ const paneLinesMemo = memoTtl(
   2,
 );
 const paneLines = (...args) => paneLinesMemo(...args);
-function paneLinesNow(width, height) {
-  const head = t => `\x1b[1;38;2;45;212;191m${t}\x1b[0m`;
-
-  if(split.mode === "diff") {
-    if(!changes.length) return [head("changes"), "", "\x1b[2m(no file changed yet in this session)\x1b[0m"];
-    return [
-      head(`changes (${changes.length}), newest first`),
-      ...changes
-        .slice()
-        .reverse()
-        .flatMap(c => ["", `\x1b[1m${c.title}\x1b[0m \x1b[2m${new Date(c.at).toTimeString().slice(0, 8)}\x1b[0m`, ...c.diff.split("\n")]),
-    ];
-  }
-
-  if(split.mode === "git") return [head("git diff"), ...(split.git ? split.git.split("\n") : ["", "\x1b[2m(no changes)\x1b[0m"])];
-
-  if(split.mode === "context" && paneAgent) {
-    const u = inspectPayload({
-      messages: paneAgent.messages,
-      baseMessageCount: paneAgent.baseMessageCount,
-      tools: TOOLS.filter(x => toolAllowed(paneOpts?.mode ?? opts.mode, x.name)),
-      window: ctxWindowNow ?? 0,
-      compactAt: paneOpts?.compactAt ?? opts.compactAt,
-      last: paneAgent.stats?.last(),
-    });
-    return contextPaneLines(width, u.context);
-  }
-
-  if(split.mode === "quota") return [...routingLines(width), ...quotaPaneLines(width, gatewayRef?.enabled ? gatewayRef.quotaData() : null, routeMeta()?.routedVia ?? null)];
-
-  if(split.mode === "net") return netPaneLines(width, split.sockets, net.records, Date.now(), netRoute);
-
-  return statusPane(width);
-}
-
 /* the status pane uses the highlight roles of the theme (TIMES, SIZES, TOKENS, NUMBERS, FILE), as the transcript does */
 const tint = (hex, text) => `${fgSgr(hex)}${text}\x1b[0m`;
 const time = text => tint(TIMES, text);
@@ -910,35 +597,6 @@ const size = text => tint(SIZES, text);
 const num = text => tint(NUMBERS, text);
 const toks = text => tint(TOKENS, text);
 const head = (glyph, title) => `\x1b[1m${glyph} ${title}\x1b[0m`;
-
-/* context window and session totals for the status pane: the meter, the messages, the requests so far */
-function contextLines(width, kv) {
-  const stats = paneAgent?.stats;
-  if(!stats) return [];
-
-  const last = stats.last();
-  const t = stats.totals();
-  const msgs = paneAgent.messages ?? [];
-  const win = ctxWindowNow ?? paneAgent.ctxWindow;
-  const used = last?.usage ? (last.usage.prompt ?? 0) + (last.usage.completion ?? 0) : Math.round(totalChars(msgs) / 4);
-  const out = [head("▤", "context")];
-
-  out.push(
-    win
-      ? kv("window", `${meter(used / win, Math.max(10, Math.min(28, width - 34)))} ${num(`${Math.round((100 * used) / win)}%`)} ${toks(fmtNum(used))}\x1b[2m/${fmtNum(win)}\x1b[0m`)
-      : kv("window", `${last?.usage ? "" : "~"}${toks(fmtNum(used))} tok \x1b[2m(window ?)\x1b[0m`),
-  );
-  out.push(kv("messages", `${num(msgs.length)} \x1b[2m(~${fmtNum(estimateTokens(msgs))} tok next request)\x1b[0m`));
-  if(win && paneOpts?.compactAt) out.push(kv("compact", `at ${num(`${paneOpts.compactAt}%`)} \x1b[2m(${fmtNum(Math.round((win * paneOpts.compactAt) / 100))} tok)\x1b[0m`));
-
-  out.push("", head("◈", "session"));
-  out.push(kv("name", `\x1b[1m${paneOpts?.name ?? usageSession ?? "-"}\x1b[0m`));
-  out.push(kv("pid", num(getpid())));
-  out.push(kv("up", time(fmtMs(Date.now() - SESSION_T0))));
-  out.push(kv("requests", `${num(t.requests)}${t.failed ? ` ${tint(ERROR, `(${t.failed} failed)`)}` : ""}${t.fallbacks ? ` \x1b[2m${t.fallbacks} fallbacks\x1b[0m` : ""}`));
-  out.push(kv("tokens", `${toks(`↑ ${fmtNum(t.prompt)}`)}  ${toks(`↓ ${fmtNum(t.completion)}`)}${t.cached ? ` \x1b[2m${fmtNum(t.cached)} cached\x1b[0m` : ""}`));
-  return out;
-}
 
 /** an agent's id on its own colour, as a chip: agent-3 in dark ink on the agent's pastel */
 const agentChip = id => `${bgSgr(agentColor(/\d+/.exec(id)?.[0]))}${fgSgr(AGENT_INK)} ${id} \x1b[0m`;
@@ -1009,121 +667,6 @@ function routingLines(width) {
 /* the direct trials of keyless providers (main()'s map), for the status pane */
 let directTrials = null;
 
-/**
- * the background mechanisms as blocks of the status pane: exploration (progress, who is asked, what is live), the
- * quota of the routed model, standby, skipped models, and the proxy (exit address, direct trials)
- */
-function workLines(width, kv) {
-  const out = [];
-  const grey = s => `\x1b[2m${s}\x1b[0m`;
-  const bar = f => meter(Math.max(0, Math.min(1, f)), 10);
-
-  if(exploration) {
-    const live = exploration.liveSummary();
-    if(exploration.pending.size) {
-      const f = exploration.total ? exploration.done / exploration.total : 0;
-      const ids = [...exploration.pending].slice(0, 3);
-      out.push(head("🔎", "exploration"), kv("◌ probing", `${bar(f)} ${exploration.done}/${exploration.total} ${grey(`${Math.round(100 * f)}%`)}`));
-      for(const id of ids) out.push(`  \x1b[36m◌\x1b[0m ${id.slice(0, Math.max(10, width - 6))}`);
-      if(exploration.pending.size > ids.length) out.push(grey(`  … ${exploration.pending.size - ids.length} more`));
-      if(live.verified) out.push(kv("✔ live", `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}`));
-      out.push("");
-    } else if(live.verified)
-      out.push(
-        head("🔎", "exploration"),
-        kv("✔ live", `${tint(OK, String(live.usable))}${grey(` of ${live.verified} verified`)}${live.at ? grey(`, looked ${fmtMs(Date.now() - live.at)} ago`) : ""}`),
-        "",
-      );
-  }
-
-  const q = gatewayRef?.enabled ? gatewayRef.modelQuota(routeMeta()) : null;
-  const wins = q ? paceWindows(q, recentRate(statsRef?.records ?? [])) : [];
-  if(wins.length) {
-    out.push(head("◔", "quota of the route"));
-    wins.forEach((w, i) => out.push(kv(`${w.tag}${i === 0 ? " ▲" : ""}`, `${bar(w.f)} ${Math.round(100 * w.f)}%${w.hit ? grey(` ⏱${spanShort(w.ttxMs)}`) : ""}`)));
-    out.push("");
-  }
-
-  const bits = [];
-  if(standby.on)
-    bits.push(
-      kv(
-        "⏻ standby",
-        standby.state === "ready" ? `${standby.id} ${tint(OK, "✓")} ${grey(fmtMs(standby.ms))}` : standby.state === "probing" ? "\x1b[36mprobing…\x1b[0m" : `\x1b[33m${standby.state}\x1b[0m`,
-      ),
-    );
-  if(skippedModels.size) bits.push(kv("⏸ skipped", `${skippedModels.size} model${skippedModels.size > 1 ? "s" : ""} ${grey("/model unskip")}`));
-  if(lastExit) bits.push(kv("🧅 exit", `${lastExit.ip} ${grey(`${fmtMs(Date.now() - lastExit.at)} ago`)}`));
-  /* running work projection: context of the routed model x prompts finished x 1.2 overhead, against
-     the route's tightest day window; the count resets when the routed model changes */
-  {
-    const rm = routeMeta();
-    if(rm?.model && rm.model === projRoute) {
-      const ctx = modelInfo(rm.model, gatewayRef).ctx;
-      if(ctx && projTurns > 0) {
-        const projected = Math.round(ctx * projTurns * projFactor);
-        const win = requestWindow();
-        bits.push(kv("📊 proj", `~${fmtNum(projected)} tok ${win ? `(${Math.min(999, Math.round((projected / win.limit) * 100))}% rpd)` : grey("no day limit")}`));
-      }
-    }
-  }
-  if(directTrials?.size) bits.push(kv("↪ direct", `${[...directTrials.keys()].join(", ")} ${grey("without the proxy")}`));
-  if(bits.length) out.push(head("🛰", "mechanisms"), ...bits, "");
-
-  return out;
-}
-
-/** the status pane: what happens now, the current request, the sockets and their traffic */
-function statusPane(width) {
-  const m = phase.meta;
-  const p = processInfo();
-  const color = { idle: "2", you: "33", tool: "35" }[phase.name] ?? "32";
-  const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
-  const sgr = phase.name === "sub-agent" ? `\x1b[1m${fgSgr(getColor("PANEL.net.sub"))}` : `\x1b[1;${color}m`;
-  const glyph = phase.name === "idle" ? "◌" : phase.name === "you" ? "✎" : phase.name === "tool" ? "⚒" : "◉";
-  const out = [`${sgr}${glyph} ${phaseText() ?? "idle"}\x1b[0m`, kv("⏱ for", time(fmtMs(Date.now() - phase.since))), ""];
-
-  if(m) {
-    out.push(kv("⇄ request", `\x1b[1m${m.requested ?? "?"}\x1b[0m${m.routedVia ? ` ${tint(ARROWS, "→")} ${m.routedVia}` : ""}`));
-    out.push(kv("⇅ traffic", `${size(`↑ ${fmtBytes(m.bytesOut)}`)}  ${size(`↓ ${fmtBytes(m.bytesIn)}`)}  \x1b[2m${m.chunks ?? 0} chunks\x1b[0m`));
-    if(m.ttfbMs != null) out.push(kv("⚡ headers", `after ${time(fmtMs(m.ttfbMs))}${m.firstTokenMs != null ? `, first token ${time(fmtMs(m.firstTokenMs))}` : ""}`));
-    if(m.proxied != null)
-      out.push(kv("⛨ proxy", m.proxied ? `${tint(OK, "yes")}${proxyInfo.probe?.overhead != null ? `, ${time(signedMs(proxyInfo.probe.overhead))} measured` : ""}` : tint(GREY, "no")));
-    out.push("");
-  }
-
-  /* local-model work in flight (/brief, compaction, exploration): what it is and how long, no bar */
-  const jobs = net.active.filter(r => !["main", "sub-agent"].includes(r.label));
-  if(jobs.length) {
-    out.push(head("⚙", "local work"));
-    for(const r of jobs) {
-      const k = kindOf(/:(\d+)/.exec(r.meta.url ?? "")?.[1], r.label);
-      out.push(`${fgSgr(getColor(`PANEL.net.${k}`))}● \x1b[1m${r.label}\x1b[0m ${r.phase ?? "waiting"} \x1b[1m${r.meta.requested ?? "?"}\x1b[0m ${time(fmtMs(Date.now() - r.t0))}`);
-      if(r.meta.subject) out.push(...paintMarks(wrapTask(relPaths(r.meta.subject, true), width - 4, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, "\x1b[39;2m").map(l => `  \x1b[2m↑ ${l}\x1b[0m`));
-    }
-    out.push("");
-  }
-
-  out.push(...routingLines(width), ...workLines(width, kv));
-  out.push(...contextLines(width, kv), ...subAgentLines(kv, width));
-  out.push("", head("▦", "process"), kv("memory", size(p.rssKB ? fmtBytes(p.rssKB * 1024) : "-")), kv("fds", num(p.fds ?? "-")));
-  /* per‑key breakdown: monthly cap utilization of each active key */
-  if(phase.name === "you" && rest) {
-    out.push(head("🔑", "keys & route"));
-    for(const [k, cap] of Object.entries(rest)) {
-      const used = cap.used ?? 0;
-      const pct = Math.round((used / cap.month) * 100);
-      out.push(kv(k, `${pct}% quota (${fmtBytes(used)}/${fmtBytes(cap.month)})`));
-    }
-    /* next likely candidate model and its tightest limit */
-    const next = tightestLimitModel(rest);
-    if(next) out.push(kv("next", `${next.model} (${next.pct}% month)`));
-    /* ratings block */
-    if(ratings) out.push(kv("rating", ratings.current));
-  }
-  return out;
-}
-
 /* the panels shown in the TUI, full text kept for /view N */
 const panels = [];
 
@@ -1187,20 +730,6 @@ setNoteSink((text, kind) => {
   control?.activity("note", ev);
   journal?.add(ev);
 });
-
-/** a panel at most half the screen high into the transcript, the full text kept */
-function showPanel(title, text, { kind = 0, mirror = true, ...opts } = {}) {
-  const n = keepPanel(title, text);
-  if(mirror) mirrorPanel(title, text, kind);
-  /* no transcript to replay from outside the TUI: verbose-only panels print only while verbose is on */
-  if(!tui?.active && kind === 1 && !ui.verbose) return;
-  const render = () => panel(title, text, tui.width, { max: Math.max(6, Math.floor(tui.rows / 2) - 4), more: k => `… ${k} more lines · /view ${n} shows all`, ...opts });
-
-  if(!tui?.active) return void inKind(kind, () => console.log(render()));
-
-  /* a live panel: drawn again at the new width when the side pane opens or the terminal resizes */
-  tui.onPanelWidth(tui.openPanel(render(), kind), render);
-}
 
 /**
  * the models most likely to work now, best first: the warm standby, then the ones with a high rating that passed the
@@ -1309,64 +838,6 @@ function likelyModelsNow(list, limit = 8, now = Date.now(), all = false, reserve
 }
 
 const fmtAgo = ms => (ms < 90e3 ? `${Math.round(ms / 1e3)}s` : ms < 5400e3 ? `${Math.round(ms / 60e3)}m` : `${Math.round(ms / 3600e3)}h`);
-
-/**
- * a panel that changes after it is shown (TUI only): update(title, text) replaces its lines in the transcript, where
- * it was written, and the text `/view N` shows. `tail`: a text longer than the panel shows its last lines (a growing
- * reasoning is read at its end), else the first ones.
- */
-function livePanel(title, text, { kind = 0, tail = false, ...opts } = {}) {
-  const n = keepPanel(title, text);
-  const max = () => Math.max(6, Math.floor(tui.rows / 2) - 4);
-  /* the first line shown: null follows the end of a tail panel, else a line number (the wheel moves it) */
-  let off = tail ? null : 0;
-  let total = 0;
-  let last = [title, text];
-  const render = (t, x, o = {}) => {
-    last = [t, x, o];
-    const lines = String(x).replace(/\n+$/, "").split("\n");
-    const m = max();
-    total = lines.length;
-    if(lines.length <= m) return panel(t, x, tui.width, { max: Infinity, ...opts, ...o });
-
-    const top = Math.max(0, Math.min(off ?? Infinity, lines.length - m));
-    const above = top ? [`${fg(HINT)}… ${top} earlier lines · wheel scrolls · /view ${n} shows all`] : [];
-    const below = top + m < lines.length ? [`${fg(HINT)}… ${lines.length - top - m} more lines · wheel scrolls · /view ${n} shows all`] : [];
-    return panel(t, [...above, ...lines.slice(top, top + m), ...below].join("\n"), tui.width, { max: Infinity, ...opts, ...o });
-  };
-  const id = tui.openPanel(render(title, text), kind);
-  const pid = `p${processTag}-${++panelSeq}`;
-  mirrorLive(pid, title, text, kind);
-  /* the side pane or a resize changes the width: draw it again */
-  tui.onPanelWidth(id, () => render(...last));
-
-  /* the wheel over the panel scrolls its lines; false at either end hands the wheel to the transcript */
-  tui.onPanelScroll(id, d => {
-    const m = max();
-    if(total <= m) return false;
-
-    const cur = Math.max(0, Math.min(off ?? Infinity, total - m));
-    const next = Math.max(0, Math.min(total - m, cur + d));
-    if(next === cur) return false;
-
-    off = tail && next === total - m ? null : next;
-    tui.updatePanel(id, render(...last));
-    return true;
-  });
-
-  return {
-    n,
-    id,
-    close() {
-      tui?.closePanel(id);
-    },
-    update(t, x, o) {
-      panels[n - 1] = { title: stripAnsi(t), text: x };
-      mirrorLive(pid, t, x, kind);
-      tui.updatePanel(id, render(t, x, o));
-    },
-  };
-}
 
 /** runs `fn` with what it writes to the TUI transcript tagged: 1 shown in the verbose view only, 2 outside it only (Tui.kind) */
 function inKind(kind, fn) {
@@ -2214,85 +1685,6 @@ function sessionName(opts) {
  *   last 1.2k+300 · session 5 req 20k tok · req/min ██·· 3/10 · ... · Shift-Tab mode
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
-function statusLinesNow(opts, stats, messages, ctxWindow, busy, gateway, remote, cols, queued = 0) {
-  const t = stats.totals();
-  const last = stats.last();
-  const effective = last && !last.error ? routeName(last) : null;
-  const routedVia = last?.routedVia ?? last?.model ?? null;
-  const dimmed = s => `\x1b[2m${s}\x1b[22m`;
-  const tc = s => `\x1b[38;2;45;212;191m${s}\x1b[39m`;
-  const fileFg = file;
-  const lime = s => `\x1b[38;2;163;230;53m${s}\x1b[39m`;
-
-  const left = `${modeBadge(opts.mode, MODE_COLOR[opts.mode])} ${tc("⌂")} ${fileFg(shortPath(realpath(opts.root)[0] ?? opts.root, Math.max(12, Math.floor(cols / 4))))}${ui.verbose ? " \x1b[38;5;124m◉ verbose\x1b[0m" : ""}${remote ? ` ${tc("⇄")} \x1b[36m${remote}\x1b[0m` : ""}`;
-  const center = effective
-    ? `${lime("◆")} \x1b[1m${effective}\x1b[22m${routedVia && routedVia !== effective ? dimmed(` → ${routedVia}`) : ""}${last.provider ? dimmed(` via ${last.provider}`) : ""}${effective !== opts.model && !effective.endsWith(opts.model) ? dimmed(` (asked ${opts.model})`) : ""}`
-    : `${lime("◇")} ${gateway?.enabled && !gateway.isBridge ? `${opts.model}${(prov => (prov === "-" || /^auto(:|$)/.test(opts.model) ? "" : dimmed(` via ${prov}`)))(providerText({ name: opts.model }, availability))}` : `${opts.label ?? opts.provider}/${opts.model}`}${dimmed(" (no reply yet)")}`;
-
-  /* context in use after the last reply: its prompt plus its answer, else a chars/4 estimate */
-  const used = last?.usage ? (last.usage.prompt ?? 0) + (last.usage.completion ?? 0) : Math.round(totalChars(messages ?? []) / 4);
-  const right = ctxWindow
-    ? `${tc("▤")} ctx ${meter(used / ctxWindow, 8)} ${Math.round((100 * used) / ctxWindow)}% ${dimmed(`${fmtNum(used)}/${fmtNum(ctxWindow)}`)}`
-    : `ctx ${last?.usage ? "" : "~"}${fmtNum(used)} tok${dimmed(" (window ?)")}`;
-
-  const two = [];
-  if(last?.usage)
-    two.push(
-      `${tc("↯")} ${fmtNum(last.usage.prompt)}+${fmtNum(last.usage.completion)}${last.usage.reasoning ? ` (${fmtNum(last.usage.reasoning)} reasoning)` : ""}${last.usage.cached ? ` ${fmtNum(last.usage.cached)} cached` : ""}`,
-    );
-  /* the last error shows for a minute and a half, then only a count of the failures stays */
-  if(last?.error && Date.now() - (last.at ?? 0) < 90e3) two.push(`\x1b[31m✗ last failed: ${last.error.slice(0, 60)}\x1b[39m`);
-  else if(t.failed) two.push(dimmed(`✗ ${t.failed} failed`));
-  two.push(`${tc("Σ")} ${t.requests} req ${fmtNum(t.total)} tok`);
-
-  /* the quota of the routed model as one segment: the month budget and the limit this pace hits first */
-  const q = gateway?.modelQuota(last ?? routeMeta());
-  const wins = q ? paceWindows(q, recentRate(stats.records)) : [];
-  if(wins.length) {
-    /* the month budget on the upper half in violet; the limit this pace hits first (else the fullest other one) on the lower half in orange, tags rpm rpd tpm mo */
-    const month = wins.find(w => w.tag === "mo");
-    const other = wins.filter(w => w !== month)[0];
-    const [top, low] = month ? [month, other] : [wins[0], wins[1]];
-    const VIOLET = [167, 139, 250];
-    const ORANGE = [251, 146, 60];
-    const paint = (rgb, s) => `\x1b[38;2;${rgb.join(";")}m${s}\x1b[39m`;
-    const pc = w => `${w.tag} ${Math.round(100 * w.f)}%${w.hit ? ` ⏱${spanShort(w.ttxMs)}` : ""}`;
-
-    two.push(`${tc("◔")} ${dualMeter(Math.min(top.f, 1), Math.min(low?.f ?? 0, 1), 8, VIOLET, ORANGE)} ${paint(VIOLET, pc(top))}${low ? ` ${paint(ORANGE, pc(low))}` : ""}`);
-  } else if(gateway?.enabled) two.push(dimmed(`${tc("◔")} quota unknown`));
-
-  if(last?.rateLimit) two.push(`gw ${last.rateLimit.remaining}/${last.rateLimit.limit}/min`);
-  if(proxyInfo.settings?.active) {
-    const o = proxyInfo.probe?.overhead;
-    two.push(
-      `${tc("⇆")} proxy${lastExit ? ` exit ${lastExit.ip}` : ""} ${proxyInfo.measuring ? "measuring…" : o == null ? "on" : `${o > 1000 ? "\x1b[33m" : ""}${signedMs(o)}\x1b[39m`}${last && last.proxied === false ? " (last direct)" : ""}`,
-    );
-  }
-  if(standby.on)
-    two.push(
-      standby.state === "ready"
-        ? `${tc("⏻")} standby ${standby.id} ✓ ${fmtMs(standby.ms)}${standby.toolOk ? "" : " (no tools)"}`
-        : standby.state === "probing"
-          ? `${tc("⏻")} standby probing…`
-          : `\x1b[33m⏻ standby ${standby.state}\x1b[39m`,
-    );
-  const health = gateway?.enabled ? routingHealth({ skips: skippedModels.values(), av: availability }) : null;
-  if(health) two.push(`\x1b[${health.level === "bad" ? 31 : 33}m⚠ ${health.text}\x1b[39m`);
-  if(keyScope.models) two.push(`${tc("⚿")} keys ${keyScope.ids.join(",")}`);
-  if(modelScope.set) two.push(`${tc("📋")} ${modelScope.names.length} models`);
-  if(exploration?.pending.size) two.push(`\x1b[36m⌕ ${exploration.done}/${exploration.total}\x1b[39m`);
-  else if(exploration) {
-    /* the verified models that are usable right now, as the last live check saw them */
-    const live = exploration.liveSummary();
-    if(live.verified) two.push(`\x1b[2m⌕ ${live.usable}/${live.verified} live\x1b[22m`);
-  }
-  if(last?.fallbacks) two.push(`\x1b[33m⚑ ${last.fallbacks} fallback${last.fallbacks > 1 ? "s" : ""}\x1b[39m`);
-  if(queued) two.push(`\x1b[33m⏳ ${queued} queued\x1b[39m`);
-  two.push(busy ? dimmed(`${lime("⎋")} Esc cancels · ^X^S sends now`) : dimmed(`${lime("⇧⇥")} mode · ${lime("^O")} verbose · ${lime("/help")}`));
-
-  return [gradientRule(cols), statusBar([left, center, right], cols - 1), two.join(dimmed(" │ "))];
-}
-
 async function main() {
   const opts = parseArgs(scriptArgs.slice(1));
 
@@ -2417,10 +1809,39 @@ async function main() {
     keyIdsCache: [() => keyIdsCache, v => (keyIdsCache = v)],
     notesCheck: [() => notesCheck],
     subAgentInfo: [() => subAgentInfo, v => (subAgentInfo = v)],
+    SESSION_T0: [() => SESSION_T0],
+    SPINNER_ELAPSED_THRESHOLD_MS: [() => SPINNER_ELAPSED_THRESHOLD_MS],
+    SPINNER_FRAMES: [() => SPINNER_FRAMES],
+    SPINNER_MS: [() => SPINNER_MS],
+    directTrials: [() => directTrials, v => (directTrials = v)],
+    estimateTokens: [() => estimateTokens],
+    flushLive: [() => flushLive],
+    fmtBytes: [() => fmtBytes],
+    head: [() => head],
+    logUsage: [() => logUsage],
+    mirrorLive: [() => mirrorLive],
+    num: [() => num],
+    paneAgent: [() => paneAgent, v => (paneAgent = v)],
+    paneOpts: [() => paneOpts, v => (paneOpts = v)],
+    paneSoon: [() => paneSoon],
+    panelSeq: [() => panelSeq, v => (panelSeq = v)],
+    phase: [() => phase],
+    processTag: [() => processTag],
+    projFactor: [() => projFactor],
+    projRoute: [() => projRoute, v => (projRoute = v)],
+    projTurns: [() => projTurns, v => (projTurns = v)],
+    routingLines: [() => routingLines],
+    signedMs: [() => signedMs],
+    size: [() => size],
+    spinners: [() => spinners],
+    subAgentLines: [() => subAgentLines],
+    time: [() => time],
+    tint: [() => tint],
+    toks: [() => toks],
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)],
   });
 
   if(opts.shellUi) {
@@ -3706,40 +3127,6 @@ async function main() {
     split.git = status === 0 ? output.trimEnd() : `(not a git repository: ${opts.root})`;
     tui?.drawPane();
   }
-
-  /* in the TUI the output of a report command becomes one panel, control
-     clients get the plain text as before */
-  const reportLine = async line => {
-    const prompt = line.trim();
-    const name = /^\/[a-z-]+/.exec(prompt)?.[0];
-    if(!tui?.active || !REPORT_COMMANDS.has(name)) return runLine(line);
-
-    /* /gateway views run in the background: no waiting for the gateway, no captured stdout (a streamed reply would be swallowed) */
-    if(name === "/gateway" && gateway?.enabled) {
-      const [what = "usage", ...rest] = prompt.slice("/gateway".length).trim().split(/\s+/).filter(Boolean);
-      const make = what !== "login" && what !== "status" && gatewayView(what, rest);
-      if(make) return void backgroundReport(prompt, async () => make());
-    }
-
-    const puts = stdout.puts;
-    let text = "";
-
-    stdout.puts = s => ((text += s), true);
-    capturing = true;
-    try {
-      await runLine(line);
-    } finally {
-      stdout.puts = puts;
-      capturing = false;
-    }
-
-    if(!text.trim()) return;
-    control?.output(stripAnsi(text));
-    mirrorPanel(prompt, text);
-
-    const n = keepPanel(prompt, text);
-    tui.write(reportPanel(prompt.length > 40 ? prompt.slice(0, 39) + "…" : prompt, text, tui.width, { max: Math.max(6, tui.rows - 12), more: k => `… ${k} more lines · /view ${n} shows all` }) + "\n");
-  };
 
   prefillHook = text => (
     repl.setPrefill(text),
