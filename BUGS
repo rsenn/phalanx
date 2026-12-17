@@ -1,8 +1,6 @@
-- tests-failing-but-passing-in-qjsm (tests/test-{agent-colors,edit-check,shell-ast,model-profiles,read-large,soft-read,subagent-dir,web-commands}.js): eight tests fail at HEAD; `qjsm FILE` exits 0 for three of them because a rejection after a top-level await is not reported
+- shell-ast-test-needs-new-shish (tests/test-shell-ast.js): the installed shish answers the `--harness` confirm line in a shape that lib/agent/shell-contract.js rejects ("invalid confirm line from shish": needs harness "confirm", ast array, blocked {command, reason}, script string); the shish side is in ~/Sources/shish
 
-    note: found 2026-12-15 with tests/run-test.sh (exits 1 on a rejected module); model-profiles, read-large, soft-read, subagent-dir and web-commands also fail with plain qjsm; the fix of test-delegates.js (check used before its const) and of test-availability.js (loadBridgeAvailability used an undefined `providers`) came from the same finding
-
-    for t in tests/test-*.js; do sh tests/run-test.sh $t >/dev/null 2>&1 || echo FAIL $t; done   (tests that need a terminal fail without `script -qec`)
+    note: 2026-12-17: the other tests of the old entry (agent-colors, edit-check, model-profiles, read-large, soft-read, subagent-dir, web-commands) pass again; the moved-out functions of repl.js are read from lib/ now. `qjsm FILE` exits 0 when a rejection follows a top-level await, so loop with `sh tests/run-test.sh FILE` (exit 1), and run the terminal tests as `script -qec "qjsm tests/test-NAME.js" /dev/null` (run-test.sh needs a tty it cannot get under script)
 
 - loadavailability-stalls-the-loop (lib/clients/openai-client.js:fetchJSON): what is left of the stall of one availability load: JSON.parse of the biggest dashboard tables (about 140 ms for /api/fallback/penalty-inspector in the fake of the live size: 699 models, 1500 rows, 83 keys) and the decoding and chunk handling of 7 responses (about 12 MB in the fake) still run in one block each; the compute part (220-270 ms) gives the loop a turn every 20 ms (lib/gateway/availability.js, slicer in lib/lag.js); the real response sizes are not known, lag.jsonl (lib/lag.js) says which section ran how long.
 

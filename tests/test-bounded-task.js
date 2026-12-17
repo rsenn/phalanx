@@ -37,10 +37,10 @@ for(const rule of [
   check(`missing rule ${rule}`, rendered.includes(rule));
 }
 
-// 2. Runtime nudge + repl.js systemNotes wiring
+// 2. Runtime nudge + systemNotes wiring (lib/agent/state.js, tool-loop.js)
 check('RUNTIME_NUDGE enforces qjsm only', RUNTIME_NUDGE.includes('qjsm only (never node, never bun)') && RUNTIME_NUDGE.includes('No package.json'));
-const replSrc = fs.readFileSync(new URL('../repl.js', import.meta.url).pathname, 'utf8');
-check('repl.js appends RUNTIME_NUDGE in systemNotes', replSrc.includes('RUNTIME_NUDGE') && replSrc.includes('createBoundedInterceptor'));
+const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8');
+check('lib/agent/state.js appends RUNTIME_NUDGE in systemNotes', read('lib/agent/state.js').includes('RUNTIME_NUDGE') && read('lib/agent/tool-loop.js').includes('createBoundedInterceptor'));
 
 // 3. tool-requests.js schema check (direct import under qjsm; pure-JS fallback if lws.so isn't built)
 const trUrl = new URL('../lib/agent/tool-requests.js', import.meta.url);

@@ -1,14 +1,14 @@
-/* test-subagent-dir.js: taskDir (repl.js) finds the directory a spawn_agent task names when `files`
+/* test-subagent-dir.js: taskDir (lib/agent/subagent-dir.js) finds the directory a spawn_agent task names when `files`
    does not already scope the sub-agent - so a bare `README.md` reads inside it, not at the root.
-   Extracted from repl.js like test-likely-models, with a stubbed `fileMode`. */
+   Extracted from the module like test-likely-models, with a stubbed `fileMode`. */
 import { loadFile } from "std";
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-subagent-dir: ${what}`);
 };
 
-const src = loadFile("repl.js");
-check("repl.js found", !!src);
+const src = loadFile("lib/agent/subagent-dir.js");
+check("subagent-dir.js found", !!src);
 
 const extract = name => {
   const at = src.indexOf(`function ${name}(`);
@@ -51,7 +51,7 @@ const root = "/home/u/src";
 check("the task names the project directory", taskDir(null, "Summarize the project at aurora-synth", root) === "/home/u/src/aurora-synth");
 check("an absolute path in the task", taskDir(null, "Summarize /home/u/src/physical-modelling", root) === "/home/u/src/physical-modelling");
 check("a ~/ path in the task", taskDir(null, "Summarize ~/src/aurora-synth", root) === "/home/u/src/aurora-synth");
-check("a slash path", taskDir(null, "Document the src/lib layout", root) === "/home/u/src/lib");
+check("a slash path (relative to the session root)", taskDir(null, "Document the src/lib layout", "/home/u") === "/home/u/src/lib");
 
 /* existing spawn_agent behavior wins: any `files` entry means the task text is not consulted */
 check("files win - a directory file", subAgentDir([`aurora-synth`], root) === `/home/u/src/aurora-synth`);

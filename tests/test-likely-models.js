@@ -1,4 +1,4 @@
-/* test-likely-models.js: likelyModelsNow (module scope of repl.js) must not read main()'s local `opts`:
+/* test-likely-models.js: likelyModelsNow (lib/gateway/model-pick.js) must not read main()'s local `opts`:
    the request reserve is a parameter. Reproduced by running the function in a scope without `opts`
    and routes that carry quota data (then the filter reaches the reserve expression). */
 import { loadFile } from 'std';
@@ -7,8 +7,8 @@ const check = (what, ok) => {
   if(!ok) throw new Error(`test-likely-models: ${what}`);
 };
 
-const src = loadFile('repl.js');
-check('repl.js found', !!src);
+const src = loadFile('lib/gateway/model-pick.js');
+check('model-pick.js found', !!src);
 
 /* extract the whole function (brace matching from its opening brace) */
 const at = src.indexOf('function likelyModelsNow(');
@@ -67,6 +67,8 @@ const S = {
   quotaMark: () => '(m)',
   routeQueue: { queue: [] },
 };
+
+S.runtime = { availability: S.availability, exploration: null }; /* the function reads both from runtime */
 
 const NAMES = [...Object.keys(S), 'leftStub'];
 const make = new Function(...NAMES, `${fnSrc}\nreturn likelyModelsNow;`);

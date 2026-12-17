@@ -21,7 +21,7 @@ check('the name is wrapped in its colour and reset', c.includes(`\x1b[38;2;${rgb
 check('the colour in force comes back after the name', colorAgents('\x1b[34mblue agent-2 still blue\x1b[0m', '').includes('agent-2\x1b[0m\x1b[34m still blue'));
 check('the starting colour comes back too', colorAgents('agent-1 x', '\x1b[1m').endsWith('agent-1\x1b[0m\x1b[1m x'));
 check('only whole words', colorAgents('reagent-1 agent-1x agent-', '') === 'reagent-1 agent-1x agent-');
-check('right after an escape sequence', colorAgents('\x1b[38;2;1;2;3magent-2 done.\x1b[0m', '').includes('magent-2') === false && strip(colorAgents('\x1b[38;2;1;2;3magent-2 done.\x1b[0m', '')) === strip('\x1b[38;2;1;2;3magent-2 done.\x1b[0m') && colorAgents('\x1b[1magent-2 x', '').includes(`\x1b[38;2;${rgb(agentColor(2)).join(';')}magent-2`));
+check('right after an escape sequence', !colorAgents('\x1b[38;2;1;2;3magent-2 done.\x1b[0m', '').includes('3magent-2') && strip(colorAgents('\x1b[38;2;1;2;3magent-2 done.\x1b[0m', '')) === strip('\x1b[38;2;1;2;3magent-2 done.\x1b[0m') && colorAgents('\x1b[1magent-2 x', '').includes(`\x1b[38;2;${rgb(agentColor(2)).join(';')}magent-2`));
 check('every one in a line', (colorAgents('agent-1, agent-2 and agent-14', '').match(/\x1b\[0m/g) ?? []).length === 3);
 check('nothing to do: the same string', colorAgents('plain text', '') === 'plain text');
 

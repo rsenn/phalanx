@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-bounded-task.js, test-likely-models.js, test-subagent-dir.js,
+	test-web-commands.js, test-runtime.js, test-scroll-modifiers.js,
+	test-agent-colors.js, test-limits-command.js: read the moved code from
+	lib/ (no repl.js, no expose()); Alt-PgUp/PgDn with a pane open.
+	* BUGS: the old failing-tests entry narrowed to the shish confirm line.
 	* tools/lib/migrate.js: new; planner (planMigration, renderPlanScript) and
 	executor steps (cliStep), verification (undefinedNames,
 	danglingRuntimeReads, importAlone), finalizeEntry.

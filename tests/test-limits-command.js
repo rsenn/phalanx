@@ -1,7 +1,7 @@
 /* test-limits-command.js: /limits, settings.json limits, the 0 = off detectors */
 import { getenv, setenv, loadFile } from 'std';
 import { cmdLimits } from '../lib/commands/limits.js';
-import { expose } from '../lib/session/runtime.js';
+import { runtime } from '../lib/session/runtime.js';
 import { globalSettings, setLimitSetting, settingsPath, writeConfigFile } from '../lib/config.js';
 import { limitsFor, limitOf, hits } from '../lib/agent/limits.js';
 import { createStopGate, createReadStreak, stopLine } from '../lib/agent/loop-control.js';
@@ -13,7 +13,8 @@ const check = (what, ok) => {
 
 setenv('XDG_CONFIG_HOME', getenv('PHALANX_TEST_DIR') ?? '/mnt/data/tmp/phalanx-limits-test');
 const opts = { maxRounds: 40, maxStale: undefined, tokenBudget: 0 };
-expose({ opts: [() => opts], statsRef: [() => null] });
+runtime.opts = opts;
+runtime.statsRef = null;
 
 let out = [];
 const log = console.log;
