@@ -1232,8 +1232,8 @@ the transcript; do not open a panel that captures stdout in an instant command.
 1. Add the name to `LIMITS` (`value`, `group`, `text`; `off: true` when 0 switches a detector off, `min: 1` when 0 makes no sense).
 2. Read it with `limitsFor(opts, profileNow)('name')` (or `limitOf('name')` for a module default); a count against it goes
    through `hits(count, limit)`, so 0 means off. A message that names the number takes it from the same call.
-3. A model profile may hold the same key (`stopGate`, `maxStale`, `maxNudges`, `readBytes`, `cmdBytes`): it beats the default, a
-   `/limits set` or `settings.json` `limits` value beats the profile order as listed in the table of `doc/LIMITS.md`.
+3. A model profile may hold the same key (`stopGate`, `maxStale`, `maxNudges`, `readBytes`, `cmdBytes`): it beats `settings.json`
+   and the default; a `/limits set` value beats the profile.
 4. A test in `tests/test-limits.js` pins the default; `/limits` and the completion pick the name up by themselves.
 
 ## 17. Control socket, peers, delegation
