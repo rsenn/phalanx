@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model.js: new; /model (cmdModel) out of repl.js, it
+	  reads and assigns the session through `runtime`; modelCycle is local.
+	* repl.js (expose): the names /model needs; cmdModel, modelCycle gone.
+	* tests/test-commands-runtime.js: reads an expose table on one line.
+	* doc/COMMANDS-PLAN.md, TODO.md: progress.
 	* doc/LIMITS.md: new; the loop limits and detectors in one table,
 	  layers, /limits, order of work.
 	* TODO.md (V): 19 bounded tasks for it, with tick-boxes.

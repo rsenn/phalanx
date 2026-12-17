@@ -12,7 +12,7 @@ const check = (what, ok) => {
 };
 const repl = std.loadFile('repl.js');
 const table = /expose\(\{([\s\S]*?)\n  \}\);/.exec(repl)?.[1] ?? '';
-const exposed = new Set([...table.matchAll(/^\s{4}(\w+): \[/gm)].map(m => m[1]));
+const exposed = new Set([...table.matchAll(/(\w+): \[\(\) =>/g)].map(m => m[1]));
 check('the expose table is found and not empty', exposed.size > 40);
 
 const [files] = os.readdir('lib/commands');

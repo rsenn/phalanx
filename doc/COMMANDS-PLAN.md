@@ -85,10 +85,8 @@ Rule: every stage report ends with the tool problems it met, and they are added 
   functions like `flushState`), 24 are locals of `main` (`agent`, `opts`, `repl`, `gateway`, ...). It is a stopgap: every name leaves
   it when its owner moves into `lib/` and the commands import it. The 51 are the ordinary leaf migration of `TODO.md`; the 24 need
   a decision (a session-context module in `lib/` that `main` fills once, instead of a list rebuilt per call).
-- `/model` (`cmdModel`, 453 lines) is not moved: it assigns seven module variables (`availability`, `unavailableModels`,
-  `modelNamesCache`, `lastSweep`, `exploration`, `ratings`, `modelCycle`), which a snapshot `ctx` cannot carry. Needs either
-  accessor properties in `ctx` or those variables moved into a `lib/` state module first (`modelCycle` has no other user and goes
-  with the command). Then the split by subcommand.
+- `/model` (`cmdModel`) is in `lib/commands/model.js`: the six module variables it assigns go through `runtime` setters, `modelCycle`
+  is local to the file. 57/57 commands moved. Left: split `cmdModel` by subcommand, the registry `lib/commands/index.js`, the turn body.
 
 | # | Tool | Improvement | Found | State |
 |---|---|---|---|---|
