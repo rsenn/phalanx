@@ -357,7 +357,6 @@ link for something that needs none of it):
 ./binding.so>'\` - before presenting it as done, don't just describe code that should work.`;
 
 /** @returns {{ text: string, attached: string[] }} */
-const NUDGE = `You have not changed anything yet. Do not print file contents or code in your reply - make the change with a tool call now: for_each if the job repeats over many things, otherwise insert_above or edit_file (read_file first if you need to see the code).`;
 
 /* Unicode "quadrant" block glyphs (U+2596/2598/259D/2597 - each literally
    named QUADRANT LOWER-LEFT/UPPER-LEFT/UPPER-RIGHT/LOWER-RIGHT in the
@@ -1770,7 +1769,6 @@ async function main() {
     usageSession: [() => usageSession, v => (usageSession = v)],
     explored: [() => explored],
     NEVER_CACHED: [() => NEVER_CACHED],
-    NUDGE: [() => NUDGE],
     approveSelf: [() => approveSelf],
     approveWrite: [() => approveWrite],
     changes: [() => changes],
