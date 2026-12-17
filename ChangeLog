@@ -1,5 +1,7 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/chat-round.js: new; chatRound and chatRoundOnce out of repl.js.
+	* repl.js (expose): the hooks and constants they read.
 	* lib/agent/tool-loop.js: new; runToolLoop out of repl.js (its limit reads
 	  stay on lib/agent/limits.js).
 	* repl.js (expose): the names the tool loop reads.
