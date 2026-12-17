@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/model-pick.js: new; likelyModelsNow, getFilteredModelsNow,
+	  resolveModel, skipModels, skipModel, ratingInputs, ratingOf,
+	  completionModels, SKIP_COOLDOWN_MS out of repl.js.
+	* lib/session/harness.js: new; the harness snapshot and source-tree helpers.
 	* web/commands.js: The slash popup lists /bounded and /limits.
 	* lib/session/usage-stats.js: the dead, broken copy of proxyText is gone (the live
 	  one is in repl.js); lib/agent/edit-check.js owns NUDGE; lib/tui/tui.js

@@ -200,6 +200,8 @@ import { autoProxy, keylessProxy, watchPace, recheckAfterIpChange, loadProxy } f
 import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine } from './lib/tui/session-ui.js';
 import { openControl } from './lib/agent/start-control.js';
 import { approveSelfNow, confirmAstNow } from './lib/agent/approvals.js';
+import { SKIP_COOLDOWN_MS, likelyModelsNow, getFilteredModelsNow, skipModels, skipModel, ratingOf, completionModels } from './lib/gateway/model-pick.js';
+import { snapshotHarness, purgeSnapshots, initHarness, touchesHarness, editsHarness, removeSnapshot, retargetHarness } from './lib/session/harness.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -765,79 +767,6 @@ const likelyMemo = memoTtl(
   1500,
 );
 const likelyModels = (...args) => timed("likelyModels", () => likelyMemo(...args).slice());
-function likelyModelsNow(list, limit = 8, now = Date.now(), all = false, reserve = 3) {
-  const capCache = loadModalities();
-
-  return (
-    list
-      .map(m => {
-        const e = exploration?.get(m.name);
-        const warm = standbyReady() && standby.id === m.name && !standby.bad.has(m.name);
-        const seenAt = e?.ok ? (e.live?.servedAt ?? e.at) : 0;
-        const info = modelInfo(m.name);
-        const caps = [...(e?.toolOk || m.tools === true || info.tools === true ? ["tools"] : []), ...capabilitiesOf(capCache, m.name).filter(t => t === "img" || t === "aud")];
-        const entry = availability?.byModel.get(m.name);
-        return {
-          m,
-          e,
-          warm,
-          caps,
-          ctx: m.inputTokens || info.ctx,
-          rating: rateOf(m.name),
-          seenAt,
-          recent: !!seenAt && now - seenAt < 24 * 3600e3,
-          q: availability ? tightestLimit(availability, entry) : null,
-          left: availability ? requestsLeftOf(availability, entry) : null,
-        };
-      })
-      .filter(x => all || x.warm || x.recent || (x.rating ?? 0) >= 55)
-      /* a route whose freest key is nearly out of its day requests is not suggested (the warm standby stays) */
-      .filter(x => x.warm || x.left == null || x.left > reserve)
-      .sort((a, b) => b.warm - a.warm || (b.rating ?? -1) - (a.rating ?? -1) || a.m.name.localeCompare(b.m.name))
-      .slice(0, limit)
-      .map(x => ({
-        name: x.m.name,
-        /* the same as plain data, for the web table (models event) */
-        row: {
-          name: x.m.name,
-          rating: x.rating ?? null,
-          warm: x.warm,
-          seenAt: x.seenAt || null,
-          ctx: x.ctx || null,
-          platforms: availability?.byModel.get(x.m.name)?.platforms ?? [],
-          caps: x.caps,
-          tier: x.m.strength,
-          likely: x.warm || x.recent || (x.rating ?? 0) >= 55,
-        },
-        /* the same as columns, for the chooser to align */
-        cells: [
-          `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
-          x.rating != null ? ratingCell(x.rating) : "",
-          (x.warm ? fgHex(ACCENT, "warm standby") : x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago`) : fgHex(SPENT, "not verified")) +
-            (x.q ? ` ${quotaMark(x.q)}` : ""),
-          leftCell(x.m.name, now),
-          x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : "",
-          /* the providers that serve it, the first column to go when the terminal is narrow */
-          dim((availability?.byModel.get(x.m.name)?.platforms ?? []).join(",") || "-"),
-          /* what it can do besides text, the last column: tools (declared or seen working), img, aud */
-          fgHex(ACCENT, x.caps.join(" ")),
-        ],
-        /* the name in its strength colour (the rainbow of /model list), the rating by its level, verified green, not verified orange */
-        label: [
-          `\x1b[1m${fgHex(strengthColor(x.m.strength), x.m.name)}\x1b[0m`,
-          x.rating != null ? `rating ${ratingCell(x.rating).trim()}` : "",
-          x.warm ? fgHex(ACCENT, "warm standby") : "",
-          x.seenAt ? fgHex(OK, `verified ${fgHex(WARN, fmtAgo(now - x.seenAt))}\x1b[38;2;74;222;128m ago${x.e.toolOk ? ", tools" : ""}`) : fgHex(SPENT, "not verified"),
-          leftCell(x.m.name, now),
-          x.ctx ? dim(`ctx ${fmtNum(x.ctx)}`) : "",
-          x.caps.length ? fgHex(ACCENT, x.caps.join(" ")) : "",
-        ]
-          .filter(Boolean)
-          .join(dim(" · ")),
-      }))
-  );
-}
-
 const fmtAgo = ms => (ms < 90e3 ? `${Math.round(ms / 1e3)}s` : ms < 5400e3 ? `${Math.round(ms / 60e3)}m` : `${Math.round(ms / 3600e3)}h`);
 
 /** runs `fn` with what it writes to the TUI transcript tagged: 1 shown in the verbose view only, 2 outside it only (Tui.kind) */
@@ -871,91 +800,6 @@ const BACKOFF_SECS = [30, 45, 60];
 const harness = { script: "", dir: "", source: false, target: null, snap: null, snapDir: null };
 
 const isSourceTree = dir => stat(`${dir}/smoke.sh`)[1] === 0 && stat(`${dir}/repl.js`)[1] === 0 && stat(`${dir}/lib`)[1] === 0;
-
-/** the source tree of the harness at or above `root`, or null */
-function findSourceTree(root) {
-  for(let dir = realpath(root)[0] ?? root; dir; dir = dir.replace(/\/[^/]*$/, "")) {
-    if(isSourceTree(dir)) return dir;
-    if(isSourceTree(`${dir}/examples/phalanx`)) return `${dir}/examples/phalanx`;
-    if(!dir.includes("/", 1)) break;
-  }
-
-  return null;
-}
-
-function initHarness(root) {
-  harness.script = realpath(scriptArgs[0])[0] ?? scriptArgs[0];
-  harness.dir = harness.script.replace(/\/[^/]*$/, "") || ".";
-  harness.source = isSourceTree(harness.dir);
-  retargetHarness(root);
-}
-
-/** also called after /cd: the tree the edits and restarts concern */
-function retargetHarness(root) {
-  setDisplayRoot(root, realpath(root)[0]);
-  harness.target = harness.source ? harness.dir : findSourceTree(root);
-}
-
-/**
- * Copies what runs (source: repl.js, ctl.js and lib/ next to .phalanx-snap-PID beside the harness
- * directory, the same depth so lib/'s ../../../quickjs/qjs-lws/lib imports still resolve; installed: the script and its
- * lib/ into the control directory) as the version a restart falls back to when the edited one dies at
- * startup. Snapshots of dead processes are removed.
- */
-function snapshotHarness() {
-  purgeSnapshots();
-
-  /* installed: bin/phalanx imports ../lib/phalanx, so the copy keeps that shape (snap/bin/phalanx, snap/lib/phalanx) */
-  const snap = harness.source ? `${harness.dir.replace(/\/[^/]*$/, "") || "."}/.phalanx-snap-${getpid()}` : `${controlDir()}/snap-${getpid()}`;
-  const libDir = `${harness.dir}/../lib/phalanx`;
-  const copy = harness.source
-    ? `cp -r '${harness.dir}/repl.js' '${harness.dir}/ctl.js' '${harness.dir}/lib' '${snap}/'`
-    : `mkdir -p '${snap}/bin' '${snap}/lib' && cp '${harness.script}' '${snap}/bin/' && cp -r '${libDir}' '${snap}/lib/'`;
-  const pipe = popen(`mkdir -p '${snap}' && ${copy} 2>&1`, "r");
-  if(!pipe) return;
-  pipe.readAsString();
-
-  if(pipe.close() === 0) {
-    harness.snapDir = snap;
-    harness.snap = harness.source ? `${snap}/repl.js` : `${snap}/bin/${harness.script.replace(/^.*\//, "")}`;
-  }
-}
-
-/** removes the snapshots of processes that are gone (a crash does not clean up) */
-function purgeSnapshots() {
-  for(const [dir, re] of [
-    [harness.dir.replace(/\/[^/]*$/, "") || ".", /^\.phalanx-snap-(\d+)$/],
-    [controlDir(), /^snap-(\d+)$/],
-  ]) {
-    const [names] = readdir(dir);
-
-    for(const n of names ?? []) {
-      const pid = +(re.exec(n)?.[1] ?? 0);
-      if(pid && pid !== getpid() && kill(pid, 0) !== 0) rmSync(`${dir}/${n}`, { recursive: true, force: true });
-    }
-  }
-}
-
-function removeSnapshot() {
-  if(harness.snapDir) rmSync(harness.snapDir, { recursive: true, force: true });
-  harness.snap = harness.snapDir = null;
-}
-
-/** whether a write tool call would change a file of the running harness (only when it runs from source) */
-function touchesHarness(root, args) {
-  if(!harness.target || typeof args?.path !== "string") return false;
-
-  const full = normalizePath(args.path.startsWith("/") ? args.path : `${realpath(root)[0] ?? root}/${args.path}`);
-  return full === harness.target || full.startsWith(`${harness.target}/`);
-}
-
-/** whether the project the model works in contains the harness (it is then told how to restart it safely) */
-function editsHarness(root) {
-  if(!harness.target) return false;
-
-  const r = realpath(root)[0] ?? root;
-  return harness.target === r || harness.target.startsWith(`${r}/`) || r.startsWith(`${harness.target}/`);
-}
 
 const SELF_NOTES = () => `
 
@@ -1363,7 +1207,6 @@ const TIPS = [
 /* Skipped models: Map<modelName, { until: timestamp, reason: string }>
    Models in this map are excluded from auto-selection and marked in /model list. */
 const skippedModels = new Map();
-const SKIP_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 
 /** the strength tier of a model id as /model list has it: the gateway's intelligence score when it has one, else the name */
 /**
@@ -1444,22 +1287,6 @@ let ratings = null;
  */
 const infoIndex = new WeakMap();
 
-function ratingInputs(id) {
-  const e = availability?.byModel.get(id);
-  const i = modelInfo(id, gatewayRef);
-  return {
-    intelligence: e?.intelligence ?? null,
-    tier: modelStrength(id).tier,
-    ctx: i.ctx,
-    blocked: !!e?.blocked,
-    permanent: !!e?.permanent,
-    cooling: !e?.blocked && e?.until != null,
-    quotaLeft: i.budget > 0 ? 1 - i.used / i.budget : null,
-    headroom: modelHeadroom(e?.platforms, platformShares(gatewayRef?.state?.budget?.models)),
-    toolsNeeded: true,
-  };
-}
-
 /* ratings are cached until the gateway's picture or a rating event changes (or 5 s pass): lists ask for them in sorts */
 const rateCache = { key: null, at: 0, ids: new Map(), providers: null };
 
@@ -1467,15 +1294,6 @@ function rateCacheFresh() {
   const key = `${availability?.at}|${ratings?.version}|${gatewayRef?.state?.budget ? 1 : 0}`;
   if(rateCache.key !== key || Date.now() - rateCache.at > 5000) Object.assign(rateCache, { key, at: Date.now(), ids: new Map(), providers: null });
   return rateCache;
-}
-
-/** the rating of a model id, null without a gateway */
-function ratingOf(id) {
-  if(!ratings || !gatewayRef?.enabled) return null;
-
-  const c = rateCacheFresh();
-  if(!c.ids.has(id)) c.ids.set(id, ratings.rating(id, ratingInputs(id)));
-  return c.ids.get(id);
 }
 
 setRater(ratingOf);
@@ -1521,111 +1339,11 @@ const filteredMemo = memoTtl(
   1500,
 );
 const getFilteredModels = (...args) => timed("getFilteredModels", () => filteredMemo(...args).slice());
-function getFilteredModelsNow(known, remote, avail = availability) {
-  const now = Date.now();
-  const models = [];
-
-  if(remote) {
-    for(const m of remote) {
-      const skipped = skippedModels.get(m.name);
-      if(skipped && skipped.until > now) continue;
-      if(!inKeyScope(m.name)) continue;
-      const strength = modelStrength(m.name, avail?.byModel.get(m.name)?.intelligence);
-      models.push({
-        name: m.name,
-        displayName: m.displayName || "",
-        provider: providerText(m, avail),
-        available: m.available !== false,
-        status: m.status,
-        tools: m.tools,
-        limited: avail?.byModel.get(m.name),
-        strength: strength.tier,
-        strengthLabel: strength.label,
-        inputTokens: m.inputTokenLimit,
-        outputTokens: m.outputTokenLimit,
-        skipped: skipped ? true : false,
-        skipUntil: skipped ? skipped.until : null,
-      });
-    }
-  } else if(known) {
-    for(const name of known) {
-      const skipped = skippedModels.get(name);
-      if(skipped && skipped.until > now) continue;
-      const strength = modelStrength(name);
-      models.push({
-        name,
-        displayName: "",
-        provider: "ollama",
-        available: true,
-        strength: strength.tier,
-        strengthLabel: strength.label,
-        inputTokens: null,
-        outputTokens: null,
-        skipped: skipped ? true : false,
-        skipUntil: skipped ? skipped.until : null,
-      });
-    }
-  }
-
-  /* best rating first (gateway models), else strongest first; then by name. The rating is looked up once per model, not
-     twice per comparison: rateOf runs through the catalog and took 20 s in all of one session's 176 calls (lag.jsonl) */
-  const rate = new Map(models.map(m => [m, rateOf(m.name) ?? -1]));
-  return models.sort((a, b) => rate.get(b) - rate.get(a) || a.strength - b.strength || a.name.localeCompare(b.name));
-}
-
-/** Resolves a model pattern (exact, glob, or number) to a model name. */
-function resolveModel(pattern, known, remote) {
-  if(/^\d+$/.test(pattern)) {
-    const idx = +pattern - 1;
-    const models = getFilteredModels(known, remote).filter(m => m.available && !m.limited?.blocked);
-    return models[idx]?.name;
-  }
-
-  if(isModelGlob(pattern)) {
-    const matches = modelsForGlob(pattern, known);
-    return matches[0];
-  }
-
-  // Exact match
-  const models = getFilteredModels(known, remote);
-  return models.find(m => m.name === pattern)?.name;
-}
-
-/** Marks a model as skipped with cooldown; `quiet`: the caller prints one line for the batch. Returns whether it was set. */
-function skipModel(name, reason = "manual", ms = SKIP_COOLDOWN_MS, quiet = false) {
-  /* a skip that is already longer stays, with its reason: a short Retry-After must not unskip a model that was dry for longer */
-  const until = Date.now() + ms;
-  if(skippedModels.get(name)?.until >= until) return false;
-  skippedModels.set(name, { until, reason, since: Date.now() });
-  if(!quiet) emit("failover", `${name} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
-  return true;
-}
-
 /** the providers named in a gateway's "all models exhausted" error (its attempt trail), [] for any other error */
 function exhaustedPlatforms(error) {
   if(!isExhaustedError(error)) return [];
   const trail = /Attempt trail:([^]*?)(?:\. Last error|$)/.exec(error)?.[1] ?? "";
   return [...new Set([...trail.matchAll(/(?:^|;)\s*([\w.-]+)\/\S+ key\d+:/g)].map(m => m[1]))];
-}
-
-/** Skips every model whose name matches `pattern` (exact or glob). Returns the
-    number skipped - used by `/model skip <pattern>` to batch-skip a failing
-    provider family. */
-function skipModels(pattern, reason = "manual", known = null, ms = SKIP_COOLDOWN_MS) {
-  const re = isModelGlob(pattern) ? modelGlobRe(pattern) : null;
-  let n = 0;
-  const hit = [];
-
-  for(const name of allModelNames(known)) {
-    if(re ? re.test(name) : name === pattern) {
-      if(skipModel(name, reason, ms, true)) hit.push(name);
-      n++;
-    }
-  }
-
-  if(hit.length === 1) emit("failover", `${hit[0]} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
-  else if(hit.length > 1) emit("failover", skipSummary({ providers: [pattern], count: hit.length, ms, reason }), "warn");
-  return n;
 }
 
 /** Clears expired skips. */
@@ -1652,16 +1370,6 @@ const hopText = hop => hopLine(hop, hopStyle({ piped, dim, fgHex: (hex, text) =>
    Returns the candidates, [] when the command takes no more words, null to leave the word to the file completion. */
 let modelNamesCache = null; /* names of /model list or the Ollama host, for the ones the gateway does not catalog */
 
-/** model names that can be chosen now: the gateway's ready models, else what /model last listed, else the Ollama host */
-function completionModels() {
-  if(gatewayRef?.enabled)
-    return gatewayRef
-      .modelsCached()
-      .filter(m => (m.execution_status ?? "ready") === "ready" && !availability?.byModel.get(m.id)?.blocked && inKeyScope(m.id))
-      .map(m => m.id);
-  if(modelNamesCache) return modelNamesCache;
-  return completionOllama ? (ollamaModelsCache ??= ollamaModels() ?? []) : [];
-}
 let completionOllama = false;
 let ollamaModelsCache = null;
 
@@ -1838,6 +1546,12 @@ async function main() {
     time: [() => time],
     tint: [() => tint],
     toks: [() => toks],
+    completionOllama: [() => completionOllama, v => (completionOllama = v)],
+    fmtAgo: [() => fmtAgo],
+    isSourceTree: [() => isSourceTree],
+    leftCell: [() => leftCell],
+    ollamaModelsCache: [() => ollamaModelsCache, v => (ollamaModelsCache = v)],
+    rateCacheFresh: [() => rateCacheFresh],
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
