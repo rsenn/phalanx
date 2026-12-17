@@ -34,9 +34,9 @@ In progress (a detour from the one above it; postponed parts are named):
   failover for a pinned model that cools down (only models that returned tool calls lately; return when it is back) and pacing below
   the key limit (`lib/failover/`, `repl.js` chatRound limit branch ~1790); (3) low reasoning effort for read/edit turns; (4) one-line
   stubs for old edit/read results; `/continue N` auto-continue; (6) per-task known-failures list, near-duplicate call steering.
-- **Session-context module and /model, 2026-12-17** (asked by the user): `lib/session/runtime.js` replaced `makeCtx()` (done), and
-  `/model` moved to `lib/commands/model.js` (done). Left: split `cmdModel` by subcommand, then the registry `lib/commands/index.js`
-  and the turn body. Plan in `doc/COMMANDS-PLAN.md`.
+- **repl.js migration, 2026-12-17** (DONE): commands, registry, turn, boot phases and state moved to `lib/`; `repl.js` is 128 lines and
+  the `expose()` table is gone. Open: split `lib/session/state.js`, `lib/agent/state.js`, `lib/gateway/state.js` further by owner
+  (they are cohesive by area only), and the import cycles between them and `lib/tui/session-ui.js` (smoke imports each file alone).
 
 - **repl.js -> lib/ migration, free steps and the combined system, 2026-12-16** (`doc/MIGRATION-ROADMAP.md` has the whole
   task, the findings, the vetted table and the acceptance status; it replaces `improve-41` and `improve-45`):

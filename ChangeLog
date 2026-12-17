@@ -1,5 +1,17 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/state.js, lib/gateway/state.js, lib/session/state.js: new; the
+	  top-level state and helpers of repl.js, by area. A value nothing
+	  reassigns is exported and imported by its readers; a reassigned one is a
+	  property of runtime, assigned by its owner.
+	* repl.js: the entry only (parseArgs, boot phases, runtime.repl.run());
+	  the expose() table is gone; an orientation header says where things
+	  are. No behaviour change.
+	* lib/session/runtime.js: a plain object, no expose().
+	* tests/test-commands-runtime.js: every runtime.X read in lib/ is assigned.
+	* tools/split-top.js, tools/lib-imports.js: new; the move behind the above.
+	  tools/check-expose.js is gone with the table.
+	* doc/ARCHITECTURE.md, doc/COMMANDS-PLAN.md, TODO.md: the new layout.
 	* lib/boot/start.js (bootStart), lib/boot/approvals.js (bootApprovals),
 	  lib/boot/repl.js (bootRepl): the rest of main's boot sequence out of repl.js.
 	* lib/boot/resume.js: new; bootResume (session log, resume file, saved

@@ -1,6 +1,6 @@
 # Plan: every slash command into `lib/commands/` (2026-12-16)
 
-Status: 2026-12-16 56 of 57 commands moved (`/model` is left, see the end); stages 0-4 done, `repl.js` 9,016 -> 7,758 lines. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
+Status: 2026-12-17 done: `repl.js` is the entry only (128 lines, 6 KB; was 9,016 lines), every command is in `lib/commands/`, the turn in `lib/agent/turn.js`, the boot in `lib/boot/`, the state in `lib/<area>/state.js` and `lib/session/runtime.js` (the `expose()` table is gone). Older status: 56 of 57 commands moved (`/model` is left, see the end); stages 0-4 done, `repl.js` 9,016 -> 7,758 lines. Mechanics (the two moves, `--split-branch`, `--lift-ctx`, stage checks) are in `TODO.md`
 "Plan: slash commands and the rest of `main` out of repl.js" and `improve-49-extract-commands-from-main.tmp`; this file
 holds what they lack: the inventory as of today and where each command goes.
 
