@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/quota-trend.js: new; quotaTrend (tokens per day, days
+	left, per platform) from quota.jsonl rows, quotaStale.
+	* tests/test-quota-trend.js: new.
+	* TODO.md (G2): progress.
 	* TODO.md: section V (limits table, V1-V19) and the finished X1, X2
 	removed; the Next up line names what is left of X.
 	* doc/LIMITS.md: status.

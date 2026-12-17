@@ -299,7 +299,7 @@ Open decisions (the user):
 ### Events, statistics, persistence
 
 - **G1 rest** (H, S each) more events: learned cooldowns, rating moves of 10+, key quota, quota stand-in replaced, keyless fix steps, provider status changes, standby as sub-agent.
-- **G2** (H, M) read `quota.jsonl` back (trend for `/gateway forecast` and B4); mark preloaded quota as stale in the status bar.
+- **G2** (H, M) (library DONE 2026-12-17: `lib/gateway/quota-trend.js` `quotaTrend(readQuotaLog(...))`, `quotaStale`) OPEN: show the trend in `/gateway forecast` (`lib/commands/gateway.js`, `command-views.js`), feed B4, mark a stale quota in the status bar.
 - **G4** (H, M) config cleanup: briefs to the cache, restore the `/model` cycle position, `/rename` moves session files, migrate old `<model>.json/.log`, debug logs out of the cwd, tests for `lib/session/session-cache.js` and the env parser (DONE 2026-12-17: `tests/test-session-cache.js`, `tests/test-config.js`).
 - **G6** (H, M) verbose panels and net-pane labels for local-model calls (`/handoff`, `/compact`, `/handoff-model`, `/each`); cap the `/brief` panel.
 
