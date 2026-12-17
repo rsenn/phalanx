@@ -22,6 +22,7 @@
 	* tools/wrap-phase.js: expose() calls stay in main().
 	* tests/test-migrate-plan-script.js, tests/fixtures/migrate-sample/: new.
 	* doc/ARCHITECTURE.md, TODO.md: planner -> plan script -> executor.
+	* doc/MIGRATION-TOOLS.md: new.
 
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 

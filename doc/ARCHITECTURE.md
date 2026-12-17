@@ -2259,6 +2259,8 @@ made all of them share one file (`/brief show` printed another project's brief).
 
 ## Migrating an entry point (planner -> plan script -> executor)
 
+Full description: `doc/MIGRATION-TOOLS.md`.
+
 ```sh
 bun tools/extract-js.js --migrate-plan repl.js --out=plan.sh [--phase-lines=120] [--smoke=CMD] [--commit] [--comments] [--dry-run]
 sh plan.sh            # run, or resume after a failed step
