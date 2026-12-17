@@ -335,7 +335,7 @@ Open decisions (the user):
 Decided 2026-12-04: local Ollama models (`gemma4:e4b`, `qwen3.5:9b`, `qwen3:4b-instruct`) only write the summaries of compaction and handoff; coding quality is judged on gateway models.
 
 - **L6** (H, S) re-test piped input at `ask_user` and `[y/N]` (the 90 s timeout at EOF).
-- **L3** (H, S) `think` per round, Gemini `thinkingLevel`, longer retries on a busy 503, several `for_each` items per request.
+- **L3** (H, S) `think` per round, Gemini `thinkingLevel`, several `for_each` items per request (longer retries on a busy 503: DONE 2026-12-17, `retryDelays` in `gemini-client.js`).
 - **L4** (H, M) a rename across files (grep, `for_each(files)`, build step).
 - **L7** (H, S) the comment task on other providers; check free tiers at the provider.
 - **M1** (H, S, needs a model) re-run the binding demo, record the result in the README demo section.

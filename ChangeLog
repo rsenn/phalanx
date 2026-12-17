@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/clients/gemini-client.js (retryDelays): a busy 503 waits up to 90 s
+	and is tried 7 times (was 5, up to 40 s).
+	* tests/test-gemini-retry.js: new.
+	* TODO.md (L3): progress.
 	* tests/test-bounded-task.js, test-likely-models.js, test-subagent-dir.js,
 	test-web-commands.js, test-runtime.js, test-scroll-modifiers.js,
 	test-agent-colors.js, test-limits-command.js: read the moved code from
