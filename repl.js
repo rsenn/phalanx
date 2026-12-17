@@ -108,7 +108,8 @@ import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
 import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
-import { COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, unfinishedJob, jobNudge, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { limitOf, limitsFor } from './lib/agent/limits.js';
+import { COMPACT_HINT_TOKENS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, unfinishedJob, jobNudge, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
 import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from './lib/agent/loop-budget.js';
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
@@ -195,16 +196,7 @@ const removeFile = path => rmSync(path, { force: true });
    runToolLoop() below) - a tool-call round costs a real network round trip
    to the model, so this caps both latency and (if the model gets stuck
    re-requesting) runaway cost, not just literal infinite loops. */
-const DEFAULT_MAX_ROUNDS = 40;
-
-/* Stale rounds in a row (no write, under 20% new result lines) after which the
-   tools are withdrawn and the model answers from what it has, 0 = never. */
-const DEFAULT_MAX_STALE = 4;
-
-/* Maximum nudges sent when the model answers in prose instead of making
-   changes - after this many nudges the harness stops and returns the
-   response, even if no file was written. */
-const MAX_NUDGES = 2;
+const DEFAULT_MAX_ROUNDS = limitOf("maxRounds"); /* the other limits: lib/agent/limits.js */
 
 const THINK_VALUES = ["detect", "on", "off", "true", "false", "auto", "low", "medium", "high"];
 
@@ -340,7 +332,6 @@ function parseArgs(argv) {
       numCtx: 16384,
       temperature: 0.2,
       maxRounds: DEFAULT_MAX_ROUNDS,
-      maxStale: DEFAULT_MAX_STALE,
       yes: false,
       listen: undefined,
       noSystem: false,
@@ -2795,10 +2786,6 @@ const DIRECT_TOKEN_BUDGET = 1000000;
 /** the tokens (prompt + completion) this run has spent, from the usage stats */
 const spentTokens = () => statsRef?.totals().total ?? 0;
 
-/* rounds made only of already-seen tool calls before tools are withdrawn */
-const MAX_REPEAT_ROUNDS = 2;
-/* extra rounds granted when a model that hit the round limit still wrote a call as text (doc/ARCHITECTURE.md, round-limit grace) */
-const ROUND_GRACE = 3;
 
 /**
  * Drives the tool-calling loop (see SYSTEM_PROMPT/TOOLS): runs one
@@ -2830,6 +2817,8 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   }
 
   const profileNow = () => profileFor(statsRef?.last()?.routedVia ?? client.model ?? opts.model);
+  const lim = limitsFor(opts, profileNow);
+  const progress = createProgress({ limit: lim("maxStale") });
   const boundedNow = () => opts.bounded ?? !!profileNow()?.bounded;
   const toolSet = boundedNow() ? TOOLS : unboundedTools(TOOLS);
   const tools = (forEach ? toolSet : toolSet.filter(t => t.name !== "for_each" && t.name !== "ask_user")).filter(
@@ -2847,14 +2836,13 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   const toolCache = new Map();
   let repeatRounds = 0;
   const writesAtStart = writeCount; // this loop's own changes, not an earlier item's
-  const progress = createProgress({ limit: opts.maxStale ?? DEFAULT_MAX_STALE });
   /* the family of the model that answers (a gateway route names it in routedVia) can tighten the limits, see lib/agent/model-profiles.js */
   let stopNoted = false;
   const coverage = createCoverage();
   /* circuit breaker: the same tool failing 3 times in a row ends the turn (lib/agent/loop-control.js) */
-  const gate = createStopGate();
+  const gate = createStopGate(lim("stopGate"));
   /* 3 read-only rounds in a row get one line telling the model to write the plan or the change */
-  const streak = createReadStreak();
+  const streak = createReadStreak({ limit: lim("readStreak") });
   let compactNoted = false;
   let gateTripped = null;
   /* the pre-write rules of lib/agent/edit-check.js: the request of this turn, whether for_each was used, whether it was asked for */
@@ -2878,16 +2866,16 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     deliverBackground(messages, spawnable, opts);
     /* a takeover candidate is being assessed (considerTakeover): the running model pauses at this step */
     await takeoverHook?.hold(messages);
-    const stalled = progress.stalled(opts.maxStale ?? profileNow()?.maxStale ?? DEFAULT_MAX_STALE);
-    const wasted = isLoopWaste({ recent: roundKinds, bounded: boundedNow() });
-    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && repeatRounds < MAX_REPEAT_ROUNDS && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, recent: roundKinds, edits: editRounds }) : 0;
+    const stalled = progress.stalled(lim("maxStale"));
+    const wasted = isLoopWaste({ recent: roundKinds, limit: lim("wasteRounds"), bounded: boundedNow() });
+    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && repeatRounds < lim("repeatRounds") && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, extendStep: lim("extendStep"), hardMaxRounds: Math.max(lim("hardMaxRounds"), maxRounds), wasteRounds: lim("wasteRounds"), recent: roundKinds, edits: editRounds }) : 0;
     if(extended) {
       maxRounds = extended;
       if(!opts.quiet) console.log(note(extendNote(extended, roundKinds, editRounds)));
       emit("loop", extendNote(extended, roundKinds, editRounds), "info");
     }
-    const final = round >= maxRounds - 1 + graceUsed || repeatRounds >= MAX_REPEAT_ROUNDS || stalled || wasted;
-    const stopText = stopLine({ round, maxRounds, wasted, repeatRounds, maxRepeat: MAX_REPEAT_ROUNDS, staleRounds: progress.staleRounds, stalled });
+    const final = round >= maxRounds - 1 + graceUsed || repeatRounds >= lim("repeatRounds") || stalled || wasted;
+    const stopText = stopLine({ round, maxRounds, wasted, repeatRounds, maxRepeat: lim("repeatRounds"), staleRounds: progress.staleRounds, stalled, wasteRounds: lim("wasteRounds") });
     if(stopText && !stopNoted) {
       stopNoted = true;
       if(!opts.quiet) console.log(note(stopText));
@@ -2936,14 +2924,14 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     } else if(!result.toolCalls?.length) {
       /* the tools-withdrawn round: a call written as text is not run, but the stop must not be silent */
       const text = extractTextToolCalls(result.content, tools);
-      if(text.toolCalls && graceUsed < ROUND_GRACE) {
-        /* a guard withdrew the tools: the call the model wrote as text runs anyway, one more round (at most ROUND_GRACE times) */
+      if(text.toolCalls && graceUsed < lim("roundGrace")) {
+        /* a guard withdrew the tools: the call the model wrote as text runs anyway, one more round (at most roundGrace times) */
         graceUsed++;
         Object.assign(result, text);
         if(!opts.quiet)
           console.log(
             note(
-              `${repeatRounds >= MAX_REPEAT_ROUNDS ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${ROUND_GRACE}`,
+              `${repeatRounds >= lim("repeatRounds") ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${lim("roundGrace")}`,
             ),
           );
       } else if(text.toolCalls) {
@@ -2977,14 +2965,14 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     if(!result.toolCalls?.length) {
       /* A change was asked for, but the model answered in prose (typically by
          printing the "updated" file) without touching anything - qwen2.5-coder
-         does this. Send it back to work, up to MAX_NUDGES times. */
+         does this. Send it back to work, up to maxNudges times. */
       const last = messages.filter(m => m.role === "user" && m.content !== NUDGE && m.content !== ANNOUNCED_NUDGE && !/^\(the task file /.test(m.content)).at(-1);
       if(
         shouldNudge({
           request: last?.request ?? last?.content ?? "",
           reply: result.content,
           nudges,
-          max: profileNow()?.maxNudges ?? MAX_NUDGES,
+          max: lim("maxNudges"),
           wrote: writeCount !== writesAtStart,
           final,
           mode: opts.mode,
@@ -3006,7 +2994,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       }
 
       /* "Now I will write the files:" and no call: the turn would end with the action not done */
-      if(!final && opts.mode !== "plan" && nudges < (profileNow()?.maxNudges ?? MAX_NUDGES) && announcedAction(result.content)) {
+      if(!final && opts.mode !== "plan" && nudges < lim("maxNudges") && announcedAction(result.content)) {
         nudges++;
         if(!opts.quiet) console.log(note("nudge: announced an action without a tool call"));
         messages.push({ role: "user", content: ANNOUNCED_NUDGE });
@@ -3015,8 +3003,8 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
       /* the nudges are used up and the model still answered in prose: say so instead of ending silently */
       if(
-        nudges >= (profileNow()?.maxNudges ?? MAX_NUDGES) &&
-        shouldNudge({ request: last?.request ?? last?.content ?? "", reply: result.content, nudges: 0, max: MAX_NUDGES, wrote: writeCount !== writesAtStart, final, mode: opts.mode })
+        nudges >= lim("maxNudges") &&
+        shouldNudge({ request: last?.request ?? last?.content ?? "", reply: result.content, nudges: 0, max: lim("maxNudges"), wrote: writeCount !== writesAtStart, final, mode: opts.mode })
       ) {
         const text = `stopped: no change after ${nudges} nudges, the model answered in prose`;
         if(!opts.quiet) console.log(note(text));
@@ -3063,7 +3051,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         }
         log.toolResults(`${tc.name}(${JSON.stringify(tc.args)})\n${output}`);
         progress.result(output, { repeat: true });
-        gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
+        gateTripped ??= gate.result(tc.name, output, lim("stopGate"));
         messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
         continue;
       }
@@ -3243,7 +3231,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
       /* the 120-line refusal is guidance: it adds no stale lines (loop-budget.js) */
       if(!isReadLimitRefusal(output)) progress.result(output, { write: WRITE_TOOLS.has(tc.name) && !/^(error|\(declined)/.test(output ?? ""), repeat: covered || overlapBlocked });
-      gateTripped ??= gate.result(tc.name, output, profileNow()?.stopGate);
+      gateTripped ??= gate.result(tc.name, output, lim("stopGate"));
       messages.push({ role: "tool", name: tc.name, toolCallId: tc.id, content: output });
     }
 
@@ -3258,7 +3246,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     /* every call of the round has its result now: the turn ends here, the model gets the reason for the next one */
     /* the first trip of a turn goes on once, with the error and a warning; the second stops */
     if(gateTripped && gate.graceLeft()) {
-      const text = stopGateRetryText(gateTripped);
+      const text = stopGateRetryText(gateTripped, lim("stopGate"));
       const last = messages.at(-1);
       if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${text}`;
       if(!opts.quiet) console.log(note(text.replace("[harness] ", "nudge: "), "warn"));
@@ -3267,7 +3255,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     }
 
     if(gateTripped) {
-      const text = stopGateText(gateTripped);
+      const text = stopGateText(gateTripped, lim("stopGate"));
       messages.push({ role: "system", content: text });
       if(!opts.quiet) console.log(note(text, "warn"));
       emit("loop", text, "warn");
@@ -3280,7 +3268,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     }
 
     const hint = streak.round(result.toolCalls, { change: opts.mode === "plan" || wantsChange(request ?? ""), spawn: tools.some(t => t.name === "spawn_agent"), hold: opts.mode !== "plan" && wantsChange(request ?? ""), eager: FEW_TURNS.test(request ?? "") || !!(opts.bounded ?? profileNow()?.bounded) });
-    if(hint && !final && nudges < (profileNow()?.maxNudges ?? MAX_NUDGES)) {
+    if(hint && !final && nudges < lim("maxNudges")) {
       nudges++;
       const last = messages.at(-1);
       if(last?.role === "tool" && typeof last.content === "string") last.content += `\n\n${hint}`;
@@ -6135,7 +6123,7 @@ async function main() {
      command and the model's own for_each tool. */
   const forEach = async (items, task) => {
     /* in the TUI the items show their tool lines, panes and replies like any turn (quiet hid all of it, verbose mode included); piped they stay short */
-    const sub = { ...opts, stream: false, quiet: !tui?.active, maxRounds: Math.min(opts.maxRounds, 12), omitTools: omitToolsFor(task) };
+    const sub = { ...opts, stream: false, quiet: !tui?.active, maxRounds: Math.min(opts.maxRounds, limitsFor(opts)("subAgentRounds")), omitTools: omitToolsFor(task) };
     const hasSlot = /\{item\}|\{\}/.test(task);
     const results = [];
 
@@ -6279,8 +6267,8 @@ async function main() {
           wasteSteps = 0;
         } else {
           wasteSteps = Math.min(wasteSteps + 1, 20);
-          if(wasteSteps >= 3) emit("loop", wasteLine(wasteSteps), "warn");
-          if(wasteSteps >= 15) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
+          if(wasteSteps >= limitsFor(opts)("wasteWarn")) emit("loop", wasteLine(wasteSteps), "warn");
+          if(wasteSteps >= limitsFor(opts)("wasteRunaway")) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
         }
         turnRounds = [];
         stopRequested = false;
@@ -6650,7 +6638,7 @@ async function main() {
     const status = isBareContinue(effectivePrompt) ? continueStatus(agent.messages, WRITE_TOOLS) : "";
     if(status) {
       finalText += `\n\n${status}`;
-      console.log(note(`continue: at most ${CONTINUE_ROUNDS} rounds, status of the earlier work added`));
+      console.log(note(`continue: at most ${limitsFor(opts)("continueRounds")} rounds, status of the earlier work added`));
     }
 
     const turnMsg = { role: "user", content: finalText, request: effectivePrompt, attachedFiles: fingerprints };
@@ -6676,7 +6664,7 @@ async function main() {
       reply = await runToolLoop(
         client,
         agent.messages,
-        direct?.opts ?? (status ? { ...opts, maxRounds: Math.min(opts.maxRounds, CONTINUE_ROUNDS) } : opts),
+        direct?.opts ?? (status ? { ...opts, maxRounds: Math.min(opts.maxRounds, limitsFor(opts)("continueRounds")) } : opts),
         agent.log,
         confirmRun,
         askUser,

@@ -1,5 +1,15 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/limits.js: new; LIMITS table of the loop limits and
+	  detectors, limitOf() with the layers cli > session > profile >
+	  settings > default, limitsFor(opts, profile).
+	* lib/agent/loop-control.js, loop-budget.js, direct-edit.js: the
+	  defaults come from the table; stopLine takes wasteRounds;
+	  shouldExtendBudget takes extendStep, wasteRounds; SOFT_MAX_ROUNDS gone.
+	* repl.js (runToolLoop, runLine): the round, repeat, grace, nudge, stop
+	  gate, stale and waste limits read the table; --max-stale is no longer
+	  preset to 4, so a model profile's maxStale now applies.
+	* tests/test-limits.js: new.
 	* lib/commands/model.js: new; /model (cmdModel) out of repl.js, it
 	  reads and assigns the session through `runtime`; modelCycle is local.
 	* repl.js (expose): the names /model needs; cmdModel, modelCycle gone.

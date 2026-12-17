@@ -490,15 +490,15 @@ Table and layers:
       `doc/LIMITS.md`; `limitOf(name, layers)`; `tests/test-limits.js` (defaults equal today's constants).
 - [x] V2 layers in `limitOf`: command line > session > profile > settings > default; a test for the order and for a
       value of 0 meaning off.
-- [ ] V3 `maxRounds`, `maxStale`, `tokenBudget`: read through `limitOf` (repl.js reads the option, not a constant).
-- [ ] V4 `continueRounds`, `subAgentRounds`, `directRounds`, `roundGrace`: replace the constants and the `12`.
-- [ ] V5 `repeatRounds` (`MAX_REPEAT_ROUNDS`) and `wasteRounds` (`REPEAT_LIMIT`): `isLoopWaste`, `stopLine` take the
+- [x] V3 `maxRounds`, `maxStale`, `tokenBudget`: read through `limitOf` (repl.js reads the option, not a constant).
+- [x] V4 `continueRounds`, `subAgentRounds`, `directRounds`, `roundGrace`: replace the constants and the `12`.
+- [x] V5 `repeatRounds` (`MAX_REPEAT_ROUNDS`) and `wasteRounds` (`REPEAT_LIMIT`): `isLoopWaste`, `stopLine` take the
       value; `stopLine` no longer says "3 rounds" in text.
-- [ ] V6 `readStreak`: `createReadStreak({limit})` gets it from the table.
-- [ ] V7 `stopGate` and `maxNudges`: the table value beats `profile.stopGate` / `profile.maxNudges`; the messages
+- [x] V6 `readStreak`: `createReadStreak({limit})` gets it from the table.
+- [x] V7 `stopGate` and `maxNudges`: the table value beats `profile.stopGate` / `profile.maxNudges`; the messages
       (`stopGateText`, `stopGateRetryText`) already take `n`.
-- [ ] V8 `staleMinNew`, `extendStep`, `hardMaxRounds`: into the table; remove the unused `SOFT_MAX_ROUNDS` or use it.
-- [ ] V9 `wasteWarn` and `wasteRunaway` (the 3 and 15 of `wasteSteps`): into the table.
+- [x] V8 `staleMinNew`, `extendStep`, `hardMaxRounds`: into the table; remove the unused `SOFT_MAX_ROUNDS` or use it.
+- [x] V9 `wasteWarn` and `wasteRunaway` (the 3 and 15 of `wasteSteps`): into the table.
 
 Commands and persistence:
 - [ ] V10 `lib/commands/limits.js`: `/limits` prints the table with value and source; add to `HELP_TEXT`,
