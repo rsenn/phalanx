@@ -1334,3 +1334,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-16 23:58 - Roman Senn
 
 > also, alt + page-up/down doesn't work to scroll the sidepane when it's active.. make it working again
+
+## 2026-12-17 00:10 - Roman Senn
+
+> all this limiting to 12 turns, and 3 turns without an edit and token-waste detector (please find all the other measures too) need to be easily configurable.. how could we do it?   (/bounded command configures part of it)
+
+## 2026-12-17 00:31 - Roman Senn
+
+> record all this as a plan in doc/LIMITS.md and append fine-grained bounded tasks to TODO.md (with a tick-box for finished tasks)

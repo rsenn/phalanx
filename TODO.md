@@ -15,6 +15,7 @@ health work in `doc/HEALTH-EXPERIMENTS.md`, the gateway wishes in `doc/GATEWAY-P
 | X | triage of the session cache, token cost |
 | S | shish integration |
 | Y | other open work |
+| V | limits and detectors in one table (`doc/LIMITS.md`) |
 | B C D E F G | failover, live verification, proxy, rating, events and persistence (plan IDs) |
 | H I J K L M N | terminal UI, files and compaction, agents, bridge, model quality, docs, responsiveness (plan IDs) |
 
@@ -28,6 +29,15 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 ## Uncommitted and open right now
 
 In progress (a detour from the one above it; postponed parts are named):
+
+- **Speed-up requests of the shish session, 2026-12-17** (detour from the session-context task below): DONE a5c3231: 400/1500 bounded
+  reads, `outline` tool, job nudge for `@x.tmp` tasks without `.done`, wider announcement nudge. OPEN, in order: (1) switch-and-return
+  failover for a pinned model that cools down (only models that returned tool calls lately; return when it is back) and pacing below
+  the key limit (`lib/failover/`, `repl.js` chatRound limit branch ~1790); (3) low reasoning effort for read/edit turns; (4) one-line
+  stubs for old edit/read results; `/continue N` auto-continue; (6) per-task known-failures list, near-duplicate call steering.
+- **Session-context module and /model, 2026-12-17** (asked by the user, IN PROGRESS): replace `makeCtx()` by a `lib/session/runtime.js`
+  object that `main` fills once, rename the reassigned variables to `runtime.X` in repl.js, commands import `runtime`, then move
+  `cmdModel` and split it by subcommand. Plan in `doc/COMMANDS-PLAN.md`.
 
 - **repl.js -> lib/ migration, free steps and the combined system, 2026-12-16** (`doc/MIGRATION-ROADMAP.md` has the whole
   task, the findings, the vetted table and the acceptance status; it replaces `improve-41` and `improve-45`):
@@ -469,3 +479,40 @@ VERIFY: `wc -l repl.js`, `wc -c repl.js`; all tests; smoke; one real session whe
 - Stage 2: should `ctx` be frozen (no `ctx.x = ` from a command; use the accessors) or plain? Default: plain, accessors only where `main` itself reassigns.
 - Stage 3: file grouping of the commands (D3 is a proposal).
 - Stage 6: whether `lib/commands/index.js` may import every command module eagerly (startup cost; `smoke.sh` prints the module count: 142 today) or loads them on first use.
+
+## V. Limits and detectors in one table (plan: `doc/LIMITS.md`, 2026-12-17)
+
+Tick the box when a task is done and its tests pass. Each task is one commit-sized step; same defaults, same behaviour
+until a value is changed. Size S unless noted.
+
+Table and layers:
+- [ ] V1 `lib/agent/limits.js`: `LIMITS` (name, default, group, description) for the loop and detector rows of
+      `doc/LIMITS.md`; `limitOf(name, layers)`; `tests/test-limits.js` (defaults equal today's constants).
+- [ ] V2 layers in `limitOf`: command line > session > profile > settings > default; a test for the order and for a
+      value of 0 meaning off.
+- [ ] V3 `maxRounds`, `maxStale`, `tokenBudget`: read through `limitOf` (repl.js reads the option, not a constant).
+- [ ] V4 `continueRounds`, `subAgentRounds`, `directRounds`, `roundGrace`: replace the constants and the `12`.
+- [ ] V5 `repeatRounds` (`MAX_REPEAT_ROUNDS`) and `wasteRounds` (`REPEAT_LIMIT`): `isLoopWaste`, `stopLine` take the
+      value; `stopLine` no longer says "3 rounds" in text.
+- [ ] V6 `readStreak`: `createReadStreak({limit})` gets it from the table.
+- [ ] V7 `stopGate` and `maxNudges`: the table value beats `profile.stopGate` / `profile.maxNudges`; the messages
+      (`stopGateText`, `stopGateRetryText`) already take `n`.
+- [ ] V8 `staleMinNew`, `extendStep`, `hardMaxRounds`: into the table; remove the unused `SOFT_MAX_ROUNDS` or use it.
+- [ ] V9 `wasteWarn` and `wasteRunaway` (the 3 and 15 of `wasteSteps`): into the table.
+
+Commands and persistence:
+- [ ] V10 `lib/commands/limits.js`: `/limits` prints the table with value and source; add to `HELP_TEXT`,
+      `HELP_SECTIONS`, README (`doc/ARCHITECTURE.md` "how to add a command").
+- [ ] V11 `/limits set|reset|off NAME [N]`, validated against the table (unknown name, not a number, negative).
+- [ ] V12 settings.json: a `limits` object in `lib/config.js` (`globalSettings`, `setSetting`), wrong values ignored.
+- [ ] V13 `session.json` keeps the session values (also `--max-stale`, P5); `--resume` restores them.
+- [ ] V14 `/limits group NAME on|off` for a group; `/bounded` is the same switch for group `bounded`.
+
+Reads and output limits (M, after V14):
+- [ ] V15 `boundedCallLines`, `boundedTurnLines` into the table (`BOUNDED_*`).
+- [ ] V16 `softReadLines`, `softReadBytes`, `maxRanges` of `tool-requests.js`.
+- [ ] V17 profile `readBytes`, `cmdBytes`: the table value beats the profile; `toolLimits` takes it.
+- [ ] V18 `contextBudget`, `keepResults`, `compactHint`, `compactAt` in one place.
+
+Finish:
+- [ ] V19 `doc/ARCHITECTURE.md` (source map, "how to add a limit"), README block, `ChangeLog`, reinstall.
