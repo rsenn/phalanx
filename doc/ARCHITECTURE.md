@@ -191,6 +191,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | File | Exports / role |
 |---|---|
 | `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`), `listFiles`. |
+| `lib/agent/limits.js` | `LIMITS` (every loop limit and detector: default, group, text), `limitOf`/`limitsFor` (layers cli > session > profile > settings > default; 0 = off for detectors), `setSessionLimit`, `hits`. `/limits` is `lib/commands/limits.js`. |
 | `lib/agent/modes.js` | `MODES` (`plan auto manual edits`), `needsApproval`, `toolAllowed`, `nextMode`, `PLAN_NOTE`, `describeWrite`. |
 | `lib/failover/cause-of-status.js` | `causeOfStatus`, `isTransientCause`: what the HTTP status and error code say about a failure. |
 | `lib/failover/continuation.js` | `withContinuation`, `shouldAskAgain`, `isCutConnection`, `CONTINUE_PROMPT`: a reply cut off mid-stream continues. |
@@ -1225,6 +1226,15 @@ A slash command touches up to six places:
 Slow commands must not block: use `backgroundReport(prompt, async () => text)`
 (live panel) or a worker + `emit`. Output while a request streams goes straight to
 the transcript; do not open a panel that captures stdout in an instant command.
+
+### How to add a limit (`lib/agent/limits.js`, decided 2026-12-17, plan `doc/LIMITS.md`)
+
+1. Add the name to `LIMITS` (`value`, `group`, `text`; `off: true` when 0 switches a detector off, `min: 1` when 0 makes no sense).
+2. Read it with `limitsFor(opts, profileNow)('name')` (or `limitOf('name')` for a module default); a count against it goes
+   through `hits(count, limit)`, so 0 means off. A message that names the number takes it from the same call.
+3. A model profile may hold the same key (`stopGate`, `maxStale`, `maxNudges`, `readBytes`, `cmdBytes`): it beats the default, a
+   `/limits set` or `settings.json` `limits` value beats the profile order as listed in the table of `doc/LIMITS.md`.
+4. A test in `tests/test-limits.js` pins the default; `/limits` and the completion pick the name up by themselves.
 
 ## 17. Control socket, peers, delegation
 

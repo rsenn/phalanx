@@ -501,18 +501,18 @@ Table and layers:
 - [x] V9 `wasteWarn` and `wasteRunaway` (the 3 and 15 of `wasteSteps`): into the table.
 
 Commands and persistence:
-- [ ] V10 `lib/commands/limits.js`: `/limits` prints the table with value and source; add to `HELP_TEXT`,
+- [x] V10 `lib/commands/limits.js`: `/limits` prints the table with value and source; add to `HELP_TEXT`,
       `HELP_SECTIONS`, README (`doc/ARCHITECTURE.md` "how to add a command").
-- [ ] V11 `/limits set|reset|off NAME [N]`, validated against the table (unknown name, not a number, negative).
-- [ ] V12 settings.json: a `limits` object in `lib/config.js` (`globalSettings`, `setSetting`), wrong values ignored.
-- [ ] V13 `session.json` keeps the session values (also `--max-stale`, P5); `--resume` restores them.
-- [ ] V14 `/limits group NAME on|off` for a group; `/bounded` is the same switch for group `bounded`.
+- [x] V11 `/limits set|reset|off NAME [N]`, validated against the table (unknown name, not a number, negative).
+- [x] V12 settings.json: a `limits` object in `lib/config.js` (`globalSettings`, `setSetting`), wrong values ignored.
+- [x] V13 `session.json` keeps the session values (also `--max-stale`, P5); `--resume` restores them.
+- [x] V14 `/limits group NAME on|off` for a group; `/bounded` is the same switch for group `bounded`.
 
 Reads and output limits (M, after V14):
-- [ ] V15 `boundedCallLines`, `boundedTurnLines` into the table (`BOUNDED_*`).
-- [ ] V16 `softReadLines`, `softReadBytes`, `maxRanges` of `tool-requests.js`.
-- [ ] V17 profile `readBytes`, `cmdBytes`: the table value beats the profile; `toolLimits` takes it.
-- [ ] V18 `contextBudget`, `keepResults`, `compactHint`, `compactAt` in one place.
+- [x] V15 `boundedCallLines`, `boundedTurnLines` into the table (`BOUNDED_*`).
+- [x] V16 `softReadLines`, `softReadBytes`, `maxRanges` of `tool-requests.js`.
+- [x] V17 profile `readBytes`, `cmdBytes`: the table value beats the profile; `toolLimits` takes it.
+- [x] V18 `contextBudget`, `keepResults`, `compactHint`, `compactAt` in one place.
 
 Finish:
-- [ ] V19 `doc/ARCHITECTURE.md` (source map, "how to add a limit"), README block, `ChangeLog`, reinstall.
+- [x] V19 `doc/ARCHITECTURE.md` (source map, "how to add a limit"), README block, `ChangeLog`, reinstall.

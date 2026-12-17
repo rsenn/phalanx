@@ -346,6 +346,7 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/usage` | Session totals, then a table per routed model and per platform |
 | `/triage [here\|handoff [N]] [OPTIONS]` | Clean against failed turnarounds of the session cache, per model, with the incidents; `--min-edits N`, `--max-edits N`, `--sort edits\|-edits\|score` filter and order the sessions by their edits (`tools/triage.js`, [doc/TRIAGE.md](doc/TRIAGE.md)); `here` = this session only; `handoff` = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them |
 | `/budget [N\|off]` | Tokens this run has spent against its budget (`--token-budget`); `N` sets the limit, `off` removes it |
+| `/limits [set NAME N\|off NAME\|reset NAME\|save NAME [N]\|unsave NAME\|group detectors\|bounded on\|off]` | The loop limits and detectors with where each value comes from; `0` switches a detector off; `save` keeps a value in `settings.json` |
 | `/gateway usage` | The gateway's month across all clients: requests and tokens per platform and key, with caps |
 | `/gateway providers` | Health of every upstream platform (healthy, rate limited, cooldown end, invalid key), the heaviest used first, with the month's recorded tokens (share of all, meter) and requests |
 | `/gateway forecast` | Request quotas the providers reported, low balance, reset time |

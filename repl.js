@@ -108,8 +108,8 @@ import { contextPaneLines } from './lib/tui/context-pane.js';
 import { quotaPaneLines } from './lib/tui/quota-pane.js';
 import { changedKeys, inspectPayload } from './lib/agent/inspect.js';
 import { PROFILE_NOTES, profileFor, toolLimits } from './lib/agent/model-profiles.js';
-import { limitOf, limitsFor } from './lib/agent/limits.js';
-import { COMPACT_HINT_TOKENS, FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, unfinishedJob, jobNudge, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
+import { LIMITS, cleanLimits, hits, limitOf, limitsFor } from './lib/agent/limits.js';
+import { FEW_TURNS, READ_ONLY, RUNTIME_NUDGE, WITHDRAWN_NOTE, callSig, composeBoundedTask, continueStatus, createBoundedInterceptor, createCoverage, createProgress, createReadStreak, createStopGate, isBareContinue, stopGateRetryText, announcedAction, unfinishedJob, jobNudge, ANNOUNCED_NUDGE, itemMissed, scratchFiles, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from './lib/agent/loop-control.js';
 import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExtendBudget, wasteLine } from './lib/agent/loop-budget.js';
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
@@ -2354,6 +2354,8 @@ async function prepareRestart(opts, messages, baseMessageCount, overrides = {}) 
     temperature: opts.temperature,
     numCtx: opts.numCtx,
     maxRounds: opts.maxRounds,
+    maxStale: opts.maxStale,
+    limits: opts.limits,
     stream: opts.stream,
     think: opts.think,
     noSystem: opts.noSystem,
@@ -2865,13 +2867,13 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
     await takeoverHook?.hold(messages);
     const stalled = progress.stalled(lim("maxStale"));
     const wasted = isLoopWaste({ recent: roundKinds, limit: lim("wasteRounds"), bounded: boundedNow() });
-    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && repeatRounds < lim("repeatRounds") && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, extendStep: lim("extendStep"), hardMaxRounds: Math.max(lim("hardMaxRounds"), maxRounds), wasteRounds: lim("wasteRounds"), recent: roundKinds, edits: editRounds }) : 0;
+    const extended = extendable && round >= maxRounds - 1 + graceUsed && !stalled && !hits(repeatRounds, lim("repeatRounds")) && !wasted ? shouldExtendBudget({ rounds: round, maxRounds, extendStep: lim("extendStep"), hardMaxRounds: Math.max(lim("hardMaxRounds"), maxRounds), wasteRounds: lim("wasteRounds"), recent: roundKinds, edits: editRounds }) : 0;
     if(extended) {
       maxRounds = extended;
       if(!opts.quiet) console.log(note(extendNote(extended, roundKinds, editRounds)));
       emit("loop", extendNote(extended, roundKinds, editRounds), "info");
     }
-    const final = round >= maxRounds - 1 + graceUsed || repeatRounds >= lim("repeatRounds") || stalled || wasted;
+    const final = round >= maxRounds - 1 + graceUsed || hits(repeatRounds, lim("repeatRounds")) || stalled || wasted;
     const stopText = stopLine({ round, maxRounds, wasted, repeatRounds, maxRepeat: lim("repeatRounds"), staleRounds: progress.staleRounds, stalled, wasteRounds: lim("wasteRounds") });
     if(stopText && !stopNoted) {
       stopNoted = true;
@@ -2906,7 +2908,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
 
     await compactHook?.(messages);
     const elidedReadsBefore = messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length;
-    elideToBudget(messages, ctxWindowNow ?? opts.numCtx);
+    elideToBudget(messages, ctxWindowNow ?? opts.numCtx, lim("contextBudget"), lim("keepResults"));
     if(messages.filter(m => m.role === "tool" && m.name === "read_file" && /^\(output elided/i.test(String(m.content ?? ""))).length > elidedReadsBefore) coverage.clear();
     if(final && messages.at(-1)?.content !== WITHDRAWN_NOTE) messages.push({ role: "user", content: WITHDRAWN_NOTE });
     /* a change task that only read for two hinted streaks gets no read tools until it edits or runs something (loop-control.js, createReadStreak) */
@@ -2928,7 +2930,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
         if(!opts.quiet)
           console.log(
             note(
-              `${repeatRounds >= lim("repeatRounds") ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${lim("roundGrace")}`,
+              `${hits(repeatRounds, lim("repeatRounds")) ? "repeat guard" : stalled ? "stall guard" : "round limit"}: the model's call written as text (${text.toolCalls.map(tc => tc.name).join(", ")}) runs, extra round ${graceUsed} of ${lim("roundGrace")}`,
             ),
           );
       } else if(text.toolCalls) {
@@ -3145,11 +3147,11 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
           if(tc.name === "for_each") usedForEach = true;
           if(tc.name === "shell_execute_harness") shellRun = shellUi?.begin(String(tc.args?.script ?? ""), shellLeft) ?? 0;
           const boundedOn = boundedNow();
-          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ scratchDir: scratchPadDir });
+          if(boundedOn && !boundedInterceptor) boundedInterceptor = createBoundedInterceptor({ maxReadLines: lim("boundedCallLines"), maxTurnLines: lim("boundedTurnLines"), scratchDir: scratchPadDir });
           const ic = boundedOn ? boundedInterceptor(tc, round) : { allow: true, args: tc.args };
           const heldRead = streak.refuses(tc);
           output = heldRead ?? (ic.allow
-            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn), scope: messages, agentId: opts.agentId })
+            ? await executeTool(tc.name, ic.args, opts.root, confirmRun, askUser, forEach, confirmAst, { ...toolLimits(profileNow(), boundedOn, lim), scope: messages, agentId: opts.agentId })
             : ic.nudge);
           if(ic.note && ic.allow) output = `${ic.note}\n${output}`;
           if(opts.lineCaps) output = capLines(tc.name, output, opts.lineCaps);
@@ -3259,7 +3261,7 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
       return text;
     }
 
-    if(!compactNoted && (statsRef?.last()?.usage?.prompt ?? 0) >= COMPACT_HINT_TOKENS) {
+    if(!compactNoted && hits(statsRef?.last()?.usage?.prompt ?? 0, lim("compactHint"))) {
       compactNoted = true;
       if(!opts.quiet) console.log(note(`the last request sent ${fmtNum(statsRef.last().usage.prompt)} prompt tokens: /compact shrinks the conversation`));
     }
@@ -3383,6 +3385,7 @@ const HELP_TEXT = `/reset          - clear conversation history (keeps the initi
 /compact [N]    - summarize the older turns now with a local model and keep the last N (default 3) verbatim; also done automatically at --compact-at percent of the context window
 /standby [on|off|probe|switch|MODEL|auto] - the warm standby model: what the gateway would use next, probed with a tool call (--standby starts it on); switch takes it over, MODEL pins one, spawn_agent with model "standby" runs a sub-agent on it
 /bounded [on|off|auto] - bounded task guard: caps read_file to <=120 lines, normalizes cmd->command, and blocks bare /tmp paths; on forces it, off disables it and lets read_file return whole files, auto follows the model profile
+/limits [set NAME N|off NAME|reset NAME|save NAME [N]|unsave NAME|group detectors|bounded on|off] - the loop limits and detectors with the source of each value; 0 switches a detector off; save keeps a value in settings.json
 /config [set KEY VALUE|unset KEY] - the global settings in ~/.config/phalanx/settings.json: defaults for options (provider, model, mode, compactAt, standby, ...), a command-line option wins; without arguments shows saved and current values
 /skill [NAME [request]|off [NAME]|loaded] - load a skill (SKILL.md from ~/.config/phalanx/skills/ or ~/.claude/skills/) into the conversation, then answer the request if one follows; without arguments lists the skills; off unloads one (or all)
 /agents [list [running|done|failed]|show ID] - the sub-agents started with spawn_agent background: true: list (default, optionally one state) or show one's task and result; runs at once, never queued
@@ -3431,6 +3434,7 @@ const HELP_SECTIONS = [
       "/brief",
       "/standby",
       "/bounded",
+      "/limits",
       "/delegate",
       "/agents",
       "/config",
@@ -3500,6 +3504,7 @@ const REPORT_COMMANDS = new Set([
   "/route",
   "/standby",
   "/bounded",
+  "/limits",
   "/delegate",
   "/agents",
   "/config",
@@ -3907,6 +3912,8 @@ function completeArgs(cmd, args, word) {
       return n === 0 ? ["on", "off", "probe", "switch", "auto", ...completionModels()] : [];
     case "/bounded":
       return n === 0 ? ["on", "off", "auto"] : [];
+    case "/limits":
+      return n === 0 ? ["set", "off", "reset", "save", "unsave", "group"] : n === 1 && args[0] !== "group" ? Object.keys(LIMITS) : n === 1 ? ["detectors", "bounded"] : [];
     case "/agents":
       if(n === 0) return ["list", "show"];
       if(n === 1 && args[0] === "list") return ["running", "done", "failed"];
@@ -5823,6 +5830,8 @@ async function main() {
       opts.numCtx = state.numCtx ?? opts.numCtx;
       opts.maxRounds = state.maxRounds ?? opts.maxRounds;
       if(state.maxRounds != null && state.maxRounds !== DEFAULT_MAX_ROUNDS) opts.maxRoundsExplicit = true;
+      opts.maxStale = state.maxStale ?? opts.maxStale;
+      opts.limits = cleanLimits(state.limits);
       opts.stream = state.stream ?? opts.stream;
       opts.think = state.think ?? opts.think;
       opts.noSystem = state.noSystem ?? opts.noSystem;
@@ -6264,8 +6273,8 @@ async function main() {
           wasteSteps = 0;
         } else {
           wasteSteps = Math.min(wasteSteps + 1, 20);
-          if(wasteSteps >= limitsFor(opts)("wasteWarn")) emit("loop", wasteLine(wasteSteps), "warn");
-          if(wasteSteps >= limitsFor(opts)("wasteRunaway")) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
+          if(hits(wasteSteps, limitsFor(opts)("wasteWarn"))) emit("loop", wasteLine(wasteSteps), "warn");
+          if(hits(wasteSteps, limitsFor(opts)("wasteRunaway"))) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
         }
         turnRounds = [];
         stopRequested = false;

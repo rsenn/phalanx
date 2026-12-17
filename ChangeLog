@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js (HELP_TEXT, HELP_SECTIONS, completeArgs, saveSession): /limits;
+	  session.json keeps maxStale and the session limits; the bounded caps,
+	  read limits, context budget and compact hint read the table.
+	* doc/ARCHITECTURE.md, README.md, TODO.md (V10-V19): /limits, how to add a
+	  limit.
 	* usage-baseline.js, lib/session/usage-baseline.js (sinceMs): --since DATE
 	  starts the window at a date or time; the later of --days and --since wins.
 	* tests/test-usage-baseline.js: sinceMs.
