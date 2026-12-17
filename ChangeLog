@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/spawn-agent.js (abortSubAgents, ingestRun), lib/agent/delegate-candidates.js,
+	  lib/tui/session-ui.js (subAgentLines, routingLines, mirrorLive, flushLive,
+	  mirrorPanel, leftCell, paneSoon), lib/session/persist.js (flushState, logUsage),
+	  lib/commands/routing.js (routeTarget), lib/session/session-name.js
+	  (sessionName): more top-level helpers out of repl.js.
 	* lib/gateway/model-pick.js: new; likelyModelsNow, getFilteredModelsNow,
 	  resolveModel, skipModels, skipModel, ratingInputs, ratingOf,
 	  completionModels, SKIP_COOLDOWN_MS out of repl.js.

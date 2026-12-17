@@ -123,7 +123,7 @@ import { classifyRound, extendNote, isLoopWaste, isReadLimitRefusal, shouldExten
 import { deepBudget } from './lib/gateway/probe-context.js';
 import { proxyLatency } from './lib/session/usage-baseline.js';
 import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from './lib/gateway/exploration.js';
-import { funnyName } from './lib/session/session-name.js';
+import { funnyName, sessionName } from './lib/session/session-name.js';
 import { NetActivity } from './lib/tui/net-activity.js';
 import { traceChat } from './lib/clients/trace-chat.js';
 import { betterReason, stepText, considerTakeover } from './lib/failover/takeover.js';
@@ -133,7 +133,7 @@ import { startLagWatch, timed } from './lib/lag.js';
 import { memoTtl } from './lib/memo.js';
 import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
 import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
-import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota } from './lib/session/persist.js';
+import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota, flushState, logUsage } from './lib/session/persist.js';
 import { hopLine, hopStyle } from './lib/failover/hop-line.js';
 import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
 import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
@@ -184,7 +184,7 @@ import { isExhaustedError, isUpstreamFailure } from './lib/failover/gateway-erro
 import { waitUntil, backoff } from './lib/failover/wait.js';
 import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
-import { cmdStandby } from './lib/commands/routing.js';
+import { cmdStandby, routeTarget } from './lib/commands/routing.js';
 import { cmdEach } from './lib/commands/project.js';
 import { DEFAULT_MAX_ROUNDS, USAGE, THINK_VALUES, parseArgs } from './lib/cli/parse-args.js';
 import { ui } from './lib/session/ui-state.js';
@@ -194,14 +194,15 @@ import { runToolLoop } from './lib/agent/tool-loop.js';
 import { chatRound } from './lib/agent/chat-round.js';
 import { completeArgs } from './lib/tui/complete-args.js';
 import { showModelList } from './lib/commands/model-list.js';
-import { spawnAgent } from './lib/agent/spawn-agent.js';
+import { spawnAgent, abortSubAgents, ingestRun } from './lib/agent/spawn-agent.js';
 import { compactHook, setCompactHook, compactNow } from './lib/failover/compact-hook.js';
 import { autoProxy, keylessProxy, watchPace, recheckAfterIpChange, loadProxy } from './lib/gateway/auto-proxy.js';
-import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine } from './lib/tui/session-ui.js';
+import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine, subAgentLines, routingLines, mirrorLive, flushLive, mirrorPanel, leftCell, paneSoon } from './lib/tui/session-ui.js';
 import { openControl } from './lib/agent/start-control.js';
 import { approveSelfNow, confirmAstNow } from './lib/agent/approvals.js';
 import { SKIP_COOLDOWN_MS, likelyModelsNow, getFilteredModelsNow, skipModels, skipModel, ratingOf, completionModels } from './lib/gateway/model-pick.js';
 import { snapshotHarness, purgeSnapshots, initHarness, touchesHarness, editsHarness, removeSnapshot, retargetHarness } from './lib/session/harness.js';
+import { delegateCandidates } from './lib/agent/delegate-candidates.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -388,20 +389,6 @@ const PANE_MS = 250;
 const PANE_WAIT_MS = 1000; /* waiting for the first token nothing but the clock moves */
 let paneAt = 0;
 let paneTimer = null;
-function paneSoon() {
-  if(!tui || paneTimer) return;
-
-  const wait = paneAt + (phase.name === "waiting" ? PANE_WAIT_MS : PANE_MS) - Date.now();
-  const run = () => {
-    paneTimer = null;
-    paneAt = Date.now();
-    tui?.drawPane();
-  };
-
-  if(wait <= 0) run();
-  else paneTimer = setTimeout(run, wait);
-}
-
 /** 900 -> '900B', 12345 -> '12.1KB' */
 const fmtBytes = n => (n == null ? "-" : n < 1024 ? `${n}B` : n < 1048576 ? `${(n / 1024).toFixed(1)}KB` : `${(n / 1048576).toFixed(1)}MB`);
 
@@ -573,17 +560,6 @@ let projRoute = null; /* the routed model the count belongs to */
 let usageSession = null; /* the session key of the usage rows, set by main() */
 let usageProvider = ""; /* the provider name of the rows of a direct (no gateway) run, set by main() */
 
-/* a request goes into usage.jsonl whichever way it went: through the gateway (its origin), or straight to a provider
-   (cerebras, gemini, a local ollama: the endpoint of the client as origin, the provider name as platform), so /usage history
-   and the spend of a session on a direct provider can be read back */
-function logUsage(client, session, meta, label) {
-  if(!session) return;
-  if(gatewayRef?.enabled) return void appendUsage(gatewayRef.origin, session, meta, label);
-
-  const origin = client.baseUrl ?? (client.host ? `ollama://${client.host}:${client.port}` : usageProvider);
-  appendUsage(origin, session, meta.platform ? meta : { ...meta, platform: usageProvider }, label);
-}
-
 /** lines of the pane, width cells wide (Tui clips them) */
 /* the pane is drawn from several places in a burst (poll, phase change, resize): one build serves them for 300 ms */
 const paneLinesMemo = memoTtl(
@@ -604,27 +580,6 @@ const head = (glyph, title) => `\x1b[1m${glyph} ${title}\x1b[0m`;
 /** an agent's id on its own colour, as a chip: agent-3 in dark ink on the agent's pastel */
 const agentChip = id => `${bgSgr(agentColor(/\d+/.exec(id)?.[0]))}${fgSgr(AGENT_INK)} ${id} \x1b[0m`;
 
-/* sub-agents for the status pane: the one running in the foreground, then the background ones (newest 5) */
-function subAgentLines(kv, width = 40) {
-  const rows = bgAgents.list();
-  if(!subAgentInfo && !rows.length) return [];
-
-  const out = ["", head("☍", "sub-agents")];
-  /* the colour of the sub-agent cards of the net pane (theme key net.sub), not the green of "running" below */
-  if(subAgentInfo) out.push(`${fgSgr(getColor("PANEL.net.sub"))}● ${subAgentInfo}\x1b[0m`);
-
-  for(const r of rows.slice(-5).reverse()) {
-    const state = r.state === "running" ? `${fgSgr(OK)}● running\x1b[0m` : r.ok ? `${fgSgr(OK)}✓ done\x1b[0m` : `${fgSgr(ERROR)}✗ failed\x1b[0m`;
-    out.push(
-      `${agentChip(r.id)} \x1b[2m${r.kind}\x1b[0m ${state} \x1b[38;2;251;191;36m${fmtMs(r.ms)}\x1b[0m`,
-      ...paintMarks(wrapTask(relPaths(r.task, true), width - 2, 2), `\x1b[22;${fgSgr(FILE).slice(2, -1)}m`, "\x1b[39;2m").map(l => `  \x1b[2m${l}\x1b[0m`),
-    );
-  }
-
-  if(rows.length > 5) out.push(`\x1b[2m(${rows.length - 5} older: /agents)\x1b[0m`);
-  return out;
-}
-
 /* where the next request goes and who comes after (lib/gateway/route-queue.js), refreshed in the background */
 let routeQueue = null;
 
@@ -642,30 +597,6 @@ function requestWindow() {
 }
 
 let chooseRef = null; /* main()'s repl.choose, for the request guard in the tool loop */
-
-/** the routing block of the status and quota panes: where the next request goes, and the queue behind it */
-function routingLines(width) {
-  const rq = routeQueue;
-  if(!rq) return [];
-
-  const grey = s => `\x1b[2m${s}\x1b[0m`;
-  const kv = (k, v) => `\x1b[38;2;156;163;175m${k.padEnd(10)}\x1b[0m ${v}`;
-  const out = [head("🧭", "routing")];
-
-  out.push(kv("model", `\x1b[1m${rq.model}\x1b[0m${rq.route ? ` → ${rq.route.routedVia}${statsRef?.last() ? "" : grey(" (expected)")}` : grey(" (the gateway picks per request)")}`));
-  rq.queue.forEach((x, i) =>
-    out.push(
-      kv(
-        i === 0 ? "queue" : "",
-        `${grey(`${i + 1}`)} ${(x.name ?? x.id).slice(0, Math.max(10, width - 24))} ${x.q ? quotaMark(x.q) : ""}${x.state === "limited" ? " \x1b[33m⏸ limited\x1b[0m" : ""}`.trimEnd(),
-      ),
-    ),
-  );
-  if(!rq.queue.length) out.push(kv("queue", grey("(nothing known yet)")));
-  out.push("");
-
-  return out;
-}
 
 /* the direct trials of keyless providers (main()'s map), for the status pane */
 let directTrials = null;
@@ -691,40 +622,6 @@ const livePending = new Map(); /* id -> the journal line of a live panel's lates
 
 const panelEvent = (title, text, kind, id) => ({ n: journalN(), ...(id ? { id } : {}), title: String(title), text: String(text), vonly: kind === 1 });
 
-/** a finished panel: sent and kept */
-function mirrorPanel(title, text, kind = 0) {
-  const ev = panelEvent(title, text, kind);
-  control?.activity("panel", ev);
-  journal?.add(ev);
-}
-
-/** a live panel's state: sent at most every 250 ms (the latest wins), kept when the turn is idle */
-function mirrorLive(id, title, text, kind) {
-  const ev = panelEvent(title, text, kind, id);
-  const sending = livePending.has(id) && livePending.get(id).sending;
-  livePending.set(id, { ev, sending });
-  if(sending) return;
-
-  livePending.get(id).sending = true;
-  setTimeout(() => {
-    const e = livePending.get(id);
-    if(!e) return;
-    e.sending = false;
-    control?.activity("panel", e.ev);
-  }, 250);
-  control?.activity("panel", ev);
-}
-
-/** writes the live panels' last states to the journal (the turn is over) */
-function flushLive() {
-  for(const [id, e] of livePending) {
-    control?.activity("panel", e.ev);
-    journal?.add(e.ev);
-  }
-  livePending.clear();
-  control?.endLive();
-}
-
 /* notes and cards are copied as 'note' activity, except while a report command's output is captured into its own panel */
 let capturing = false;
 setNoteSink((text, kind) => {
@@ -740,23 +637,6 @@ setNoteSink((text, kind) => {
  *
  * @returns {{name: string, label: string}[]}
  */
-/** what is left of a model: a limit that is on now (with its end), or the share of its monthly token budget */
-function leftCell(id, now = Date.now()) {
-  const e = availability?.byModel.get(id);
-  if(e?.blocked) return fgHex(ERROR, `⏸ ${kindsText(e)}${e.until != null ? `, back in ${fmtAgo(Math.max(0, e.until - now))}` : ""}`);
-  if(e?.until != null) return fgHex(WARN, `◔ cooling, ${fmtAgo(Math.max(0, e.until - now))}`);
-
-  const i = modelInfo(id, gatewayRef);
-  if(i.budget > 0) {
-    const left = Math.max(0, 1 - i.used / i.budget);
-    return fgHex(
-      left > 0.3 ? OK : left > 0.1 ? WARN : ERROR,
-      `${fgHex(WARN, `${Math.round(left * 100)}%`)}${"\x1b[38;2;" + (left > 0.3 ? "74;222;128" : left > 0.1 ? "251;191;36" : "248;113;113") + "m"} tokens left (${fmtNum(Math.max(0, i.budget - i.used))})`,
-    );
-  }
-  return dim("no token cap known");
-}
-
 /**
  * the picks of /model next and /model skip: warm standby first, then by rating; the short list (default) holds the
  * models rated well or verified lately, `all` every candidate (the chooser scrolls)
@@ -815,15 +695,6 @@ const ROUTE_AXES = [
   ["reliable", "models that fail least first"],
   ["balanced", "a blend of all axes"],
 ];
-
-/** `/route` argument -> the model string sent: smart -> auto:smart, auto -> auto, profile NAME -> auto:NAME */
-function routeTarget(arg) {
-  const a = arg.trim();
-  if(a === "auto" || a === "fusion") return a;
-  if(ROUTE_AXES.some(([name]) => name === a)) return `auto:${a}`;
-  if(a.startsWith("profile ")) return `auto:${a.slice(8).trim()}`;
-  return a;
-}
 
 /** QUICKJS notes and, when the harness itself is in the project, how to change it safely */
 /* the memory of which sub-agent models did well (lib/agent/delegates.js), and whether the primary is told it may delegate */
@@ -886,37 +757,8 @@ const delegateNote = () => DELEGATE_NOTES;
 /** the memory's key of a model: the provider keeps a gateway's name apart from an Ollama one */
 const delegateKey = (opts, id) => `${opts.label ?? opts.provider}:${id}`;
 
-/** models that may take a delegated job, best discovered first (cached 10 minutes): the gateway's reliable and fast ones, or the installed Ollama models that are no stronger than the primary */
-async function delegateCandidates(opts) {
-  if(Date.now() - delegateCache.at < STANDBY_TTL_MS && delegateCache.provider === opts.provider) return delegateCache.ids;
-
-  let ids = [];
-  const exclude = [opts.model, statsRef?.last()?.routedVia, statsRef?.last()?.model].filter(Boolean);
-
-  try {
-    if(opts.provider === "openai" && gatewayRef?.enabled) {
-      if(gatewayRef.hasLimits) availability = await loadAvailability(gatewayRef).catch(() => availability);
-      ids = await discoverGateway(gatewayRef, gatewayRef.hasLimits ? availability : null, { exclude });
-    } else if(opts.provider === "ollama") {
-      const mine = modelStrength(opts.model).tier;
-      ids = (ollamaModels() ?? []).filter(m => m !== opts.model && !/embed/i.test(m) && modelStrength(m).tier >= mine);
-    }
-  } catch(e) {}
-
-  delegateCache = { at: Date.now(), provider: opts.provider, ids };
-  return ids;
-}
-
 /* set by main(): ends this process and runs the restarted one in its place;
    resolves only with an error message (success never returns) */
-/** writes what waits for a timer: ratings, the quota snapshot, the cooldowns (exit, /restart, SIGTERM) */
-function flushState() {
-  try {
-    ratings?.flush();
-    flushPersist();
-    saveCooldowns();
-  } catch(e) {}
-}
 const RESTART_EXIT = 75;
 
 let restarting = false;
@@ -925,65 +767,10 @@ let restarting = false;
  * Spawns a sub-agent with isolated conversation history.
  * Returns the sub-agent's final summary.
  */
-/**
- * Ingest: the sub-agent's model reads the files one request each, without tools (doc/ARCHITECTURE.md, "Ingest"); the answers
- * come back as `path: notes` lines. Progress goes into subAgentInfo for the status text.
- */
-async function ingestRun(client, task, paths, root, abortRef, base) {
-  const { files, skipped, more } = collectIngestFiles(paths, root);
-  const notes = [];
-
-  for(const [i, file] of files.entries()) {
-    checkStop();
-    subAgentInfo = `${base} · ingest ${i + 1}/${files.length}`;
-    abortRef.current = () => client.abort();
-
-    let answer = "";
-    try {
-      answer = (await client.chat([{ role: "user", content: ingestPrompt(task, file) }], { max_tokens: 300 }))?.content ?? "";
-    } catch(e) {
-      if(/interrupted/i.test(e.message)) throw e;
-      answer = ""; /* one file the model cannot answer is a file with nothing */
-    }
-
-    notes.push({ path: file.path, answer });
-  }
-
-  abortRef.current = null;
-  return { ...foldNotes(notes), skipped, more };
-}
-
 /** the clients of the running sub-agents: a stop (Ctrl-C, Esc x3, phalanx-ctl cancel) closes every one of their connections */
 const activeSubClients = new Set();
 /** the `cancel()` handles of tasks running on another phalanx instance (askPeer) */
 const activePeerHandles = new Set();
-
-/** aborts every running sub-agent request (the stream too: the local server stops generating); whether there was one */
-function abortSubAgents() {
-  let any = false;
-
-  for(const h of activePeerHandles) {
-    h.cancel?.();
-    any = true;
-  }
-
-  activePeerHandles.clear();
-
-  for(const c of activeSubClients) any = c.abort?.() || any;
-
-  activeSubClients.clear();
-
-  /* the background agents end now, whatever they wait on (a request, a command, a confirmation): their locks are freed
-     and a loop still running behind them stops at its next round */
-  const ended = bgAgents.stopAll();
-  for(const id of ended) {
-    stoppedAgents.add(id);
-    delegateLocks.release(id);
-  }
-
-  if(ended.length) subAgentInfo = "";
-  return any || ended.length > 0;
-}
 
 /** ids of sub-agents that /stop ended; their loops look here at every round */
 const stoppedAgents = new Set();
@@ -1373,19 +1160,6 @@ let modelNamesCache = null; /* names of /model list or the Ollama host, for the 
 let completionOllama = false;
 let ollamaModelsCache = null;
 
-/** --name, else the model name; made unique among the live sessions (name, name-2, ...). */
-function sessionName(opts) {
-  const base = opts.name ?? opts.model;
-  const taken = new Set(
-    listSessions()
-      .filter(s => s.pid !== getpid())
-      .map(s => s.name),
-  );
-  let name = base;
-  for(let n = 2; taken.has(name); n++) name = `${base}-${n}`;
-  return name;
-}
-
 /**
  * the three status rows of the TUI, cols wide
  *
@@ -1552,6 +1326,15 @@ async function main() {
     leftCell: [() => leftCell],
     ollamaModelsCache: [() => ollamaModelsCache, v => (ollamaModelsCache = v)],
     rateCacheFresh: [() => rateCacheFresh],
+    PANE_MS: [() => PANE_MS],
+    PANE_WAIT_MS: [() => PANE_WAIT_MS],
+    agentChip: [() => agentChip],
+    journal: [() => journal, v => (journal = v)],
+    livePending: [() => livePending],
+    paneAt: [() => paneAt, v => (paneAt = v)],
+    paneTimer: [() => paneTimer, v => (paneTimer = v)],
+    panelEvent: [() => panelEvent],
+    usageProvider: [() => usageProvider, v => (usageProvider = v)],
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
