@@ -54,7 +54,7 @@ import { taskDir, subAgentDir } from './lib/agent/subagent-dir.js';
 import { thinkNote } from './lib/clients/think-note.js';
 import { copyText, readClipboardImage, readAttachmentFile, pickClipboardTool } from './lib/attach/clipboard.js';
 import { messagesText, backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
-import { prepareSwitch, prepareRestart, restartHook, setRestartHook } from './lib/session/restart.js';
+import { prepareSwitch, prepareRestart, restartHook, setRestartHook, restartNow } from './lib/session/restart.js';
 import { providerFallback, ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
 import { deliverBackground, BackgroundAgents } from './lib/agent/background-agents.js';
 import { unskipModels, releaseRecovered } from './lib/gateway/skips.js';
@@ -68,7 +68,7 @@ import { rmSync } from 'fs';
 import { GeminiClient } from './lib/clients/gemini-client.js';
 import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-client.js';
 import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
-import { buildHandoff, buildKnowledge, HANDOFF_MODEL, handoffHook, setHandoffHook } from './lib/failover/handoff.js';
+import { buildHandoff, buildKnowledge, HANDOFF_MODEL, handoffHook, setHandoffHook, handoffNow } from './lib/failover/handoff.js';
 import { exploreProject } from './lib/project/explore.js';
 import { briefFrom } from './lib/project/brief-from.js';
 import { Estimator, barLine } from './lib/tui/fluent-progress.js';
@@ -195,9 +195,11 @@ import { chatRound } from './lib/agent/chat-round.js';
 import { completeArgs } from './lib/tui/complete-args.js';
 import { showModelList } from './lib/commands/model-list.js';
 import { spawnAgent } from './lib/agent/spawn-agent.js';
-import { compactHook, setCompactHook } from './lib/failover/compact-hook.js';
+import { compactHook, setCompactHook, compactNow } from './lib/failover/compact-hook.js';
 import { autoProxy, keylessProxy, watchPace, recheckAfterIpChange, loadProxy } from './lib/gateway/auto-proxy.js';
 import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine } from './lib/tui/session-ui.js';
+import { openControl } from './lib/agent/start-control.js';
+import { approveSelfNow, confirmAstNow } from './lib/agent/approvals.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -1841,7 +1843,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue],
   });
 
   if(opts.shellUi) {
@@ -2835,51 +2837,8 @@ async function main() {
 
     return approve(name, `✎ ${head}`, detail || head, "Apply this change?", ["Yes, allow once", `Yes, allow ${name} for the rest of this session`, "No"]);
   };
-  approveSelf = async (text, name, args) => {
-    if(agent.selfAllowed) return true;
-
-    const [head, ...body] = text.split("\n");
-    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join("\n");
-    const title = `⚠ ${head} - changes phalanx itself`;
-
-    if(tui?.active) showPanel(title, detail || head, { type: "warn" });
-    else
-      console.log(
-        `${title}\n  ${stripAnsi(detail || head)
-          .split("\n")
-          .join("\n  ")}`,
-      );
-
-    const before = { ...phase };
-    setPhase("you");
-    const k = await repl.choose("Change the harness itself?", ["Yes, this edit", "Yes, whole session", "No"], {
-      message: title,
-      detail: stripAnsi(detail || head),
-      ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}),
-    });
-    Object.assign(phase, before, { since: Date.now() });
-    if(k === 1) agent.selfAllowed = true;
-    return k < 2;
-  };
-  /* the filter's stop is never remembered ("always"): every interception asks */
-  confirmAst = async (info, payload) => {
-    const title = "[!] AST Filter Intercepted. Allow execution? (y/n)";
-    const detail = astDetail(info);
-
-    /* the three panes read this: reasoning, AST + blocked, the script that runs */
-    if(shellRun) shellUi?.attach(shellRun, { ...payload, left: payload.left || shellLeft });
-    control?.inspect({ ast: { source: "harness", script: info.script, ast: info.ast, blocked: info.blocked, at: Date.now() } });
-    emit("shell", `AST filter intercepted ${info.blocked.length} command(s): ${info.blocked.map(b => b.command).join(", ")}`, "warn", payload);
-
-    if(tui?.active) showPanel(title, detail, { type: "error" });
-    else console.log(`${title}\n  ${stripAnsi(detail).split("\n").join("\n  ")}`);
-
-    const before = { ...phase };
-    setPhase("you");
-    const k = await repl.choose("Allow execution?", ["Yes, run it", "No"], { message: title, detail: stripAnsi(detail), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
-    Object.assign(phase, before, { since: Date.now() });
-    return k === 0;
-  };
+  approveSelf = approveSelfNow;
+  confirmAst = confirmAstNow;
   chooseRef = (q, options) => repl.choose(q, options, {});
   const askUser = async question => {
     const before = { ...phase };
@@ -3306,50 +3265,7 @@ async function main() {
      until the conversation has grown noticeably, so a conversation that stays large
      (one huge recent turn) is not re-summarized every round. */
 
-  setCompactHook(async (msgs, { force = false, keepTurns } = {}) => {
-    if(agent.compacting) return;
-
-    const used = estimateTokens(msgs);
-    if(!force) {
-      if(!ctxWindowNow || !opts.compactAt || used < (ctxWindowNow * opts.compactAt) / 100) return;
-      if(agent.compactedAt.has(msgs) && totalChars(msgs) < agent.compactedAt.get(msgs) + 20000) return;
-    }
-
-    agent.compacting = true;
-    try {
-      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
-      const before = totalChars(msgs);
-      const model = opts.handoffModel ?? HANDOFF_MODEL;
-      const hopts = { model, host: opts.host, port: opts.port, reason: "compact", clipAlone: false };
-      let keep = keepTurns ?? opts.handoffTurns ?? 3;
-      const steps = opts.quiet ? { onStep() {}, close() {} } : stepLog("compact");
-      let h;
-      try {
-        /* the one summarizing call is the step; the bar follows the chars to condense */
-        steps.onStep({ type: "begin", text: `compacting: ~${fmtNum(used)} tokens${ctxWindowNow ? ` of ${fmtNum(ctxWindowNow)}` : ""}, summarizing older turns with ${model}`, weight: before });
-        h = await buildHandoff(msgs, base, { ...hopts, keepTurns: keep });
-
-        /* with fewer user turns than `keep` nothing is older than the kept tail, so nothing is summarized and the
-           conversation stays as big (and as stale) as it was: keep fewer turns until something is summarized */
-        while((!h || !h.cut) && keep > 1) h = await buildHandoff(msgs, base, { ...hopts, keepTurns: --keep });
-      } finally {
-        steps.close();
-      }
-
-      if(!h) {
-        if(force) console.log(waveNote("nothing to compact"));
-        return;
-      }
-
-      const count = msgs.length;
-      msgs.splice(0, msgs.length, ...h.messages);
-      agent.compactedAt.set(msgs, totalChars(msgs));
-      if(msgs === agent.messages) saveSession();
-      console.log(waveNote(`compacted: ${fmtNum(before)} -> ${fmtNum(totalChars(msgs))} chars, ${count} -> ${msgs.length} messages, ${h.cut} older ones summarized by ${h.by}, the last turns kept`));
-    } finally {
-      agent.compacting = false;
-    }
-  });
+  setCompactHook(compactNow);
 
   /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */
   const saveText = (text, suffix, what) => {
@@ -3363,345 +3279,11 @@ async function main() {
     console.log(`\x1b[32m✓ ${what} saved to:\u001b[0m ${path}`);
   };
 
-  /* /handoff [--local] [--size N] [--replace] TEXT: a document for another assistant (a web chat, another model): what
-     this conversation found, guided by TEXT, which is also given to the reader as its instructions. The model in use
-     writes it and may read more files first (tool rounds) when the knowledge is not in the conversation yet; --local
-     has the local summarizer model take notes from the results already read instead (no tool rounds, no gateway use).
-     The conversation stays as it is unless --replace swaps it for the document. */
-  setHandoffHook(async (msgs, argText) => {
-    if(agent.compacting) return void console.log(waveNote("compacting is running, try again in a moment"));
+  setHandoffHook(handoffNow);
 
-    let text = argText;
-    let size = 24000;
-    let replace = false;
-    let local = false;
-    for(;;) {
-      const m = /^--(size)\s+(\d+)\s*|^--(replace|local)\s*/.exec(text);
-      if(!m) break;
-      if(m[1]) size = +m[2];
-      else if(m[3] === "replace") replace = true;
-      else local = true;
-      text = text.slice(m[0].length);
-    }
+  setRestartHook(restartNow);
 
-    agent.compacting = true;
-    let doc = "";
-
-    try {
-      const base = msgs === agent.messages ? agent.baseMessageCount : msgs[0]?.role === "system" ? 1 : 0;
-      const before = totalChars(msgs);
-
-      /* the model in use, unless the conversation does not fit its window */
-      const window = ctxWindowNow ?? opts.numCtx;
-      if(!local && estimateTokens(msgs) > window * 0.85) {
-        console.log(waveNote(`the conversation (~${fmtNum(estimateTokens(msgs))} tokens) does not fit ${opts.model}'s window, the local model takes the notes`));
-        local = true;
-      }
-
-      if(!local) {
-        console.log(
-          waveNote(
-            `handoff: ${opts.model} writes a ${fmtNum(size)}-char document from ${fmtNum(before)} chars of conversation, and may read more files first${text ? ` (keeping: ${text.slice(0, 80)})` : ""} - Esc cancels ...`,
-          ),
-        );
-
-        const n0 = msgs.length;
-        msgs.push({
-          role: "user",
-          request: "(handoff)" /* what asksForChange() reads: this is not a request to change files, so no nudge to edit */,
-          content: `Write a handoff document for another assistant (for example a web chat such as Gemini) that has seen neither this conversation nor the files. It must contain everything that assistant needs to continue the work${text ? `: ${text}` : ""}.\n\nUse what is already in this conversation. If a fact the document needs is not in it yet (a file you have not read, an algorithm you have only seen named), read it first with your tools - take as many tool rounds as you need - and only then write the document. Be concrete and complete: names, signal flow, parameters, constants, formulas, file and function names; no history of who did what. About ${size} characters. Begin the document with the instructions for its reader${text ? ` (${text})` : ""}. Reply with the document only.`,
-        });
-
-        try {
-          doc = String(await runToolLoop(client, msgs, opts, agent.log, confirmRun, askUser, agent.abortRef, forEach)).trim();
-        } catch(e) {
-          if(/interrupted/i.test(e.message)) return void console.log(waveNote("handoff cancelled"));
-          console.log(waveNote(`handoff: ${opts.model} failed (${String(e.message).split("\n")[0].slice(0, 100)}), the local model takes the notes`));
-          local = true;
-        } finally {
-          msgs.length = n0; /* the question, the tool rounds and the document are not part of the conversation */
-        }
-
-        if(!local && doc.length < 500) {
-          console.log(waveNote(`handoff: ${opts.model} wrote only ${doc.length} chars, the local model takes the notes`));
-          local = true;
-        }
-      }
-
-      if(local) {
-        const model = opts.handoffModel ?? HANDOFF_MODEL;
-        console.log(waveNote(`handoff: ${model} takes notes from the results in the conversation (${fmtNum(before)} chars) - Esc cancels ...`));
-
-        let cancelled = false;
-        let stop = null;
-        agent.abortRef.current = () => {
-          cancelled = true;
-          stop?.();
-          return true;
-        };
-
-        let r;
-        const steps = stepLog("handoff");
-        try {
-          r = await buildKnowledge(msgs, base, {
-            focus: text || undefined,
-            instructions: text || undefined,
-            size,
-            model,
-            host: opts.host,
-            port: opts.port,
-            onProgress: line => steps.add(line),
-            onStep: steps.onStep,
-            register: fn => (stop = fn),
-          });
-        } finally {
-          agent.abortRef.current = null;
-          steps.close();
-        }
-
-        if(cancelled || r?.cancelled) return void console.log(waveNote("handoff cancelled"));
-        if(!r) return void console.log(waveNote("nothing to hand off"));
-        doc = r.doc;
-      }
-
-      console.log(waveNote(`handoff: ${fmtNum(before)} -> ${fmtNum(doc.length)} chars${replace ? "" : ", the conversation is unchanged (--replace swaps it for the document)"}`));
-
-      if(replace) {
-        const count = msgs.length;
-        msgs.splice(base, msgs.length, { role: "user", content: doc }, { role: "assistant", content: "Understood - I will continue from that handoff." });
-        agent.compactedAt.set(msgs, totalChars(msgs));
-        if(msgs === agent.messages) saveSession();
-        console.log(waveNote(`conversation replaced: ${count} -> ${msgs.length} messages`));
-      }
-
-      /* like /export: the document itself, to paste into another tool or session */
-      if(!piped) {
-        const k = await repl.choose("Output the handoff document", ["Copy to clipboard", "Save to file", "Both", "Neither"]);
-        if(k === 0 || k === 2) copyText(doc, "Handoff");
-        if(k === 1 || k === 2) saveText(doc, "handoff", "Handoff");
-      }
-    } finally {
-      agent.compacting = false;
-    }
-  });
-
-  /* /restart, /provider and the restart_harness tool: run the new process in the foreground, leave with its
-     status. Restarts do not nest: a process that was itself started by a restart (PHALANX_RESTART_FILE
-     names a file) writes what to run next there and exits with RESTART_EXIT; the process that started it
-     (the first one, which keeps the terminal) runs that, so a session restarted ten times is still two
-     processes, not eleven */
-  setRestartHook(async overrides => {
-    flushState(); /* the exec below drops the quota snapshot and cooldowns that wait for their timers */
-    const r = overrides?.session ? prepareSwitch(opts, overrides.session, overrides.saved) : await prepareRestart(opts, agent.messages, agent.baseMessageCount, overrides);
-    if(typeof r === "string") return r;
-
-    if(r.moved) console.log(waveNote(`restarting from the source tree ${r.moved} (this session runs the installed copy, which does not see its edits)`));
-
-    let started = Date.now();
-    restarting = true;
-    for(const handler of repl.cleanupHandlers) handler.call(repl);
-
-    /* only the process that started this one may take the request: a session this one started (a worker, say)
-       inherits the variables but has another parent */
-    const via = getenv("PHALANX_RESTART_FILE");
-
-    if(via && +getenv("PHALANX_RESTART_PARENT") === parentPid()) {
-      const f = fopen(via, "w");
-      f.puts(JSON.stringify({ argv: r.argv, fallback: r.fallback, backup: r.backup }));
-      f.close();
-      exit(RESTART_EXIT);
-    }
-
-    /* each run gets the file; a run that asks for the next one leaves its request in it */
-    const file = `/tmp/phalanx-restart-${getpid()}.json`;
-    const run = (argv, block = true) => exec(argv, { block, env: { ...getenviron(), PHALANX_RESTART_FILE: file, PHALANX_RESTART_PARENT: String(getpid()) } });
-    let req = r;
-    let code;
-
-    for(;;) {
-      code = run(req.argv);
-
-      /* the edited harness died at startup (not a signal, not a quit, not a restart): run the version this one started from */
-      if(code > 0 && code < 128 && code !== RESTART_EXIT && Date.now() - started < 15000 && req.fallback) {
-        console.log(waveNote(`the restarted harness failed after ${Math.round((Date.now() - started) / 1000)}s (status ${code}), running the previous version`));
-        code = run(req.fallback);
-      }
-
-      rmSync(req.backup, { force: true });
-      if(code !== RESTART_EXIT) break;
-
-      /* the restarted harness restarted again */
-      try {
-        req = JSON.parse(loadFile(file));
-      } catch(e) {
-        break;
-      }
-      rmSync(file, { force: true });
-      started = Date.now();
-    }
-
-    rmSync(file, { force: true });
-    removeSnapshot();
-    purgeSnapshots();
-    exit(code);
-  });
-
-  /* the control socket, from --listen or later from /remote-control */
-  startControl = path => {
-    const name = sessionName(opts);
-    opts.name = name;
-    control = new ControlSocket(
-      { name, model: opts.model, provider: opts.provider, root: opts.root, cwd: getcwd()[0], mode: opts.mode, worker: !!opts.worker },
-      (line, now) => {
-        // as if typed: shown on the terminal so the user sees who asked
-        if(!tui?.active) console.log(piped ? green(`[remote]> ${line}`) : `\r\x1b[K${remoteMark()} ${remoteText(line)}`);
-        if(now) repl.sendNow(line, "remote");
-        else repl.handleCmd(line, "remote");
-      },
-      () => repl.busy,
-      path,
-      {
-        /* an ask_reply from any client: choice (an index) or text, once; the broker answers the rest */
-        reply: ({ promptId, choice, text, note, by }) => repl.prompts.reply(promptId, { choice, text, note }, by),
-        pending: () => repl.prompts.pending(),
-      },
-    );
-
-    try {
-      control.start();
-    } catch(e) {
-      PrintError(e);
-      control = null;
-      return false;
-    }
-
-    /* the web console draws its panes in the TUI theme: sent now, and again after every theme change */
-    const pushTheme = () =>
-      control === mine &&
-      control.event({ type: "theme", data: { types: panelTheme(), roles: { accent: ACCENT, stops: [...STOPS], numbers: NUMBERS, tokens: TOKENS, tools: TOOL_COLORS }, instant: instantSources } });
-    const mine = control;
-    pushTheme();
-    onThemeChange(pushTheme);
-
-    /* the web console's network pane: the sockets once a second while a client listens, only when changed */
-    let lastNet = "";
-    let lastInspect = null;
-    let gitAt = 0;
-    const pushNet = () => {
-      if(control !== mine) return;
-      if(control.hasClients) {
-        try {
-          const socks = ownSockets();
-          const data = netState(socks);
-          /* the requests of the TUI's network pane (running and just done), in what the browser needs */
-          const requests = net.records.map(r => ({
-            label: r.label,
-            phase: r.phase,
-            done: r.done,
-            t0: r.t0,
-            endedAt: r.endedAt,
-            model: r.meta.routedVia && r.meta.routedVia !== r.meta.requested ? `${r.meta.requested} → ${r.meta.routedVia}` : r.meta.requested,
-            url: r.meta.url,
-            status: r.meta.status,
-            error: r.meta.error,
-            subject: r.meta.subject,
-            bytesIn: r.meta.bytesIn,
-            bytesOut: r.meta.bytesOut,
-            chunks: r.meta.chunks,
-            tail: r.meta.tail?.slice(-120),
-          }));
-          const cards = netCards(socks, net.records, Date.now(), netRoute);
-          const json = JSON.stringify([data, requests, cards]);
-          if(json !== lastNet) {
-            lastNet = json;
-            control.event({ type: "net_state", data, requests, cards });
-          }
-
-          /* the other tabs of the web inspector (lib/agent/inspect.js); the git diff is refreshed every 5 s */
-          if(Date.now() - gitAt > 5000) {
-            gitAt = Date.now();
-            refreshGit().catch(() => {});
-          }
-          split.sockets = socks;
-
-          const next = inspectPayload({
-            messages: agent.messages,
-            baseMessageCount: agent.baseMessageCount,
-            tools: TOOLS.filter(x => toolAllowed(opts.mode, x.name)),
-            window: ctxWindowNow ?? 0,
-            compactAt: opts.compactAt,
-            last: statsRef?.last(),
-            changes,
-            git: split.git ?? "",
-            status: statusPane(80),
-            root: opts.root,
-            quota: (() => {
-              if(!gateway?.enabled) return null;
-              const route = paceWindows(gateway.modelQuota(routeMeta()), recentRate(statsRef?.records ?? [])).map(w => ({
-                tag: w.tag,
-                f: w.f,
-                hit: w.hit,
-                ttx: w.ttxMs != null ? spanShort(w.ttxMs) : null,
-              }));
-              const qd = gateway.quotaData();
-              const queue = (routeQueue?.queue ?? []).map(x => ({ id: x.id, platform: x.platform, pct: x.q?.pct ?? null, what: x.q?.what ?? null, state: x.state }));
-              return qd ? { ...qd, route, queue } : route.length || queue.length ? { total: null, rows: [], route, queue } : null;
-            })(),
-          });
-          const patch = changedKeys(lastInspect, next);
-          lastInspect = next;
-          if(Object.keys(patch).length) control.inspect(patch);
-        } catch(e) {}
-      } else ((lastNet = ""), (lastInspect = null));
-      setTimeout(pushNet, 1000);
-    };
-    setTimeout(pushNet, 1000);
-
-    /* the web console's model table: the usable models as plain rows, the model in use and the /model a,b,c scope;
-       looked at every 5 s while a client listens, sent only when changed */
-    let lastModels = "";
-    const pushModels = async (once = false) => {
-      if(control !== mine) return;
-      if(control.hasClients) {
-        try {
-          const remote = await client.listModels().catch(() => null);
-          const usable = remote ? getFilteredModels(null, remote).filter(m => m.available && !m.limited?.blocked && m.status !== "exhausted" && (m.tools !== false || opts.noTools)) : [];
-          /* the routes of /route: auto, auto:AXIS and the gateway's named chains; cmd is what a tap on the row types */
-          const routes =
-            gateway?.enabled && remote
-              ? [
-                  { name: "auto", cmd: "/route auto", text: "the gateway's active fallback chain" },
-                  ...ROUTE_AXES.map(([n, text]) => ({ name: `auto:${n}`, cmd: `/route ${n}`, text })),
-                  ...remote
-                    .filter(m => m.name.startsWith("auto:") && !ROUTE_AXES.some(([n]) => `auto:${n}` === m.name))
-                    .map(m => ({ name: m.name, cmd: `/route profile ${m.name.slice(5)}`, text: m.available ? "named chain" : "named chain, nothing can serve it now" })),
-                ]
-              : [];
-          const data = { current: opts.model, scope: modelScope.set ? modelScope.names : [], routes, rows: likelyModels(usable, 400, Date.now(), true, opts.requestReserve ?? 3).map(c => c.row) };
-          const json = JSON.stringify(data);
-
-          if(json !== lastModels) {
-            lastModels = json;
-            control.event({ type: "models", data });
-          }
-        } catch(e) {}
-      } else lastModels = "";
-      if(!once) setTimeout(pushModels, 5000);
-    };
-    control.onGetModels = () => void pushModels(true);
-    /* a ping is for the person at the terminal, never for the model: one note, here and in the Web UI */
-    control.onPing = payload => {
-      const text = typeof payload === "string" ? payload : (JSON.stringify(payload) ?? "");
-      const line = `ping: ${text.length > 300 ? `${text.slice(0, 300)}...` : text}`;
-
-      console.log(note(line));
-    };
-    setTimeout(pushModels, 1500);
-
-    tui?.drawStatus();
-    console.log(controlNote(control.path, name));
-    return true;
-  };
+  startControl = openControl;
 
   /* a --listen that cannot be honoured ends the run: whatever should have attached would wait for nothing */
   if(opts.listen !== undefined && !startControl(opts.listen || undefined)) exit(1);

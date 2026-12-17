@@ -1,5 +1,11 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/start-control.js (openControl), lib/agent/approvals.js
+	  (approveSelfNow, confirmAstNow), lib/failover/compact-hook.js (compactNow),
+	  lib/failover/handoff.js (handoffNow), lib/session/restart.js (restartNow):
+	  the hook bodies and the control socket opener out of main.
+	* tools/wrap-arrow.js: new; turns an arrow in main into a function
+	  declaration so move-function.js can lift it.
 	* lib/agent/skills.js (pluginSkillDirs, byVersion, listSkills,
 	skillMessage, skillNotes): skills of Claude Code plugins as plugin:skill
 	(newest version), argument-hint and allowed-tools shown in the loaded
