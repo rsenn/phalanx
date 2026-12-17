@@ -216,6 +216,7 @@ import { bootClient } from './lib/boot/client.js';
 import { bootSessionState } from './lib/boot/state.js';
 import { bootModels } from './lib/boot/models.js';
 import { bootResume } from './lib/boot/resume.js';
+import { bootStart } from './lib/boot/start.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -853,6 +854,8 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+  let typeahead;
+
   let saved;
 
 
@@ -882,7 +885,7 @@ async function main() {
     delegateKey: [() => delegateKey],
     delegateNotesOn: [() => delegateNotesOn, v => (delegateNotesOn = v)],
     delegates: [() => delegates],
-    endpoint: [() => endpoint],
+    endpoint: [() => endpoint, v => (endpoint = v)],
     envNames: [() => envNames, v => (envNames = v)],
     exploration: [() => exploration, v => (exploration = v)],
     flushState: [() => flushState],
@@ -1033,7 +1036,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook, v => (providerHook = v)],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows, v => (aboutRows = v)], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT], typeahead: [() => typeahead, v => (typeahead = v)], statusLines: [() => statusLines],
   });
 
   if(opts.shellUi) {
@@ -1052,96 +1055,7 @@ async function main() {
   await bootModels();
 
   await bootResume();
- /* a direct provider: --num-ctx is the size the history is kept under */
-  await updateCtxWindow();
-
-  /* the facts of /about and the startup panel */
-  const commit = (() => {
-    const pipe = popen(`git -C '${scriptArgs[0].replace(/[^/]*$/, "") || "."}' log -1 --format='%h %cs' 2>/dev/null`, "r");
-    const out = pipe?.readAsString().trim();
-    pipe?.close();
-    return out || null;
-  })();
-  aboutRows = () =>
-    aboutRowsOf({ opts, commit, endpoint, gateway, remote: !!control, root: shortPath(realpath(opts.root)[0] ?? opts.root), logPath: shortPath(agent.log.path), modeInfo: MODE_INFO, file });
-  /* the control socket (--listen, /remote-control), see startControl() */
-  
-
-  /* full-terminal layout when a person types into a terminal */
-  
-  /* keys typed while the terminal was asked what it can do, fed to the editor once it exists */
-  let typeahead = "";
-  let caps = null;
-  if(!piped && !opts.noTui && isatty(0) && isatty(1)) {
-    /* what the terminal can do, asked once before anything reads stdin (an older terminal module has no such query): synchronized output for the frames, bracketed paste and grapheme clusters switched on, off again by Tui.close() */
-    caps = queryCapabilities(stdout) ?? null;
-    typeahead = caps?.typeahead ?? "";
-    tui = new Tui({
-      sync: !!caps?.syncOutput,
-      restore: caps ? enableCapabilities(stdout, caps, { paste: true, graphemes: true }) : null,
-      status: () => statusLines(opts, agent.stats, agent.messages, agent.ctxWindow, repl?.busy, gateway, control && opts.name, tui.cols, repl?.queue.length),
-      statusRows: 3,
-      paintRule: (cols, label) => gradientRule(cols, label),
-      onResize: cols => repl && ((repl.columns = cols), repl.render()),
-    });
-    tui.verbose = ui.verbose;
-    if(opts.paneFrac > 0 && opts.paneFrac < 1) tui.paneFrac = opts.paneFrac; /* the width of the side pane, as the session left it */
-    tui.onPaneFrac = () => persistState();
-    tui.start();
-  }
-
-  endpoint = opts.provider === "gemini" ? "generativelanguage.googleapis.com" : opts.provider === "openai" ? client.baseUrl.replace(/^https?:\/\//, "").replace(/\/v1$/, "") : `${opts.host}:${opts.port}`;
-  if(tui) {
-    showBanner();
-  } else {
-    console.log(`phalanx: ${opts.provider}/${opts.model} @ ${endpoint}  (root: ${opts.root})${opts.failsafe ? "  [failsafe: no system prompt/project scan/tools]" : ""}`);
-    if(gateway?.enabled)
-      console.log(
-        dim(
-          gateway.isBridge
-            ? "(chat-bridge: /gateway usage|providers|forecast|limits|limited, /model list shows the sites with their limits)"
-            : "(freellmapi gateway: each reply names the model that served it, /usage /last /requests /gateway for the rest)",
-        ),
-      );
-    console.log(`/help for commands.`);
-    console.log(`Logging this session to ${agent.log.path}`);
-    console.log(`History persists (^R to search, up/down to recall).`);
-  }
-
-  if(saved) {
-    if(!opts.resume) console.log(note(`resumed session from ${agent.store.path}: ${agent.messages.length} messages`, "resume"));
-
-    /* the scrollback of the earlier run is gone: draw the saved messages again (not sent to the model) */
-    if(tui?.active && !opts.quiet && !opts.failsafe) {
-      const replay = replayChunks(agent.messages, { width: tui.width, lines: tui.rows });
-      for(const { kind, text } of replay.newest) inKind(kind, () => console.log(text));
-      tui.backfill = replay.older; /* the older turns are drawn when the user scrolls up to them */
-    }
-  } else if(!opts.failsafe && (opts.label !== "bridge" || opts.scan)) {
-    console.log(note(`scanning project layout...`, "wait"));
-
-    const projectContext = await gatherProjectContext(opts.root);
-
-    //console.log('projectContext', console.config({ maxStringLength: 32, maxArrayLength: 32 }), projectContext.length, projectContext.replaceAll(/\n/g, '\\n').slice(0, 50));
-
-    agent.messages.push(
-      { role: "user", content: `(automatic project scan at session start)\n\n${projectContext}` },
-      { role: "assistant", content: "Got it - I have the project's layout and README/CMakeLists.txt contents above." },
-    );
-    agent.log.toolResults(projectContext);
-  }
-
-  console.log(piped ? "ready!" : `\x1b[1;32m✔ ready\x1b[0m`);
-
-  /* after the banner: output printed while the gateway connects is gone once the TUI draws. A chat-bridge says what it reports; a
-     freellmapi gateway shows the routes it is likely to use (rated, probed), which fill in as the background probes answer */
-  if(gateway?.enabled && gateway.isBridge) console.log(await probeGateway(!availability).catch(e => note(`gateway probe failed: ${e.detail ?? e.message}`, "warn")));
-  else if(gateway?.enabled) showLikelyRoutes().catch(e => console.log(note(`gateway probe failed: ${e.detail ?? e.message}`, "warn")));
-  if(gateway?.enabled && gateway.hasLimits) {
-    watchPace();
-    watchLive();
-    setTimeout(() => autoProxy("startup"), 4000);
-  }
+  await bootStart();
 
   // /reset clears conversation history, not the auto-loaded project scan.
   agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
