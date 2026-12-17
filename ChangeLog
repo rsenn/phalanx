@@ -1,5 +1,11 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/run-line.js (runLine, runLineNow), lib/agent/approvals.js (forEach,
+	  approve, askUser), lib/session/persist.js (persistState),
+	  lib/commands/gateway-view.js, lib/gateway/gateway-report.js (probeGateway),
+	  lib/clients/make-client.js, lib/commands/gateway.js (updateCtxWindow),
+	  lib/tui/session-ui.js (setMode, showBanner): arrow closures of main (turned
+	  into functions by tools/wrap-arrow.js) out of repl.js.
 	* lib/commands/help-text.js (HELP_TEXT, HELP_SECTIONS, REPORT_COMMANDS),
 	  lib/agent/system-prompt.js (BUILTIN_SYSTEM_PROMPT, NOTOOLS_PROMPT, QJS_NOTES):
 	  the big constant texts out of repl.js.

@@ -133,7 +133,7 @@ import { startLagWatch, timed } from './lib/lag.js';
 import { memoTtl } from './lib/memo.js';
 import { contextUsage, renderContextUsage } from './lib/tui/context-usage.js';
 import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from './lib/tui/context-view.js';
-import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota, flushState, logUsage } from './lib/session/persist.js';
+import { appendEvent, appendUsage, readUsage, trimLogs, flushPersist, loadQuota, flushState, logUsage, persistState } from './lib/session/persist.js';
 import { hopLine, hopStyle } from './lib/failover/hop-line.js';
 import { Ratings, setRater, setProviderRater, rateOf, ratingCell, sortByRating, modelStrength } from './lib/gateway/rating.js';
 import { ipProxyTargets, ipProxyReleases, ipLimitedPlatforms, routedAll, anonProxy, ipCandidates, routedKeys, setKeyProxy, clearCooldowns, keylessExhausted, keylessLimited, exhaustedPlatforms as exhaustedByAddress } from './lib/gateway/ip-fix.js';
@@ -148,7 +148,7 @@ import { aboutRows as aboutRowsOf } from './lib/session/about-rows.js';
 import { DelegateLocks } from './lib/agent/delegate-locks.js';
 import { checkNote } from './lib/agent/delegate-check.js';
 import { Delegates, KINDS, DELEGATE_NOTES, discoverGateway, memoryLines, plainModel } from './lib/agent/delegates.js';
-import { gatewayReport, reportText } from './lib/gateway/gateway-report.js';
+import { gatewayReport, reportText, probeGateway } from './lib/gateway/gateway-report.js';
 import { routingHealth } from './lib/gateway/routing-health.js';
 import { repairTurn, rollbackTurn } from './lib/failover/turn-repair.js';
 import { spentModels, spentPlatforms, TRAIL_SKIP_MS } from './lib/failover/fallback-trail.js';
@@ -197,14 +197,18 @@ import { showModelList } from './lib/commands/model-list.js';
 import { spawnAgent, abortSubAgents, ingestRun } from './lib/agent/spawn-agent.js';
 import { compactHook, setCompactHook, compactNow } from './lib/failover/compact-hook.js';
 import { autoProxy, keylessProxy, watchPace, recheckAfterIpChange, loadProxy } from './lib/gateway/auto-proxy.js';
-import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine, subAgentLines, routingLines, mirrorLive, flushLive, mirrorPanel, leftCell, paneSoon } from './lib/tui/session-ui.js';
+import { statusLinesNow, paneLinesNow, statusPane, tuiSpinner, plainSpinner, startSpinner, watchNet, netRoute, localTrace, setPhase, livePanel, showPanel, stepLog, reportLine, subAgentLines, routingLines, mirrorLive, flushLive, mirrorPanel, leftCell, paneSoon, setMode, showBanner } from './lib/tui/session-ui.js';
 import { openControl } from './lib/agent/start-control.js';
-import { approveSelfNow, confirmAstNow } from './lib/agent/approvals.js';
+import { approveSelfNow, confirmAstNow, forEach, approve, askUser } from './lib/agent/approvals.js';
 import { SKIP_COOLDOWN_MS, likelyModelsNow, getFilteredModelsNow, skipModels, skipModel, ratingOf, completionModels } from './lib/gateway/model-pick.js';
 import { snapshotHarness, purgeSnapshots, initHarness, touchesHarness, editsHarness, removeSnapshot, retargetHarness } from './lib/session/harness.js';
 import { delegateCandidates } from './lib/agent/delegate-candidates.js';
 import { HELP_TEXT, HELP_SECTIONS, REPORT_COMMANDS } from './lib/commands/help-text.js';
 import { BUILTIN_SYSTEM_PROMPT, NOTOOLS_PROMPT, QJS_NOTES } from './lib/agent/system-prompt.js';
+import { runLine } from './lib/commands/run-line.js';
+import { gatewayView } from './lib/commands/gateway-view.js';
+import { makeClient, makeExploreClient } from './lib/clients/make-client.js';
+import { updateCtxWindow } from './lib/commands/gateway.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -1025,7 +1029,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS],
   });
 
   if(opts.shellUi) {
@@ -1176,20 +1180,6 @@ async function main() {
   const gatewayHeaders = sid => ({ "x-session-id": sid, ...(gateway?.enabled && !gateway.isBridge ? { "x-freellm-task-type": "code" } : {}) });
 
   /* the gateway's upstream proxy and its measured latency; the first probe runs in the background */
-  /* which providers of the gateway answer and still have models left (lib/gateway/gateway-report.js); refresh reloads the limits first */
-  const probeGateway = async refresh => {
-    if(gateway.isBridge) return note("a chat-bridge reports its sites: /gateway providers, /gateway limited");
-    if(refresh && gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => availability);
-    return reportText(await gatewayReport(gateway, gateway.hasLimits ? availability : null, autoExitBackoff.state()), tui?.active ? tui.width - 6 : 100);
-  };
-
-  /* the standby: probes the model the gateway would use next, in the background, after turns */
-  const makeClient = model => {
-    const c = new OpenAIClient({ ...opts, model });
-    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? "phalanx"}-standby`);
-    return watchNet(c, "standby");
-  };
-
   const currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
 
   siblingHook = {
@@ -1528,12 +1518,6 @@ async function main() {
     return id => (top.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
   };
 
-  const makeExploreClient = id => {
-    const c = new OpenAIClient({ ...opts, model: id });
-    c.extraHeaders = gatewayHeaders(`${opts.sessionId ?? "phalanx"}-explore`);
-    return watchNet(c, "explore");
-  };
-
   /**
    * /model key:ID[,key:ID...]: the models reachable through those gateway keys are listed and the selection of models
    * (the model list, /model NAME, the next model after a skip, the standby, the takeover, the exploration) is
@@ -1835,53 +1819,12 @@ async function main() {
     }
   }
 
-  /* the session's metadata and settings (state.json): written whenever one of them changed, after every turn and every command */
-  const persistState = () => {
-    const now = Date.now();
-    const skipped = [];
-    for(const [name, info] of skippedModels) if(info.until > now) skipped.push({ name, until: info.until, reason: info.reason });
-
-    const first = agent.messages.find(m => m.role === "user" && typeof m.content === "string" && !m.content.startsWith("(automatic project scan"));
-    const patch = {
-      name: opts.name,
-      provider: opts.label ?? opts.provider,
-      model: opts.model,
-      root: realRoot(opts.root),
-      startRoot,
-      roots: agent.rootsList,
-      messages: agent.messages.length,
-      settings: pickSettings(opts, { verbose: ui.verbose, paneFrac: tui ? Math.round(tui.paneFrac * 1000) / 1000 : opts.paneFrac }),
-      skippedModels: skipped,
-    };
-    if(first) patch.title = first.content.replace(/\s+/g, " ").trim().slice(0, 60);
-
-    /* the environment the run uses: the values go to env.json (0600), state.json only has the names */
-    const vars = captureEnv(envNames);
-    patch.env = Object.keys(vars);
-    const envNow = JSON.stringify(vars);
-    if(envNow !== agent.envSig) {
-      agent.envSig = envNow;
-      if(patch.env.length) writeEnvRecord(cacheKey, vars);
-    }
-
-    const sig = JSON.stringify(patch);
-    if(sig === agent.stateSig) return;
-    agent.stateSig = sig;
-    saveSessionState(cacheKey, patch);
-  };
-
   const saveSession = () => (agent.store.save(agent.messages, agent.baseMessageCount), persistState());
 
   /* context window of the model, for the status line */
   /* the model a /model command picked outlives the process: the next start of this session goes on with it unless --model is given */
   const rememberModel = () => saveSessionState(cacheKey, { model: opts.model });
-  const updateCtxWindow = async () =>
-    (ctxWindowNow = agent.ctxWindow =
-      gateway?.enabled
-        ? await gateway.contextWindow(opts.model)
-        : opts.provider === "ollama" || opts.direct
-          ? opts.numCtx
-          : undefined); /* a direct provider: --num-ctx is the size the history is kept under */
+ /* a direct provider: --num-ctx is the size the history is kept under */
   await updateCtxWindow();
 
   /* the facts of /about and the startup panel */
@@ -1893,13 +1836,6 @@ async function main() {
   })();
   const aboutRows = () =>
     aboutRowsOf({ opts, commit, endpoint, gateway, remote: !!control, root: shortPath(realpath(opts.root)[0] ?? opts.root), logPath: shortPath(agent.log.path), modeInfo: MODE_INFO, file });
-  /* the banner as a live panel: drawn again at the new width when the side pane opens or the terminal resizes */
-  const showBanner = () => {
-    const id = tui.openPanel(banner(aboutRows(), TIPS, tui.width));
-    tui.onPanelWidth(id, w => banner(aboutRows(), TIPS, w));
-    console.log("");
-  };
-
   /* the control socket (--listen, /remote-control), see startControl() */
   let startControl;
 
@@ -1985,29 +1921,8 @@ async function main() {
   saveSession();
   const startedAt = Date.now();
 
-  const setMode = mode => {
-    opts.mode = mode;
-    control?.update({ mode });
-    tui?.drawStatus();
-  };
-
   /* asked per call, so a mode change (Shift-Tab) applies to the next one */
   /* tools the user allowed for the rest of the session ("Yes, always") */
-
-  /* what is about to happen (a panel in the TUI), then a choice: once, always, no */
-  const approve = async (name, title, detail, question, options) => {
-    if(agent.allowedAlways.has(name)) return true;
-
-    if(tui?.active) showPanel(title, detail, { type: "warn" });
-    else console.log(`${title}\n  ${stripAnsi(detail).split("\n").join("\n  ")}`);
-
-    const before = { ...phase };
-    setPhase("you");
-    const k = await repl.choose(question, options, { message: title, detail: stripAnsi(detail), ...(tui?.active ? { view: () => repl.openPager(title, detail) } : {}) });
-    Object.assign(phase, before, { since: Date.now() });
-    if(k === 1) agent.allowedAlways.add(name);
-    return k < 2;
-  };
 
   const confirmRun = cmd =>
     needsApproval(opts.mode, "run_command")
@@ -2022,86 +1937,6 @@ async function main() {
   approveSelf = approveSelfNow;
   confirmAst = confirmAstNow;
   chooseRef = (q, options) => repl.choose(q, options, {});
-  const askUser = async question => {
-    const before = { ...phase };
-
-    setPhase("you");
-    try {
-      return await repl.ask(question);
-    } finally {
-      Object.assign(phase, before, { since: Date.now() });
-    }
-  };
-
-  /* Runs `task` once per item, each in its own fresh two-message
-     conversation (system prompt + the task for that one item) - a small
-     model is far more reliable on "do this one thing" than on "do this to
-     all 20 things" in one ever-growing context. Backs both the /each
-     command and the model's own for_each tool. */
-  const forEach = async (items, task) => {
-    /* in the TUI the items show their tool lines, panes and replies like any turn (quiet hid all of it, verbose mode included); piped they stay short */
-    const sub = { ...opts, stream: false, quiet: !tui?.active, maxRounds: Math.min(opts.maxRounds, limitsFor(opts)("subAgentRounds")), omitTools: omitToolsFor(task) };
-    const hasSlot = /\{item\}|\{\}/.test(task);
-    const results = [];
-
-    for(const [i, item] of items.entries()) {
-      if(stopRequested) {
-        results.push(`(stopped before item ${i + 1} of ${items.length})`);
-        break;
-      }
-
-      console.log(`[${i + 1}/${items.length}] ${item}`);
-
-      const text = hasSlot ? task.replaceAll("{item}", item).replaceAll("{}", item) : `${task}\n\nItem: ${item}`;
-      const subMessages = [
-        { role: "system", content: formatSystemPrompt(opts.root) },
-        {
-          role: "user",
-          content: `${text}\n\n(This is one item of a batch: do only this item, and nothing else in the file. Make exactly the change asked for, as short as asked, in your own words - do not copy whole comment blocks from other files. Then reply with one short line saying what you did.)`,
-        },
-      ];
-
-      try {
-        let writes = writeCount;
-        const itemOpts = { ...sub, item, commentOnly: isCommentOnly(task) };
-        let reply = await runToolLoop(client, subMessages, itemOpts, agent.log, confirmRun, askUser, agent.abortRef);
-
-        /* nothing was written after a tool error: a fresh conversation gets a second try, without an error the
-           answer would only be repeated (lib/agent/loop-control.js shouldRetryItem) */
-        if(shouldRetryItem({ stopped: stopRequested, wrote: writeCount !== writes, messages: subMessages }) && !itemMissed({ wrote: false, messages: subMessages })) {
-          console.log(dim("  (no change made after a tool error - retrying once)"));
-          subMessages.length = 2;
-          reply = await runToolLoop(client, subMessages, itemOpts, agent.log, confirmRun, askUser, agent.abortRef);
-        }
-
-        if(!stopRequested && writeCount === writes && asksForChange(subMessages)) console.log(dim("  (no change made)"));
-
-        const missed = !stopRequested && itemMissed({ wrote: writeCount !== writes, messages: subMessages });
-
-        const summary = (reply || "(no reply)").trim().split("\n")[0].slice(0, 200);
-        console.log(dim(`  ${summary}`));
-        results.push(`${item}: ${summary}`);
-
-        if(missed) {
-          const left = items.length - i - 1;
-          console.log(note(`stopped at item ${i + 1}: ${item} was not found${left ? `, ${left} more not run` : ""} - the list may hold invented items`, "warn"));
-          if(left)
-            results.push(
-              `(stopped at item ${i + 1} of ${items.length}: "${item}" does not exist, ${left} items not run - check the list with list_directory or grep, then call for_each again with real items)`,
-            );
-          break;
-        }
-      } catch(e) {
-        const stopped = e.stopped || stopRequested; /* the abort of the running request arrives as a plain 'interrupted' */
-        if(!stopped) PrintError(e);
-        results.push(`${item}: ${stopped ? "stopped" : `error: ${e.message}`}`);
-        if(stopRequested) break;
-      }
-    }
-
-    return results.join("\n");
-  };
-
   /* the gateway ran out of models: the round skips and retries by itself (see autoSkipHook) */
   autoSkipHook = {
     client: () => (gateway?.enabled ? client : null),
@@ -2119,28 +1954,6 @@ async function main() {
   };
 
   /* one input line: a /command or a prompt for the model */
-  /** the /gateway views as functions that return their text (the caller shows it, in the foreground or in the background) */
-  const gatewayView = (what, rest) =>
-    ({
-      usage: () => gateway.usageText(panelInner()),
-      status: () => probeGateway(true),
-      providers: () => gateway.providersText(panelInner(), exploration, rest.find(w => /^sort:/.test(w))?.slice(5) || "rating"),
-      keys: () => {
-        const words = rest.filter(w => !/^sort:/.test(w));
-        const s = rest.find(w => /^sort:/.test(w));
-        if(s) keysSort = s.slice(5) || "use";
-        return gateway.keysText(words.join(" "), panelInner(), keysSort);
-      },
-      forecast: () => gateway.forecastText(panelInner()),
-      quota: () => gateway.quotaText(rest.join(" "), panelInner(), exploration),
-      models: async () => {
-        const av = await loadAvailability(gateway);
-        return gateway.modelsText(rest.join(" "), panelInner(), exploration, id => quotaMark(tightestLimit(av, av.byModel.get(id))));
-      },
-      limits: () => withAvailability(av => limitsText(av, rest.join(" "), panelInner(), exploration)),
-      limited: () => withAvailability(av => limitedText(av, rest.join(" "), panelInner(), exploration)),
-    })[what];
-
   /**
    * a report that takes a while(a /gateway view asks the gateway several things) runs in the background: its panel is
    * there at once saying it is loading, the prompt stays free, and the panel fills when the text is ready
@@ -2159,108 +1972,12 @@ async function main() {
       .catch(e => pane.update(`${title} · failed`, `\x1b[31m${e.detail ?? e.message}\x1b[0m`, { border: ERROR }));
   }
 
-  const runLine = async line => {
-    /* a turn (a prompt, /each) starts with a clear stop flag and leaves with one; a command that only shows something leaves it alone */
-    const text = line.trim();
-    const turn = !!text && (!text.startsWith("/") || text.startsWith("/each "));
-    if(turn) stopRequested = false;
-
-    try {
-      return await runLineNow(line);
-    } finally {
-      if(turn) {
-        /* running work projection: the prompt count belongs to the routed model, it resets on a route change */
-        const routed = routeMeta()?.model ?? null;
-        if(routed !== projRoute) {
-          projRoute = routed;
-          projTurns = 0;
-        } else {
-          projTurns++;
-        }
-        /* waste detection: the turn either made progress (file written / reply sent / tool completed)
-           or did not.  we count consecutive steps without progress and warn at thresholds. */
-        /* waste is a turn that only repeated calls or did nothing; new information, an edit or a plain answer resets it */
-        if(stopRequested || !isLoopWaste({ recent: turnRounds, limit: 1 }) || turnRounds.some(k => k === "newInfo")) {
-          wasteSteps = 0;
-        } else {
-          wasteSteps = Math.min(wasteSteps + 1, 20);
-          if(hits(wasteSteps, limitsFor(opts)("wasteWarn"))) emit("loop", wasteLine(wasteSteps), "warn");
-          if(hits(wasteSteps, limitsFor(opts)("wasteRunaway"))) emit("loop", `runaway: ${wasteSteps} turns without completing`, "bad");
-        }
-        turnRounds = [];
-        stopRequested = false;
-      }
-      persistState();
-    }
-  };
-
   /* waste detection: count consecutive tool steps without progress.
    "progress" means a file was written/edited, a reply was generated,
    or the turn completed normally. 3 such steps without progress triggers
    a warning; 15 total steps without completing also triggers a warning.
    The counter lives in a module‑level let so it survives across turns. */
   let wasteSteps = 0; /* { number of consecutive steps without progress } */
-
-  const runLineNow = async line => {
-    const prompt = line.trim();
-    if(!prompt) return;
-
-    if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
-
-    /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
-    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt));
-
-    //console.log('ChatREPL', prompt);
-
-    if(await runSlashCommand(prompt, client)) return;
-
-    if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
-      const word = prompt.replace(/^\/\w+\s*/, "").trim();
-      const make = () => keysText({ filter: word, color: !piped, keyColor: ACCENT, width: tui?.active ? tui.width - 4 : 0 });
-      if(!make()) return void console.log(note(`no section matches "${word}": ${keySectionTitles().join(", ")}`, "warn"));
-      if(!tui?.active) return void console.log(make());
-      /* live: the table is made again at the new width when the side pane is resized */
-      const render = () => panel("keyboard shortcuts", make(), tui.width);
-      tui.onPanelWidth(tui.openPanel(render()), render);
-      return;
-    }
-
-    if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
-
-    if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
-
-    if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
-      const arg = prompt.replace(/^\/\S+/, "").trim();
-
-      if(arg === "off") {
-        if(!control) return void console.log(note("no control socket open", "warn"));
-        control.close();
-        control = null;
-        tui?.drawStatus();
-        return void console.log(note("control socket closed"));
-      }
-
-      if(control) return void console.log(note(`control socket already open: ${control.path}, session name: ${opts.name}`));
-      startControl(arg ? resolveDir(".", arg) : undefined);
-      return;
-    }
-
-    if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
-
-    if(prompt === "/standby" || prompt.startsWith("/standby ")) {
-      if((await cmdStandby(prompt)) !== 'fall') return;
-    }
-
-    if(prompt.startsWith("!")) return void (await runShellTurn(prompt, client));
-
-    /* any other / command is unknown: say so instead of sending it to the model */
-    if(prompt.startsWith("/")) {
-      const cmd = prompt.slice(1).split(/\s+/)[0];
-      return void console.log(red(`error: unknown command "/${cmd}" - type /help for available commands`));
-    }
-
-    return void (await runPromptTurn(prompt, client));
-  };
 
   /* the git pane's text, colored */
   async function refreshGit() {
