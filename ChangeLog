@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* usage-baseline.js, lib/session/usage-baseline.js (retryTurns):
+	--retries [N] lists the turns that needed N or more tries of a round.
+	* tests/test-usage-baseline.js, TODO.md (B2): progress.
 	* lib/tui/pending-text.js, chat-repl.js (#pendingText): delegated peer
 	runs count in the stop hint through the pendingPeerRuns hook.
 	* tests/test-pending-text.js, TODO.md (P6): progress.

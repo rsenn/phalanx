@@ -1,5 +1,5 @@
 /* test-usage-baseline.js: turns, failure runs and error classes of the usage baseline */
-import { baseline, baselineText, errorClass, proxyLatency, sinceMs } from '../lib/session/usage-baseline.js';
+import { baseline, baselineText, errorClass, proxyLatency, retryTurns, sinceMs } from '../lib/session/usage-baseline.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-usage-baseline: ${what}`);
@@ -77,5 +77,13 @@ check('empty input', baseline([]).records === 0 && baselineText(baseline([])).in
   check('sinceMs: date with a space', sinceMs({ since: '2026-12-05 14:30' }) === Date.parse('2026-12-05T14:30'));
   check('sinceMs: the later wins', sinceMs({ days: 1, since: '2026-12-01', now }) === now - 86400e3);
   check('sinceMs: junk', Number.isNaN(sinceMs({ since: 'tomorrow-ish' })));
+}
+{
+  const row = (session, attempt, model, error) => ({ session, at: 1000 + attempt, attempt: attempt || undefined, model, error });
+  const rows = [row('s', 0, 'a'), row('s', 0, 'a', 'x'), row('s', 1, 'b', 'y'), row('s', 2, 'c'), row('t', 0, 'a'), row('t', 1, 'b'), { ...row('t', 0, 'a'), label: 'explore' }];
+  const r = retryTurns(rows, 2);
+  check('retryTurns: one turn with attempt 2', r.length === 1 && r[0].session === 's' && r[0].tries === 3 && r[0].ok === true);
+  check('retryTurns: models in order', JSON.stringify(r[0].models) === '["a","b","c"]' && r[0].errors.length === 2);
+  check('retryTurns: min 1 finds both', retryTurns(rows, 1).length === 2);
 }
 console.log('test-usage-baseline: ok');

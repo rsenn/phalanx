@@ -283,7 +283,7 @@ Open decisions (the user):
 ### Measured failover work (against the health baseline)
 
 - **B1** (H, S) re-run on a full day (after 2026-12-05 14:30), `--since` is in `usage-baseline.js` (built 2026-12-17); fill the "after" column: failed turns, failed hops (harness exceptions 0), time to next success, kilo share, retries, rating ties, transient verdict share, used share of verified models.
-- **B2 rest** (H, M) list runs with `attempt` >= 2, write the rule into `ARCHITECTURE.md` section 10, change `chatRound`, put the choice in a testable `lib/` function.
+- **B2 rest** (H, M) (listing DONE 2026-12-17: `usage-baseline.js --retries [N]`, `retryTurns`; 22 turns since 12-14, mostly gemini/upstream errors) write the rule into `ARCHITECTURE.md` section 10, change `chatRound`, put the choice in a testable `lib/` function.
 - **B3 rest** (H, M) headroom for platforms without a month budget (kilo); needs the load-share term.
 - **B4** (H, S-M) the req/day meter feeds the rating and the exit decision; shares the headroom definition with B3.
 - **B5** (H/G, S) which tokens `budget.totalUsed` counts (584M of 2.3G vs 876M); then fix the quota bar text.
