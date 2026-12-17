@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/control-socket.js, ctl.js: the hello carries idleMs; `list`
+	shows how long a busy session was quiet.
+	* tests/test-ping.js: idleMs.
+	* TODO.md (X1): done.
 	* tests/test-config.js: new; settings.json types, the env file, system.md.
 	* TODO.md (G4, P5): progress.
 	* lib/agent/grep-guard.js: new; a plain recursive grep gets timeout 15

@@ -2,7 +2,7 @@
 /**
  * phalanx-ctl - talk to a running `phalanx --listen` session.
  *
- *   phalanx-ctl list                      live sessions with their state (idle, busy, or "no answer" when the
+ *   phalanx-ctl list                      live sessions with their state (idle, busy and quiet for N s, or "no answer" when the
  *                                             session does not greet within 1 s: wedged)
  *   phalanx-ctl [-s SESSION] kill         SIGTERM, SIGKILL after 2 s, remove its control files (a wedged session)
  *   phalanx-ctl [-s SESSION] send LINE    type LINE into the session and
@@ -91,7 +91,8 @@ function probe(info, ms = 1000) {
       if(nl < 0) return;
       clearTimeout(timer);
       try {
-        done(JSON.parse(text.slice(0, nl)).busy ? "busy" : "idle");
+        const hello = JSON.parse(text.slice(0, nl));
+        done(hello.busy ? `busy, quiet for ${Math.round((hello.idleMs ?? 0) / 1000)}s` : "idle");
       } catch(e) {
         done("no answer");
       }

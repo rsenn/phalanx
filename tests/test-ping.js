@@ -62,6 +62,8 @@ setTimeout(() => {
     check('other client gets the ping', b.got.some(e => e.type === 'ping' && e.payload.s === 'hi'));
     check('session shows it', shown.length === 1 && shown[0].n === 7);
     check('not a prompt', lines.length === 0);
+    const hello = a.got.find(e => e.type === 'hello');
+    check('hello says how long the session was quiet', hello && hello.idleMs >= 200 && hello.idleMs < 5000);
     cs.close();
     console.log('ok');
     exit(0);
