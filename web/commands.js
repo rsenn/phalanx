@@ -54,6 +54,8 @@ const SLASH = [
   ["/skill", "/skill [NAME [request]|off [NAME]|loaded]", "load a skill into the conversation", ["off", "loaded"]],
   ["/agents", "/agents [list [running|done|failed]|show ID]", "the sub-agents", ["list", "list running", "list done", "list failed", "show"]],
   ["/delegate", "/delegate [on|off|add|remove|pin|ban|unban|good|bad|forget]", "sub-agent delegation", ["on", "off", "add", "remove", "pin", "ban", "unban", "good", "bad", "forget"]],
+  ["/bounded", "/bounded [on|off|auto]", "the bounded task guard", ["on", "off", "auto"]],
+  ["/limits", "/limits [set NAME N|off NAME|reset NAME|save NAME [N]|unsave NAME|group detectors|bounded on|off]", "the loop limits and detectors, where each value comes from", ["set", "off", "reset", "save", "unsave", "group"]],
   ["/restart", "/restart [force]", "restart the harness, the session is kept", ["force"]],
   ["/events", "/events [KIND|WORD] [N]", "the recent background events"],
   ["/budget", "/budget [N|off]", "the token budget of this run", ["off"]],

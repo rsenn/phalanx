@@ -1,5 +1,6 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js: The slash popup lists /bounded and /limits.
 	* lib/session/usage-stats.js: the dead, broken copy of proxyText is gone (the live
 	  one is in repl.js); lib/agent/edit-check.js owns NUDGE; lib/tui/tui.js
 	  (listWidth) reads the TUI from runtime. check-names.cjs reports 0 undefined.
