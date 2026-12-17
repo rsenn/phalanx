@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/index.js: new; the registry of the 55 slash commands in
+	  the order they are tried; runSlashCommand(prompt, client).
+	* repl.js (runLineNow): the chain of `if(...) return cmdX(prompt)` lines
+	  is one runSlashCommand call; unused command imports dropped.
+	* tests/test-commands-registry.js: new; pins the order and the shadowing.
 	* lib/commands/model-explore.js, model-skip.js: new; /model explore,
 	  health, next and skip/unskip split out of cmdModel.
 	* lib/commands/model.js (cmdModel): dispatch, list, scope, sweep and the

@@ -1,0 +1,23 @@
+/* the command registry: names in the order they are tried, shadowing */
+import * as std from 'std';
+import { commands } from '../lib/commands/index.js';
+
+const check = (what, ok) => {
+  if(!ok) { console.log(`FAIL ${what}`); std.exit(1); }
+};
+const names = commands.map(c => c[0]);
+const at = n => names.indexOf(n);
+
+check('55 commands', names.length === 55);
+check('names are unique', new Set(names).size === names.length);
+check('exit is tried first', at('exit') === 0);
+check('usage before usageHistory', at('usage') < at('usageHistory'));
+check('contextTools before contextArg', at('contextTools') < at('contextArg'));
+check('contextAll after contextArg, excluded there', at('contextAll') > at('contextArg'));
+const pick = p => commands.find(c => c[1](p))?.[0];
+check('/usage history is taken by usage', pick('/usage history') === 'usage');
+check('/model x', pick('/model x') === 'model' && pick('-m x') === 'model');
+check('/context all', pick('/context all') === 'contextAll');
+check('/context foo', pick('/context foo') === 'contextArg');
+check('plain text is not a command', pick('hello') === undefined && pick('/nosuch') === undefined);
+console.log('test-commands-registry: ok');

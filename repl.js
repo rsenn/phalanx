@@ -181,13 +181,9 @@ import { isExhaustedError, isUpstreamFailure } from './lib/failover/gateway-erro
 import { waitUntil, backoff } from './lib/failover/wait.js';
 import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
-import { cmdExit, cmdUndo, cmdDiff, cmdReset, cmdClear, cmdRename, cmdSessions, cmdRestart, cmdLast, cmdExport, cmdFiles, cmdCompact, cmdHandoff, cmdHandoffModel } from './lib/commands/session.js';
-import { cmdHelp, cmdRedraw, cmdMouse, cmdSplit, cmdView, cmdTheme, cmdVerbose, cmdStream, cmdStatus, cmdMode, cmdQueue, cmdEvents, cmdTools, cmdSystem, cmdContext, cmdContextTools, cmdContextArg, cmdContextAll, cmdLog, cmdLogTools } from './lib/commands/view.js';
-import { cmdGateway, cmdQuota, cmdUsage, cmdUsageHistory, cmdBudget, cmdProvider, cmdTriage } from './lib/commands/gateway.js';
-import { cmdRoute, cmdFallback, cmdStandby } from './lib/commands/routing.js';
-import { cmdCd, cmdEnv, cmdConfig, cmdSkill, cmdBrief, cmdBounded, cmdDelegate, cmdAgents, cmdEach, cmdJs, cmdRun } from './lib/commands/project.js';
-import { cmdProxy } from './lib/commands/proxy.js';
-import { cmdModel } from './lib/commands/model.js';
+import { cmdStandby } from './lib/commands/routing.js';
+import { cmdEach } from './lib/commands/project.js';
+import { runSlashCommand } from './lib/commands/index.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -6379,15 +6375,7 @@ async function main() {
 
     //console.log('ChatREPL', prompt);
 
-    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt));
-
-    if(prompt === "/undo") return void (await cmdUndo(prompt));
-
-    if(prompt === "/diff") return void (await cmdDiff(prompt));
-
-    if(prompt === "/reset") return void (await cmdReset(prompt));
-
-    if(prompt === "/clear") return void (await cmdClear(prompt));
+    if(await runSlashCommand(prompt, client)) return;
 
     if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
       const word = prompt.replace(/^\/\w+\s*/, "").trim();
@@ -6400,29 +6388,9 @@ async function main() {
       return;
     }
 
-    if(prompt === "/help") return void (await cmdHelp(prompt));
-
-    if(prompt === "/redraw") return void (await cmdRedraw(prompt));
-
-    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt));
-
-    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt));
-
-    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt));
-
-    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt));
-
     if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
 
     if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
-
-    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt));
-
-    if(prompt === "/status") return void (await cmdStatus(prompt));
-
-    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt));
-
-    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt));
 
     if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
       const arg = prompt.replace(/^\/\S+/, "").trim();
@@ -6440,95 +6408,23 @@ async function main() {
       return;
     }
 
-    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt));
-
-    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt));
-
-    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
-
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt));
-
-    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt));
-
-    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt));
-
-    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt));
 
     /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
-    if(prompt === "/events" || prompt.startsWith("/events ")) return void (await cmdEvents(prompt));
 
     /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt));
 
     /* /budget [N|off]: the token budget of this run (--token-budget) */
-    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt));
-
-    if(prompt === "/quota") return void (await cmdQuota(prompt));
-
-    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt));
 
     if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
-
-    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt));
-
-    if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) return void (await cmdModel(prompt, client));
-
-    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt));
-
-    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt));
 
     if(prompt === "/standby" || prompt.startsWith("/standby ")) {
       if((await cmdStandby(prompt)) !== 'fall') return;
     }
 
-    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt));
-
-    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt));
-
-    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt));
-
-    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client));
-
-    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt));
-
-    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt));
-
-    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client));
-
-    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt));
-
-    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt));
-
-    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt));
-
-    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt));
-
-    if(prompt === "/tools") return void (await cmdTools(prompt));
-
-    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt));
-
-    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt));
-
-    if(prompt === "/files") return void (await cmdFiles(prompt));
-
     /* /context usage: where the model's window goes, as a grid and a table per category */
-    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt));
-
-    if(prompt === "/context tools") return void (await cmdContextTools(prompt));
-
-    if(prompt === "/log tools") return void (await cmdLogTools(prompt));
 
     /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt));
-
-    if(prompt === "/context all") return void (await cmdContextAll(prompt));
-
-    if(prompt === "/log") return void (await cmdLog(prompt));
-
-    if(prompt === "/export") return void (await cmdExport(prompt));
-
-    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt));
 
     if(prompt.startsWith("!")) {
       const cmd = prompt.slice(1).trim();
@@ -6566,8 +6462,6 @@ async function main() {
       saveSession();
       return;
     }
-
-    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt));
 
     /* any other / command is unknown: say so instead of sending it to the model */
     if(prompt.startsWith("/")) {
