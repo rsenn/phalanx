@@ -17,6 +17,9 @@ const r = namedFiles('fix lib/a.js, see b.md and big.txt, not ../etc/passwd or n
 check('two files attached', r.files.map(f => f.path).join() === 'lib/a.js,b.md');
 check('the big one is skipped', r.skipped.join() === 'big.txt');
 check('the text is in the block', r.block.includes('=== lib/a.js ===\nexport const a = 1;'));
+const wide = namedFiles('big.txt and b.md', dir, { fileBytes: 100 * 1024 });
+check('caps: a bigger file allowance attaches the big one', wide.files.map(f => f.path).join() === 'big.txt,b.md');
+check('caps: a file count of 1', namedFiles('lib/a.js and b.md', dir, { files: 1 }).skipped.join() === 'b.md');
 check('nothing named, nothing added', namedFiles('just words, version 1.5', dir).block === '');
 
 write('c.c', Array.from({ length: 100 }, (_, i) => `line${i + 1}`).join('\n') + '\n');

@@ -325,7 +325,7 @@ Open decisions (the user):
 
 ### Files, context, compaction
 
-- **I1** (H, S each) attachment limits as option and command, a 100 KB allowance for named files, absolute paths under an extra root; `/noattach` or a leading `!`.
+- **I1** (H, S each) (limits half DONE 2026-12-17: `attachFileBytes`, `attachTotalBytes`, `attachFiles` are in the table and `namedFiles(text, root, caps)` takes them; OPEN: pass `limitsFor(opts)` at the `namedFiles` call in `repl.js`) attachment limits as option and command, a 100 KB allowance for named files, absolute paths under an extra root; `/noattach` or a leading `!`.
 - **I3** (H, M) compaction accuracy: real token counts as trigger, a gateway model as summarizer, pinned skills, gentler cuts of one long turn.
 - **I4** (H, M) takeover: abort an expensive in-flight request, hold sub-agents too.
 - **I5** (H, M) a handoff-aware prompt budget for duck (16000 chars); `tools: false` in `/v1/models` so the repl switches to `--no-tools` by itself.
