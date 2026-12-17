@@ -1,5 +1,12 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/cli/parse-args.js (parseArgs, USAGE, THINK_VALUES, DEFAULT_MAX_ROUNDS,
+	  DIRECT_TOKEN_BUDGET), lib/tui/complete-args.js (completeArgs),
+	  lib/commands/model-list.js (showModelList), lib/agent/spawn-agent.js
+	  (spawnAgent, spawnAgentRun): out of repl.js. parseArgs runs before
+	  main fills the runtime, so it reads none of it.
+	* lib/session/ui-state.js: new; the `ui` switches, imported instead of
+	  read through runtime.
 	* lib/agent/chat-round.js: new; chatRound and chatRoundOnce out of repl.js.
 	* repl.js (expose): the hooks and constants they read.
 	* lib/agent/tool-loop.js: new; runToolLoop out of repl.js (its limit reads
