@@ -217,6 +217,7 @@ import { bootSessionState } from './lib/boot/state.js';
 import { bootModels } from './lib/boot/models.js';
 import { bootResume } from './lib/boot/resume.js';
 import { bootStart } from './lib/boot/start.js';
+import { bootApprovals } from './lib/boot/approvals.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -854,6 +855,8 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+  let keep;
+
   let typeahead;
 
   let saved;
@@ -938,7 +941,7 @@ async function main() {
     standby: [() => standby],
     standbyHook: [() => standbyHook, v => (standbyHook = v)],
     standbyReady: [() => standbyReady],
-    startedAt: [() => startedAt],
+    startedAt: [() => startedAt, v => (startedAt = v)],
     statsRef: [() => statsRef, v => (statsRef = v)],
     stepLog: [() => stepLog],
     systemNotes: [() => systemNotes],
@@ -949,15 +952,15 @@ async function main() {
     usageSession: [() => usageSession, v => (usageSession = v)],
     explored: [() => explored],
     NEVER_CACHED: [() => NEVER_CACHED],
-    approveSelf: [() => approveSelf],
-    approveWrite: [() => approveWrite],
+    approveSelf: [() => approveSelf, v => (approveSelf = v)],
+    approveWrite: [() => approveWrite, v => (approveWrite = v)],
     changes: [() => changes],
     checkStop: [() => checkStop],
-    chooseRef: [() => chooseRef],
-    confirmAst: [() => confirmAst],
+    chooseRef: [() => chooseRef, v => (chooseRef = v)],
+    confirmAst: [() => confirmAst, v => (confirmAst = v)],
     inKind: [() => inKind],
     livePanel: [() => livePanel],
-    prefillHook: [() => prefillHook],
+    prefillHook: [() => prefillHook, v => (prefillHook = v)],
     scratchPadDir: [() => scratchPadDir, v => (scratchPadDir = v)],
     showPanel: [() => showPanel],
     spawnAgent: [() => spawnAgent],
@@ -1036,7 +1039,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook, v => (providerHook = v)],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows, v => (aboutRows = v)], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT], typeahead: [() => typeahead, v => (typeahead = v)], statusLines: [() => statusLines],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError, v => (skipError = v)], skipRetryMs: [() => skipRetryMs, v => (skipRetryMs = v)], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun, v => (confirmRun = v)], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore, v => (attachStore = v)], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows, v => (aboutRows = v)], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT], typeahead: [() => typeahead, v => (typeahead = v)], statusLines: [() => statusLines], keep: [() => keep, v => (keep = v)],
   });
 
   if(opts.shellUi) {
@@ -1058,76 +1061,13 @@ async function main() {
   await bootStart();
 
   // /reset clears conversation history, not the auto-loaded project scan.
-  agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
-  saveSession();
-  startedAt = Date.now();
-
-  /* asked per call, so a mode change (Shift-Tab) applies to the next one */
-  /* tools the user allowed for the rest of the session ("Yes, always") */
-
-  confirmRun = cmd =>
-    needsApproval(opts.mode, "run_command")
-      ? approve("run_command", "$ run_command", cmd, "Run this command?", ["Yes, run it once", "Yes, and every command this session without asking", "No"])
-      : Promise.resolve(true);
-  approveWrite = (text, name, args) => {
-    const [head, ...body] = text.split("\n");
-    const detail = tui?.active ? numberedDiff(name, args, loadFile(underRoot(opts.root, args.path)), false) : body.join("\n");
-
-    return approve(name, `✎ ${head}`, detail || head, "Apply this change?", ["Yes, allow once", `Yes, allow ${name} for the rest of this session`, "No"]);
-  };
-  approveSelf = approveSelfNow;
-  confirmAst = confirmAstNow;
-  chooseRef = (q, options) => repl.choose(q, options, {});
-  /* the gateway ran out of models: the round skips and retries by itself (see autoSkipHook) */
-  autoSkipHook = {
-    client: () => (gateway?.enabled ? client : null),
-    skip: async (error, e) => {
-      skipError = error;
-      skipRetryMs = retryMs(e);
-      try {
-        await runLine("/model skip");
-        return true;
-      } finally {
-        skipError = null;
-        skipRetryMs = null;
-      }
-    },
-  };
-
-  /* one input line: a /command or a prompt for the model */
-  /* waste detection: count consecutive tool steps without progress.
-   "progress" means a file was written/edited, a reply was generated,
-   or the turn completed normally. 3 such steps without progress triggers
-   a warning; 15 total steps without completing also triggers a warning.
-   The counter lives in a module‑level let so it survives across turns. */
-  wasteSteps = 0; /* { number of consecutive steps without progress } */
-
-  /* the git pane's text, colored */
   async function refreshGit() {
     const { output, status } = await runCommand("git -c color.ui=always diff --stat && git -c color.ui=always diff", { cwd: opts.root });
     split.git = status === 0 ? output.trimEnd() : `(not a git repository: ${opts.root})`;
     tui?.drawPane();
   }
 
-  prefillHook = text => (
-    repl.setPrefill(text),
-    control?.activity("suggest", {
-      text: String(text ?? "")
-        .replace(/\s*\n\s*/g, " ")
-        .trim(),
-    })
-  );
-  /* images and audio for the next prompt: Ctrl-V and a pasted path put a label in the line (doc/MODALITIES.md) */
-  attachStore = new AttachStore();
-  const keep = (a, what) => {
-    if(!a || a.error) {
-      console.log(note(a?.error ?? "no image in the clipboard (wl-paste or xclip needed)", "warn"));
-      return null;
-    }
-    const label = attachStore.add(a);
-    console.log(note(`attached ${label}${what ? ` ${what}` : ""}`, "attach"));
-    return label;
-  };
+  await bootApprovals();
 
   repl = new ChatREPL(opts.model, reportLine, opts.root, () => (agent.abortRef.current?.() ?? false) || abortSubAgents(), sessionFile(cacheKey, "history"));
   repl.onAttachClipboard = () => keep(readClipboardImage());
