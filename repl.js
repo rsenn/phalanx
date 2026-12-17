@@ -215,6 +215,7 @@ import { bootSession } from './lib/boot/session.js';
 import { bootClient } from './lib/boot/client.js';
 import { bootSessionState } from './lib/boot/state.js';
 import { bootModels } from './lib/boot/models.js';
+import { bootResume } from './lib/boot/resume.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -852,6 +853,8 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+  let saved;
+
 
 
   let client, cacheKey, restored, envNames, envRestored, realRoot, startRoot, agent, bridgeProc, opts, gateway, gatewayHeaders, currentIds, exploreLanes, autoProxyBusy, autoProxyUnreachable, ipSeen, exhaustSeen, ipLimitedAt, ipExploreTimer, AUTO_EXIT_GAP_MS, autoExitAt, autoExitBusy, autoExitBackoff, direct, DIRECT_MIN_MS, DIRECT_RETRY_MS, directBlocked, bypassManaged, rqAt, rqBusy, AVAILABILITY_REFRESH_MS, paceSeen, paceTicks, deepFor, takeover, saveSession, rememberModel, aboutRows, startControl, repl, endpoint, startedAt, confirmRun, wasteSteps, attachStore, saveText;
@@ -920,7 +923,7 @@ async function main() {
     routeMeta: [() => routeMeta],
     routeTarget: [() => routeTarget],
     runLine: [() => runLine],
-    saveSession: [() => saveSession],
+    saveSession: [() => saveSession, v => (saveSession = v)],
     sessionName: [() => sessionName],
     sessionsCommand: [() => sessionsCommand],
     setLastExit: [() => setLastExit],
@@ -1030,7 +1033,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook, v => (providerHook = v)],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel, v => (rememberModel = v)], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)], saved: [() => saved, v => (saved = v)], journalN: [() => journalN, v => (journalN = v)], delegationApplies: [() => delegationApplies], skillsApply: [() => skillsApply], removeFile: [() => removeFile], skillNotesOn: [() => skillNotesOn, v => (skillNotesOn = v)], BRIDGE_PROMPT: [() => BRIDGE_PROMPT],
   });
 
   if(opts.shellUi) {
@@ -1048,101 +1051,7 @@ async function main() {
 
   await bootModels();
 
-  if(opts.provider === "ollama") console.log(dim(await thinkNote(client)));
-
-  /* the session's files live in ~/.cache/phalanx/sessions/KEY/, not in the current directory */
-  /* no --name: the funny one made at the start (lib/session/session-name.js); the cache key is the project (or --name), see lib/session/session-cache.js */
-  usageSession = cacheKey;
-  usageProvider = opts.label ?? opts.provider;
-  agent.log = new SessionLog(sessionFile(cacheKey, "session.log"));
-  journal = new Transcript(sessionFile(cacheKey, "transcript.jsonl"));
-  journalN = () => agent.messages.length;
-  agent.resetFiles(opts.model, opts.root, `${sessionDir(cacheKey)}/diffs`);
-  agent.store = new SessionStore(sessionFile(cacheKey, "session.json"));
-
-  /* Handle --resume: load serialized state from temp file */
-  let saved = agent.store.load();
-
-  if(opts.resume) {
-    const stateText = loadFile(opts.resume);
-    if(!stateText) {
-      console.log(red(`error: cannot read resume file ${opts.resume}`));
-      exit(1);
-    }
-    try {
-      const state = JSON.parse(stateText);
-      agent.messages = state.messages;
-      agent.baseMessageCount = state.baseMessageCount ?? 0;
-      /* from here on this is the saved session: the store of the working directory must not stand in for it */
-      saved = { messages: agent.messages, baseMessageCount: agent.baseMessageCount };
-
-      /* Restore opts from state, but keep CLI args */
-      opts.provider = state.provider ?? opts.provider;
-      opts.model = state.model ?? opts.model;
-      opts.fallbackModel = state.fallbackModel ?? opts.fallbackModel;
-      opts.root = state.root ?? opts.root;
-      retargetHarness(opts.root);
-      opts.mode = state.mode ?? opts.mode;
-      opts.temperature = state.temperature ?? opts.temperature;
-      opts.numCtx = state.numCtx ?? opts.numCtx;
-      opts.maxRounds = state.maxRounds ?? opts.maxRounds;
-      if(state.maxRounds != null && state.maxRounds !== DEFAULT_MAX_ROUNDS) opts.maxRoundsExplicit = true;
-      opts.maxStale = state.maxStale ?? opts.maxStale;
-      opts.limits = cleanLimits(state.limits);
-      opts.stream = state.stream ?? opts.stream;
-      opts.think = state.think ?? opts.think;
-      opts.noSystem = state.noSystem ?? opts.noSystem;
-      opts.noTools = state.noTools ?? opts.noTools;
-      opts.noFailover = state.noFailover ?? opts.noFailover;
-      opts.noHandoff = state.noHandoff ?? opts.noHandoff;
-      opts.handoffTurns = state.handoffTurns ?? opts.handoffTurns;
-      opts.handoffModel = state.handoffModel ?? opts.handoffModel;
-      opts.scan = state.scan ?? opts.scan;
-      opts.allowPaid = state.allowPaid ?? opts.allowPaid;
-      opts.cdpHost = state.cdpHost ?? opts.cdpHost;
-      opts.cdpPort = state.cdpPort ?? opts.cdpPort;
-      opts.name = state.sessionName ?? opts.name;
-      opts.sessionId = state.sessionId ?? opts.sessionId;
-      for(const m of state.skippedModels ?? []) if(m.until > Date.now()) skippedModels.set(m.name, { until: m.until, reason: m.reason });
-
-      /* a restart comes through here, not through the branch below: the delegation switch is set here too (it was left off, so a
-         restarted session was never told it may delegate and spawn_agent ran on the primary) */
-      delegateNotesOn = delegationApplies(opts);
-      skillNotesOn = skillsApply(opts);
-      if(agent.messages[0]?.role === "system" && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
-
-      console.log(note(`resumed session from ${opts.resume}: ${agent.messages.length} messages`, "resume"));
-
-      // Clean up temp file
-      removeFile(opts.resume);
-    } catch(e) {
-      console.log(red(`error: failed to parse resume file: ${e.message}`));
-      exit(1);
-    }
-  } else {
-    saved = agent.store.load();
-    if(agent.store.corrupt) console.log(red(`error: ${agent.store.path} could not be read: it was kept as ${agent.store.corrupt} and this session starts cold`));
-    delegateNotesOn = delegationApplies(opts);
-    skillNotesOn = skillsApply(opts);
-    agent.messages = saved
-      ? saved.messages
-      : opts.failsafe || opts.noSystem
-        ? []
-        : [{ role: "system", content: opts.noTools ? NOTOOLS_PROMPT : opts.label === "bridge" ? BRIDGE_PROMPT : formatSystemPrompt(opts.root) }];
-    agent.baseMessageCount = saved ? saved.baseMessageCount : agent.messages.length;
-    /* a resumed session carries the system prompt of the run that saved it; a custom one gets the delegation note too */
-    if(saved && agent.messages[0]?.role === "system" && !isDefaultSystem(agent.messages[0], opts.root)) agent.messages[0].content = withDelegateNote(agent.messages[0].content, opts.model);
-    if(opts.noSystem && agent.messages[0]?.role === "system") {
-      agent.messages.shift();
-      if(saved) saved.baseMessageCount = Math.max(0, saved.baseMessageCount - 1);
-    }
-  }
-
-  saveSession = () => (agent.store.save(agent.messages, agent.baseMessageCount), persistState());
-
-  /* context window of the model, for the status line */
-  /* the model a /model command picked outlives the process: the next start of this session goes on with it unless --model is given */
-  rememberModel = () => saveSessionState(cacheKey, { model: opts.model });
+  await bootResume();
  /* a direct provider: --num-ctx is the size the history is kept under */
   await updateCtxWindow();
 

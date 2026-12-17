@@ -1,5 +1,7 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/resume.js: new; bootResume (session log, resume file, saved
+	  messages) out of main.
 	* lib/boot/state.js (bootSessionState), lib/boot/models.js (bootModels): the
 	  hooks, trackers and provider/model selection of main moved out.
 	* lib/gateway/model-pick.js (getFilteredModelsNow): the default for `avail`
