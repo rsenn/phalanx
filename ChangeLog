@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/state.js (bootSessionState), lib/boot/models.js (bootModels): the
+	  hooks, trackers and provider/model selection of main moved out.
+	* lib/gateway/model-pick.js (getFilteredModelsNow): the default for `avail`
+	  reads the runtime.
 	* lib/boot/client.js: new; bootBridge, bootClient out of main.
 	* tools/hoist-main.js: new; main declares its expose()d locals up front, so
 	  lib/ boot code can read them before main reaches their old declaration.

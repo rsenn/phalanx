@@ -213,6 +213,8 @@ import { exploreEvent, explored, refreshExplored, watchLive, diagnoseModel, refr
 import { keyScopeCommand, showLikelyRoutes } from './lib/commands/model-key.js';
 import { bootSession } from './lib/boot/session.js';
 import { bootClient } from './lib/boot/client.js';
+import { bootSessionState } from './lib/boot/state.js';
+import { bootModels } from './lib/boot/models.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -850,6 +852,8 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+
+
   let client, cacheKey, restored, envNames, envRestored, realRoot, startRoot, agent, bridgeProc, opts, gateway, gatewayHeaders, currentIds, exploreLanes, autoProxyBusy, autoProxyUnreachable, ipSeen, exhaustSeen, ipLimitedAt, ipExploreTimer, AUTO_EXIT_GAP_MS, autoExitAt, autoExitBusy, autoExitBackoff, direct, DIRECT_MIN_MS, DIRECT_RETRY_MS, directBlocked, bypassManaged, rqAt, rqBusy, AVAILABILITY_REFRESH_MS, paceSeen, paceTicks, deepFor, takeover, saveSession, rememberModel, aboutRows, startControl, repl, endpoint, startedAt, confirmRun, wasteSteps, attachStore, saveText;
 
   
@@ -882,7 +886,7 @@ async function main() {
     forEach: [() => forEach],
     formatSystemPrompt: [() => formatSystemPrompt],
     gateway: [() => gateway, v => (gateway = v)],
-    gatewayHeaders: [() => gatewayHeaders],
+    gatewayHeaders: [() => gatewayHeaders, v => (gatewayHeaders = v)],
     gatewayRef: [() => gatewayRef, v => (gatewayRef = v)],
     gatewayView: [() => gatewayView],
     gatherProjectContext: [() => gatherProjectContext],
@@ -953,7 +957,7 @@ async function main() {
     spawnAgent: [() => spawnAgent],
     startSpinner: [() => startSpinner],
     stoppedAgents: [() => stoppedAgents],
-    takeoverHook: [() => takeoverHook],
+    takeoverHook: [() => takeoverHook, v => (takeoverHook = v)],
     touchesHarness: [() => touchesHarness],
     underRoot: [() => underRoot],
     shellUi: [() => shellUi],
@@ -1024,9 +1028,9 @@ async function main() {
     panelEvent: [() => panelEvent],
     usageProvider: [() => usageProvider, v => (usageProvider = v)],
     harness: [() => harness],
-    providerHook: [() => providerHook],
+    providerHook: [() => providerHook, v => (providerHook = v)],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor, v => (deepFor = v)], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover, v => (takeover = v)], makeClient: [() => makeClient], client: [() => client, v => (client = v)], currentIds: [() => currentIds, v => (currentIds = v)], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt, v => (ipLimitedAt = v)], direct: [() => direct, v => (direct = v)], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS, v => (AUTO_EXIT_GAP_MS = v)], autoExitBackoff: [() => autoExitBackoff, v => (autoExitBackoff = v)], directBlocked: [() => directBlocked, v => (directBlocked = v)], bypassManaged: [() => bypassManaged, v => (bypassManaged = v)], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS, v => (DIRECT_MIN_MS = v)], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS, v => (DIRECT_RETRY_MS = v)], ipSeen: [() => ipSeen, v => (ipSeen = v)], exhaustSeen: [() => exhaustSeen, v => (exhaustSeen = v)], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen, v => (paceSeen = v)], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS, v => (AVAILABILITY_REFRESH_MS = v)], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)], providerNoted: [() => providerNoted, v => (providerNoted = v)],
   });
 
   if(opts.shellUi) {
@@ -1035,242 +1039,14 @@ async function main() {
     console.log(`shell view: http://127.0.0.1:${opts.shellUi}/`);
   }
   await bootSession();
-  await bootClient();
-
-  /* a freellmapi gateway answers /v1/usage: its extra queries become available */
-  gateway = null;
-
-  /* sticky routing id; a real freellmapi (not the chat-bridge) also gets the task type, a soft bias towards stronger models for agentic turns */
-  gatewayHeaders = sid => ({ "x-session-id": sid, ...(gateway?.enabled && !gateway.isBridge ? { "x-freellm-task-type": "code" } : {}) });
-
-  /* the gateway's upstream proxy and its measured latency; the first probe runs in the background */
-  currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
-
-  siblingHook = {
-    client: () => client,
-    pick: (model, tried) => siblingsOf(availability, model, { exclude: [...tried], reserve: opts.requestReserve ?? 3 }).filter(s => !exploration?.spentUntil(s.id))[0] ?? null,
-    switchTo: name => {
-      opts.model = name;
-      client.model = name;
-      rememberModel();
-      repl.setPromptName?.(name);
-      control?.update({ model: name });
-      refreshRouteQueue();
-      tui?.drawStatus();
-    },
-  };
-
-  standbyHook = {
-    client: () => client,
-    refresh: refreshStandby,
-    switchTo: name => {
-      opts.model = name;
-      client.model = name;
-      repl.setPromptName?.(name);
-      control?.update({ model: name });
-      standby.state = "used";
-      updateCtxWindow?.();
-    },
-  };
-
-  /**
-   * the verbose view of the async exploration: one live panel per worker lane showing the model it is asking, each
-   * request and answer, and the verdict; the panel goes on with the lane's next model and says when the lane is done
-   */
-  exploreLanes = [];
   function resetExploreLanes() {
     for(const L of exploreLanes) L?.pane?.close();
     exploreLanes = [];
   }
 
-  /**
-   * a model the exploration found may take over the running task: the running model pauses at its next step
-   * (takeoverHook.hold) while the candidate gets a compacted handoff of the conversation and says what it would do;
-   * if that works the user is asked, only then the model is switched. The context is never cleared.
-   */
-  /* a client of its own per explored model, on the REPL's thread */
-  /**
-   * every key that profits from another exit address goes through the socks proxy by itself: the keys of keyless
-   * providers (their quotas are counted per IP address) and, while it is limited per IP address, the keys of a provider with
-   * several keys (they go direct again 30 minutes after the limit); other keys go direct. Needs a dashboard session and a proxy that answers; a key that has a proxy already is left alone. Switched
-   * off by --no-auto-proxy, /proxy auto off and /proxy keyless clear. It does not change the exit address: /proxy exit
-   * or /proxy keyless fix does.
-   */
-  autoProxyBusy = false;
-  autoProxyUnreachable = null;
-  ipSeen = new Set();
-  exhaustSeen = new Set();
-  ipLimitedAt = new Map(); /* platform -> when it was last seen limited per IP address (this session) */
+  await bootSessionState();
 
-  /** after the exit address changed: look at the gateway again soon, so the models that are accessible again are reported */
-  ipExploreTimer = null;
-
-  /**
-   * every keyless provider is exhausted (all their models limited per IP address, so nothing is left to try without a
-   * new address): the exit address of the proxy changes by itself, at most every 10 minutes, with a pane that shows the
-   * old and the new address and the models that could work again. Their keys go through the proxy first (autoProxy).
-   * Off with --no-auto-proxy and /proxy auto off.
-   */
-  AUTO_EXIT_GAP_MS = 10 * 60e3;
-  autoExitAt = 0;
-  autoExitBusy = false;
-  autoExitBackoff = createBackoff({ base: 120000, max: AUTO_EXIT_GAP_MS });
-
-  direct = directTrials = new Map();
-  DIRECT_MIN_MS = 90e3;
-  DIRECT_RETRY_MS = 30 * 60e3;
-  directBlocked = new Map();
-  bypassManaged = new Set();
-
-  /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
-  rqAt = 0;
-  rqBusy = false;
-  /**
-   * the pace time of a limited model runs out: say so when it does (not only when something looks at the gateway
-   * again), then look at the gateway, which reports the models that are usable again or still limited
-   */
-  AVAILABILITY_REFRESH_MS = 60000;
-  paceSeen = new Set();
-  paceTicks = 0;
-  /**
-   * tier 1 of the exploration (a synthetic compacted context sized to the model's window, lib/gateway/probe-context.js) runs for
-   * the 30 best rated of `ids` only: it costs several thousand tokens per model, and verified results are kept
-   */
-  deepFor = ids => {
-    const top = new Set(sortByRating(ids).slice(0, 30));
-    return id => (top.has(id) ? deepBudget(modelInfo(id, gatewayRef).ctx) : 0);
-  };
-
-  takeover = { busy: false, gate: null, declined: new Map() };
-  takeoverHook = { hold: msgs => (msgs === agent.messages ? takeover.gate : null) };
-
-  /* provider failover: a route that refuses (bad key), is out of quota or down is cooled down and the request
-     retried on the next provider, finally the local Ollama model (only with --local-model) (chatRound, lib/clients/provider-fallback.js) */
-  {
-    let local = null; /* the local candidate, built on first use */
-    const endpointOf = c => c.baseUrl ?? `ollama://${c.host}:${c.port}`;
-    const labelOf = c => `${c instanceof OllamaClient ? "ollama" : (opts.label ?? opts.provider)}/${c.model}`;
-
-    const localCandidate = () => {
-      if(local !== null) return local;
-      local = false;
-      /* opt-in: no local model unless --local-model NAME names one that is installed */
-      if(opts.noFailover || !opts.localModel) return local;
-
-      const model = (ollamaModels() ?? []).includes(opts.localModel) ? opts.localModel : null;
-      if(!model) return local;
-
-      const c = watchNet(new OllamaClient({ ...opts, model }), "local fallback");
-      /* the status line and /usage follow the route that answers: the local client reports like the main one (not logged as gateway traffic) */
-      c.onMeta = meta => (agent.stats.add(meta), tui?.drawStatus());
-      local = { key: `${endpointOf(c)}/${model}`, label: `ollama/${model}`, client: c };
-      return local;
-    };
-
-    providerHook = {
-      pf: new ProviderFallback(() => {
-        const c = localCandidate();
-        return c ? [c] : [];
-      }),
-      keys: c => [endpointOf(c), `${endpointOf(c)}/${c.model}`],
-      label: labelOf,
-      next: tried => providerHook.pf.next(tried),
-      announce: (from, reason, to, o) => {
-        const line = `${from} ${reason} -> ${to.label}`;
-        control?.event({ type: "failover", from, to: to.label, reason });
-        if(o.quiet || providerNoted === line) return;
-        providerNoted = line;
-        console.log(note(line, "skip"));
-        repl.setPromptName?.(to.client.model);
-        control?.update({ model: to.client.model });
-      },
-    };
-  }
-
-  if(opts.provider === "openai") {
-    gateway = gatewayRef = new Gateway(client);
-    ratings ??= new Ratings(gateway.origin);
-    trimLogs();
-    loadCooldowns();
-    exploration ??= new Exploration(gateway.origin); /* its cached results of earlier runs show in the lists at once */
-
-    if((await gateway.detect()) && gateway.isBridge) {
-      /* a chat-bridge: usage, health and limits per site, auto and auto:AXIS routing, no named profiles, dashboard or proxy */
-      opts.sessionId ??= `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
-      client.extraHeaders = { "x-session-id": opts.sessionId };
-      await gateway.refresh(true);
-      if(gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => null);
-      if(opts.standby) {
-        standby.on = true;
-        refreshStandby().catch(() => {});
-      }
-    } else if(gateway.enabled) {
-      if(!opts.modelGiven) opts.model = client.model = "auto";
-      /* sticky routing and the gateway's context handoff are keyed by this id: it lives as long as the
-         conversation (kept over /restart), not as long as the process */
-      opts.sessionId ??= `phalanx-${Date.now().toString(36)}-${getpid().toString(36)}`;
-      client.extraHeaders = gatewayHeaders(opts.sessionId);
-      if(await gateway.login({ cdp: { host: opts.cdpHost, port: opts.cdpPort } })) await loadProxy(true);
-      await gateway.refresh(true);
-      if(opts.standby) {
-        standby.on = true;
-        refreshStandby().catch(() => {});
-      }
-    } else if(opts.label === "freellm" && !gateway.enabled) console.log(note(`${client.baseUrl} does not answer /v1/usage - no freellmapi gateway there, /gateway is off`));
-  }
-
-  /* a plain OpenAI-compatible endpoint (a chat-bridge): its model names for Tab completion */
-  if(opts.provider === "openai" && !gateway?.enabled)
-    client
-      .listModels()
-      .then(r => (modelNamesCache = r.filter(m => m.available !== false).map(m => m.name)))
-      .catch(() => {});
-
-  if(bridgeProc && opts.model === undefined) {
-    const models = await client.listModels().catch(() => []);
-    opts.model = models.some(m => m.name === "auto") ? "auto" : pickModel(models);
-
-    if(!opts.model) {
-      console.log(red("error: no model available on the bridge right now (all rate limited?), try again later"));
-      bridgeProc.stop();
-      exit(1);
-    }
-
-    client.model = opts.model;
-  }
-
-  if(opts.model === "list") {
-    if(opts.provider === "ollama") {
-      const pipe = popen("ollama list", "r");
-      if(!pipe) {
-        console.log(red('error: cannot run "ollama list"'));
-        exit(1);
-      }
-
-      stdout.puts(pipe.readAsString());
-      stdout.flush();
-      client.destroy();
-      exit(pipe.close() === 0 ? 0 : 1);
-    }
-
-    if(opts.provider !== "gemini" && opts.provider !== "openai") {
-      console.log(red(`error: --model list is only implemented for --provider gemini, openai and ollama (not ${opts.provider})`));
-      exit(1);
-    }
-
-    try {
-      for(const m of await client.listModels())
-        console.log(`${m.name.padEnd(44)} ${String(m.inputTokenLimit ?? "").padStart(8)} in ${String(m.outputTokenLimit ?? "").padStart(6)} out  ${m.displayName ?? ""}`);
-    } catch(e) {
-      PrintError(e);
-      bridgeProc?.stop();
-      exit(1);
-    }
-
-    client.destroy();
-    bridgeProc?.stop();
-    exit(0);
-  }
+  await bootModels();
 
   if(opts.provider === "ollama") console.log(dim(await thinkNote(client)));
 
