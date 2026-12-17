@@ -1,7 +1,7 @@
 /* test-session-store.js: session.json is written whole (tmp + rename), versioned, and an unreadable file is kept aside */
 import { SessionStore } from '../lib/session/session-store.js';
 import { getenv, loadFile, open, exit } from 'std';
-import { mkdir, remove, readdir } from 'os';
+import { mkdir, remove, readdir } from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-session-store: ${what}`);

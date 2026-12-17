@@ -1,6 +1,6 @@
 /* test-triage-edits.js: tools/triage.js --min-edits / --max-edits keep whole sessions by their write calls, --sort orders them */
 import * as std from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-triage-edits: ${what}`);

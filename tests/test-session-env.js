@@ -1,7 +1,7 @@
 /* test-session-env.js: the environment a session records: names, masking, restore, a 0600 file */
 import { relevantEnv, maskValue, captureEnv, restoreEnv, readEnvRecord, writeEnvRecord, forgetEnvRecord, envPath, envText } from '../lib/session/session-env.js';
 import { getenv, setenv, unsetenv, loadFile, exit } from 'std';
-import { mkdir, stat } from 'os';
+import { mkdir, stat } from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-session-env: ${what}`);

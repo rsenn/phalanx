@@ -3,7 +3,7 @@ import { setenv } from 'std';
 import { usageRow, appendUsage, readUsage, saveQuota, loadQuota, flushPersist, trimLogs, usagePath, appendEvent, readEvents } from '../lib/session/persist.js';
 import { recordCooldownEvent, getLearnedCooldown, recordLocalFailure, saveCooldowns, loadCooldowns } from '../lib/gateway/availability.js';
 import { UsageStats } from '../lib/session/usage-stats.js';
-import { remove } from 'os';
+import { remove } from 'quickjs:os';
 
 const dir = `/tmp/phalanx-test-persist-${Date.now()}`;
 setenv('XDG_CACHE_HOME', dir);

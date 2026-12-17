@@ -1,7 +1,7 @@
 /* test-ingest.js: the files an ingest reads, the prompt, the folding of the answers */
 import { collectIngestFiles, ingestPrompt, isNothing, foldNotes } from '../lib/agent/ingest.js';
 import { open } from 'std';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 
 const check = (what, ok) => {

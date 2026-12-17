@@ -22,7 +22,7 @@
  * Method and findings: doc/TRIAGE.md.
  */
 import * as std from "std";
-import * as os from "os";
+import * as os from "quickjs:os";
 
 const NUDGE_START = "You have not changed anything yet";
 const SCAN_START = "(automatic project scan";

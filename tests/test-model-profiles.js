@@ -3,7 +3,7 @@ import { profileFor, toolLimits, PROFILE_NOTES, WORK_STYLE } from '../lib/agent/
 import { createStopGate, isFailure, createProgress } from '../lib/agent/loop-control.js';
 import { clipMiddle, executeTool, TIMEOUT_HINT } from '../lib/agent/tool-requests.js';
 import { open } from 'std';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 
 const check = (what, ok) => {

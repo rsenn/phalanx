@@ -1,6 +1,6 @@
 /* test-brief-cache.js: the brief cache is keyed by the absolute root, so "." in two directories never shares an entry */
 import { getenv, setenv } from 'std';
-import { chdir, getcwd, mkdir } from 'os';
+import { chdir, getcwd, mkdir } from 'quickjs:os';
 import { lastBrief, storeBrief } from '../lib/project/project-brief.js';
 
 const base = `${getenv('TMPDIR') || '/tmp'}/test-brief-cache-${Date.now()}`;

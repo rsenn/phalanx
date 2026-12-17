@@ -1,6 +1,6 @@
 /* soft whole-file read cap and clipLines of tool-requests.js */
 import * as std from 'std';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 import { executeTool, clipLines } from '../lib/agent/tool-requests.js';
 

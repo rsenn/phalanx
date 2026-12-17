@@ -1,6 +1,6 @@
 /* test-config.js: settings.json, the env file and system.md of lib/config.js */
 import { getenv, setenv, loadFile } from 'std';
-import { mkdir } from 'os';
+import { mkdir } from 'quickjs:os';
 import { globalSettings, loadEnvFile, setSetting, unsetSetting, userSystemPrompt, writeConfigFile, settingsPath, configDir } from '../lib/config.js';
 
 const check = (what, ok) => {

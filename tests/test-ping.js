@@ -1,7 +1,7 @@
 /* test-ping.js: a {"type":"ping"} line on the control socket is answered with ping_ack, shown to the session
    (onPing), sent to the other clients, and never taken for a prompt */
 import { exit } from 'std';
-import { setReadHandler, setTimeout } from 'os';
+import { setReadHandler, setTimeout } from 'quickjs:os';
 import { TextDecoder, TextEncoder } from 'textcode';
 import { AF_UNIX, SOCK_STREAM, Socket } from 'sockets';
 import { ControlSocket, pingOf, unixAddr } from '../lib/agent/control-socket.js';

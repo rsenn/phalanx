@@ -1,6 +1,6 @@
 /* test-skills-plugins.js: skills of Claude Code plugins, argument-hint and allowed-tools */
 import { listSkills, findSkill, skillMessage, skillNotes } from '../lib/agent/skills.js';
-import { exec, mkdir } from 'os';
+import { exec, mkdir } from 'quickjs:os';
 import { open, setenv } from 'std';
 
 const root = `/mnt/data/tmp/test-skills-plugins-${Date.now()}`;

@@ -1,5 +1,5 @@
 /* test-edit-check.js: the pre-write rules of lib/agent/edit-check.js */
-import { chdir, mkdir } from 'os';
+import { chdir, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 import { executeTool, interactiveCommand } from '../lib/agent/tool-requests.js';
 import { MAX_INSERT_LINES, editRejection, isBoundedSpec, isCommentLine, isCommentOnly, repeatsChange } from '../lib/agent/edit-check.js';

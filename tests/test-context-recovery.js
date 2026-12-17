@@ -2,7 +2,7 @@
    a new one and connects again, so a retry after a dropped reply works; after its own destroy() it does not. The native
    symptom is simulated by a clientConnect that throws it once. */
 import { exit, setenv, open, loadFile } from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import { LWSContext } from 'lws';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 

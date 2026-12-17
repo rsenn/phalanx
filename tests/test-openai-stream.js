@@ -1,7 +1,7 @@
 /* test-openai-stream.js: chatStream reads an SSE answer from a local server (python3) and returns its text; an abort of
    the open stream wakes the read (live.dead). Needs python3. */
 import { exit, setenv, open, loadFile } from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { Failover } from '../lib/failover/failover.js';
 

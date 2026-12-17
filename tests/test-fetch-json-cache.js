@@ -1,7 +1,7 @@
 /* test-fetch-json-cache.js: a big gateway table that did not change is not parsed again (same object back); one that
    changed, and any other path, is parsed. Needs python3. */
 import { exit, setenv, open, loadFile } from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 
 let pid;

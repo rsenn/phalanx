@@ -1,6 +1,6 @@
 /* test-write-guards.js: edit_file refuses a no-op, write_file refuses an existing file and warns on a near-duplicate name */
 import { executeTool, nearDuplicates } from '../lib/agent/tool-requests.js';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 
 const check = (what, ok) => {

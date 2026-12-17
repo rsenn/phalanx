@@ -1,6 +1,6 @@
 /* test-ctl-kill.js: killSession ends a session process and removes its control files */
 import { loadFile, open } from 'std';
-import { kill, mkdir } from 'os';
+import { kill, mkdir } from 'quickjs:os';
 import { killSession, listSessions } from '../lib/agent/control-socket.js';
 import { runCommand } from '../lib/run-command.js';
 

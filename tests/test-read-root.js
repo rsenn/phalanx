@@ -1,7 +1,7 @@
 /* test-read-root.js: read_file resolves a relative path against the project root, not the process working directory */
 import { executeTool } from '../lib/agent/tool-requests.js';
 import { open } from 'std';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 
 const check = (what, ok) => {

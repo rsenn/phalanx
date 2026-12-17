@@ -1,6 +1,6 @@
 /* test-skills.js: skill discovery in both directories, front matter, lookup by prefix, the loaded message */
 import { listSkills, findSkill, parseSkill, skillMessage, skillMarker } from '../lib/agent/skills.js';
-import { mkdir, symlink, exec } from 'os';
+import { mkdir, symlink, exec } from 'quickjs:os';
 import { open, setenv } from 'std';
 
 const root = `/tmp/test-skills-${Date.now()}`;

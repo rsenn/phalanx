@@ -14,7 +14,7 @@
  */
 
 import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from "std";
-import { getcwd, realpath, stat, S_IFDIR } from "os";
+import { getcwd, realpath, stat, S_IFDIR } from "quickjs:os";
 import { rmSync } from "fs";
 import { OllamaClient } from "../lib/clients/ollama-client.js";
 import { TOOLS, executeTool, resetJournal } from "../lib/agent/tool-requests.js";

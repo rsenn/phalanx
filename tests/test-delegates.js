@@ -2,7 +2,7 @@
 import { Delegates, DELEGATE_NOTES, discoverGateway } from '../lib/agent/delegates.js';
 import { peerAnswer } from '../lib/agent/peer.js';
 import { getenv } from 'std';
-import { remove } from 'os';
+import { remove } from 'quickjs:os';
 
 
 const check = (what, ok) => {

@@ -1,6 +1,6 @@
 /* test-brief-from.js: /brief from FILE finds the doc files a text names, follows them, skips source code */
 import { getenv, setenv } from 'std';
-import { mkdir } from 'os';
+import { mkdir } from 'quickjs:os';
 import * as std from 'std';
 import { collectRefs, pathTokens } from '../lib/project/brief-from.js';
 

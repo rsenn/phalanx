@@ -1,6 +1,6 @@
 /* test-file-refs.js: small files are attached, big, generated and over-budget ones only named, binary ones skipped */
 import { open } from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import { attachLimits, extractFileRefs, formatFileRefs, isBareGlob } from '../lib/project/file-refs.js';
 
 const check = (what, ok) => {

@@ -1375,6 +1375,7 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `~/.cache/phalanx/exploration.json` | `Exploration` | per-model probe results (`ORIGIN\|MODEL`) |
 | `~/.cache/phalanx/ratings.json` | `Ratings` | per-model rating state |
 | `~/.cache/phalanx/usage.jsonl` | `appendUsage` | one line per request (trimmed to 90 days); the other clients (explore, standby, sub-agent) log theirs with `label`, the main client has none, and the baseline counts turns from the unlabelled rows only; `attempt` = n-th automatic skip retry of its round (0, the first try, is not written); `proxied` = upstream went through the gateway's socks proxy (true/false, absent if unknown), the baseline lists a proxied platform as its own row (`kilo +socks`) |
+| `~/.cache/phalanx/turns.jsonl` | `appendTurn` | one line per tool loop (a user turn, or a sub-agent run with `agent`), 90 days: the outcome of the turn for fitting the rating (F8), see "Turn outcomes" |
 | `~/.cache/phalanx/events.jsonl` | `appendEvent` | the `quota`, `failover` and `proxy` events (30 days), read back with `readEvents` |
 | `~/.cache/phalanx/quota.json`, `quota.jsonl` | `saveQuota` | last gateway snapshot; 15-minute history (180 days) |
 | `~/.cache/phalanx/cooldowns.json` | `availability.js` | learned cooldowns, shadow blocks |
@@ -1382,6 +1383,27 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `$XDG_RUNTIME_DIR/phalanx/` | `ControlSocket` | sockets and info |
 | `/tmp/phalanx-restart-<pid>.json`, `$TMPDIR/phalanx-resume-*.json(.bak)` | restart (§19) | restart request, resumed state |
 | `/tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/` | `lib/session/scratchpad.js` `ensureScratchDir` | per-session throwaway files (scripts, probes, generated media); never deleted on `/restart`, left on clean exit for inspection |
+
+### Turn outcomes (`turns.jsonl`, decided 2026-12-17, F8)
+
+`usage.jsonl` says whether a request worked (99% do, for every model that carries traffic) and how long it took; it says
+nothing about whether the model got the task done. `runToolLoop` therefore writes one line when it ends, whatever the way
+(`lib/agent/turn-record.js`, `appendTurn` in `lib/session/persist.js`):
+
+| field | meaning |
+|---|---|
+| `at, session, origin, agent` | end time, session key, gateway, sub-agent id (absent for the user's turn) |
+| `models` | routed model ids in the order they served the turn; `requested` the name asked for |
+| `rounds, calls, failed` | tool rounds, tool calls, calls whose result `isFailure` |
+| `edits` | files changed (`writeCount` delta) and `editRounds` rounds that changed something |
+| `nudges, jobNudges, gate` | harness nudges, task-file nudges, the tool that tripped the stop gate (absent if none) |
+| `stop` | `ok`, `yield`, `gate`, `round-limit`, `repeat`, `stale`, `waste`, `budget`, `no-change` (nudges used up), `interrupted`, `error` |
+| `change` | the request asked for a change (`wantsChange`): `edits: 0` then counts against the model |
+| `tokens, ms` | prompt and completion tokens and wall time of the turn |
+
+The fit (a later task) reads `readTurns`: per model the share of change turns that ended `ok` or `yield` with `edits > 0`, the
+rounds to the first edit and the tokens per finished turn, compared between models on similar requests, not over all turns
+(the hard tasks go to the strong models, so a plain failure rate ranks them last).
 
 ### Tool-call view of /context and /log (decided 2026-12-04)
 

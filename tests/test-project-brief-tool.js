@@ -1,7 +1,7 @@
 /* test-project-brief-tool.js: tools/project-brief.js, the resumable docs pipeline and its options */
 import { getenv, setenv } from 'std';
 import * as std from 'std';
-import { mkdir } from 'os';
+import { mkdir } from 'quickjs:os';
 import { condenseDocs, openState, parseArgs, render } from '../tools/project-brief.js';
 
 const ok = (c, what) => {

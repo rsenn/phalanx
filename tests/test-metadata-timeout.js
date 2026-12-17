@@ -1,7 +1,7 @@
 /* test-metadata-timeout.js: a question at start (Ollama /api/show, a gateway's GET /usage) to a server that accepts the
    connection and never answers gives up after metadataTimeoutMs, not after the chat timeout (15 min). */
 import { exit, setenv, open, loadFile } from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 

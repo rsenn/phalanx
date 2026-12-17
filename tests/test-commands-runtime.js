@@ -1,6 +1,6 @@
 /* every runtime name lib/ reads is assigned somewhere, and a file that reads it imports runtime */
 import * as std from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) {

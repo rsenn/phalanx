@@ -1,5 +1,5 @@
 /* test-read-usage-tail.js: readUsage reads a big usage.jsonl from where sinceMs begins, and gives the rows a full read would */
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import * as std from 'std';
 
 const dir = `${std.getenv('TMPDIR') || '/tmp'}/phalanx-test-usage-${Date.now()}`;

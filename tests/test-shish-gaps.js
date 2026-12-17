@@ -1,7 +1,7 @@
 /* shish gap detection and recording (lib/shish-gaps.js) */
 import { setenv, getenv, loadFile } from 'std';
 import { rmSync } from 'fs';
-import { mkdir } from 'os';
+import { mkdir } from 'quickjs:os';
 import { detectGaps, noteShellGaps, readGaps, summarizeGaps, gapsFile } from '../lib/shish-gaps.js';
 
 let fails = 0;

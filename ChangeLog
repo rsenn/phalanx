@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js, ctl.js, lib/, tests/, tools/: import quickjs:os instead of the
+	bare os (unambiguous on Bun, where os is Bun's own builtin); the QuickJS
+	runners accept both. tools/extract-js.js keeps the bare os: it runs
+	under bun and wants Node's.
+
 	* lib/agent/background-shells.js: new. BackgroundShells, the registry of
 	shell jobs (bg and fg): states, log file plus bounded tail, exit events,
 	wait, stop, detach.

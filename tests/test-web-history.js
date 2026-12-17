@@ -1,7 +1,7 @@
 /* test-web-history.js: the saved history of a session is found by its name, else by its project (a model or branch name is no key) */
 import fs from 'fs';
 import { rmSync } from 'fs';
-import { utimes } from 'os';
+import { utimes } from 'quickjs:os';
 import { historyDir, loadHistory, fitFrame, FRAME_MAX, TEXT_MAX } from '../web/history.js';
 
 const check = (what, ok) => {

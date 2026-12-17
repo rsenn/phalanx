@@ -1,5 +1,5 @@
 /* test-memo.js: memoTtl serves equal keys from memory for ttl ms, then computes again */
-import * as os from 'os';
+import * as os from 'quickjs:os';
 import * as std from 'std';
 import { memoTtl } from '../lib/memo.js';
 

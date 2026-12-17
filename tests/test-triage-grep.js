@@ -1,6 +1,6 @@
 /* test-triage-grep.js: tools/triage.js REGEX... keeps the failed calls whose name + arguments match */
 import * as std from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-triage-grep: ${what}`);

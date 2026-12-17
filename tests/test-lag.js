@@ -1,5 +1,5 @@
 /* test-lag.js: a blocked loop and a slow section are reported, with the section named */
-import * as os from 'os';
+import * as os from 'quickjs:os';
 
 const dir = `/tmp/phalanx-test-lag-${Date.now()}`;
 os.mkdir(dir, 0o700);

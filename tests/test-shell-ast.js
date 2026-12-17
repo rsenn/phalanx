@@ -1,7 +1,7 @@
 /* shell AST tools: splice, parse, and the harness protocol against a fake shish */
 import { writeFileSync, chmodSync, mkdirSync } from 'fs';
 import { getenv } from 'std';
-import { stat } from 'os';
+import { stat } from 'quickjs:os';
 import { parseScript, spliceScript, runHarness, setHarnessCommand, harnessAvailable, astDetail } from '../lib/agent/shell-ast.js';
 
 let fails = 0;

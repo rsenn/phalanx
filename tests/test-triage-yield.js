@@ -1,6 +1,6 @@
 /* test-triage-yield.js: tools/triage.js does not call a turn that ended in yield_control interrupted, says how many turns --since left out, and lists builds oldest first */
 import * as std from 'std';
-import * as os from 'os';
+import * as os from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) {

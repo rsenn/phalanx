@@ -1,6 +1,6 @@
 /* test-brief-retry.js: a failed condenser call is retried, and a finished call is not asked again */
 import { getenv, setenv } from 'std';
-import { mkdir } from 'os';
+import { mkdir } from 'quickjs:os';
 import { condense } from '../lib/project/project-brief.js';
 
 const base = `${getenv('TMPDIR') || '/tmp'}/test-brief-retry-${Date.now()}`;

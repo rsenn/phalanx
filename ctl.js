@@ -39,7 +39,7 @@
  */
 import { exit, err as stderr, out as stdout } from "std";
 import { TextDecoder } from "textcode";
-import { clearTimeout, setReadHandler, setTimeout, sleep } from "os";
+import { clearTimeout, setReadHandler, setTimeout, sleep } from "quickjs:os";
 import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from "sockets";
 import { killSession, listSessions, unixAddr } from "./lib/agent/control-socket.js";
 

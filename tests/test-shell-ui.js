@@ -44,7 +44,7 @@ eq('page uses textContent', [PAGE.includes('innerHTML'), PAGE.includes('textCont
 
 /* the real shish, root read-only: blocked script -> run in the UI, with the blocked command flagged */
 import { runHarness, setHarnessCommand, harnessAvailable } from '../lib/agent/shell-ast.js';
-import { stat } from 'os';
+import { stat } from 'quickjs:os';
 if(stat('/usr/bin/bwrap')[1] === 0) {
   const wrap = `/tmp/test-shell-ui-${Date.now()}.sh`;
   writeFileSync(wrap, '#!/bin/sh\nexec bwrap --ro-bind / / --dev /dev shish "$@"\n');

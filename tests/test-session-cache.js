@@ -1,7 +1,7 @@
 /* test-session-cache.js: session keys, legacy adoption, saved settings, listing and pruning */
 import { sessionKey, sessionDir, sessionFile, saveSessionState, loadSessionState, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings, readSession, addRoot, pickRoot } from '../lib/session/session-cache.js';
 import { getenv, setenv, open, exit, loadFile } from 'std';
-import { mkdir, realpath, utimes } from 'os';
+import { mkdir, realpath, utimes } from 'quickjs:os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-session-cache: ${what}`);

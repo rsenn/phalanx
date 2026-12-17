@@ -7,7 +7,7 @@ import {
   ensureScratchDir,
   isInScratch,
 } from '../lib/session/scratchpad.js';
-import { mkdir, remove, realpath, stat } from 'os';
+import { mkdir, remove, realpath, stat } from 'quickjs:os';
 import { exit } from 'std';
 
 const check = (what, ok) => {

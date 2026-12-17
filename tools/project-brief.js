@@ -31,7 +31,7 @@
  * Exit: 0 done, 1 the model failed (state is kept), 2 bad usage.
  */
 import { loadFile, out as stdout, err as stderr, in as stdin, exit } from "std";
-import { stat, getcwd, remove, S_IFDIR, S_IFMT } from "os";
+import { stat, getcwd, remove, S_IFDIR, S_IFMT } from "quickjs:os";
 import { OllamaClient } from "../lib/clients/ollama-client.js";
 import { HANDOFF_MODEL } from "../lib/failover/handoff.js";
 import { configDir, writeConfigFile } from "../lib/config.js";

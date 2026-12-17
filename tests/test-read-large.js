@@ -2,7 +2,7 @@
 import { executeTool } from '../lib/agent/tool-requests.js';
 import { plainModel } from '../lib/agent/delegates.js';
 import { open } from 'std';
-import { getcwd, mkdir } from 'os';
+import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
 
 const check = (what, ok) => {
