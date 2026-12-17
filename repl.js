@@ -211,6 +211,7 @@ import { makeClient, makeExploreClient } from './lib/clients/make-client.js';
 import { updateCtxWindow } from './lib/commands/gateway.js';
 import { exploreEvent, explored, refreshExplored, watchLive, diagnoseModel, refreshRouteQueue, exploreOrder } from './lib/gateway/explore-run.js';
 import { keyScopeCommand, showLikelyRoutes } from './lib/commands/model-key.js';
+import { bootSession } from './lib/boot/session.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -848,15 +849,17 @@ let ollamaModelsCache = null;
  */
 const statusLines = (...args) => timed("statusLines", () => statusLinesNow(...args));
 async function main() {
+  let cacheKey, restored, envNames, envRestored, realRoot, startRoot, agent, bridgeProc;
+
   const opts = parseArgs(scriptArgs.slice(1));
 
   /* what lib/ reads of the session (lib/session/runtime.js); a name leaves this table when it moves into lib/ */
   expose({
-    agent: [() => agent],
+    agent: [() => agent, v => (agent = v)],
     autoProxy: [() => autoProxy],
     availability: [() => availability, v => (availability = v)],
     bgAgents: [() => bgAgents],
-    cacheKey: [() => cacheKey],
+    cacheKey: [() => cacheKey, v => (cacheKey = v)],
     compactHook: [() => compactHook, v => (setCompactHook(v))],
     control: [() => control, v => (control = v)],
     copyText: [() => copyText],
@@ -867,7 +870,7 @@ async function main() {
     delegateNotesOn: [() => delegateNotesOn, v => (delegateNotesOn = v)],
     delegates: [() => delegates],
     endpoint: [() => endpoint],
-    envNames: [() => envNames],
+    envNames: [() => envNames, v => (envNames = v)],
     exploration: [() => exploration, v => (exploration = v)],
     flushState: [() => flushState],
     forEach: [() => forEach],
@@ -895,7 +898,7 @@ async function main() {
     proxyInfo: [() => proxyInfo],
     proxyText: [() => proxyText],
     ratings: [() => ratings, v => (ratings = v)],
-    realRoot: [() => realRoot],
+    realRoot: [() => realRoot, v => (realRoot = v)],
     recheckAfterIpChange: [() => recheckAfterIpChange],
     refreshGit: [() => refreshGit],
     refreshStandby: [() => refreshStandby],
@@ -939,7 +942,7 @@ async function main() {
     inKind: [() => inKind],
     livePanel: [() => livePanel],
     prefillHook: [() => prefillHook],
-    scratchPadDir: [() => scratchPadDir],
+    scratchPadDir: [() => scratchPadDir, v => (scratchPadDir = v)],
     showPanel: [() => showPanel],
     spawnAgent: [() => spawnAgent],
     startSpinner: [() => startSpinner],
@@ -1017,7 +1020,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested, v => (stopRequested = v)], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS], autoProxyBusy: [() => autoProxyBusy, v => (autoProxyBusy = v)], ipLimitedAt: [() => ipLimitedAt], direct: [() => direct], autoProxyUnreachable: [() => autoProxyUnreachable, v => (autoProxyUnreachable = v)], autoExitBusy: [() => autoExitBusy, v => (autoExitBusy = v)], autoExitAt: [() => autoExitAt, v => (autoExitAt = v)], AUTO_EXIT_GAP_MS: [() => AUTO_EXIT_GAP_MS], autoExitBackoff: [() => autoExitBackoff], directBlocked: [() => directBlocked], bypassManaged: [() => bypassManaged], lastExit: [() => lastExit, v => (lastExit = v)], DIRECT_MIN_MS: [() => DIRECT_MIN_MS], DIRECT_RETRY_MS: [() => DIRECT_RETRY_MS], ipSeen: [() => ipSeen], exhaustSeen: [() => exhaustSeen], paceTicks: [() => paceTicks, v => (paceTicks = v)], refreshRouteQueue: [() => refreshRouteQueue], paceSeen: [() => paceSeen], AVAILABILITY_REFRESH_MS: [() => AVAILABILITY_REFRESH_MS], ipExploreTimer: [() => ipExploreTimer, v => (ipExploreTimer = v)], mirrorPanel: [() => mirrorPanel], keepPanel: [() => keepPanel], REPORT_COMMANDS: [() => REPORT_COMMANDS], capturing: [() => capturing, v => (capturing = v)], saveText: [() => saveText], removeSnapshot: [() => removeSnapshot], purgeSnapshots: [() => purgeSnapshots], restarting: [() => restarting, v => (restarting = v)], RESTART_EXIT: [() => RESTART_EXIT], instantSources: [() => instantSources], routeQueue: [() => routeQueue, v => (routeQueue = v)], wasteSteps: [() => wasteSteps, v => (wasteSteps = v)], aboutRows: [() => aboutRows], startControl: [() => startControl], startRoot: [() => startRoot, v => (startRoot = v)], withAvailability: [() => withAvailability], keysSort: [() => keysSort, v => (keysSort = v)], TIPS: [() => TIPS], rqBusy: [() => rqBusy, v => (rqBusy = v)], rqAt: [() => rqAt, v => (rqAt = v)], restored: [() => restored, v => (restored = v)], envRestored: [() => envRestored, v => (envRestored = v)], bridgeProc: [() => bridgeProc, v => (bridgeProc = v)], SCRATCH_NOTE: [() => SCRATCH_NOTE, v => (SCRATCH_NOTE = v)],
   });
 
   if(opts.shellUi) {
@@ -1025,65 +1028,7 @@ async function main() {
     startShellUi(shellUi, opts.shellUi);
     console.log(`shell view: http://127.0.0.1:${opts.shellUi}/`);
   }
-  /* the session name now: the debug logs carry it; the cache key below only follows an explicit --name */
-  const givenName = opts.name;
-
-  if(opts.listSessions || opts.pruneSessions !== undefined) {
-    console.log(sessionsCommand(opts.pruneSessions !== undefined ? ["prune", String(opts.pruneSessions)] : [], null));
-    exit(0);
-  }
-
-  /* the session's key and what it remembered: its settings come back unless the command line named them */
-  adoptLegacySession(opts);
-  const cacheKey = sessionKey({ ...opts, name: givenName });
-  const savedState = loadSessionState(cacheKey);
-  const restored = applySettings(opts, savedState.settings, opts.given).filter(k => k !== "verbose" && k !== "paneFrac"); /* verbose is the UI's: below, paneFrac is applied when the TUI starts */
-
-  /* per-session scratchpad under /tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad */
-  const launchRoot = realpath(opts.root)[0] ?? opts.root;
-  const sessionId = cacheKey;
-  scratchPadDir = scratchDir({ root: launchRoot, sessionId });
-  SCRATCH_NOTE = `\nscratch files (throwaway scripts, probes, generated media) go in ${scratchPadDir} — never the project root and never bare /tmp.`;
-  await ensureScratchDir({ root: launchRoot, sessionId });
-
-  /* the environment the provider needs: what the shell lacks comes from the session's record (a set variable wins) */
-  const envNames = relevantEnv(opts);
-  const envRestored = restoreEnv(readEnvRecord(cacheKey), envNames);
-  if(opts.label === "freellm" && envRestored.length) {
-    if(getenv("FREELLMAPI_URL")) opts.baseUrl = getenv("FREELLMAPI_URL");
-    if(getenv("FREELLMAPI_KEY")) opts.apiKeyEnv = "FREELLMAPI_KEY";
-  }
-
-  /* the working directory: a plain start works where it was launched (--root wins; only --resume goes on where the session was), and the chain of directories is kept */
-  const realRoot = d => realpath(d)[0] ?? d;
-  const launchDir = realRoot(opts.root);
-
-  const startRoot = savedState.startRoot ?? launchDir;
-  /* the state of this conversation (lib/agent/agent.js, doc/J1-STATE.md) */
-  const agent = new Agent();
-  agent.rootsList = savedState.roots ?? (savedState.root ? addRoot([], savedState.root, "start", savedState.updatedAt) : []);
-  const nowRoot = realRoot(opts.root);
-  if(!agent.rootsList.length) agent.rootsList = addRoot(agent.rootsList, nowRoot, "start");
-  else agent.rootsList = addRoot(agent.rootsList, nowRoot, opts.given.has("root") ? "--root" : "start");
-
-  if(savedState.settings?.verbose !== undefined && !opts.given.has("verbose") && savedState.settings.verbose !== ui.verbose) {
-    ui.verbose = savedState.settings.verbose;
-    restored.push("verbose");
-  }
-
-  for(const m of savedState.skippedModels ?? []) if(m.until > Date.now()) skippedModels.set(m.name, { until: m.until, reason: m.reason });
-
-  /* the name too, unless another session runs under it now */
-  if(!givenName && savedState.name && !listSessions().some(s => s.name === savedState.name && s.pid !== getpid())) opts.name = savedState.name;
-  opts.name ??= funnyName(listSessions().map(s => s.name));
-  setLogName(opts.name);
-  completionOllama = opts.provider === "ollama";
-  initHarness(opts.root);
-  snapshotHarness();
-
-  /* --provider bridge: run examples/chat-bridge ourselves and talk to it
-     as an OpenAI endpoint (everything below sees provider 'openai') */
-  let bridgeProc = null;
+  await bootSession();
   if(opts.provider === "bridge") {
     try {
       bridgeProc = await startBridge({ scriptPath: scriptArgs[0], cdpHost: opts.cdpHost, cdpPort: opts.cdpPort, allowPaid: opts.allowPaid });

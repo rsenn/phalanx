@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/session.js: new; bootSession (session state, scratch dir, env,
+	  agent, bridge) out of main.
+	* tools/wrap-phase.js: new; wraps a run of main's statements into one function
+	  (hoisting what later code reads) so move-function.js can lift it.
 	* lib/gateway/explore-run.js (exploreEvent, explored, refreshExplored, watchLive,
 	  diagnoseModel, refreshRouteQueue, exploreOrder), lib/commands/model-key.js
 	  (keyScopeCommand, showLikelyRoutes), lib/commands/run-line.js
