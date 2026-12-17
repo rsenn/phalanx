@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* usage-baseline.js, lib/session/usage-baseline.js (sinceMs): --since DATE
+	  starts the window at a date or time; the later of --days and --since wins.
+	* tests/test-usage-baseline.js: sinceMs.
+	* doc/LIMITS.md: status.
 	* lib/agent/limits.js: boundedCallLines, boundedTurnLines, softReadLines,
 	  softReadBytes, maxRanges, readBytes, cmdBytes, contextBudget,
 	  keepResults, compactHint, compactAt join the table.

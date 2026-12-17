@@ -1,5 +1,5 @@
 /* test-usage-baseline.js: turns, failure runs and error classes of the usage baseline */
-import { baseline, baselineText, errorClass, proxyLatency } from '../lib/session/usage-baseline.js';
+import { baseline, baselineText, errorClass, proxyLatency, sinceMs } from '../lib/session/usage-baseline.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-usage-baseline: ${what}`);
@@ -69,5 +69,13 @@ check('empty input', baseline([]).records === 0 && baselineText(baseline([])).in
   const c = proxyLatency(rows);
   check('proxy latency: the platform with both sides', c.length === 1 && c[0].platform === 'kilo');
   check('proxy latency: medians and the difference', c[0].direct === 1100 && c[0].proxied === 1700 && c[0].added === 600 && c[0].nDirect === 3 && c[0].nProxied === 3);
+}
+{
+  const now = Date.parse('2026-12-10T12:00:00');
+  check('sinceMs: none', sinceMs({ now }) === 0);
+  check('sinceMs: days', sinceMs({ days: 1, now }) === now - 86400e3);
+  check('sinceMs: date with a space', sinceMs({ since: '2026-12-05 14:30' }) === Date.parse('2026-12-05T14:30'));
+  check('sinceMs: the later wins', sinceMs({ days: 1, since: '2026-12-01', now }) === now - 86400e3);
+  check('sinceMs: junk', Number.isNaN(sinceMs({ since: 'tomorrow-ish' })));
 }
 console.log('test-usage-baseline: ok');
