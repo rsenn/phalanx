@@ -306,7 +306,7 @@ Open decisions (the user):
 ### Files, context, compaction
 
 - **I1** (H, S each) attachment: the limits are `/limits` entries now (`attachFileBytes`, `attachTotalBytes`, `attachFiles`); open: absolute paths under an extra root, `/noattach` or a leading `!`.
-- **I3** (H, M) compaction accuracy: real token counts as trigger, a gateway model as summarizer, pinned skills, gentler cuts of one long turn.
+- **I3** (H, M) compaction accuracy (real token counts as trigger: DONE 2026-12-17, `lib/failover/compact-trigger.js`): a gateway model as summarizer, pinned skills, gentler cuts of one long turn.
 - **I4** (H, M) takeover: abort an expensive in-flight request, hold sub-agents too.
 - **I5** (H, M) a handoff-aware prompt budget for duck (16000 chars); `tools: false` in `/v1/models` so the repl switches to `--no-tools` by itself.
 - **I6** (H, M, live runs) periodic tool-use reminder, "already shown" set, cached directory reads, show the `.so` project guess to the model, verify the shorter system prompt on a gateway model.
