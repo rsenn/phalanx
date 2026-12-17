@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/auto-proxy.js: fixKeyless, autoProxy, keylessProxy, autoExit,
+	  directCheck, watchPace, mitigateDeadKeys, exploreKeylessAgain,
+	  recheckAfterIpChange, setBypass, loadProxy out of main.
+	* repl.js (main): expose() is the first thing after parseArgs, so lib/ code
+	  that runs at boot (loadProxy) can read the runtime.
 	* lib/failover/{handoff,takeover,standby,compact-hook}.js, lib/session/restart.js:
 	  handoffHook, considerTakeover, refreshStandby, compactHook, restartHook out
 	  of main.
