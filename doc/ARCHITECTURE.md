@@ -1391,6 +1391,7 @@ nothing about whether the model got the task done. `runToolLoop` therefore write
 (`lib/agent/turn-record.js`, `appendTurn`/`readTurns` in `lib/session/persist.js`, 90 days). The loop sets a few facts where
 it decides something (`createTurnFacts`); everything else is read from the messages and the usage records of the loop.
 `qjsm tools/turn-stats.js [--days N] [--since DATE] [--agents] [--json]` reads it per model (`lib/session/turn-stats.js`).
+The full field reference, what is not recorded, and how to use it to improve model use is `doc/TURN-DATA.md`.
 
 | group | fields |
 |---|---|

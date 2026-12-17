@@ -1,5 +1,24 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/TURN-DATA.md: new; every field of turns.jsonl, what is not recorded,
+	the limits of the data, and how to use it (rating, routing, profiles,
+	limits, loops, before/after, decision rules for the fit).
+	* doc/ARCHITECTURE.md, TODO.md (F8): pointers.
+	* lib/boot/start.js (bootStart): the status line shows the session
+	name again (`⇄ phalanx`); `control` was read from runtime once at boot,
+	before the socket opened, so it stayed null. Read at draw time.
+
+	* lib/boot/repl.js, models.js, approvals.js, state.js: the same stale
+	copy of `control` (the socket opens last, in bootRepl); read from
+	runtime at use. Output, ready, failover and model events now reach
+	phalanx-ctl and the web, and a restart closes the old socket, so the
+	new process keeps the session name instead of `-2`.
+
+	* ctl.js, lib/agent/control-socket.js (submitOf), lib/agent/start-control.js,
+	doc/MODALITIES.md, tests/test-submit.js: `phalanx-ctl send --attach|--image|
+	--audio FILE LINE` attaches images and audio to a prompt over the control
+	socket (a `submit` message with file paths).
+
 	* web/app.js (live event handler): Reasoning is shown once, as the
 	streamed box; the TUI's reasoning panel no longer repeats it or cuts the
 	box off after the first word. A client that attaches mid-turn still gets

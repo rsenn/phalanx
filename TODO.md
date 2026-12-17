@@ -300,7 +300,7 @@ Open decisions (the user):
 - **F11** (H, M) one flexible column in `compactTable`, more selectable pagers, numeric and regex filters, mouse selection, `test-pager-select.js` under a pty in `smoke.sh`.
 - **F12** (H, M) `/gateway` details: exact day reset, IP limits, `/model list FILTER`, narrow layout of `/gateway limited`, unexposed gateway features (fusion, cache/compress headers, profiles).
 - **F9** (H, M) benchmark table by model family as a strength tie-break; replace `MODEL_STRENGTH_PATTERNS`.
-- **F8** (H, M) `usage.jsonl` cannot rank models (99% of requests work for every model that carries traffic). `turns.jsonl` records the outcome of each turn since 2026-12-17 (`doc/ARCHITECTURE.md` "Turn outcomes", `qjsm tools/turn-stats.js`). After a few weeks of daily use: fit the rating weights (a quality term from `done`/`verified`/rounds to first edit, compared per task group), add it to `score()` in `lib/gateway/rating.js`; gateway-usage evidence term; map provider rows to catalog ids.
+- **F8** (H, M) `usage.jsonl` cannot rank models (99% of requests work for every model that carries traffic). `turns.jsonl` records the outcome of each turn since 2026-12-17 (`doc/TURN-DATA.md`: fields, limits of the data, how to use it, decision rules for the fit; `qjsm tools/turn-stats.js`). After a few weeks of daily use: fit the rating weights (a quality term from `done`/`verified`/rounds to first edit, compared per task group), add it to `score()` in `lib/gateway/rating.js`; gateway-usage evidence term; map provider rows to catalog ids.
 - **F1** (H, M, after C7) probe Ollama and Gemini with tier 0 when selected.
 
 ### Events, statistics, persistence
