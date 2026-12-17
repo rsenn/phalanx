@@ -222,6 +222,8 @@ Open decisions (the user):
 - **X1** `phalanx-ctl` hangs forever on a busy or wedged session (`cancel`, `restart`, `send /delegate` never returned; fixed in b9baa82
   for new runs, but any wedge does the same). Change: a timeout with a message ("session N does not answer; phalanx-ctl kill N"), a
   `kill` verb, `list` showing busy/idle and the age of the last event (`ctl.js`, `lib/agent/control-socket.js`).
+  DONE 2026-12-17: the timeout message names `list` and `kill`; `kill` (`killSession`); `list` shows idle/busy/no answer. OPEN:
+  the age of the last event (needs a field in the hello of the session).
 - **X2** timeouts on `grep -r` over big trees (48 in the cache, 13 in one agnes turn): the hint "narrow it" does not work on small
   models. Change: `run_command` gets `timeout_seconds` (max 120) and `background: true` (returns a log path), the hint names both; a
   `grep -r` without `-m`/`--include` on a path over 1000 files is rewritten with `timeout 15` and `| head -50` and says so.

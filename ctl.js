@@ -2,7 +2,9 @@
 /**
  * phalanx-ctl - talk to a running `phalanx --listen` session.
  *
- *   phalanx-ctl list                      live sessions
+ *   phalanx-ctl list                      live sessions with their state (idle, busy, or "no answer" when the
+ *                                             session does not greet within 1 s: wedged)
+ *   phalanx-ctl [-s SESSION] kill         SIGTERM, SIGKILL after 2 s, remove its control files (a wedged session)
  *   phalanx-ctl [-s SESSION] send LINE    type LINE into the session and
  *                                             print its output until it is idle
  *   phalanx-ctl [-s SESSION] watch        print the session's output
@@ -37,9 +39,9 @@
  */
 import { exit, err as stderr, out as stdout } from "std";
 import { TextDecoder } from "textcode";
-import { setReadHandler, setTimeout, sleep } from "os";
+import { clearTimeout, setReadHandler, setTimeout, sleep } from "os";
 import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from "sockets";
-import { listSessions, unixAddr } from "./lib/agent/control-socket.js";
+import { killSession, listSessions, unixAddr } from "./lib/agent/control-socket.js";
 
 function fail(msg, code = 1) {
   stderr.puts(`phalanx-ctl: ${msg}\n`);
@@ -62,14 +64,51 @@ for(let i = 0; i < args.length; i++) {
 let [cmd, ...words] = rest;
 if(cmd === "cancel") [cmd, words] = ["steer", ["stop"]]; /* the steering control word: cancels, is not sent to the model */
 
+/* the greeting of a session says whether it is busy; none within `ms` means it is wedged (its event loop is stuck) */
+function probe(info, ms = 1000) {
+  return new Promise(resolve => {
+    const c = new Socket(AF_UNIX, SOCK_STREAM);
+    let text = "";
+    const done = state => {
+      setReadHandler(c.fd, null);
+      c.close();
+      resolve(state);
+    };
+
+    try {
+      c.connect(unixAddr(info.sock));
+    } catch(e) {
+      return resolve("no answer");
+    }
+    const timer = setTimeout(() => done("no answer"), ms);
+
+    setReadHandler(c.fd, () => {
+      const chunk = new ArrayBuffer(65536);
+      const n = c.recv(chunk);
+      if(n <= 0) return done("no answer");
+      text += new TextDecoder().decode(new Uint8Array(chunk, 0, n));
+      const nl = text.indexOf("\n");
+      if(nl < 0) return;
+      clearTimeout(timer);
+      try {
+        done(JSON.parse(text.slice(0, nl)).busy ? "busy" : "idle");
+      } catch(e) {
+        done("no answer");
+      }
+    });
+  });
+}
+
 if(cmd === "list") {
-  for(const s of listSessions()) stdout.puts(`${s.name}\t${s.pid}\t${s.provider}/${s.model}\t${s.root}\t${s.sock}\n`);
+  const all = listSessions();
+  const states = await Promise.all(all.map(s => probe(s)));
+  all.forEach((s, i) => stdout.puts(`${s.name}\t${s.pid}\t${s.provider}/${s.model}\t${s.root}\t${s.sock}\t${states[i]}\n`));
   exit(0);
 }
 
-if(!["send", "steer", "watch", "monitor", "restart", "asks", "reply", "ping"].includes(cmd))
+if(!["send", "steer", "watch", "monitor", "restart", "asks", "reply", "ping", "kill"].includes(cmd))
   fail(
-    "usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] ping [PAYLOAD] | [-s SESSION] asks | [-s SESSION] reply ID ANSWER",
+    "usage: phalanx-ctl list | [-s SESSION] send LINE | [-s SESSION] steer LINE | [-s SESSION] cancel | [-s SESSION] watch | [-s SESSION] monitor | [-s SESSION] restart | [-s SESSION] kill | [-s SESSION] ping [PAYLOAD] | [-s SESSION] asks | [-s SESSION] reply ID ANSWER",
   );
 
 const match = s => (session ? s.name === session || String(s.pid) === session || s.sock === session || s.model.includes(session) : true);
@@ -96,6 +135,12 @@ if(found.length > 1 && session) {
 }
 
 if(found.length !== 1) fail(`${found.length} sessions match, pick one with -s NAME:\n${found.map(s => `  ${s.name}\t${s.pid} ${s.model} ${s.root}`).join("\n")}`);
+
+if(cmd === "kill") {
+  const how = killSession(found[0]);
+  stdout.puts(`${found[0].name} (${found[0].pid}): ${how === "kill" ? "killed (SIGKILL)" : how === "term" ? "terminated" : "was not running"}\n`);
+  exit(0);
+}
 
 const line = cmd === "restart" ? "/restart" : words.join(" ");
 if((cmd === "send" || cmd === "steer") && !line.trim()) fail(`${cmd}: nothing to send`);
@@ -254,5 +299,5 @@ if(sends || cmd === "reply" || cmd === "ping" || (cmd === "monitor" && timeout <
   setTimeout(() => {
     stdout.flush();
     if(cmd === "monitor") exit(0);
-    fail(`timeout after ${timeout}s (the session keeps working)`, 124);
+    fail(`timeout after ${timeout}s: ${oldSession.name} (${oldSession.pid}) did not finish; it may keep working or be wedged. phalanx-ctl list shows its state, phalanx-ctl -s ${oldSession.name} kill ends it`, 124);
   }, timeout * 1000);

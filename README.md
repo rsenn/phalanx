@@ -1116,7 +1116,8 @@ for_each hint.
 
 ```sh
 phalanx --listen --name alpha       # in a terminal (--name: default is the model name)
-phalanx-ctl list                    # name, pid, model, root, socket of live sessions
+phalanx-ctl list                    # name, pid, model, root, socket, state (idle, busy, no answer = wedged)
+phalanx-ctl -s alpha kill           # SIGTERM, SIGKILL after 2 s, control files removed (a wedged session)
 phalanx-ctl send 'summarize lib/tui/chat-repl.js'   # prints the reply, exits when idle
 phalanx-ctl -s alpha send /diff     # -s: session name, pid, model fragment or socket path
 phalanx-ctl watch                   # follow the session's output

@@ -1,5 +1,10 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* ctl.js, lib/agent/control-socket.js (killSession): `phalanx-ctl kill`;
+	  `list` probes each session (idle, busy, no answer); the timeout message
+	  names list and kill.
+	* tests/test-ctl-kill.js: new.
+	* README.md, TODO.md (X1): progress.
 	* lib/agent/tool-requests.js (run_command), lib/run-command.js
 	  (backgroundScript): `background: true` starts the command detached and
 	  returns its pid and a log file; the timeout hint names it.
