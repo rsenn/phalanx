@@ -15,7 +15,6 @@ health work in `doc/HEALTH-EXPERIMENTS.md`, the gateway wishes in `doc/GATEWAY-P
 | X | triage of the session cache, token cost |
 | S | shish integration |
 | Y | other open work |
-| V | limits and detectors in one table (`doc/LIMITS.md`) |
 | B C D E F G | failover, live verification, proxy, rating, events and persistence (plan IDs) |
 | H I J K L M N | terminal UI, files and compaction, agents, bridge, model quality, docs, responsiveness (plan IDs) |
 
@@ -144,7 +143,7 @@ In progress (a detour from the one above it; postponed parts are named):
 2. Verify: C1 rest, B1 (with `--since` in `usage-baseline.js`), L1+L2 (`lib/agent/edit-check.js`, tune `MAX_INSERT_LINES`, 40 is a guess).
 3. Failover and routing: B2 rest, B3 rest, D5, B4, C2, C3, B5, F3, B6.
 4. Long sessions and quality: I3, L3, P5, I6, I5, L4, I1, I4, L7, M1, L6.
-5. Cost and triage: X1, X2, X3, X4.
+5. Cost and triage: X3 (handoff repro), X4.
 6. Exploration and rating: F8, F9, F4, F10, F6 rest, C5, C4, E4 rest, E5, G1 rest, G2, G4, G6, F12, F11, F1.
 7. Responsiveness: N1 rest, BUGS `loadavailability-stalls-the-loop`, BUGS `stream-dropped-in-long-reasoning`, H3 rest.
 8. Agents: C7, C8, C9, J4, J1, J2, Y5 (delegation).
@@ -221,15 +220,6 @@ Open decisions (the user):
 
 ## X. Triage and token cost (`qjsm tools/triage.js --all`)
 
-- **X1** `phalanx-ctl` hangs forever on a busy or wedged session (`cancel`, `restart`, `send /delegate` never returned; fixed in b9baa82
-  for new runs, but any wedge does the same). Change: a timeout with a message ("session N does not answer; phalanx-ctl kill N"), a
-  `kill` verb, `list` showing busy/idle and the age of the last event (`ctl.js`, `lib/agent/control-socket.js`).
-  DONE 2026-12-17: the timeout message names `list` and `kill`; `kill` (`killSession`); `list` shows idle/busy/no answer. `list` also shows how long a busy session was quiet (`idleMs` in the hello).
-- **X2** timeouts on `grep -r` over big trees (48 in the cache, 13 in one agnes turn): the hint "narrow it" does not work on small
-  models. Change: `run_command` gets `timeout_seconds` (max 120) and `background: true` (returns a log path), the hint names both; a
-  `grep -r` without `-m`/`--include` on a path over 1000 files is rewritten with `timeout 15` and `| head -50` and says so.
-  DONE 2026-12-17: `timeout_seconds` (max 600) and `background: true` (pid and a log under `~/.cache/phalanx/runs/`), the hint names
-  both. `grep -r` rewrite DONE 2026-12-17 (`lib/agent/grep-guard.js`: one plain recursive grep gets `timeout 15` and `| head -200`, with a note; not with --include/-m/-l, not in a pipeline; /bounded off skips it). The "over 1000 files" test was dropped: the time limit does the same.
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
   DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. OPEN: the handoff repro.
@@ -485,40 +475,3 @@ VERIFY: `wc -l repl.js`, `wc -c repl.js`; all tests; smoke; one real session whe
 - Stage 2: should `ctx` be frozen (no `ctx.x = ` from a command; use the accessors) or plain? Default: plain, accessors only where `main` itself reassigns.
 - Stage 3: file grouping of the commands (D3 is a proposal).
 - Stage 6: whether `lib/commands/index.js` may import every command module eagerly (startup cost; `smoke.sh` prints the module count: 142 today) or loads them on first use.
-
-## V. Limits and detectors in one table (plan: `doc/LIMITS.md`, 2026-12-17)
-
-Tick the box when a task is done and its tests pass. Each task is one commit-sized step; same defaults, same behaviour
-until a value is changed. Size S unless noted.
-
-Table and layers:
-- [x] V1 `lib/agent/limits.js`: `LIMITS` (name, default, group, description) for the loop and detector rows of
-      `doc/LIMITS.md`; `limitOf(name, layers)`; `tests/test-limits.js` (defaults equal today's constants).
-- [x] V2 layers in `limitOf`: command line > session > profile > settings > default; a test for the order and for a
-      value of 0 meaning off.
-- [x] V3 `maxRounds`, `maxStale`, `tokenBudget`: read through `limitOf` (repl.js reads the option, not a constant).
-- [x] V4 `continueRounds`, `subAgentRounds`, `directRounds`, `roundGrace`: replace the constants and the `12`.
-- [x] V5 `repeatRounds` (`MAX_REPEAT_ROUNDS`) and `wasteRounds` (`REPEAT_LIMIT`): `isLoopWaste`, `stopLine` take the
-      value; `stopLine` no longer says "3 rounds" in text.
-- [x] V6 `readStreak`: `createReadStreak({limit})` gets it from the table.
-- [x] V7 `stopGate` and `maxNudges`: the table value beats `profile.stopGate` / `profile.maxNudges`; the messages
-      (`stopGateText`, `stopGateRetryText`) already take `n`.
-- [x] V8 `staleMinNew`, `extendStep`, `hardMaxRounds`: into the table; remove the unused `SOFT_MAX_ROUNDS` or use it.
-- [x] V9 `wasteWarn` and `wasteRunaway` (the 3 and 15 of `wasteSteps`): into the table.
-
-Commands and persistence:
-- [x] V10 `lib/commands/limits.js`: `/limits` prints the table with value and source; add to `HELP_TEXT`,
-      `HELP_SECTIONS`, README (`doc/ARCHITECTURE.md` "how to add a command").
-- [x] V11 `/limits set|reset|off NAME [N]`, validated against the table (unknown name, not a number, negative).
-- [x] V12 settings.json: a `limits` object in `lib/config.js` (`globalSettings`, `setSetting`), wrong values ignored.
-- [x] V13 `session.json` keeps the session values (also `--max-stale`, P5); `--resume` restores them.
-- [x] V14 `/limits group NAME on|off` for a group; `/bounded` is the same switch for group `bounded`.
-
-Reads and output limits (M, after V14):
-- [x] V15 `boundedCallLines`, `boundedTurnLines` into the table (`BOUNDED_*`).
-- [x] V16 `softReadLines`, `softReadBytes`, `maxRanges` of `tool-requests.js`.
-- [x] V17 profile `readBytes`, `cmdBytes`: the table value beats the profile; `toolLimits` takes it.
-- [x] V18 `contextBudget`, `keepResults`, `compactHint`, `compactAt` in one place.
-
-Finish:
-- [x] V19 `doc/ARCHITECTURE.md` (source map, "how to add a limit"), README block, `ChangeLog`, reinstall.

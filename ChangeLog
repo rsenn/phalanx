@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: section V (limits table, V1-V19) and the finished X1, X2
+	removed; the Next up line names what is left of X.
+	* doc/LIMITS.md: status.
 	* lib/agent/start-control.js (openControl), lib/agent/approvals.js
 	  (approveSelfNow, confirmAstNow), lib/failover/compact-hook.js (compactNow),
 	  lib/failover/handoff.js (handoffNow), lib/session/restart.js (restartNow):

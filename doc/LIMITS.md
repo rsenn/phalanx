@@ -1,7 +1,6 @@
 # Limits and detectors: one table, easy to change
 
-Status 2026-12-17: the table, layers, `/limits`, settings.json and the library side of every row are built; `repl.js` wiring
-(help text, session.json, bounded/context/read getters) follows the command-registry move. Tasks: `TODO.md` section V.
+Status 2026-12-17: built and in use (tasks V1-V19 are done and removed from `TODO.md`).
 
 ## Problem
 
