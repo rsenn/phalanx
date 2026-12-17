@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/triage.js: --sort recent puts the newest incidents and sessions
+	  first.
+	* TODO.md (X3): progress.
 	* ctl.js, lib/agent/control-socket.js (killSession): `phalanx-ctl kill`;
 	  `list` probes each session (idle, busy, no answer); the timeout message
 	  names list and kill.

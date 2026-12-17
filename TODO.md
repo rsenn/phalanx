@@ -231,6 +231,7 @@ Open decisions (the user):
   both. OPEN: the `grep -r` rewrite (it changes the command the model wrote; decide whether the hint alone is enough first).
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
+  DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. OPEN: the handoff repro.
 - **X4** `usage.jsonl` has no `kind` for sub-agent rows: add `label: sub-agent` and the delegate kind.
 
 ## S. shish

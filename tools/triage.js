@@ -92,7 +92,7 @@ for(let i = 0; i < args.length; i++) {
   else if(a === "-i" || a === "--ignore-case") opt.ignoreCase = true;
   else if(a === "--min-edits") opt.minEdits = Math.max(0, +val() || 0);
   else if(a === "--max-edits") opt.maxEdits = Math.max(0, +val());
-  else if(a === "--sort") opt.sort = ["edits", "-edits", "score"].includes(args[i + 1]) ? val() : usage("--sort is edits, -edits or score");
+  else if(a === "--sort") opt.sort = ["edits", "-edits", "score", "recent"].includes(args[i + 1]) ? val() : usage("--sort is edits, -edits, score or recent");
   else if(a === "--incidents") opt.incidents = Math.max(1, +val() || 3);
   else if(a === "-h" || a === "--help") usage();
   else if(a === "--") {
@@ -118,7 +118,7 @@ Clean against problematic turnarounds of the phalanx session caches, per model f
   -C N, --context N   lines before and after an incident, like grep -C (default 3)
   --min-edits N       only sessions with at least N edits (calls of write_file, edit_file, insert_above, for_each, shell_splice)
   --max-edits N       only sessions with at most N edits (0: sessions that changed nothing)
-  --sort ORDER        edits (most edits first), -edits (fewest first) or score (worst first, default): incidents and sessions
+  --sort ORDER        edits (most edits first), -edits (fewest first), recent (newest first) or score (worst first, default): incidents and sessions
   --incidents N       incidents shown per model (default 3)
   --target T          claude (markdown) or gemini (plain text), default claude
   --max-chars N       size of the report (default 14000); -1, 0 or any non-number (unlimited): no limit
@@ -402,8 +402,10 @@ for(const t of inScope) if(t.bad) sessions.get(t.s).failed++;
 
 /* the order of incidents and sessions: --sort edits puts the sessions with the most edits first, ties by score */
 const editsOf = t => sessions.get(t.s)?.edits ?? 0;
-const byOrder = (x, y) => (opt.sort === "edits" ? editsOf(y) - editsOf(x) : opt.sort === "-edits" ? editsOf(x) - editsOf(y) : 0) || y.score - x.score;
-const sessionList = [...sessions.values()].filter(e => scoped.has(e.s)).sort((x, y) => (opt.sort === "-edits" ? x.edits - y.edits : y.edits - x.edits) || y.failed - x.failed);
+const lastAt = new Map();
+for(const t of inScope) lastAt.set(t.s, Math.max(lastAt.get(t.s) ?? 0, t.from ?? 0));
+const byOrder = (x, y) => (opt.sort === "recent" ? (y.from ?? 0) - (x.from ?? 0) : opt.sort === "edits" ? editsOf(y) - editsOf(x) : opt.sort === "-edits" ? editsOf(x) - editsOf(y) : 0) || y.score - x.score;
+const sessionList = [...sessions.values()].filter(e => scoped.has(e.s)).sort((x, y) => (opt.sort === "recent" ? (lastAt.get(y.s) ?? 0) - (lastAt.get(x.s) ?? 0) : opt.sort === "-edits" ? x.edits - y.edits : y.edits - x.edits) || y.failed - x.failed);
 const groups = [...new Set(inScope.map(t => t.family))].sort();
 
 /* ---- the table ---- */
