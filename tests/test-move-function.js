@@ -95,6 +95,31 @@ const cpatched = read(`${dir}/c.js`).replace("import", "import");
 put('c.js', `import { cmdA } from './cd.js';\nimport { cmdB } from './cd.js';\n${read(`${dir}/c.js`).replace(/^import .*\n/gm, '')}`);
 check('--lift-ctx keeps the program working', run('c.js') === before);
 
+/* --ctx-runtime: no ctx parameter, `runtime` read once, an assigned variable is runtime.name, expose() lists them */
+sh(`mkdir -p '${dir}/lib/session' && cp lib/session/runtime.js '${dir}/lib/session/runtime.js'`);
+put('r.js', `import { expose } from './lib/session/runtime.js';
+let ratings = 1;
+function main(opts) {
+  const tag = "T";
+  expose({ opts: [() => opts] });
+  async function cmdA(prompt) {
+    ratings = ratings + 1;
+    return tag + prompt + opts.x + ratings;
+  }
+  return async p => await cmdA(p);
+}
+const run = main({ x: 1 });
+console.log(await run("a"), await run("b"));
+`);
+const rbefore = run('r.js');
+move('r.js', `cmdA:${dir}/lib/cmd.js`, `--lift-ctx='*' --ctx-runtime --runtime-module=${dir}/lib/session/runtime.js`);
+const rsrc = read(`${dir}/r.js`);
+check('--ctx-runtime: expose lists the names, a setter for the assigned one', /ratings: \[\(\) => ratings, v => \(ratings = v\)\]/.test(rsrc) && /tag: \[\(\) => tag\]/.test(rsrc) && !/makeCtx/.test(rsrc));
+check('--ctx-runtime: the call has no extra argument', /cmdA\(p\)/.test(rsrc));
+const rdest = read(`${dir}/lib/cmd.js`);
+check('--ctx-runtime: runtime is read once, the assigned name goes through it', /const \{ opts, tag \} = runtime;/.test(rdest) && /runtime\.ratings = runtime\.ratings \+ 1/.test(rdest) && /import \{ runtime \} from/.test(rdest));
+check('--ctx-runtime keeps the program working', run('r.js') === rbefore);
+
 sh(`rm -rf '${dir}'`);
 
 console.log('ok test-move-function');

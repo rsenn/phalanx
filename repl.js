@@ -77,6 +77,7 @@ import { replayChunks, renderExport } from './lib/session/replay.js';
 import { agentColor, agentConsole, agentLines, AGENT_INK } from './lib/agent-colors.js';
 import { TOOLS, unboundedTools, capLines, executeTool, resetJournal, undoJournal, writeCount } from './lib/agent/tool-requests.js';
 import { looksLikeBindingPrompt, bindingContext } from './lib/project/binding-context.js';
+import { expose } from './lib/session/runtime.js';
 import { fileMode, SKIP_DIRS, modelGlobRe, isModelGlob } from './lib/match.js';
 import { ChatREPL, PrintError } from './lib/tui/chat-repl.js';
 import { queueCommand } from './lib/tui/queue-command.js';
@@ -6299,7 +6300,89 @@ async function main() {
    The counter lives in a module‑level let so it survives across turns. */
   let wasteSteps = 0; /* { number of consecutive steps without progress } */
 
-  const makeCtx = () => ({ agent, cacheKey, compactHook, control, flushState, handoffHook, opts, repl, restartHook, saveSession, sessionName, sessionsCommand, tui, HELP_SECTIONS, HELP_TEXT, copyText, ctxWindowNow, endpoint, formatSystemPrompt, gateway, net, paneLines, panels, refreshGit, setMode, setVerbose, split, startedAt, statsRef, systemNotes, totalChars, ui, withDelegateNote, availability, gatewayRef, gatewayView, loadProxy, requestWindow, routeMeta, spentTokens, ROUTE_AXES, gatewayHeaders, keyScope, refreshStandby, routeTarget, standby, standbyHook, standbyReady, unavailableModels, updateCtxWindow, setPhase, usageSession, watchNet, bgAgents, delegateCache, delegateCandidates, delegateKey, delegateNotesOn, delegates, envNames, forEach, gatherProjectContext, isDefaultSystem, lastDelegate, localTrace, realRoot, retargetHarness, runLine, stepLog, autoProxy, keylessProxy, proxyInfo, proxyText, recheckAfterIpChange, setLastExit });
+  /* what the commands in lib/commands/ read of the session (lib/session/runtime.js); a name leaves this table when it moves into lib/ */
+  expose({
+    agent: [() => agent],
+    autoProxy: [() => autoProxy],
+    availability: [() => availability, v => (availability = v)],
+    bgAgents: [() => bgAgents],
+    cacheKey: [() => cacheKey],
+    compactHook: [() => compactHook, v => (compactHook = v)],
+    control: [() => control, v => (control = v)],
+    copyText: [() => copyText],
+    ctxWindowNow: [() => ctxWindowNow, v => (ctxWindowNow = v)],
+    delegateCache: [() => delegateCache, v => (delegateCache = v)],
+    delegateCandidates: [() => delegateCandidates],
+    delegateKey: [() => delegateKey],
+    delegateNotesOn: [() => delegateNotesOn, v => (delegateNotesOn = v)],
+    delegates: [() => delegates],
+    endpoint: [() => endpoint],
+    envNames: [() => envNames],
+    exploration: [() => exploration, v => (exploration = v)],
+    flushState: [() => flushState],
+    forEach: [() => forEach],
+    formatSystemPrompt: [() => formatSystemPrompt],
+    gateway: [() => gateway, v => (gateway = v)],
+    gatewayHeaders: [() => gatewayHeaders],
+    gatewayRef: [() => gatewayRef, v => (gatewayRef = v)],
+    gatewayView: [() => gatewayView],
+    gatherProjectContext: [() => gatherProjectContext],
+    handoffHook: [() => handoffHook, v => (handoffHook = v)],
+    HELP_SECTIONS: [() => HELP_SECTIONS],
+    HELP_TEXT: [() => HELP_TEXT],
+    isDefaultSystem: [() => isDefaultSystem],
+    keylessProxy: [() => keylessProxy],
+    keyScope: [() => keyScope],
+    lastDelegate: [() => lastDelegate, v => (lastDelegate = v)],
+    lastSweep: [() => lastSweep, v => (lastSweep = v)],
+    loadProxy: [() => loadProxy],
+    localTrace: [() => localTrace],
+    modelCycle: [() => modelCycle, v => (modelCycle = v)],
+    modelNamesCache: [() => modelNamesCache, v => (modelNamesCache = v)],
+    net: [() => net],
+    opts: [() => opts],
+    paneLines: [() => paneLines],
+    panels: [() => panels],
+    proxyInfo: [() => proxyInfo],
+    proxyText: [() => proxyText],
+    ratings: [() => ratings, v => (ratings = v)],
+    realRoot: [() => realRoot],
+    recheckAfterIpChange: [() => recheckAfterIpChange],
+    refreshGit: [() => refreshGit],
+    refreshStandby: [() => refreshStandby],
+    repl: [() => repl, v => (repl = v)],
+    requestWindow: [() => requestWindow],
+    restartHook: [() => restartHook, v => (restartHook = v)],
+    retargetHarness: [() => retargetHarness],
+    ROUTE_AXES: [() => ROUTE_AXES],
+    routeMeta: [() => routeMeta],
+    routeTarget: [() => routeTarget],
+    runLine: [() => runLine],
+    saveSession: [() => saveSession],
+    sessionName: [() => sessionName],
+    sessionsCommand: [() => sessionsCommand],
+    setLastExit: [() => setLastExit],
+    setMode: [() => setMode],
+    setPhase: [() => setPhase],
+    setVerbose: [() => setVerbose],
+    spentTokens: [() => spentTokens],
+    split: [() => split],
+    standby: [() => standby],
+    standbyHook: [() => standbyHook, v => (standbyHook = v)],
+    standbyReady: [() => standbyReady],
+    startedAt: [() => startedAt],
+    statsRef: [() => statsRef, v => (statsRef = v)],
+    stepLog: [() => stepLog],
+    systemNotes: [() => systemNotes],
+    totalChars: [() => totalChars],
+    tui: [() => tui, v => (tui = v)],
+    ui: [() => ui],
+    unavailableModels: [() => unavailableModels, v => (unavailableModels = v)],
+    updateCtxWindow: [() => updateCtxWindow],
+    usageSession: [() => usageSession, v => (usageSession = v)],
+    watchNet: [() => watchNet],
+    withDelegateNote: [() => withDelegateNote],
+  });
 
   async function cmdModel(prompt, client) {
       let arg = prompt.replace(/^(\/model|-m)\s*/, "").trim();
@@ -6762,19 +6845,19 @@ async function main() {
     if(!prompt.startsWith("/") || prompt.startsWith("/each ")) resetJournal();
 
     /* /each <shell command listing the items, one per line> :: <task, {} = the item> */
-    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt, makeCtx()));
+    if(prompt.startsWith("/each ")) return void (await cmdEach(prompt));
 
     //console.log('ChatREPL', prompt);
 
-    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt, makeCtx()));
+    if(prompt === "/exit" || prompt === "/quit") return void (await cmdExit(prompt));
 
     if(prompt === "/undo") return void (await cmdUndo(prompt));
 
-    if(prompt === "/diff") return void (await cmdDiff(prompt, makeCtx()));
+    if(prompt === "/diff") return void (await cmdDiff(prompt));
 
-    if(prompt === "/reset") return void (await cmdReset(prompt, makeCtx()));
+    if(prompt === "/reset") return void (await cmdReset(prompt));
 
-    if(prompt === "/clear") return void (await cmdClear(prompt, makeCtx()));
+    if(prompt === "/clear") return void (await cmdClear(prompt));
 
     if(/^\/(keys|shortcuts)(\s|$)/.test(prompt)) {
       const word = prompt.replace(/^\/\w+\s*/, "").trim();
@@ -6787,29 +6870,29 @@ async function main() {
       return;
     }
 
-    if(prompt === "/help") return void (await cmdHelp(prompt, makeCtx()));
+    if(prompt === "/help") return void (await cmdHelp(prompt));
 
-    if(prompt === "/redraw") return void (await cmdRedraw(prompt, makeCtx()));
+    if(prompt === "/redraw") return void (await cmdRedraw(prompt));
 
-    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt, makeCtx()));
+    if(prompt === "/mouse" || prompt === "/mouse on" || prompt === "/mouse off") return void (await cmdMouse(prompt));
 
-    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt, makeCtx()));
+    if(prompt === "/split" || prompt.startsWith("/split ")) return void (await cmdSplit(prompt));
 
-    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt, makeCtx()));
+    if(prompt === "/proxy" || prompt.startsWith("/proxy ")) return void (await cmdProxy(prompt));
 
-    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt, makeCtx()));
+    if(prompt === "/view" || prompt.startsWith("/view ")) return void (await cmdView(prompt));
 
     if(prompt === "/uptime") return void console.log(note(`up ${fmtMs(Date.now() - SESSION_T0)} (since ${new Date(SESSION_T0).toTimeString().slice(0, 8)}) pid ${getpid()}`));
 
     if(prompt === "/about") return void (tui?.active ? showBanner() : console.log(keyValue(aboutRows()).join("\n")));
 
-    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt, makeCtx()));
+    if(prompt === "/cd" || prompt.startsWith("/cd ")) return void (await cmdCd(prompt));
 
-    if(prompt === "/status") return void (await cmdStatus(prompt, makeCtx()));
+    if(prompt === "/status") return void (await cmdStatus(prompt));
 
-    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt, makeCtx()));
+    if(prompt === "/mode" || prompt.startsWith("/mode ")) return void (await cmdMode(prompt));
 
-    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt, makeCtx()));
+    if(prompt === "/verbose" || prompt === "/verbose on" || prompt === "/verbose off") return void (await cmdVerbose(prompt));
 
     if(/^\/(remote-control|listen)(\s|$)/.test(prompt)) {
       const arg = prompt.replace(/^\/\S+/, "").trim();
@@ -6827,95 +6910,95 @@ async function main() {
       return;
     }
 
-    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt, makeCtx()));
+    if(prompt === "/queue" || prompt.startsWith("/queue ")) return void (await cmdQueue(prompt));
 
-    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt, makeCtx()));
+    if(prompt === "/sessions" || prompt.startsWith("/sessions ")) return void (await cmdSessions(prompt));
 
-    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt, makeCtx()));
+    if(prompt === "/env" || prompt === "/env forget") return void (await cmdEnv(prompt));
 
     /* /theme: the palette editor (TUI), `list` prints the colours, `reset` puts the defaults back and saves */
-    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt, makeCtx()));
+    if(prompt === "/theme" || prompt.startsWith("/theme ")) return void (await cmdTheme(prompt));
 
-    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt, makeCtx()));
+    if(prompt === "/rename" || prompt.startsWith("/rename ")) return void (await cmdRename(prompt));
 
-    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt, makeCtx()));
+    if(prompt === "/triage" || prompt.startsWith("/triage ")) return void (await cmdTriage(prompt));
 
-    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt, makeCtx()));
+    if(prompt === "/usage" || prompt.startsWith("/usage ") || prompt === "-u" || prompt.startsWith("-u ")) return void (await cmdUsage(prompt));
 
     /* /events [KIND|WORD] [N]: the recent background events (exploration, gateway inspection, failover) */
     if(prompt === "/events" || prompt.startsWith("/events ")) return void (await cmdEvents(prompt));
 
     /* /usage history [DAYS]: the requests of earlier sessions, from usage.jsonl in the cache directory */
-    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt, makeCtx()));
+    if(prompt === "/usage history" || prompt.startsWith("/usage history ")) return void (await cmdUsageHistory(prompt));
 
     /* /budget [N|off]: the token budget of this run (--token-budget) */
-    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt, makeCtx()));
+    if(prompt === "/budget" || prompt.startsWith("/budget ")) return void (await cmdBudget(prompt));
 
-    if(prompt === "/quota") return void (await cmdQuota(prompt, makeCtx()));
+    if(prompt === "/quota") return void (await cmdQuota(prompt));
 
-    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt, makeCtx()));
+    if(prompt === "/last" || prompt.startsWith("/last ")) return void (await cmdLast(prompt));
 
     if(prompt === "/requests" || prompt.startsWith("/requests ")) return void console.log(agent.stats.recent(+prompt.slice(9).trim() || 10));
 
-    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt, makeCtx()));
+    if(prompt === "/gateway" || prompt.startsWith("/gateway ") || prompt === "-g" || prompt.startsWith("-g ")) return void (await cmdGateway(prompt));
 
     if(prompt === "/model" || prompt.startsWith("/model ") || prompt === "-m" || prompt.startsWith("-m ")) return void (await cmdModel(prompt, client));
 
-    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt, makeCtx()));
+    if(prompt === "/provider" || prompt.startsWith("/provider ")) return void (await cmdProvider(prompt));
 
-    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt, makeCtx()));
+    if(prompt === "/fallback" || prompt.startsWith("/fallback ")) return void (await cmdFallback(prompt));
 
     if(prompt === "/standby" || prompt.startsWith("/standby ")) {
-      if((await cmdStandby(prompt, makeCtx())) !== 'fall') return;
+      if((await cmdStandby(prompt)) !== 'fall') return;
     }
 
-    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt, makeCtx()));
+    if(prompt === "/skill" || prompt.startsWith("/skill ")) return void (await cmdSkill(prompt));
 
-    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt, makeCtx()));
+    if(prompt === "/config" || prompt.startsWith("/config ")) return void (await cmdConfig(prompt));
 
-    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt, makeCtx()));
+    if(prompt === "/agents" || prompt.startsWith("/agents ")) return void (await cmdAgents(prompt));
 
-    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client, makeCtx()));
+    if(prompt === "/bounded" || prompt.startsWith("/bounded ")) return void (await cmdBounded(prompt, client));
 
-    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt, makeCtx()));
+    if(prompt === "/delegate" || prompt.startsWith("/delegate ")) return void (await cmdDelegate(prompt));
 
-    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt, makeCtx()));
+    if(prompt === "/restart" || prompt === "/restart force") return void (await cmdRestart(prompt));
 
-    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client, makeCtx()));
+    if(prompt === "/route" || prompt.startsWith("/route ")) return void (await cmdRoute(prompt, client));
 
-    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt, makeCtx()));
+    if(prompt === "/compact" || prompt.startsWith("/compact ")) return void (await cmdCompact(prompt));
 
-    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt, makeCtx()));
+    if(prompt === "/handoff-model" || prompt.startsWith("/handoff-model ")) return void (await cmdHandoffModel(prompt));
 
-    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt, makeCtx()));
+    if(prompt === "/brief" || prompt.startsWith("/brief ")) return void (await cmdBrief(prompt));
 
-    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt, makeCtx()));
+    if(prompt === "/handoff" || prompt.startsWith("/handoff ")) return void (await cmdHandoff(prompt));
 
     if(prompt === "/tools") return void (await cmdTools(prompt));
 
-    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt, makeCtx()));
+    if(prompt === "/system" || prompt.startsWith("/system ")) return void (await cmdSystem(prompt));
 
-    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt, makeCtx()));
+    if(prompt === "/stream" || prompt === "/stream on" || prompt === "/stream off") return void (await cmdStream(prompt));
 
-    if(prompt === "/files") return void (await cmdFiles(prompt, makeCtx()));
+    if(prompt === "/files") return void (await cmdFiles(prompt));
 
     /* /context usage: where the model's window goes, as a grid and a table per category */
-    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt, makeCtx()));
+    if(prompt === "/context" || prompt === "/context usage") return void (await cmdContext(prompt));
 
-    if(prompt === "/context tools") return void (await cmdContextTools(prompt, makeCtx()));
+    if(prompt === "/context tools") return void (await cmdContextTools(prompt));
 
-    if(prompt === "/log tools") return void (await cmdLogTools(prompt, makeCtx()));
+    if(prompt === "/log tools") return void (await cmdLogTools(prompt));
 
     /* /context show|save|copy SELECTION [FILE]: messages of the context in full (SELECTION: 1, #1, 1-3, 1,4 or all) */
-    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt, makeCtx()));
+    if(/^\/context\s+\S/.test(prompt) && prompt !== "/context all") return void (await cmdContextArg(prompt));
 
-    if(prompt === "/context all") return void (await cmdContextAll(prompt, makeCtx()));
+    if(prompt === "/context all") return void (await cmdContextAll(prompt));
 
-    if(prompt === "/log") return void (await cmdLog(prompt, makeCtx()));
+    if(prompt === "/log") return void (await cmdLog(prompt));
 
-    if(prompt === "/export") return void (await cmdExport(prompt, makeCtx()));
+    if(prompt === "/export") return void (await cmdExport(prompt));
 
-    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt, makeCtx()));
+    if(prompt.startsWith("/js ")) return void (await cmdJs(prompt));
 
     if(prompt.startsWith("!")) {
       const cmd = prompt.slice(1).trim();
@@ -6954,7 +7037,7 @@ async function main() {
       return;
     }
 
-    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt, makeCtx()));
+    if(prompt.startsWith("/run ")) return void (await cmdRun(prompt));
 
     /* any other / command is unknown: say so instead of sending it to the model */
     if(prompt.startsWith("/")) {

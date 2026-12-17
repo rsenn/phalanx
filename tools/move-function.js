@@ -31,6 +31,10 @@
  *                         `const { a, b } = ctx;`, the call sites get `makeCtx()` and the enclosing
  *                         function gets `const makeCtx = () => ({ a, b, ... });` (kept up to date by
  *                         every run). `*` for every moved function. --ctx-factory=NAME renames it.
+ *   --ctx-runtime         With --lift-ctx: no `ctx` parameter; the function destructures `runtime` (lib/session/runtime.js),
+ *                         a variable it assigns is written as `runtime.name`, and the enclosing function's
+ *                         `expose({ name: [() => name, v => (name = v)] })` table gets the names.
+ *   --runtime-module=PATH Where the runtime object lives (default lib/session/runtime.js)
  *   --lift-arg=SPEC       Force arg lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-state=SPEC     Force state export lifting: "fn:a,b" or "a,b" (repeatable)
  *   --lift-helper=SPEC    Copy a function-scoped helper along ("fn:a,b" or "a,b", repeatable).
@@ -74,6 +78,8 @@ const forcedStateVars = new Map();
 const forcedHelperVars = new Map();
 const ctxFns = new Set(); /* --lift-ctx: functions that take their closure variables as one `ctx` object */
 let ctxFactory = "makeCtx";
+let runtimeModule = "lib/session/runtime.js";
+let ctxRuntime = false; /* --ctx-runtime: the shared runtime object instead of a ctx parameter */
 
 // Verbose logger — writes to stderr with a consistent prefix
 let vlogDepth = 0;
@@ -129,6 +135,8 @@ for(const a of argv) {
   else if(a.startsWith("--lift-state=")) addSpec(forcedStateVars, a.slice(13));
   else if(a.startsWith("--lift-ctx=")) a.slice(11).split(",").filter(Boolean).forEach(n => ctxFns.add(n));
   else if(a.startsWith("--ctx-factory=")) ctxFactory = a.slice(14);
+  else if(a === "--ctx-runtime") ctxRuntime = true;
+  else if(a.startsWith("--runtime-module=")) runtimeModule = a.slice(17);
   else if(a.startsWith("--lift-helper=")) addSpec(forcedHelperVars, a.slice(14));
   else if(a.startsWith("--shared-state=")) sharedStateFile = a.slice(15);
   else if(a.startsWith("--thresh=")) threshold = parseInt(a.slice(9), 10);
@@ -871,6 +879,22 @@ function dedentMoved(code, node) {
   return out.join("\n");
 }
 
+/* the text of `fnNode` (a slice starting at fnNode.start) with every reference to `names` written as runtime.name */
+function rewriteToRuntime(fnSlice, fnNode, names) {
+  const local = collectLocals(fnNode);
+  const cuts = [];
+  const seen = new Set();
+
+  walkAst(fnNode, (n, parent, key) => {
+    if(n.type !== "Identifier" || !names.includes(n.name) || local.has(n.name) || !isReferencePosition(n, parent, key) || seen.has(n.start)) return;
+    seen.add(n.start);
+    const text = parent?.type === "Property" && parent.shorthand ? `${n.name}: runtime.${n.name}` : `runtime.${n.name}`;
+    cuts.push({ start: n.start - fnNode.start, end: n.end - fnNode.start, text });
+  });
+
+  return applyEdits(fnSlice, cuts);
+}
+
 function buildMovedFunctionSnippet(plan) {
   if(plan.decl.kind === "state") return "";
   const argVars = plan.argVars;
@@ -885,10 +909,13 @@ function buildMovedFunctionSnippet(plan) {
     if(isCtxFn(plan.funcName)) {
       if(fnNode.body?.type !== "BlockStatement") throw new Error(`--lift-ctx: ${plan.funcName} has an expression body`);
       if(collectPatternNamesFromParams(fnNode.params || []).has("ctx")) throw new Error(`--lift-ctx: ${plan.funcName} already has a parameter ctx`);
-      added = ["ctx"];
+      added = ctxRuntime ? [] : ["ctx"];
     }
 
-    const updatedFnSlice = appendParamsToFnText(fnSlice, fnNode, added);
+    /* --ctx-runtime: a variable the function assigns is `runtime.name` everywhere in it (a copy taken at the start would go stale) */
+    if(ctxRuntime && plan.runtimeWrites.length) fnSlice = rewriteToRuntime(fnSlice, fnNode, plan.runtimeWrites);
+
+    const updatedFnSlice = added.length ? appendParamsToFnText(fnSlice, fnNode, added) : fnSlice;
     const fnOffsetStart = fnNode.start - wrapNode.start;
     const fnOffsetEnd = fnNode.end - wrapNode.start;
     wrapCode = wrapCode.slice(0, fnOffsetStart) + updatedFnSlice + wrapCode.slice(fnOffsetEnd);
@@ -898,7 +925,8 @@ function buildMovedFunctionSnippet(plan) {
   /* the body starts with the destructuring of what it used to see through the closure */
   if(argVars.length > 0 && isCtxFn(plan.funcName)) {
     const m = /\)\s*\{\n/.exec(wrapCode);
-    if(m) wrapCode = `${wrapCode.slice(0, m.index + m[0].length)}  const { ${[...argVars].sort().join(", ")} } = ctx;\n${wrapCode.slice(m.index + m[0].length)}`;
+    const names = [...argVars].filter(n => !(ctxRuntime && plan.runtimeWrites.includes(n))).sort();
+    if(m && names.length) wrapCode = `${wrapCode.slice(0, m.index + m[0].length)}  const { ${names.join(", ")} } = ${ctxRuntime ? "runtime" : "ctx"};\n${wrapCode.slice(m.index + m[0].length)}`;
   }
   wrapCode = makeExportedDeclaration(wrapCode);
   if(plan.comment.hasComment) {
@@ -909,6 +937,7 @@ function buildMovedFunctionSnippet(plan) {
 
 function getCallSiteArgEdits(funcName, argVars) {
   if(argVars.length === 0) return [];
+  if(ctxRuntime && isCtxFn(funcName)) return [];
   if(isCtxFn(funcName)) argVars = [`${ctxFactory}()`];
   const calls = callSitesByName.get(funcName) ?? [];
   const edits = [];
@@ -1256,7 +1285,7 @@ for(const funcName of funcNames) {
   for(const n of topArgs) {
     const { refs, writes } = collectIdentifierUsage(decl.node);
     if(!refs.has(n)) continue;
-    if(writes.has(n)) {
+    if(writes.has(n) && !(ctxRuntime && isCtxFn(funcName))) {
       blocked.push({ funcName, reason: `${n} is written by ${funcName}: it cannot be passed as an argument` });
       continue;
     }
@@ -1265,6 +1294,7 @@ for(const funcName of funcNames) {
     vlog(`  top-level ${n}: lifted to an argument of ${funcName}`);
   }
   const argVars = [...closure.entries()].filter(([, c]) => c.strategy === "arg").map(([k]) => k);
+  const runtimeWrites = ctxRuntime && isCtxFn(funcName) && decl.kind !== "state" ? argVars.filter(n => collectIdentifierUsage(decl.node).writes.has(n)) : [];
   const stateVars = [...closure.entries()].filter(([, c]) => c.strategy === "state").map(([k]) => k);
   const helperVars = [...closure.entries()].filter(([, c]) => c.strategy === "helper").map(([k]) => k);
   /* a copied helper brings the imports and top-level decls it needs */
@@ -1283,6 +1313,7 @@ for(const funcName of funcNames) {
     deps,
     closure,
     argVars,
+    runtimeWrites,
     stateVars,
     helperVars,
     comment,
@@ -1631,7 +1662,8 @@ for(const [dest, group] of byDest) {
     updatedDest = existing.trimEnd() + separator + chunks.join("\n\n") + "\n";
   }
 
-  updatedDest = mergeImportsAtTop(updatedDest, importNodes, [], dest);
+  const runtimeImport = ctxRuntime && group.some(p => isCtxFn(p.funcName) && p.argVars.length > 0) ? [{ source: (r => (r.startsWith(".") ? r : `./${r}`))(path.relative(path.dirname(dest), runtimeModule)), names: ["runtime"] }] : [];
+  updatedDest = mergeImportsAtTop(updatedDest, importNodes, runtimeImport, dest);
   updatedDest = pruneAddedImports(updatedDest, importNodes);
 
   recordPreWrite(dest);
@@ -1677,8 +1709,51 @@ const edits = [];
 const seenNodes = new Set();
 const movedFuncsInSource = [];
 
+/* --ctx-runtime: `expose({ name: [() => name, v => (name = v)], ... })` of each enclosing function lists every variable the commands read */
+if(ctxRuntime) {
+  const byFn = new Map();
+  for(const p of plans) {
+    if(!isCtxFn(p.funcName) || p.argVars.length === 0 || !p.decl.ancestorFns.length) continue;
+    const owner = p.decl.ancestorFns[p.decl.ancestorFns.length - 1];
+    const e = byFn.get(owner) ?? { names: new Map(), first: p.decl.wrapNode || p.decl.node };
+    for(const n of p.argVars) e.names.set(n, e.names.get(n) || p.runtimeWrites.includes(n));
+    if((p.decl.wrapNode || p.decl.node).start < e.first.start) e.first = p.decl.wrapNode || p.decl.node;
+    byFn.set(owner, e);
+  }
+
+  const entry = (n, setter) => `${n}: [() => ${n}${setter ? `, v => (${n} = v)` : ""}]`;
+  for(const [owner, { names, first }] of byFn) {
+    const stmts = owner.body?.body ?? [];
+    const existing = stmts.find(st => st.type === "ExpressionStatement" && st.expression.type === "CallExpression" && st.expression.callee?.name === "expose");
+    const obj = existing?.expression.arguments?.[0];
+
+    if(obj?.type === "ObjectExpression") {
+      const have = new Map(obj.properties.map(pr => [pr.key?.name, pr]));
+      const missing = [];
+      for(const [n, setter] of names) {
+        const pr = have.get(n);
+        if(!pr) missing.push(entry(n, setter));
+        else if(setter && pr.value?.elements?.length === 1) edits.push({ start: pr.value.elements[0].end, end: pr.value.elements[0].end, text: `, v => (${n} = v)` });
+      }
+      if(missing.length) {
+        const last = obj.properties[obj.properties.length - 1];
+        const at = last ? last.end : obj.start + 1;
+        edits.push({ start: at, end: at, text: `${last ? ", " : " "}${missing.join(", ")}${last ? "" : " "}` });
+        vlog(`  expose: +${missing.length}`);
+      }
+    } else if(existing) {
+      throw new Error("--ctx-runtime: expose(...) exists but its argument is not an object literal");
+    } else if(doMove) {
+      const lineStart = source.lastIndexOf("\n", first.start - 1) + 1;
+      const indent = source.slice(lineStart, first.start).match(/^\s*/)[0];
+      edits.push({ start: lineStart, end: lineStart, text: `${indent}expose({ ${[...names].map(([n, st]) => entry(n, st)).join(", ")} });\n\n` });
+      vlog("  expose: created");
+    }
+  }
+}
+
 /* --lift-ctx: the factory `const makeCtx = () => ({ ... })` of each enclosing function lists every variable passed */
-{
+if(!ctxRuntime) {
   const byFn = new Map();
   for(const p of plans) {
     if(!isCtxFn(p.funcName) || p.argVars.length === 0 || !p.decl.ancestorFns.length) continue;
