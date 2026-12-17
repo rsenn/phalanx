@@ -1,5 +1,5 @@
 /* test-quota-trend.js: the rate and the days left from quota.jsonl rows */
-import { quotaTrend, quotaStale } from '../lib/gateway/quota-trend.js';
+import { quotaTrend, quotaStale, trendLine } from '../lib/gateway/quota-trend.js';
 
 const check = (what, ok) => {
   if(!ok) { console.log(`FAIL test-quota-trend: ${what}`); process.exit(1); }
@@ -21,4 +21,6 @@ check('a counter that goes down restarts the window', Math.round(quotaTrend([row
 check('nothing used: infinite days', quotaTrend([row(24, 100), row(0, 100)], { now }).daysLeft === Infinity);
 
 check('stale', quotaStale(null) && quotaStale({ at: now - 2 * H }, now) && !quotaStale({ at: now - 60e3 }, now));
+check('trendLine', trendLine(t) === 'month: 100 tokens/day over 48h; at this rate the budget lasts 7 days\n  a 50/day, b 25/day' && trendLine(null) === '');
+check('trendLine units', /^month: 14\.2M tokens\/day/.test(trendLine({ perDay: 14.2e6, daysLeft: Infinity, hours: 3, byPlatform: [] })) && /nothing was used/.test(trendLine({ perDay: 0, daysLeft: Infinity, hours: 3, byPlatform: [] })));
 console.log('ok test-quota-trend');
