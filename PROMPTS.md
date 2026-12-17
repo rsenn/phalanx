@@ -1342,3 +1342,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-17 00:31 - Roman Senn
 
 > record all this as a plan in doc/LIMITS.md and append fine-grained bounded tasks to TODO.md (with a tick-box for finished tasks)
+
+## 2026-12-17 03:20 - Roman Senn
+
+> Handoff for phalanx-2: finish V10-V19 (`/limits`, settings.json, session.json, groups, read/output limits, docs), then continue with the next self-contained open TODO.md items without asking; coordinate with `phalanx` via SendMessage before touching repl.js; explicit `git add`, no trailers; report at milestones.

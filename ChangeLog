@@ -1,5 +1,14 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/limits.js: new; /limits (table with source), set, off,
+	  reset, save, unsave, group detectors|bounded on|off.
+	* lib/agent/limits.js (hits, parseLimitValue, cleanLimits, limitRows,
+	  layersOf, setSessionLimit): off/min flags; 0 switches a detector off.
+	* lib/agent/loop-control.js, loop-budget.js: a limit of 0 turns the stop
+	  gate, waste, read-streak and repeat detectors off.
+	* lib/config.js (setLimitSetting): settings.json `limits`, read as
+	  `limitsSettings`; wrong values are ignored.
+	* tests/test-limits-command.js: new.
 	* lib/commands/index.js: new; the registry of the 55 slash commands in
 	  the order they are tried; runSlashCommand(prompt, client).
 	* repl.js (runLineNow): the chain of `if(...) return cmdX(prompt)` lines
