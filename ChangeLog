@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/{handoff,takeover,standby,compact-hook}.js, lib/session/restart.js:
+	  handoffHook, considerTakeover, refreshStandby, compactHook, restartHook out
+	  of main.
 	* lib/cli/parse-args.js (parseArgs, USAGE, THINK_VALUES, DEFAULT_MAX_ROUNDS,
 	  DIRECT_TOKEN_BUDGET), lib/tui/complete-args.js (completeArgs),
 	  lib/commands/model-list.js (showModelList), lib/agent/spawn-agent.js

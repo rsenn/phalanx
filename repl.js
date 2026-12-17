@@ -54,7 +54,7 @@ import { taskDir, subAgentDir } from './lib/agent/subagent-dir.js';
 import { thinkNote } from './lib/clients/think-note.js';
 import { copyText, readClipboardImage, readAttachmentFile, pickClipboardTool } from './lib/attach/clipboard.js';
 import { messagesText, backoffSecs, exploreOrder as exploreOrderOf, earliestReset, makeModelName, routeFailure as routeFailureText, servedIds } from './lib/tui/transcript-text.js';
-import { prepareSwitch, prepareRestart } from './lib/session/restart.js';
+import { prepareSwitch, prepareRestart, restartHook, setRestartHook } from './lib/session/restart.js';
 import { providerFallback, ProviderFallback, classify, isGone } from './lib/clients/provider-fallback.js';
 import { deliverBackground, BackgroundAgents } from './lib/agent/background-agents.js';
 import { unskipModels, releaseRecovered } from './lib/gateway/skips.js';
@@ -68,7 +68,7 @@ import { rmSync } from 'fs';
 import { GeminiClient } from './lib/clients/gemini-client.js';
 import { OpenAIClient, PROVIDERS, resolveProvider } from './lib/clients/openai-client.js';
 import { Failover, failoverNote, skipNote } from './lib/failover/failover.js';
-import { buildHandoff, buildKnowledge, HANDOFF_MODEL } from './lib/failover/handoff.js';
+import { buildHandoff, buildKnowledge, HANDOFF_MODEL, handoffHook, setHandoffHook } from './lib/failover/handoff.js';
 import { exploreProject } from './lib/project/explore.js';
 import { briefFrom } from './lib/project/brief-from.js';
 import { Estimator, barLine } from './lib/tui/fluent-progress.js';
@@ -108,7 +108,7 @@ import { UsageStats, emptyReplyNote, quotaData, routeLine, routeName, formatMeta
 import { MODES, DEFAULT_MODE, MODE_INFO, MODE_COLOR, PLAN_NOTE, nextMode, toolAllowed, needsApproval, describeWrite, WRITE_TOOLS } from './lib/agent/modes.js';
 import { expandHome, toRelativePath, unquote, normalizePath, resolveDir } from './lib/paths.js';
 import { Gateway, FREELLM_URL } from './lib/gateway/freellm.js';
-import { pickNext, probeModel, isTransient } from './lib/failover/standby.js';
+import { pickNext, probeModel, isTransient, refreshStandby } from './lib/failover/standby.js';
 import { shouldAskAgain, withContinuation } from './lib/failover/continuation.js';
 import { diagnose } from './lib/agent/diagnose.js';
 import { modelHeadroom, platformShares, tightestLimitModel } from './lib/gateway/headroom.js';
@@ -126,7 +126,7 @@ import { costText, Exploration, isTransientProbe, probeBrief, probeCells } from 
 import { funnyName } from './lib/session/session-name.js';
 import { NetActivity } from './lib/tui/net-activity.js';
 import { traceChat } from './lib/clients/trace-chat.js';
-import { betterReason, stepText } from './lib/failover/takeover.js';
+import { betterReason, stepText, considerTakeover } from './lib/failover/takeover.js';
 import { externalIp } from './lib/gateway/ip-check.js';
 import { emit, showAlways, setSink, setNamer, eventLine, eventsText } from './lib/events.js';
 import { startLagWatch, timed } from './lib/lag.js';
@@ -186,16 +186,16 @@ import { oneLine } from './lib/tui/abbreviate.js';
 import { isQuickJsProject } from './lib/project/reference-files.js';
 import { cmdStandby } from './lib/commands/routing.js';
 import { cmdEach } from './lib/commands/project.js';
-import { DEFAULT_MAX_ROUNDS, USAGE, THINK_VALUES } from './lib/cli/parse-args.js';
+import { DEFAULT_MAX_ROUNDS, USAGE, THINK_VALUES, parseArgs } from './lib/cli/parse-args.js';
 import { ui } from './lib/session/ui-state.js';
 import { runSlashCommand } from './lib/commands/index.js';
 import { runShellTurn, runPromptTurn } from './lib/agent/turn.js';
 import { runToolLoop } from './lib/agent/tool-loop.js';
 import { chatRound } from './lib/agent/chat-round.js';
-import { parseArgs } from './lib/cli/parse-args.js';
 import { completeArgs } from './lib/tui/complete-args.js';
 import { showModelList } from './lib/commands/model-list.js';
 import { spawnAgent } from './lib/agent/spawn-agent.js';
+import { compactHook, setCompactHook } from './lib/failover/compact-hook.js';
 
 /* rmSync throws on a missing file, os.remove did not */
 const removeFile = path => rmSync(path, { force: true });
@@ -622,10 +622,6 @@ let ctxWindowNow;
 
 /* set by main(): pre-fills the input line when the turn ends (yield_control) */
 let prefillHook = null;
-
-/* set by main(): compacts a conversation when it nears the window (or at once with force) */
-let compactHook = null;
-let handoffHook = null;
 
 /** tokens a conversation will cost the next request: characters / 3.5 plus the tool schemas */
 const estimateTokens = msgs => Math.round(totalChars(msgs) / 3.5) + 1500;
@@ -1604,7 +1600,6 @@ function flushState() {
     saveCooldowns();
   } catch(e) {}
 }
-let restartHook = null;
 const RESTART_EXIT = 75;
 
 let restarting = false;
@@ -2480,71 +2475,6 @@ async function main() {
   };
 
   const currentIds = () => [opts.model, agent.stats.last()?.routedVia, agent.stats.last()?.model].filter(Boolean);
-
-  async function refreshStandby(force = false) {
-    if(!standby.on || !gateway?.enabled || standby.busy) return;
-
-    const now = Date.now();
-    const lim = availability?.byModel.get(standby.id);
-    const good = standby.state === "ready" && now - standby.at < STANDBY_TTL_MS && !currentIds().includes(standby.id) && !lim?.blocked;
-    if(!force && good) return;
-
-    standby.busy = true;
-    standby.state = "probing";
-    tui?.drawStatus();
-
-    try {
-      if(gateway.hasLimits) availability = await loadAvailability(gateway).catch(() => availability);
-
-      for(const [id, until] of standby.bad) if(until < now) standby.bad.delete(id);
-
-      /* the candidates in the gateway's order; one that fails its probe is set aside for 10 minutes */
-      for(let attempt = 0; attempt < 3; attempt++) {
-        const av = gateway.hasLimits ? availability : null;
-        const exclude = [...currentIds(), ...standby.bad.keys()];
-
-        /* nothing routed yet on auto: the gateway's first choice is what the first request will use, the standby is the one after it */
-        if(!standby.pinned && !agent.stats.last()?.routedVia && /^auto(:|$)/.test(opts.model)) {
-          const first = await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
-          if(first) exclude.push(first.id);
-        }
-
-        const pick = standby.pinned
-          ? { id: standby.pinned, name: standby.pinned }
-          : await pickNext(gateway, av, { exclude, allowed: id => inKeyScope(id) && !exploration?.spentUntil(id), rate: rateOf });
-
-        if(!pick) {
-          Object.assign(standby, { id: null, name: "", state: "none", error: "no other usable model", at: Date.now() });
-          emit("standby", "no other usable model for the standby slot", "warn");
-          return;
-        }
-
-        const c = makeClient(pick.id);
-        const r = await probeModel(c, pick.id);
-        c.destroy();
-
-        if(r.ok) {
-          Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: "ready", ms: r.ms, toolOk: r.toolOk, servedBy: r.servedBy ?? "", error: "", at: Date.now() });
-          emit(
-            "standby",
-            `${pick.id} is warm in the standby slot (${r.ms} ms${r.toolOk ? ", calls tools" : ", no tool calls"}${rateOf(pick.id) != null ? `, rating ${rateOf(pick.id)}` : ""})`,
-            "good",
-          );
-          return;
-        }
-
-        standby.bad.set(pick.id, Date.now() + STANDBY_TTL_MS);
-        Object.assign(standby, { id: pick.id, name: pick.name ?? pick.id, state: "failed", error: r.error ?? "no answer", at: Date.now() });
-        emit("standby", `${pick.id} failed its probe for the standby slot: ${r.error ?? "no answer"}`, "warn");
-        if(standby.pinned) return;
-      }
-    } catch(e) {
-      Object.assign(standby, { state: "failed", error: String(e.message).split("\n")[0] });
-    } finally {
-      standby.busy = false;
-      tui?.drawStatus();
-    }
-  }
 
   siblingHook = {
     client: () => client,
@@ -3577,107 +3507,6 @@ async function main() {
   const takeover = { busy: false, gate: null, declined: new Map() };
   takeoverHook = { hold: msgs => (msgs === agent.messages ? takeover.gate : null) };
 
-  async function considerTakeover(id, r) {
-    if(opts.noTakeover || takeover.busy || !r.ok || !r.toolOk || !repl || !inKeyScope(id)) return;
-
-    const last = agent.stats.last();
-    const current = last && !last.error ? (last.routedVia ?? last.model ?? opts.model) : opts.model;
-    if(!current || id === current || id === opts.model || (takeover.declined.get(id) ?? 0) > Date.now()) return;
-
-    const strengthOf = n => modelStrength(n, availability?.byModel.get(n)?.intelligence).tier;
-    const why = betterReason({ strength: { cand: strengthOf(id), cur: strengthOf(current) }, probeMs: r.latencyMs ?? Math.round(r.ms / 3), currentMs: last?.ms ?? 0 });
-    if(!why) return;
-
-    if(!repl.busy)
-      return void console.log(
-        card("🔎", `probe: ${bold(fgHex(strengthColor(tierOf(id)), id))} looks better than ${current} ${dim(`(${why})`)} - ${fgHex(ARROWS, `/model ${id}`)} switches`, [], ACCENT),
-      );
-
-    takeover.busy = true;
-    let release;
-    takeover.gate = new Promise(res => (release = res));
-    const cand = makeClient(id);
-
-    try {
-      console.log(
-        card(
-          "🚀",
-          `takeover: ${bold(id)} looks better than ${current}`,
-          [
-            `${dim("why")}  ${fgHex(WARN, why)}`,
-            `${fgHex(strengthColor(tierOf(current)), current)} pauses at its next step`,
-            `${fgHex(strengthColor(tierOf(id)), id)} gets a handoff of the task and does its next step`,
-          ],
-          ACCENT,
-        ),
-      );
-
-      const h = await buildHandoff(agent.messages.slice(), agent.baseMessageCount, {
-        keepTurns: opts.handoffTurns ?? 3,
-        model: opts.handoffModel ?? HANDOFF_MODEL,
-        host: opts.host,
-        port: opts.port,
-        reason: "handoff",
-      }).catch(() => null);
-      const ctx = h?.messages ?? agent.messages.slice();
-
-      let step = null;
-      let failure = "it did not answer";
-      const timer = setTimeout(() => cand.abort(), 60000);
-
-      try {
-        const reply = await cand.chat(
-          [
-            ...ctx,
-            {
-              role: "user",
-              content:
-                "[takeover check] You are asked to take over this task. Do your next step now: call the tool you need, or say in one short paragraph what you do next. Nothing is run, this only checks that you can pick the task up.",
-            },
-          ],
-          { tools: TOOLS.filter(t => toolAllowed(opts.mode, t.name)) },
-        );
-        step = stepText(reply);
-        if(!step) failure = "its answer was empty or off the task";
-      } catch(e) {
-        failure = String(e.message).split("\n")[0].slice(0, 100);
-      } finally {
-        clearTimeout(timer);
-      }
-
-      if(!step) {
-        takeover.declined.set(id, Date.now() + 30 * 60_000);
-        emit("takeover", `${id} could not pick the task up (${failure}); ${current} goes on`, "warn");
-        return void console.log(
-          card("❌", `takeover: ${bold(id)} could not pick the task up`, [`${dim("why")}  ${fgHex(ERROR, failure)}`, `${current} goes on, ${id} is not proposed again for 30 min`], SPENT),
-        );
-      }
-
-      emit("takeover", `${id} picked the task up (${why}): ${step.slice(0, 80)}`, "good");
-      console.log(card("✅", `takeover: ${bold(id)} picked the task up`, [`${dim("first step")}  ${fgHex(ARROWS, oneLine(step, 100))}`, `${dim("reason")}      ${fgHex(WARN, why)}`], OK));
-      const k = await repl.choose(`Switch to ${id}? ${why}; it picked the task up with ${step.slice(0, 60)}`, [`Yes, ${id} takes over`, `No, ${current} goes on`]);
-
-      if(k !== 0) {
-        takeover.declined.set(id, Date.now() + 30 * 60_000);
-        emit("takeover", `declined: ${current} goes on, ${id} is not proposed again for 30 min`);
-        return void console.log(card("↩️", `takeover declined: ${bold(current)} goes on`, [`${id} is not proposed again for 30 min`], SLATE));
-      }
-
-      opts.model = id;
-      client.model = id;
-      repl.setPromptName?.(id);
-      control?.update({ model: id });
-      await updateCtxWindow?.();
-      tui?.drawStatus();
-      console.log(card("🎉", `takeover: ${bold(id)} continues the task`, ["the conversation is kept", `${dim("model")}  ${fgHex(strengthColor(tierOf(id)), id)}`], OK));
-    } finally {
-      cand.destroy();
-      takeover.busy = false;
-      takeover.gate = null;
-      release();
-    }
-  }
-
   /* provider failover: a route that refuses (bad key), is out of quota or down is cooled down and the request
      retried on the next provider, finally the local Ollama model (only with --local-model) (chatRound, lib/clients/provider-fallback.js) */
   {
@@ -4312,7 +4141,7 @@ async function main() {
     availability: [() => availability, v => (availability = v)],
     bgAgents: [() => bgAgents],
     cacheKey: [() => cacheKey],
-    compactHook: [() => compactHook, v => (compactHook = v)],
+    compactHook: [() => compactHook, v => (setCompactHook(v))],
     control: [() => control, v => (control = v)],
     copyText: [() => copyText],
     ctxWindowNow: [() => ctxWindowNow, v => (ctxWindowNow = v)],
@@ -4332,7 +4161,7 @@ async function main() {
     gatewayRef: [() => gatewayRef, v => (gatewayRef = v)],
     gatewayView: [() => gatewayView],
     gatherProjectContext: [() => gatherProjectContext],
-    handoffHook: [() => handoffHook, v => (handoffHook = v)],
+    handoffHook: [() => handoffHook, v => (setHandoffHook(v))],
     HELP_SECTIONS: [() => HELP_SECTIONS],
     HELP_TEXT: [() => HELP_TEXT],
     isDefaultSystem: [() => isDefaultSystem],
@@ -4356,7 +4185,7 @@ async function main() {
     refreshStandby: [() => refreshStandby],
     repl: [() => repl, v => (repl = v)],
     requestWindow: [() => requestWindow],
-    restartHook: [() => restartHook, v => (restartHook = v)],
+    restartHook: [() => restartHook, v => (setRestartHook(v))],
     retargetHarness: [() => retargetHarness],
     ROUTE_AXES: [() => ROUTE_AXES],
     routeMeta: [() => routeMeta],
@@ -4429,7 +4258,7 @@ async function main() {
     harness: [() => harness],
     providerHook: [() => providerHook],
     watchNet: [() => watchNet],
-    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys],
+    withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys], takeover: [() => takeover], makeClient: [() => makeClient], client: [() => client], currentIds: [() => currentIds], STANDBY_TTL_MS: [() => STANDBY_TTL_MS],
   });
 
   const runLineNow = async line => {
@@ -4712,7 +4541,7 @@ async function main() {
      until the conversation has grown noticeably, so a conversation that stays large
      (one huge recent turn) is not re-summarized every round. */
 
-  compactHook = async (msgs, { force = false, keepTurns } = {}) => {
+  setCompactHook(async (msgs, { force = false, keepTurns } = {}) => {
     if(agent.compacting) return;
 
     const used = estimateTokens(msgs);
@@ -4755,7 +4584,7 @@ async function main() {
     } finally {
       agent.compacting = false;
     }
-  };
+  });
 
   /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */
   const saveText = (text, suffix, what) => {
@@ -4774,7 +4603,7 @@ async function main() {
      writes it and may read more files first (tool rounds) when the knowledge is not in the conversation yet; --local
      has the local summarizer model take notes from the results already read instead (no tool rounds, no gateway use).
      The conversation stays as it is unless --replace swaps it for the document. */
-  handoffHook = async (msgs, argText) => {
+  setHandoffHook(async (msgs, argText) => {
     if(agent.compacting) return void console.log(waveNote("compacting is running, try again in a moment"));
 
     let text = argText;
@@ -4889,14 +4718,14 @@ async function main() {
     } finally {
       agent.compacting = false;
     }
-  };
+  });
 
   /* /restart, /provider and the restart_harness tool: run the new process in the foreground, leave with its
      status. Restarts do not nest: a process that was itself started by a restart (PHALANX_RESTART_FILE
      names a file) writes what to run next there and exits with RESTART_EXIT; the process that started it
      (the first one, which keeps the terminal) runs that, so a session restarted ten times is still two
      processes, not eleven */
-  restartHook = async overrides => {
+  setRestartHook(async overrides => {
     flushState(); /* the exec below drops the quota snapshot and cooldowns that wait for their timers */
     const r = overrides?.session ? prepareSwitch(opts, overrides.session, overrides.saved) : await prepareRestart(opts, agent.messages, agent.baseMessageCount, overrides);
     if(typeof r === "string") return r;
@@ -4950,7 +4779,7 @@ async function main() {
     removeSnapshot();
     purgeSnapshots();
     exit(code);
-  };
+  });
 
   /* the control socket, from --listen or later from /remote-control */
   startControl = path => {
