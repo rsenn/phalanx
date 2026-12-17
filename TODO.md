@@ -143,7 +143,7 @@ In progress (a detour from the one above it; postponed parts are named):
 2. Verify: C1 rest, B1 (with `--since` in `usage-baseline.js`), L1+L2 (`lib/agent/edit-check.js`, tune `MAX_INSERT_LINES`, 40 is a guess).
 3. Failover and routing: B2 rest, B3 rest, D5, B4, C2, C3, B5, F3, B6.
 4. Long sessions and quality: I3, L3, P5, I6, I5, L4, I1, I4, L7, M1, L6.
-5. Cost and triage: X3 (handoff repro), X4.
+5. Cost and triage: X3 (handoff repro).
 6. Exploration and rating: F8, F9, F4, F10, F6 rest, C5, C4, E4 rest, E5, G1 rest, G2, G4, G6, F12, F11, F1.
 7. Responsiveness: N1 rest, BUGS `loadavailability-stalls-the-loop`, BUGS `stream-dropped-in-long-reasoning`, H3 rest.
 8. Agents: C7, C8, C9, J4, J1, J2, Y5 (delegation).
@@ -216,7 +216,6 @@ Open decisions (the user):
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
   DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. OPEN: the handoff repro.
-- **X4** `usage.jsonl` has no `kind` for sub-agent rows: add `label: sub-agent` and the delegate kind.
 
 ## S. shish
 

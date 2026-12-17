@@ -1,5 +1,9 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/persist.js (usageRow), lib/tui/session-ui.js (watchNet),
+	lib/agent/spawn-agent.js: usage.jsonl rows of a sub-agent carry its
+	delegate kind (`kind`).
+	* tests/test-persist.js, TODO.md: X4 removed.
 	* doc/ARCHITECTURE.md (section 10): the retry measurement and the rule
 	(chatRound stays as it is).
 	* TODO.md: B2 removed.
