@@ -1,5 +1,18 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/limits.js: boundedCallLines, boundedTurnLines, softReadLines,
+	  softReadBytes, maxRanges, readBytes, cmdBytes, contextBudget,
+	  keepResults, compactHint, compactAt join the table.
+	* lib/agent/tool-requests.js, context-trim.js, loop-control.js,
+	  model-profiles.js (toolLimits): defaults come from the table; the
+	  read limits, bounded caps and keepResults can be passed in.
+	* tests/test-limits.js: reads and context limits.
+	* lib/agent/turn.js: new; runShellTurn (`!cmd`) and runPromptTurn (the
+	  prompt turn: attachments, tool loop, repair) out of runLineNow.
+	* repl.js (runLineNow): dispatch only; the expose table gains the names
+	  the turn reads.
+	* lib/commands/index.js: the /limits entry (56 commands).
+	* tests/test-commands-runtime.js: also reads lib/agent/turn.js.
 	* lib/commands/limits.js: new; /limits (table with source), set, off,
 	  reset, save, unsave, group detectors|bounded on|off.
 	* lib/agent/limits.js (hits, parseLimitValue, cleanLimits, limitRows,

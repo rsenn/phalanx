@@ -9,7 +9,7 @@ const check = (what, ok) => {
 };
 
 /* defaults equal the constants of 2026-12-17 */
-const want = { maxRounds: 40, continueRounds: 12, subAgentRounds: 12, directRounds: 15, roundGrace: 3, extendStep: 12, hardMaxRounds: 48, tokenBudget: 0, maxStale: 4, staleMinNew: 0.2, repeatRounds: 2, wasteRounds: 3, readStreak: 3, stopGate: 3, maxNudges: 2, wasteWarn: 3, wasteRunaway: 15 };
+const want = { maxRounds: 40, continueRounds: 12, subAgentRounds: 12, directRounds: 15, roundGrace: 3, extendStep: 12, hardMaxRounds: 48, tokenBudget: 0, maxStale: 4, staleMinNew: 0.2, repeatRounds: 2, wasteRounds: 3, readStreak: 3, stopGate: 3, maxNudges: 2, wasteWarn: 3, wasteRunaway: 15, boundedCallLines: 400, boundedTurnLines: 1500, softReadLines: 150, softReadBytes: 8192, maxRanges: 6, readBytes: 65536, cmdBytes: 32768, contextBudget: 24000, keepResults: 4, compactHint: 90000, compactAt: 80 };
 for(const [k, v] of Object.entries(want)) check(`default ${k}`, limitOf(k) === v);
 check('no extra names', Object.keys(LIMITS).length === Object.keys(want).length);
 check('every entry has group and text', Object.values(LIMITS).every(l => l.group && l.text));
@@ -36,4 +36,20 @@ check('stopLine default 3', stopLine(base).includes('3 rounds with no new'));
 check('stopLine takes wasteRounds', stopLine({ ...base, wasteRounds: 5 }).includes('5 rounds with no new'));
 check('createProgress limit from table', (() => { const p = createProgress(); return p.stalled(limitOf('maxStale', { cli: { maxStale: 4 } })) === false; })());
 
-console.log('ok test-limits');
+
+/* read, output and context limits reach their modules */
+const { toolLimits } = await import('../lib/agent/model-profiles.js');
+const { limitsFor } = await import('../lib/agent/limits.js');
+const { composeBoundedTask, createBoundedInterceptor, BOUNDED_CALL_LINES, BOUNDED_TURN_LINES, COMPACT_HINT_TOKENS } = await import('../lib/agent/loop-control.js');
+const { elideToBudget, CONTEXT_BUDGET_TOKENS, KEEP_RESULTS } = await import('../lib/agent/context-trim.js');
+check('constants', BOUNDED_CALL_LINES === 400 && BOUNDED_TURN_LINES === 1500 && COMPACT_HINT_TOKENS === 90000 && CONTEXT_BUDGET_TOKENS === 24000 && KEEP_RESULTS === 4);
+const agnes = { readBytes: 24576, cmdBytes: 10240 };
+check('toolLimits: profile only', toolLimits(agnes, true).readBytes === 24576);
+check('toolLimits: no profile, no getter', JSON.stringify(toolLimits(null, true)) === '{"bounded":true}');
+check('toolLimits: getter, profile beats default', toolLimits(agnes, true, limitsFor({}, () => agnes)).readBytes === 24576 && toolLimits(agnes, true, limitsFor({}, () => agnes)).softReadLines === 150);
+check('toolLimits: user beats profile', toolLimits(agnes, true, limitsFor({ limits: { readBytes: 4096 } }, () => agnes)).readBytes === 4096);
+check('bounded task names the numbers', />900 lines total \(at most 200 per call\)/.test(composeBoundedTask({}, { call: 200, turn: 900 })));
+check('interceptor takes caps', createBoundedInterceptor({ maxReadLines: 10, maxTurnLines: 20 })({ name: 'read_file', args: { path: 'a.c', start: 1, end: 11 } }).allow === false);
+const msgs = Array.from({ length: 10 }, (_, i) => ({ role: 'tool', tool_call_id: `c${i}`, content: 'x'.repeat(2000) }));
+check('keepResults', elideToBudget(structuredClone(msgs), 1e6, 1000, 8) < elideToBudget(structuredClone(msgs), 1e6, 1000, 2));
+console.log('ok test-limits (reads, context)');
