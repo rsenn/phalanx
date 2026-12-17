@@ -27,6 +27,12 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Limits table and small items, 2026-12-17** (DONE, committed; plan and rules in `doc/LIMITS.md`, how to add a limit in
+  `doc/ARCHITECTURE.md`): every loop limit and detector is one entry of `lib/agent/limits.js` (`/limits`, `settings.json`
+  `limits`, `session.json`); `phalanx-ctl kill|list` state, `run_command background`, grep guard, retry measurement, plugin
+  skills, quota trend, compaction on the model's own count, tests follow the migration. What is left of each is in its own item
+  (G2 status bar, I1 absolute paths and `/noattach`, I3 summarizer, L3 `thinkingLevel`, X3 handoff repro).
+
 - Migration tooling: planner `extract-js.js --migrate-plan` + executor `move-function.js --step=` + `tools/lib/migrate.js` done
   (2026-12-17). Open: the planner splits `main()` by size only (names `bootPhaseN`; pass `--phase-names`); state areas are
   guessed from names (`--areas=MAP.json`); `--wrap-arrows` is untested on a real entry point.

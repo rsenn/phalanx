@@ -68,7 +68,9 @@ driven in your own browser (`--provider bridge`).
   model that writes its calls as text instead (`qwen2.5-coder`) is understood too
   (`lib/clients/text-tool-calls.js`). `run_command` is never run silently in the default mode - you
   are shown the exact command and asked to approve it (`ChatREPL#confirm()`) before it
-  executes; a declined command is reported back to the model as declined.
+  executes; a declined command is reported back to the model as declined. `run_command` takes
+  `timeout_seconds` (at most 600) and `background: true` (returns a pid and a log file under
+  `~/.cache/phalanx/runs/`); a plain `grep -r` gets `timeout 15` and `| head -200` (`lib/agent/grep-guard.js`).
 - **Automatic project scan at startup.** Before the first prompt, the
   REPL seeds the conversation with a shallow, top-level-only listing of
   the project root (filtered to `SOURCE_EXT`, `lib/project/file-refs.js`, and
@@ -598,7 +600,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   directories: `exploration.json` (what the exploration found per model),
   `ratings.json` (the rating state), `usage.jsonl` (a line per request:
   model, route, tokens, time, error, the retry number in its round; 90 days; `qjsm usage-baseline.js
-  [--days N]` sums it up into failure rates, failure runs and time to recovery), `quota.json` (the last quota
+  [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `quota.json` (the last quota
   snapshot per gateway: usage, limits, token budgets - it stands in for
   the live numbers until the gateway answers, `/gateway quota` says so),
   `quota.jsonl` (the month's use per platform every 15 minutes; 180 days) and
@@ -823,7 +825,9 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
 - `/skill` lists the skills found in `~/.config/phalanx/skills/` (its
   own; a directory with a `SKILL.md`, or a plain `NAME.md`) and
   `~/.claude/skills/` (the Claude Code ones, symlinks followed; the first
-  directory wins on a name clash). `/skill NAME` puts the skill's text (the
+  directory wins on a name clash) and the skills of installed Claude Code plugins
+  (`~/.claude/plugins/cache/*/*/<newest>/skills`, named `plugin:skill`, listed after the others; a skill's
+  `argument-hint` and `allowed-tools` are shown in the loaded message, not enforced). `/skill NAME` puts the skill's text (the
   front matter dropped, cut at 30000 characters) into the conversation as a
   message that names its file, so the model follows it and can read the
   files next to it; `/skill NAME request...` then answers the request as a

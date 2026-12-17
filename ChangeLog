@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* README.md: usage-baseline --since and --retries, the sub-agent kind,
+	plugin skills, run_command background and the grep guard.
+	* TODO.md: a status entry for the limits work and the small items.
 	* lib/clients/gemini-client.js (retryDelays): a busy 503 waits up to 90 s
 	and is tried 7 times (was 5, up to 40 s).
 	* tests/test-gemini-retry.js: new.
