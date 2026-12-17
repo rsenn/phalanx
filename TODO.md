@@ -27,6 +27,10 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- Migration tooling: planner `extract-js.js --migrate-plan` + executor `move-function.js --step=` + `tools/lib/migrate.js` done
+  (2026-12-17). Open: the planner splits `main()` by size only (names `bootPhaseN`; pass `--phase-names`); state areas are
+  guessed from names (`--areas=MAP.json`); `--wrap-arrows` is untested on a real entry point.
+
 In progress (a detour from the one above it; postponed parts are named):
 
 - **Speed-up requests of the shish session, 2026-12-17** (detour from the session-context task below): DONE a5c3231: 400/1500 bounded

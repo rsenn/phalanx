@@ -33,6 +33,10 @@ let scheduleRenderTui = null; /* set by runTui() */
    CLI
    --------------------------------------------------------------------------- */
 const argv = process.argv.slice(2);
+if(argv.some(a => a === '--migrate-plan' || a.startsWith('--migrate-plan='))) {
+  const m = await import('./lib/migrate.js');
+  await m.cliPlan(argv.filter(a => a !== '--migrate-plan'));
+}
 let file = null;
 let showAll = false;
 let includeNested = true;

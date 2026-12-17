@@ -276,7 +276,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/direct-edit.js` | `directEdit`: the tool subset and round cap of a `DIRECT EDIT TASK` prompt. Test: `tests/test-direct-edit.js`, `tests/test-tool-batching.js` (ranges, context, snippet). |
 | `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs that name the call, the line count and the first line, so the model does not repeat the search. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |
 | `repl.js`, `lib/boot/*.js`, `lib/<area>/state.js`, `lib/session/runtime.js` | `repl.js` (about 130 lines, 6 KB) is the entry: `parseArgs`, then the boot phases of `lib/boot/` in order (`bootSession`, `bootSessionState`, `bootModels`, `bootResume`, `bootStart`, `bootApprovals`, `bootRepl`), then `runtime.repl.run()`. Session state lives in `lib/agent/state.js`, `lib/gateway/state.js` and `lib/session/state.js`: a value nothing reassigns is exported there and imported by its readers; a reassigned one is a property of `runtime` (`lib/session/runtime.js`), assigned by its owner (a boot phase or a state module). `tests/test-commands-runtime.js` checks every `runtime.X` that `lib/` reads is assigned somewhere. |
-| `lib/commands/*.js`, `lib/commands/index.js` | The slash commands, one `export async function cmdX(prompt[, client])` each, grouped in `session`, `view`, `gateway`, `routing`, `project`, `proxy`, `model` (+ `model-explore`, `model-skip`, `model-key`, `model-list`), `limits`. `index.js` is the registry: `runSlashCommand(prompt, client)` tries the entries in order, first match wins (`tests/test-commands-registry.js` pins it); `lib/commands/run-line.js` calls it, then hands the line to `lib/agent/turn.js` (`runShellTurn`, `runPromptTurn`). **Layer rule:** commands import `lib/**` and never `repl.js`. `tools/command-comments.js` writes the command comments from the help text. Moving code out of `repl.js` is done by `tools/move-function.js`, `tools/wrap-arrow.js`, `tools/wrap-phase.js`, `tools/hoist-main.js` and `tools/split-top.js`. |
+| `lib/commands/*.js`, `lib/commands/index.js` | The slash commands, one `export async function cmdX(prompt[, client])` each, grouped in `session`, `view`, `gateway`, `routing`, `project`, `proxy`, `model` (+ `model-explore`, `model-skip`, `model-key`, `model-list`), `limits`. `index.js` is the registry: `runSlashCommand(prompt, client)` tries the entries in order, first match wins (`tests/test-commands-registry.js` pins it); `lib/commands/run-line.js` calls it, then hands the line to `lib/agent/turn.js` (`runShellTurn`, `runPromptTurn`). **Layer rule:** commands import `lib/**` and never `repl.js`. `tools/command-comments.js` writes the command comments from the help text. Moving code out of `repl.js` is done by the planner/executor pair below. |
 | `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
 | `lib/agent/attach-files.js` | `namedFiles` (whole files), `namedSlices` (`path:A-B` ranges, numbered) put into the first request. Tests: `tests/test-attach-files.js`, `tests/test-at-file-refs.js`. |
 | `lib/failover/breaker.js` | `createBreaker`, `routeBreaker`: a model with over 20% 429/5xx or a median over 30 s in its last 20 requests is skipped for 10 min (`skipModel` in `repl.js`). Test: `tests/test-breaker.js`. |
@@ -2256,3 +2256,22 @@ made all of them share one file (`/brief show` printed another project's brief).
   N waiting `qjsm` processes until the session ends. Harmless, but `ps` shows them.
 - The primary is not told the candidate models in its system prompt (it would cost tokens on every request and change the
   prompt whenever the ranking does); the result of `spawn_agent` names the model that ran.
+
+## Migrating an entry point (planner -> plan script -> executor)
+
+```sh
+bun tools/extract-js.js --migrate-plan repl.js --out=plan.sh [--phase-lines=120] [--smoke=CMD] [--commit] [--comments] [--dry-run]
+sh plan.sh            # run, or resume after a failed step
+sh plan.sh rollback   # restore the tree from the per-step backups
+```
+
+- `extract-js.js --migrate-plan` (planner, `tools/lib/migrate.js`) reads the entry point and emits a self-contained, resumable shell script:
+  `.migration-state/state.env` (BASE_COMMIT, STEP_DONE, MADE_COMMITS, TOTAL_STEPS, PLAN_ID = cksum of the script), per-step
+  tar backup of `lib/` + entry, smoke test after every step, restore on failure. `--dry-run` prints it and writes nothing.
+- Each step is one call of the executor, `move-function.js`: `--step=KIND` for `ensure-expose`, `wrap-arrow`, `wrap-phase`,
+  `hoist-main`, `split-top`, `finalize-entry`, `verify` (low-level tools `wrap-arrow.js`, `wrap-phase.js`, `hoist-main.js`,
+  `split-top.js`, `lib-imports.js`, `live-reads.js` do the edits), plain `move-function.js ENTRY name:dest --move` for moves.
+  A step prints the paths added/modified/deleted, checks that what it wrote parses and that every name it reads resolves; exit 1 otherwise.
+- Result: phases of `main()` in `lib/boot/<phase>.js`, top-level state in `lib/<area>/state.js` (reassigned values are `runtime.X`
+  assigned by their owner), the entry a thin call chain with an orientation header and its old file comment.
+- Self-test: `qjsm tests/test-migrate-plan-script.js` (plan + run + rollback on `tests/fixtures/migrate-sample`).

@@ -24,8 +24,9 @@ const main = ast.body.find(n => n.type === 'FunctionDeclaration' && n.id.name ==
 const stmts = main.body.body;
 const inRange = stmts.filter(s => s.loc.start.line >= from && s.loc.start.line <= to);
 if(!inRange.length) { console.error('no statements in range'); process.exit(1); }
-const wrapped = inRange.filter(s => s.type !== 'FunctionDeclaration');
-const kept = inRange.filter(s => s.type === 'FunctionDeclaration');
+const isExpose = s => s.type === 'ExpressionStatement' && s.expression.callee?.name === 'expose';
+const wrapped = inRange.filter(s => s.type !== 'FunctionDeclaration' && !isExpose(s));
+const kept = inRange.filter(s => s.type === 'FunctionDeclaration' || isExpose(s));
 const first = inRange[0], last = inRange.at(-1);
 if(stmts.slice(stmts.indexOf(first), stmts.indexOf(last) + 1).some(s => !inRange.includes(s))) { console.error('range is not contiguous'); process.exit(1); }
 

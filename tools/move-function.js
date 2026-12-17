@@ -58,6 +58,10 @@ import { makeExportedDeclaration, toRelativeImport, resolveImportPath, extractLe
 // CLI
 // ---------------------------------------------------------------------------
 const argv = process.argv.slice(2);
+if(argv.some(a => a.startsWith('--step='))) {
+  const m = await import('./lib/migrate.js');
+  await m.cliStep(argv);
+}
 const positional = [];
 let doMove = false;
 let dryRun = false;
