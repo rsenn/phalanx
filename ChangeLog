@@ -1,5 +1,13 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* repl.js, lib/session/restart.js, lib/agent/subagent-dir.js, lib/clients/think-note.js,
+	  lib/tui/session-browser.js, lib/project/project-brief.js, lib/attach/clipboard.js,
+	  lib/tui/transcript-text.js, lib/gateway/{skips,key-models,availability,model-status}.js:
+	  16 leaf functions out of repl.js (sessionsCommand, gatherProjectContext, taskDir,
+	  subAgentDir, thinkNote, copyText, messagesText, prepareSwitch, prepareRestart,
+	  providerFallback, deliverBackground, unskipModels, catalogId, allModelNames,
+	  leftPct, quotaNote); ROLE_COLOR moves with messagesText.
+	* tests/test-commands-runtime.js: reads every lib/ file that imports runtime.
 	* tools/triage.js: --sort recent puts the newest incidents and sessions
 	  first.
 	* TODO.md (X3): progress.

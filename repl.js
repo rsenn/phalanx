@@ -48,6 +48,21 @@
  *     independent of `TRAFFIC`.
  */
 
+import { sessionsCommand } from './lib/tui/session-browser.js';
+import { gatherProjectContext } from './lib/project/project-brief.js';
+import { taskDir, subAgentDir } from './lib/agent/subagent-dir.js';
+import { thinkNote } from './lib/clients/think-note.js';
+import { copyText } from './lib/attach/clipboard.js';
+import { messagesText } from './lib/tui/transcript-text.js';
+import { prepareSwitch, prepareRestart } from './lib/session/restart.js';
+import { providerFallback } from './lib/clients/provider-fallback.js';
+import { deliverBackground } from './lib/agent/background-agents.js';
+import { unskipModels } from './lib/gateway/skips.js';
+import { catalogId } from './lib/gateway/key-models.js';
+import { allModelNames } from './lib/clients/ollama-client.js';
+import { leftPct } from './lib/gateway/model-status.js';
+import { quotaNote } from './lib/gateway/availability.js';
+
 import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout, err as stderr } from 'std';
 import { clearTimeout, exec, getcwd, getpid, isatty, kill, realpath, setTimeout, signal, stat, readdir, S_IFDIR, ttyGetWinSize } from 'os';
 import { rmSync } from 'fs';
@@ -1660,62 +1675,12 @@ function setVerbose(on) {
 /* how many messages of a conversation the verbose request panel has shown */
 const shownMessages = new WeakMap();
 
-const ROLE_COLOR = { system: ACCENT, user: WARN, assistant: ARROWS, tool: SHELL_VAR };
-onThemeChange(() => Object.assign(ROLE_COLOR, { system: ACCENT, user: WARN, assistant: ARROWS, tool: SHELL_VAR }));
-
-/** messages as text for a panel: a colored role line, then the content */
-function messagesText(msgs) {
-  return msgs
-    .map(m => {
-      const head = `\x1b[1;38;2;${(ROLE_COLOR[m.role] ?? WHITE)
-        .match(/\w\w/g)
-        .map(h => parseInt(h, 16))
-        .join(";")}m${m.role}${m.name ? ` ${m.name}` : ""}\x1b[0m`;
-      const calls = (m.toolCalls ?? m.tool_calls ?? []).map(callText);
-      /* the system prompt is long and known: dim; everything else by what each line is */
-      const body =
-        typeof m.content == "string"
-          ? m.role === "system"
-            ? `\x1b[2m${m.content}\x1b[0m`
-            : colorContent(m.content, { code: m.role === "tool" && m.name === "read_file" })
-          : m.content
-            ? colorJson(JSON.stringify(m.content))
-            : null;
-      /* an assistant turn that calls tools needs no "assistant" label: its text, then the calls, then the results */
-      return [...(m.role === "assistant" && calls.length ? [] : [head]), ...(body === null ? [] : [body]), ...(calls.length && body !== null ? [""] : []), ...calls].join("\n");
-    })
-    .join("\n\n");
-}
-
 /** a path the model gave, relative to root */
 const underRoot = (root, p) => (String(p ?? "").startsWith("/") ? p : `${root}/${p}`);
 
 /* set by main(): { keys(client), label(client), pf: ProviderFallback, next(tried), switched(candidate) }, see lib/clients/provider-fallback.js */
 let providerHook = null;
 let providerNoted = "";
-
-/**
- * A failure no other model of the same endpoint can make up for(a bad key, a spent quota, an outage, a
- * dead connection): cool the route down and return the client of the next viable provider, null when none is left.
- */
-async function providerFallback(e, active, tried, attempts, opts) {
-  const fail = classify(e);
-  if(!providerHook || !fail) return null;
-
-  const [endpoint, route] = providerHook.keys(active);
-  const from = providerHook.label(active);
-  providerHook.pf.mark(fail.kind === "auth" ? endpoint : route, fail);
-  attempts.push([from, fail.reason]);
-  tried.add(endpoint);
-  tried.add(route);
-
-  const to = await providerHook.next(tried);
-  emit("failover", to ? `${from} failed (${fail.reason}): provider fallback to ${to.label}` : `${from} failed (${fail.reason}): no other provider to fall back to`, to ? "warn" : "bad");
-  if(!to) return null;
-
-  providerHook.announce(from, fail.reason, to, opts);
-  return to.client;
-}
 
 /* waits between the retries of a round whose every route failed; Esc / Ctrl-C ends the wait, false then */
 const BACKOFF_SECS = [30, 45, 60];
@@ -2319,91 +2284,6 @@ async function delegateCandidates(opts) {
   return ids;
 }
 
-/**
- * Prepares a restart: validates the harness (`qjsm SCRIPT --help`), writes
- * the session state to a temp file and builds the command line of the new
- * process - the arguments this one was started with (minus an earlier
- * --resume, and --model when the provider changes) plus `overrides`
- * (e.g. { provider: 'gemini' }) and --resume FILE.
- *
- * @returns {Promise<string | { argv: string[] }>} an error message, or the argv for qjsm
- */
-async function prepareRestart(opts, messages, baseMessageCount, overrides = {}) {
-  /* the source tree (running, or found next to the project when the installed copy runs): the real check, the
-     REPL starts and runs commands (smoke.sh); with no source tree the running script only has to load */
-  const script = harness.target ? `${harness.target}/repl.js` : harness.script;
-  const check = harness.target ? `sh '${harness.target}/smoke.sh' '${script}'` : `qjsm '${script}' --help`;
-  /* force: no check, a harness that fails at startup is replaced by the previous version (restartHook) */
-  const { output, status } = overrides.force ? { output: "", status: 0 } : await runCommand(check, { cwd: opts.root, timeout: harness.target ? 180000 : 10000 });
-  if(status !== 0) return `error: the harness failed its check (${harness.target ? "smoke.sh" : "--help"}), so it was not restarted and this session is unchanged:\n${output}`;
-
-  const tempPath = `${getenv("TMPDIR") || "/tmp"}/phalanx-resume-${Date.now()}-${Math.random().toString(36).slice(2)}.json`;
-  const now = Date.now();
-  const skipped = [];
-  for(const [name, info] of skippedModels) if(info.until > now) skipped.push({ name, until: info.until, reason: info.reason });
-
-  /* the original command line decides provider, endpoint and options again;
-     the state only carries what changed while running */
-  const providerChange = overrides.provider !== undefined;
-  const state = {
-    messages,
-    model: providerChange ? undefined : opts.model,
-    fallbackModel: opts.fallbackModel,
-    root: opts.root,
-    mode: opts.mode,
-    temperature: opts.temperature,
-    numCtx: opts.numCtx,
-    maxRounds: opts.maxRounds,
-    maxStale: opts.maxStale,
-    limits: opts.limits,
-    stream: opts.stream,
-    think: opts.think,
-    noSystem: opts.noSystem,
-    noTools: opts.noTools,
-    noFailover: opts.noFailover,
-    noHandoff: opts.noHandoff,
-    handoffTurns: opts.handoffTurns,
-    handoffModel: opts.handoffModel,
-    scan: opts.scan,
-    allowPaid: opts.allowPaid,
-    cdpHost: opts.cdpHost,
-    cdpPort: opts.cdpPort,
-    baseMessageCount,
-    sessionName: opts.name,
-    sessionId: opts.sessionId,
-    skippedModels: skipped,
-  };
-
-  const f = fopen(tempPath, "w");
-  if(!f) return `error: cannot write temp file ${tempPath}`;
-  f.puts(JSON.stringify(state, null, 2));
-  f.close();
-
-  /* the new process deletes its --resume file once it has loaded it; this copy is for the fallback */
-  const backup = `${tempPath}.bak`;
-  const g = fopen(backup, "w");
-  g?.puts(JSON.stringify(state, null, 2));
-  g?.close();
-
-  const args = [];
-  const given = scriptArgs.slice(1);
-  for(let i = 0; i < given.length; i++) {
-    if(given[i] === "--resume" || (providerChange && (given[i] === "--model" || given[i] === "--provider"))) i++;
-    else args.push(given[i]);
-  }
-  if(providerChange) args.push("--provider", overrides.provider);
-  const rest = args.slice();
-  args.push("--resume", tempPath);
-
-  return {
-    argv: ["qjsm", script, ...args],
-    moved: script !== harness.script ? script : null,
-    /* the startup snapshot, resuming from the backup: when the edited harness dies right away */
-    fallback: harness.snap ? ["qjsm", `${harness.snap}/repl.js`, ...rest, "--resume", backup] : null,
-    backup,
-  };
-}
-
 /* set by main(): ends this process and runs the restarted one in its place;
    resolves only with an error message (success never returns) */
 /** writes what waits for a timer: ratings, the quota snapshot, the cooldowns (exit, /restart, SIGTERM) */
@@ -2414,34 +2294,6 @@ function flushState() {
     saveCooldowns();
   } catch(e) {}
 }
-/**
- * The command line of a process that continues session `key` (the session browser's load): the arguments this one
- * was started with, minus --resume, --name and --root (the key is the name, the saved settings bring the root back),
- * with --model replaced by the saved model when the saved provider is the one running now (a provider that wants
- * --model needs it on the command line, the saved one is only read later), plus --name KEY. No harness check: the
- * code did not change. Same shape as prepareRestart's result.
- */
-function prepareSwitch(opts, key, saved = {}) {
-  const script = harness.target ? `${harness.target}/repl.js` : harness.script;
-  const sameProvider = saved.provider && saved.model && saved.provider === (opts.label ?? opts.provider);
-  const args = [];
-  const given = scriptArgs.slice(1);
-  let hadModel = false;
-
-  for(let i = 0; i < given.length; i++) {
-    if(given[i] === "--resume" || given[i] === "--name" || given[i] === "--root") i++;
-    else if(given[i] === "--model" && sameProvider) {
-      args.push("--model", saved.model);
-      hadModel = true;
-      i++;
-    } else args.push(given[i]);
-  }
-
-  if(sameProvider && !hadModel) args.push("--model", saved.model);
-  args.push("--name", key);
-  return { argv: ["qjsm", script, ...args], moved: script !== harness.script ? script : null, fallback: null, backup: `${getenv("TMPDIR") || "/tmp"}/phalanx-switch-${getpid()}.none` };
-}
-
 let restartHook = null;
 const RESTART_EXIT = 75;
 
@@ -2514,21 +2366,6 @@ function abortSubAgents() {
 /** ids of sub-agents that /stop ended; their loops look here at every round */
 const stoppedAgents = new Set();
 
-/** puts the results of finished background sub-agents into the conversation as one user message; true when it added one */
-function deliverBackground(messages, spawnable, opts) {
-  if(!spawnable) return false;
-
-  const done = bgAgents.takeDone();
-  if(!done.length) return false;
-
-  const text = done
-    .map(r => `[harness] background sub-agent ${r.id} (${r.kind}, ${(r.ms / 1000).toFixed(0)}s) ${r.ok ? "finished" : "did not finish"} the task "${r.task.slice(0, 80)}":\n\n${r.text}`)
-    .join("\n\n");
-  messages.push({ role: "user", content: text });
-  if(!opts.quiet) console.log(note(`${done.length} background sub-agent result${done.length === 1 ? "" : "s"} delivered`));
-  return true;
-}
-
 /** the most lines a sub-agent sees of one tool result */
 const SUB_LINE_CAPS = { list_directory: 100, run_command: 50 };
 
@@ -2556,53 +2393,6 @@ async function spawnAgent(parentClient, parentMessages, opts, log, confirmRun, a
   } finally {
     delegateLocks.release(id);
   }
-}
-
-/**
- * The directory a sub-agent works in: `files` holding exactly one entry that is a directory.
- *
- *   Array   files  paths from spawn_agent, relative to `root` or absolute
- *   string  root   the session root
- *
- *   returns  the directory (absolute where `root` is), else null
- */
-function subAgentDir(files, root) {
-  if(!Array.isArray(files) || files.length !== 1 || typeof files[0] !== "string") return null;
-  const p = expandHome(files[0]);
-  const dir = p.startsWith("/") || root === "." ? p : `${root.replace(/\/$/, "")}/${p.replace(/^\.\//, "")}`;
-  return fileMode(dir) === S_IFDIR ? dir.replace(/(.)\/+$/, "$1") : null;
-}
-
-/**
- * The directory the task text itself names, when `files` does not already scope the sub-agent:
- * the only directory in the task that exists under `root` (absolute or `~/...` paths, a path
- * with a slash, or a bare word naming an existing project directory - ordinary words that are
- * not directories are ignored). A bare `README.md` the sub-agent then reads resolves inside it,
- * not at the session root.
- *
- *   Array   files  paths from spawn_agent - any entry wins, the task's are ignored
- *   string  task   the task text
- *   string  root   the session root
- *
- *   returns  the directory (absolute where `root` is), else null - nothing that
- *   exists as a directory, more than one (ambiguous), or `files` was given
- */
-function taskDir(files, task, root) {
-  if(Array.isArray(files) && files.length) return null;
-  const cands = [];
-  const re = /~\/[\w.@-]+(?:\/[\w.@-]+)*|\/[\w.@-]+(?:\/[\w.@-]+)*|[\w.@-]+(?:\/[\w.@-]+)*/g;
-  let m;
-  while((m = re.exec(task))) {
-    const p = expandHome(m[0].replace(/[.,;]$/, ""));
-    if(!p || !/\w/.test(p)) continue;
-    const dir = (p.startsWith("/") || root === "." ? p : `${root.replace(/\/$/, "")}/${p}`).replace(/(.)\/+$/, "$1");
-    cands.push({ dir, bare: !p.includes("/") });
-  }
-  let found = cands.filter(c => fileMode(c.dir) === S_IFDIR);
-  /* when a path with a slash names a directory, the bare words in the task are ordinary English
-     words, not references (`src` in "Document the src/lib layout" is not a second directory) */
-  if(found.some(c => !c.bare)) found = found.filter(c => !c.bare);
-  return found.length === 1 ? found[0].dir : null;
 }
 
 async function spawnAgentRun(parentClient, parentMessages, opts, log, confirmRun, askUser, abortRef, forEach, args) {
@@ -3283,62 +3073,6 @@ async function runToolLoop(client, messages, opts, log, confirmRun, askUser, abo
   }
 }
 
-/**
- * Runs an automatic list + read of the project root's own layout - a
- * shallow, top-level-only directory listing, plus the root README.md and
- * CMakeLists.txt if the project has them (via executeTool(), the same
- * read_file the model itself calls) - seeded into `messages` once at
- * startup (see main()) so the model always starts a session already
- * knowing the project's shape, the same way Claude Code auto-reads
- * project context rather than waiting to be asked.
- *
- * Deliberately shallow: this used to run a full recursive listing (every
- * listable file in the whole tree, up to 300 entries) and read every
- * README* found anywhere under root, not just the top-level one - on this
- * project alone that came to a ~80KB first-turn payload before a single
- * word had been exchanged, which is what actually triggered
- * BUGS:tls-client-large-body-hangs-or-closes against a real API. A
- * top-level listing plus the project's own README/CMakeLists.txt is
- * enough to know the project's shape; anything deeper is exactly what the
- * tool-calling loop (runToolLoop() above) is for. Files are further
- * filtered to SOURCE_EXT (file-refs.js) - directories always stay (needed
- * to see the layout at all), but a top-level file with no source
- * extension (a cert, a lockfile, a build cache stray SKIP_DIRS/.gitignore
- * didn't already catch) is noise for "what does this project look like",
- * not signal.
- */
-async function gatherProjectContext(root) {
-  const [names] = readdir(root);
-  const ignored = await gitIgnoredTopLevel(root);
-
-  const layout = (names ?? [])
-    .filter(name => name !== "." && name !== ".." && !SKIP_DIRS.has(name) && !ignored.has(name))
-    .map(name => ({ name, isDir: fileMode(root === "." ? name : `${root}/${name}`) === S_IFDIR }))
-    .filter(({ name, isDir }) => isDir || SOURCE_EXT.has(name.slice(name.lastIndexOf(".") + 1).toLowerCase()))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-    .map(({ name, isDir }) => {
-      const fullPath = root === "." ? name : `${root}/${name}`;
-      return isDir ? `${name}/` : toRelativePath(fullPath, root);
-    })
-    .join("\n");
-
-  /* Capped per file: a small model's context is precious, and the full
-     text is one read_file away. */
-  const reads = [];
-
-  for(const [name, cap] of [
-    ["README.md", 3000],
-    ["CLAUDE.md", 3000],
-    ["AGENTS.md", 3000],
-    ["CMakeLists.txt", 1500],
-  ]) {
-    const text = loadFile(root === "." ? name : `${root}/${name}`);
-    if(text) reads.push(`${name}${text.length > cap ? ` (first ${cap} of ${text.length} chars)` : ""}\n${text.slice(0, cap)}`);
-  }
-
-  return `Project layout (top-level only):\n${layout || "(empty)"}${reads.length ? `\n\n${reads.join("\n\n")}` : ""}`;
-}
-
 /** Total char count across `msgs` - a rough proxy for outgoing request
     size (a diagnostic to catch a ballooning attachment, not a target to minimise), shown
     alongside the message count in /context. */
@@ -3610,13 +3344,6 @@ let exploration = null;
    exploration, and its state now; the lists and the pick of the next model sort by it, best first */
 let ratings = null;
 
-/** the catalog id a model name from a route belongs to (a route names the provider row: kilo/nvidia/x:free) */
-function catalogId(name) {
-  const ids = (gatewayRef?.modelsCached() ?? []).map(m => m.id);
-  if(!name || ids.includes(name)) return name;
-  return ids.find(n => name.includes(`/${n}`)) ?? ids.find(n => String(name).split("/").pop().startsWith(n)) ?? name;
-}
-
 /**
  * context window and monthly token budget of a model id (the catalog; the gateway's budget rows, matched by model id or
  * by the group id of the display name). Both are indexed once per snapshot of the gateway's lists: a rating asks for
@@ -3806,29 +3533,6 @@ function skipModels(pattern, reason = "manual", known = null, ms = SKIP_COOLDOWN
   if(hit.length === 1) emit("failover", `${hit[0]} skipped for ${Math.ceil(ms / 60000)} min: ${reason}`, "warn");
   else if(hit.length > 1) emit("failover", skipSummary({ providers: [pattern], count: hit.length, ms, reason }), "warn");
   return n;
-}
-
-/** Removes a model from the skipped list, or every model matching a pattern. */
-function unskipModels(pattern) {
-  const re = isModelGlob(pattern) ? modelGlobRe(pattern) : null;
-  let n = 0;
-
-  for(const name of [...skippedModels.keys()]) {
-    if(re ? re.test(name) : name === pattern) {
-      skippedModels.delete(name);
-      n++;
-    }
-  }
-  return n;
-}
-
-/** every model name known to this session: the installed/remote list plus the
-    ones already skipped (so a pattern can hit them even after they left the
-    filtered list) */
-function allModelNames(known = null) {
-  const names = new Set(skippedModels.keys());
-  for(const name of known ?? ollamaModels() ?? []) names.add(name); /* the names only: the filtered, rated list of the whole catalog is not needed for them */
-  return names;
 }
 
 /** Clears expired skips. */
@@ -4035,11 +3739,6 @@ async function showModelList(remote, known, provider, showAll = false) {
   const lens = models.map(m => m.name.length).sort((a, b) => a - b);
   const nameWidth = Math.max(18, Math.min(34, lens[Math.floor(lens.length * 0.9)] ?? 18));
 
-  /* what is left of the monthly token budget, in percent; null when the gateway knows no cap */
-  const leftPct = m => {
-    const i = modelInfo(m.name, gatewayRef);
-    return i?.budget > 0 ? Math.max(0, Math.round(100 * (1 - (i.used ?? 0) / i.budget))) : null;
-  };
   const capCache = loadModalities();
   const capsOf = m => capabilitiesOf(capCache, m.name).join(" ");
   const anyCaps = models.some(m => capsOf(m));
@@ -4141,16 +3840,6 @@ function sessionName(opts) {
   return name;
 }
 
-/** One line telling which `think` value the client will send for its model, and why. */
-async function thinkNote(client) {
-  const mode = client.think;
-  /* asked once: a lookup that times out is not cached, a second question would wait again */
-  const can = mode === "detect" ? await client.canThink() : undefined;
-  const value = mode === "detect" ? can : mode;
-  const why = mode === "detect" ? (can ? "model has the thinking capability" : "model has no thinking capability") : `--think ${mode}`;
-  return `(think: ${mode === "auto" ? "not sent" : value} - ${why})`;
-}
-
 /**
  * the three status rows of the TUI, cols wide
  *
@@ -4236,44 +3925,6 @@ function statusLinesNow(opts, stats, messages, ctxWindow, busy, gateway, remote,
   two.push(busy ? dimmed(`${lime("⎋")} Esc cancels · ^X^S sends now`) : dimmed(`${lime("⇧⇥")} mode · ${lime("^O")} verbose · ${lime("/help")}`));
 
   return [gradientRule(cols), statusBar([left, center, right], cols - 1), two.join(dimmed(" │ "))];
-}
-
-/**
- * /sessions and --sessions: the saved sessions, newest first, or `prune [DAYS]` to delete
- * the ones not used for DAYS (30). Running sessions are kept: `ownKey` and what listSessions() knows.
- */
-function sessionsCommand(args, ownKey) {
-  const keep = new Set(ownKey ? [ownKey] : []);
-  for(const s of listSessions()) {
-    keep.add(s.name);
-    if(s.root) keep.add(sessionKey({ root: s.root }));
-  }
-
-  if(args[0] === "prune") {
-    const days = +args[1] || 30;
-    const gone = pruneSessions({ days, keep });
-    return gone.length ? `deleted ${gone.length} session${gone.length > 1 ? "s" : ""} not used for ${days} days: ${gone.join(", ")}` : `(no session older than ${days} days)`;
-  }
-
-  const rows = listSavedSessions();
-  if(!rows.length) return "(no saved sessions)";
-
-  const home = getenv("HOME") ?? "";
-  const now = Date.now();
-  const short = (t, n) => (t && t.length > n ? `${t.slice(0, n - 1)}…` : (t ?? ""));
-  return (
-    formatTable([
-      ["key", "age", "msgs", "model", "project", "title"],
-      ...rows.map(r => [
-        r.key + (keep.has(r.key) ? " *" : ""),
-        ageText(now - r.at),
-        r.messages ?? "-",
-        short(r.model, 28) || "-",
-        short((r.root ?? "").replace(home, "~"), 36) || "-",
-        short(r.title, 40) || "-",
-      ]),
-    ]) + "\n(* = running)"
-  );
 }
 
 async function main() {
@@ -4937,12 +4588,6 @@ async function main() {
         "bad",
       );
   }
-
-  /* " (45% rpd quota)": how full the tightest limit of a model is, '' when unknown */
-  const quotaNote = id => {
-    const q = availability ? tightestLimit(availability, availability.byModel.get(id)) : null;
-    return q ? ` (${Math.min(q.pct, 100)}% ${q.what} quota)` : "";
-  };
 
   /* the routing block of the status and quota panes: refreshed every 15 s and when the model changed */
   let rqAt = 0;
@@ -6370,6 +6015,8 @@ async function main() {
     updateCtxWindow: [() => updateCtxWindow],
     usageSession: [() => usageSession, v => (usageSession = v)],
     explored: [() => explored],
+    harness: [() => harness],
+    providerHook: [() => providerHook],
     watchNet: [() => watchNet],
     withDelegateNote: [() => withDelegateNote], keyScopeCommand: [() => keyScopeCommand], refreshExplored: [() => refreshExplored], makeExploreClient: [() => makeExploreClient], diagnoseModel: [() => diagnoseModel], exploreEvent: [() => exploreEvent], exploreLanes: [() => exploreLanes, v => (exploreLanes = v)], backgroundReport: [() => backgroundReport], deepFor: [() => deepFor], rememberModel: [() => rememberModel], showModelList: [() => showModelList], strengthColor: [() => strengthColor], tierOf: [() => tierOf], bold: [() => bold], inKeysOnly: [() => inKeysOnly], exploreOrder: [() => exploreOrder], panelInner: [() => panelInner], inKeyScope: [() => inKeyScope], getFilteredModels: [() => getFilteredModels], likelyModels: [() => likelyModels], exhaustedPlatforms: [() => exhaustedPlatforms], skipModel: [() => skipModel], skipModels: [() => skipModels], servedVia: [() => servedVia], unskipModels: [() => unskipModels], cleanupSkips: [() => cleanupSkips], hopText: [() => hopText], modelsForGlob: [() => modelsForGlob], thinkNote: [() => thinkNote], modelScope: [() => modelScope], modelName: [() => modelName], skipError: [() => skipError], skipRetryMs: [() => skipRetryMs], SKIP_COOLDOWN_MS: [() => SKIP_COOLDOWN_MS], skippedModels: [() => skippedModels], confirmRun: [() => confirmRun], askUser: [() => askUser], runToolLoop: [() => runToolLoop], attachStore: [() => attachStore], chatRound: [() => chatRound], stopRequested: [() => stopRequested], stopKeys: [() => stopKeys],
   });
@@ -6697,17 +6344,6 @@ async function main() {
     } finally {
       agent.compacting = false;
     }
-  };
-
-  /** puts text on the clipboard (the tool /export uses) and says so */
-  const copyText = (text, what) => {
-    const tool = pickClipboardTool();
-    if(!tool) return void console.log(red("(no clipboard tool found: install wl-clipboard (wl-copy), xclip, xsel or pbcopy, or save it to a file)"));
-
-    const p = popen(tool === "wl-copy" ? "wl-copy" : tool === "xclip" ? "xclip -selection clipboard" : tool === "xsel" ? "xsel --clipboard --input" : "pbcopy", "w");
-    p.puts(text);
-    p.close();
-    console.log(`\x1b[32m✓ ${what} copied to clipboard\u001b[0m (${tool})`);
   };
 
   /** writes text to <date>-<session>-<suffix>.txt in the working directory and says where */

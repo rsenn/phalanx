@@ -15,14 +15,17 @@ const table = /expose\(\{([\s\S]*?)\n  \}\);/.exec(repl)?.[1] ?? '';
 const exposed = new Set([...table.matchAll(/(\w+): \[\(\) =>/g)].map(m => m[1]));
 check('the expose table is found and not empty', exposed.size > 40);
 
-const dirs = ['lib/commands', 'lib/agent/turn.js'];
-const list = dirs.flatMap(d => (d.endsWith('.js') ? [d] : os.readdir(d)[0].filter(x => x.endsWith('.js')).map(f => `${d}/${f}`)));
+const walk = d => os.readdir(d)[0].filter(x => x !== '.' && x !== '..').flatMap(x => {
+  const p = `${d}/${x}`;
+  return (os.stat(p)[0]?.mode & os.S_IFMT) === os.S_IFDIR ? walk(p) : p.endsWith('.js') ? [p] : [];
+});
+const list = walk('lib').filter(f => !f.endsWith('session/runtime.js') && /\bruntime\b/.test(std.loadFile(f)));
 let n = 0;
 for(const f of list) {
   const text = std.loadFile(f);
   const used = [...text.matchAll(/const \{([^}]*)\} = runtime;/g)].flatMap(m => m[1].split(',').map(s => s.trim()).filter(Boolean));
   const direct = [...text.matchAll(/(?<![/\w])runtime\.(?!js\b)(\w+)/g)].map(m => m[1]);
-  if(used.length || direct.length) check(`${f} imports runtime`, /import \{ runtime \} from '\.\.\/session\/runtime\.js';/.test(text));
+  if(used.length || direct.length) check(`${f} imports runtime`, /import \{ runtime \} from '(\.\.\/session|\.)\/runtime\.js';/.test(text));
   for(const name of [...used, ...direct]) {
     n++;
     check(`${f}: ${name} is exposed by repl.js`, exposed.has(name));
