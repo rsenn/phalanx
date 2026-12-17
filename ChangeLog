@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/pending-text.js, chat-repl.js (#pendingText): delegated peer
+	runs count in the stop hint through the pendingPeerRuns hook.
+	* tests/test-pending-text.js, TODO.md (P6): progress.
 	* lib/gateway/auto-proxy.js: fixKeyless, autoProxy, keylessProxy, autoExit,
 	  directCheck, watchPace, mitigateDeadKeys, exploreKeylessAgain,
 	  recheckAfterIpChange, setBypass, loadProxy out of main.

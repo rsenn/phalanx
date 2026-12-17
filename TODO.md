@@ -193,6 +193,8 @@ Open decisions (the user):
   optional `done` tool for models that call tools reliably. (`--max-stale` is saved in `session.json` since 2026-12-17.)
 - **P6 `/stop` hint** counts queued prompts and sub-agents only, not the turn's remaining tool rounds or delegated peer runs
   (`lib/tui/chat-repl.js:459-465`, `lib/tui/keys-help.js:51`).
+  DONE 2026-12-17: `pendingText({peerRuns})` and the `repl.pendingPeerRuns` hook in `chat-repl.js`. OPEN: set the hook next to
+  `repl.pendingSubAgents` in `repl.js` (phalanx owns it while it migrates; the count of delegated peer runs is `delegates.js`), and count the turn's tool rounds.
 
 ## T. Theme editor (design in `doc/ARCHITECTURE.md` "Theme editor")
 
