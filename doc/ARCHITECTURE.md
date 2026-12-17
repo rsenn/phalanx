@@ -838,6 +838,15 @@ an outage, a connection cut (`dropped after N ms`). Rules:
 Skipped models live in `skippedModels` (Map, 10 min, `skipModel`, `releaseRecovered`
 ends self-set skips when availability shows recovery) and are saved over `/restart`.
 
+### Retries of one round (measured 2026-12-17, `qjsm usage-baseline.js --retries 2 --since 2026-12-10`)
+
+29 turns needed 2 or more tries of one round; 26 ended ok (90%), most after 3 tries (17) or 4 (7). Retries mostly move to a
+sibling model of the same family (`gemini-flash` > `gemini-3.5-flash` > ...) after an upstream error, and that works. Rule:
+`chatRound` keeps its current choice (cooldown gap, wait on a short limit, sibling, auto-skip, standby, failover, at most
+`AUTO_SKIPS` skips); no platform exclusion is added, because 9 of 10 retried turns recover without it. The one run of 12
+tries (2026-12-12, the gateway rotating through every route with `other` errors) is the case to watch: `--retries 5` lists
+such turns, and a turn with 5 or more tries is worth a `BUGS` entry.
+
 ## 11. The gateway subsystem
 
 `lib/gateway/freellm.js` `Gateway` wraps an `OpenAIClient` pointed at a freellmapi.

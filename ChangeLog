@@ -1,5 +1,8 @@
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/ARCHITECTURE.md (section 10): the retry measurement and the rule
+	(chatRound stays as it is).
+	* TODO.md: B2 removed.
 	* lib/gateway/quota-trend.js (trendLine), freellm.js (forecastText):
 	/gateway forecast ends with the month trend from quota.jsonl.
 	* tests/test-quota-trend.js, TODO.md (G2): progress.
