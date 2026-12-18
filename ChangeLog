@@ -1,5 +1,17 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* check-scopes.cjs: new; resolves every name through its real scope
+	chain (check-names.cjs is flat: a declaration anywhere in the file
+	counted, so `rest` passed). tests/test-check-scopes.js: a bad and a
+	good sample; lib/, tools/, repl.js and ctl.js must be clean.
+	* lib/tui/session-ui.js (statusPane): the per-key breakdown block is
+	gone; it used `rest`, which was never defined, so the pane threw
+	ReferenceError whenever it drew in the "you" phase and the TUI crashed.
+	The unused tightestLimitModel import goes with it. (paneLinesNow):
+	`opts` was read as a free variable; taken from runtime.
+	* tests/test-status-pane.js: new; the pane draws in every phase.
+	* doc/ARCHITECTURE.md: check-scopes.cjs in the tool table.
+
 	* ctl.js (reply, ask_open): `reply ID ANSWER` takes an index or the
 	option text (exact or unique prefix) and waits for the prompt; an
 	unknown ID, a bad answer or an answered prompt exits 1. send and

@@ -174,6 +174,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `ctl.js` | `phalanx-ctl`: `list`, `send`, `watch`, `monitor`, `steer`, `cancel`, `restart`, `ping` against a session's control socket. |
 | `usage-baseline.js` | `qjsm usage-baseline.js [--days N] [--origin URL] [--json]`: the health numbers of `usage.jsonl` (over `lib/session/usage-baseline.js`). |
 | `check-names.cjs` | `node --expose-internals check-names.cjs repl.js $(find lib -name '*.js')`: names used but not declared, and doubly declared names (§22). |
+| `check-scopes.cjs` | `node --expose-internals check-scopes.cjs repl.js ctl.js $(find lib tools -name '*.js')`: a name used outside the scope that declares it (the flat check-names misses it: a move out of `repl.js` that leaves a name behind crashes at run time, e.g. `rest` in `statusPane`). `tests/test-check-scopes.js` runs it, so the test loop fails on it. |
 | `smoke.sh` | Restart gate and quick check: imports every `lib/**/*.js`, runs a few tests, starts the REPL in a pty and sends 8 commands. §19–20. |
 
 ### Model clients (`lib/clients/*-client.js`)
