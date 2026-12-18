@@ -1,5 +1,14 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/clients/ollama-client.js (chatStream): the stream is decoded
+	with a streaming TextDecoder, so a UTF-8 character split across
+	chunks is not mangled.
+	* lib/agent/spawn-agent.js (spawnAgentRun): a local sub-agent
+	client gets timeoutSecs 3600, so a slow prefill is not cut.
+	* lib/agent/chat-round.js (chatRound): a cut or stalled local Ollama
+	stream is retried on the same server (2, 5, 10, then 30 s) until
+	the user stops it, never failed over; the first-token wait of a
+	local host is 900 s.
 	* lib/agent/state.js (DOCS_BRIEF): a docs sub-agent writes a complete,
 	source-grounded reference document (tables of flags, endpoints,
 	environment, file map) with write_file and answers with one line.
