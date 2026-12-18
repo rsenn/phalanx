@@ -1,5 +1,21 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/gateway-errors.js (gatewayFault): new; tells a gateway
+	fault (hold, quota, upstream) from a model error.
+	* lib/agent/turn-record.js (infraOf, turnRow): a failed turn caused by
+	the gateway carries `infra`; the model is not blamed in the row.
+	* lib/session/turn-stats.js (turnStats): `infra` column; these turns
+	no longer count as the model's interruptions.
+	* lib/gateway/rating.js (score, recordResult): a month budget used up
+	(quota or headroom 0) costs 30 points, so a quota-dead 98 ranks below
+	a usable 80 until it resets; a gateway fault is not a model failure.
+	* lib/boot/client.js: passes ttfbMs to recordResult.
+	* tests/test-turn-record.js, tests/test-turn-stats.js,
+	tests/test-rating.js: the tags ok, model-error, gateway-hold and the
+	quota gate.
+	* doc/TURN-DATA.md: the `infra` field.
+	* doc/DRAFT-gemini-qwen-recovery.md: new; Phase 0 evidence.
+
 	* check-scopes.cjs: new; resolves every name through its real scope
 	chain (check-names.cjs is flat: a declaration anywhere in the file
 	counted, so `rest` passed). tests/test-check-scopes.js: a bad and a

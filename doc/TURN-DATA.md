@@ -98,6 +98,7 @@ All fields are plain JSON. Times are epoch milliseconds, `ms` fields are duratio
 |---|---|
 | `stop` | `ok` (answered), `yield` (`yield_control`), `gate` (stop gate), `round-limit`, `repeat` (same calls again), `stale` (no new information), `waste` (loop waste), `budget` (token budget), `reserve` (request reserve), `no-change` (nudges used up, the model kept answering in prose), `interrupted` (Esc, Ctrl-C, `/stop`), `error` |
 | `error` | the first line of the exception, only with `stop: error` |
+| `infra` | only on a failed turn (`error`, `interrupted`) that the gateway caused: `hold` (200 committed after >= 10 s without text, then lost), `quota` (429, keys paused), `upstream` (every route failed, empty completion). Absent for a real model error; `turn-stats` counts these apart (`infra` column) |
 | `replyChars`, `codeBlocks` | the length of the final reply, and fenced blocks in it |
 | `endedInProse` | the last assistant message had no tool call (a plain answer) |
 

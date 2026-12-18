@@ -1,4 +1,5 @@
 /* test-turn-record.js: the row of one tool loop, read from the messages and usage records */
+import { gatewayFault } from '../lib/failover/gateway-errors.js';
 import { createTurnFacts, stopOf, turnRow } from '../lib/agent/turn-record.js';
 
 const check = (what, ok) => {
@@ -56,6 +57,15 @@ check('no change', stopOf({ facts: f(), result: 'stopped: no change after 2 nudg
 check('loop stops', stopOf({ facts: f({ stopText: 'stopped: the same calls repeated for 2 rounds - ...' }), result: 'x' }) === 'repeat' && stopOf({ facts: f({ stopText: 'stopped: no new information for 4 rounds' }), result: 'x' }) === 'stale' && stopOf({ facts: f({ stopText: 'stopped: loop waste: 3 rounds' }), result: 'x' }) === 'waste' && stopOf({ facts: f({ stopText: 'stopped: round limit (40) reached' }), result: 'x' }) === 'round-limit');
 check('interrupted and error', stopOf({ facts: f(), error: Object.assign(new Error('interrupted'), { stopped: true }) }) === 'interrupted' && stopOf({ facts: f(), error: new Error('boom\nmore') }) === 'error');
 check('error text is one line', turnRow({ facts: f(), messages: [], opts: {}, error: new Error('boom\nmore'), startAt: 0, endAt: 1 }).error === 'boom');
+
+/* the three tags: ok, model-error, gateway faults */
+const rowOf = (error, records) => turnRow({ facts: f(), messages: [], opts: {}, error: error && new Error(error), records, startAt: 0, endAt: 1 });
+check('tag ok', rowOf(null, [{ usage: { prompt: 1 } }]).infra === undefined);
+check('tag model-error', rowOf('tool call schema invalid', [{ error: 'tool call schema invalid', ttfbMs: 300 }]).infra === undefined && rowOf('boom', []).stop === 'error');
+check('tag gateway-hold', rowOf('stream interrupted', [{ error: 'stream interrupted', ttfbMs: 15031 }]).infra === 'hold');
+check('tag quota and upstream', rowOf('429 keys are paused by provider free limits', [{ ttfbMs: 40 }]).infra === 'quota' && rowOf('All 1 routed attempt(s) failed with upstream provider errors', [{ ttfbMs: 40 }]).infra === 'upstream');
+check('hold needs no usage', gatewayFault({ error: 'stream interrupted', ttfbMs: 15031, usage: { prompt: 5 } }) === 'upstream' && gatewayFault({}) === null);
+check('fast empty stream is upstream, not hold', gatewayFault({ error: 'empty completion from X', ttfbMs: 900 }) === 'upstream');
 
 /* the row is JSON and has no undefined holes that break a reader */
 check('serializes', JSON.parse(JSON.stringify(row)).tools.edit_file === 2);

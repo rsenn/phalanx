@@ -12,6 +12,10 @@ check('stronger model rates higher', score({}, { intelligence: 0.9 }, now) > sco
 check('tier guess when the gateway has no score', score({}, { tier: 1 }, now) > score({}, { tier: 8 }, now));
 check('limited is far below usable', score({}, { intelligence: 0.9, blocked: true }, now) < score({}, { intelligence: 0.5 }, now));
 check('cooling costs a little', score({}, { intelligence: 0.5, cooling: true }, now) === score({}, { intelligence: 0.5 }, now) - 10);
+/* A2: an exhausted budget is a gate, not a nudge */
+check('quota 116% rating 95 loses to rating 80 with room', score({}, { intelligence: 0.95, quotaLeft: -0.16 }, now) < score({}, { intelligence: 0.8, quotaLeft: 0.6 }, now));
+check('headroom 0 is the same gate', score({}, { intelligence: 0.95, headroom: 0 }, now) < score({}, { intelligence: 0.8, headroom: 0.5 }, now));
+check('after the reset it returns', score({}, { intelligence: 0.95, quotaLeft: 0.9 }, now) > score({}, { intelligence: 0.8, quotaLeft: 0.6 }, now));
 check('bigger context helps', score({}, { intelligence: 0.5, ctx: 200000 }, now) > score({}, { intelligence: 0.5, ctx: 4000 }, now));
 check('clamped 0..100', score({ adj: 25, probe: { ok: true, toolOk: true } }, { intelligence: 1, ctx: 2e5 }, now) <= 100 && score({}, { intelligence: 0, blocked: true, permanent: true }, now) === 0);
 check('adjustment decays with time', score({ adj: 20, at: now - 21 * 86400e3 }, { intelligence: 0.5 }, now) < score({ adj: 20, at: now }, { intelligence: 0.5 }, now));
@@ -32,6 +36,9 @@ check('failures lower it', r.rating('m', { intelligence: 0.5 }, now) < good);
 const before = r.get('m').fail;
 r.recordResult('m', { ok: false, error: 'HTTP 429 rate limited' }, now);
 check('a limit is not the model\'s fault', r.get('m').fail === before);
+r.recordResult('m', { ok: false, error: 'stream interrupted', ttfbMs: 15031 }, now);
+r.recordResult('m', { ok: false, error: 'All 1 routed attempt(s) failed with upstream provider errors' }, now);
+check('a gateway fault is not the model\'s fault', r.get('m').fail === before);
 
 r.recordProbe('p', { ok: true, toolOk: true, systemOk: true, latencyMs: 900 }, now);
 r.recordProbe('q', { ok: false }, now);

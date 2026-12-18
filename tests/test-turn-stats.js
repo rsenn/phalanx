@@ -22,3 +22,10 @@ check('yield counts as done', t[1].done === 2);
 check('agents optional', turnStats(rows, { agents: true })[0].turns === 6);
 check('text', /^model/.test(turnStatsText(t)) && /50%/.test(turnStatsText(t)) && /no turn rows/.test(turnStatsText([])));
 console.log('ok test-turn-stats');
+
+/* infra rows are counted apart from the model's interruptions */
+{
+  const t = turnStats([{ stop: 'interrupted', infra: 'hold', models: ['m'], rounds: 1 }, { stop: 'interrupted', models: ['m'], rounds: 1 }]);
+  if(t[0].infra !== 1 || t[0].interrupted !== 1) { console.log('FAIL test-turn-stats: infra'); process.exit(1); }
+  console.log('ok test-turn-stats infra');
+}
