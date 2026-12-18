@@ -1232,7 +1232,7 @@ sv restart phalanxd                             # after a change under web/
 - `/fallback [MODEL|off]` - show, set or clear the fallback model (`--fallback-model`) used when the current one fails.
 - `/provider [NAME]` - show the provider; with a name, restart into that provider (see `/restart`) with the conversation kept. `--model` is dropped, the new provider's default applies.
 - `/restart` - start a new process with the same command line and the current session (messages, model, mode, fallback model, skip list), in the same terminal.
-- `/tools`, `/stream [on|off]` - list the model's tools, show or toggle streaming
+- `/tools [auto|on|off|emulated|probe]`, `/stream [on|off]` - list the model's tools and set how it gets them (native, as text, or chat only; `doc/TOOL-MODES.md`), show or toggle streaming
 - `/mode [NAME]`, `/verbose [on|off]` - see [Terminal interface](#terminal-interface-tui)
 - `/usage`, `/last [N]`, `/requests [N]`, `/gateway [usage|status|providers|forecast|quota|models [FILTER]]` - where requests went and what they cost; `/gateway status` probes the gateway and shows which providers answer and how many of their models are not exhausted (also printed at startup), see [Free models through freellmapi](#free-models-through-freellmapi---provider-freellm)
 - `/system` - print the system prompt. It can also be changed mid-session

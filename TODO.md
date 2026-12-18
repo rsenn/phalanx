@@ -27,6 +27,15 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Y11 Tool modes + multimodal test, 2026-12-17** (IN PROGRESS, design `doc/TOOL-MODES.md`): 1. no `tools` for a model without them
+  (`/tools auto|on|off|emulated|probe`), 2. text-protocol emulation + grade cache, 3. failover stays on native models.
+  Then: audio test through `phalanx-ctl -s phalanx send --audio` on a model with audio input (candidates: nemotron-3-nano-omni,
+  qwen3.5-omni-flash; the probe's gemini "no" verdicts look wrong, clip in `probe-assets.js` to rebuild); image already works
+  (agnes-2.5-flash, gemini-3.5-flash). Open: agnes rejects array content parts (400 "MessageContent") after an image turn.
+  `phalanx-ctl send --attach`, the stale-`control` boot fix and the three tool modes are done (ChangeLog, uncommitted).
+  Audio: route-dependent (`doc/MODALITIES.md` "Audio and the route"): the probe now records route and max_tokens and marks
+  a dropped part as unknown. Open: the harness cannot choose the route; a way to prefer or retry a route that passes audio
+  (gateway wish, `doc/GATEWAY-PROPOSALS.md`). `--no-failover` now gates every switch point in chat-round.js (test-no-failover).
 - **Y10 Background shells, 2026-12-17** (built, tests green; design in `doc/ARCHITECTURE.md` "Background shells"): registry,
   exit events with idle wake-up, `wait_background`, `/bg`, the Down panel, the exit prompt. Open, in order: (1) check in a
   real session after `/restart` (a background `sleep 5` while idle starts a turn; Down panel; `/exit` prompt); (2) a job moved

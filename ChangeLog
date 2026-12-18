@@ -6,6 +6,42 @@
 
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/chat-round.js (chatRound), tests/test-no-failover.js:
+	`--no-failover` is honoured by every switch point (provider cooling,
+	sibling, auto skip, standby, failover, provider fallback); before, only
+	the chat-bridge local model looked at it.
+
+	* lib/gateway/modalities.js (probeOne, judge, modalityOf, probeBody),
+	lib/gateway/probe-assets.js, tools/modality-probe.js, tests/test-modalities.js,
+	doc/MODALITIES.md, doc/GATEWAY-PROPOSALS.md: the modality probe records
+	the route that answered and the max_tokens it sent (none, as a real turn),
+	marks a reply of a route that dropped the audio or image part as dropped
+	(unknown, not "no"), and uses a 4.1 s clip. `--max-tokens N`.
+
+	* lib/agent/tool-mode.js, lib/agent/tool-loop.js (modeFor), lib/commands/view.js
+	(cmdTools), lib/commands/index.js, lib/commands/help-text.js, lib/boot/resume.js,
+	lib/session/restart.js, doc/TOOL-MODES.md, tests/test-tool-mode.js, README.md:
+	A model without tool calling can be pinned and used. `/tools auto|on|off|
+	emulated|probe` sets how it gets the tools: native, written as text
+	(`<tool_call>` blocks, read by text-tool-calls.js), or chat only. In
+	`auto`, a model the exploration or the gateway's refusal flags is asked
+	without `tools`; failover stays on native models.
+
+	* lib/boot/start.js (bootStart): the status line shows the session
+	name again (`⇄ phalanx`); `control` was read from runtime once at boot,
+	before the socket opened, so it stayed null. Read at draw time.
+
+	* lib/boot/repl.js, models.js, approvals.js, state.js: the same stale
+	copy of `control` (the socket opens last, in bootRepl); read from
+	runtime at use. Output, ready, failover and model events now reach
+	phalanx-ctl and the web, and a restart closes the old socket, so the
+	new process keeps the session name instead of `-2`.
+
+	* ctl.js, lib/agent/control-socket.js (submitOf), lib/agent/start-control.js,
+	doc/MODALITIES.md, tests/test-submit.js: `phalanx-ctl send --attach|--image|
+	--audio FILE LINE` attaches images and audio to a prompt over the control
+	socket (a `submit` message with file paths).
+
 	* doc/TURN-DATA.md: new; every field of turns.jsonl, what is not recorded,
 	the limits of the data, and how to use it (rating, routing, profiles,
 	limits, loops, before/after, decision rules for the fit).

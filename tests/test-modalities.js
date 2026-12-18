@@ -40,4 +40,18 @@ check('caps without declared', capabilitiesOf({ models: {} }, 'a'), []);
 const fake = { fetchJSON: async (u, { body }) => ({ choices: [{ message: { content: body.model === 'yes' ? 'red and blue' : 'a cat' } }] }) };
 const c2 = await probeModels({ client: fake, baseUrl: '', ids: ['yes', 'no'], cache: { version: 1, models: {} }, kinds: ['image'] });
 check('probe', [c2.models.yes.image.ok, c2.models.no.image.ok], [true, false]);
+
+/* a route that drops the part is no verdict on the model; the route and max_tokens are recorded */
+const drop = judge('audio', 200, 'No audio content provided.');
+check('dropped verdict', [drop.ok, drop.dropped], [false, true]);
+check('wrong is not dropped', judge('audio', 200, 'He said hello').dropped, undefined);
+check('dropped is unknown', modalityOf({ models: { m: { audio: { ...drop, at: 1000 } } } }, 'm', 'audio', 2000), undefined);
+check('body max_tokens', [probeBody('m', 'audio').max_tokens, probeBody('m', 'audio', 300).max_tokens], [undefined, 300]);
+const seen = [];
+const routed = { fetchJSON: async (u, { body }) => (seen.push(body.max_tokens), { model: body.max_tokens === 300 ? 'prov-a/m' : 'prov-b/m', choices: [{ message: { content: body.max_tokens === 300 ? 'the quick brown fox. seven blue horses' : 'No audio content provided.' } }] }) };
+const c3 = await probeModels({ client: routed, baseUrl: '', ids: ['m'], cache: { version: 1, models: {} }, kinds: ['audio'], maxTokens: 300 });
+check('route ok', [c3.models.m.audio.ok, c3.models.m.audio.route, c3.models.m.audio.maxTokens], [true, 'prov-a/m', 300]);
+const c4 = await probeModels({ client: routed, baseUrl: '', ids: ['m'], cache: { version: 1, models: {} }, kinds: ['audio'] });
+check('route dropped', [c4.models.m.audio.dropped, c4.models.m.audio.route, c4.models.m.audio.maxTokens, modalityOf(c4, 'm', 'audio')], [true, 'prov-b/m', null, undefined]);
+check('sent', seen, [300, undefined]);
 console.log('ok');

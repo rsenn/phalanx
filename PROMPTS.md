@@ -1483,3 +1483,21 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-17 09:40 - Roman Senn
 
 > In the Web UI we got duplicate reasoning panes..  and reasoning panes which are interrupted after showing the first word..
+
+## 2026-12-17 20:30 - Roman Senn
+
+> let's test if the harness can take image and audio inputs.. choose models that support it [two FreeLLMAPI model-list screenshots: image and audio] then try it... maybe phalanx-ctl has to be extended so it can take image and audio file arguments to send
+
+## 2026-12-17 21:45 - Roman Senn
+
+> [two screenshots: the restarted session] i start it again this way... and yeah its a bit weird, in the status line there should be a session name, but it doesn't appear... what is the cause?
+> please fix that and restart that session.. then try again with the image/audio model test (on the `phalanx-ctl -s phalanx` session)
+
+## 2026-12-17 22:10 - Roman Senn
+
+> yes, do all 3 steps
+> (1. send no tools when the model has none, `/tools off|auto|on`; 2. emulate tools in text for models that follow a text protocol, probe grades native/emulated/none; 3. keep real coding work on native-tool models)
+
+## 2026-12-18 09:00 - Roman Senn
+
+> [pasted plan, tasks 2-5] probe: record the routed provider/model and the max_tokens of each probe request, same max_tokens as a real turn, re-run with a >= 4 s audio clip (nemotron-3-nano-omni-30b-a3b-reasoning max_tokens 300 expected to transcribe; nvidia/... with 400 noted as provider drop, not "model can't hear"); investigate `--no-failover` (reproduce, fix or document, test); verify image input end to end and document dropping routes; update docs/TODO/ChangeLog, run tests + check-names, build/install/restart, follow commit-and-push.tmp, stage explicitly, commit, push. Out of scope: limits.js, loop-control.js, loop-budget.js, model-profiles.js, tool-requests.js, context-trim.js, TODO.md section V, doc/LIMITS.md; do not commit other sessions' changes.

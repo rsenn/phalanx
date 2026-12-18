@@ -184,6 +184,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/clients/ollama-client.js` | `OllamaClient` | `/api/chat` directly on lws; thinking modes (`--think`). |
 | `lib/clients/gemini-client.js` | `GeminiClient` | `generateContent`/`streamGenerateContent`. |
 | `lib/clients/trace-chat.js` | `traceChat` | Wraps a client's `chat` to watch a call it does not own (used by `NetActivity.wrap` for clients without `onPhase`). |
+| `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/TOOL-MODES.md`. |
 | `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall` | Tool calls a model wrote as text (`qwen2.5-coder` style) turned into structured ones. |
 
 ### Turn engine

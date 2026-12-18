@@ -68,6 +68,18 @@ A terminal paste carries text only, so, like Claude Code:
 - Code: `lib/attach/attachments.js` (pure: labels, path kinds, store,
   message parts), `lib/attach/clipboard.js` (clipboard, file reading).
 
+## Attachments from phalanx-ctl (decided 2026-12-17)
+
+`phalanx-ctl send --attach FILE... LINE` (also `--image`, `--audio`: same,
+the kind comes from the extension) sends
+`{"type":"submit","line":LINE,"files":[ABSOLUTE PATH]}` on the control
+socket. The session (same machine) reads each file with
+`readAttachmentFile`, puts it in the `AttachStore` and appends the labels
+to the line (`LINE [Image #1] [Audio #1]`); from there it is a typed
+prompt. A refused file (unknown type, too large) is printed as a note and
+the rest still goes. Paths, not base64, on the wire: a 10 MB clip would
+be a 13 MB line.
+
 ## Capabilities column of /model health (decided 2026-12-10)
 
 - A `Capabilities` column after `Quota / Reset`: tags `img vid aud emb
@@ -87,6 +99,44 @@ A terminal paste carries text only, so, like Claude Code:
     tags rarely show in a chat-model table; they are there for ids that do match.
 - Narrower: `Context` is headed `Ctx`; `Quota / Reset` shows the time
   back (`14h 34m · 19:46`) and no longer repeats the status word.
+
+## Audio and the route (found 2026-12-17, corrected 2026-12-18)
+
+Which provider serves a model decides whether `input_audio` arrives. For
+`nemotron-3-nano-omni-30b-a3b-reasoning` (4 s clip) the reply says
+`model: nvidia/...:free` when it was heard (transcribed correctly) and
+`model: nvidia/...` (no `:free`) when it was not: "No audio content
+provided." or "(No spoken words)". The gateway rotates the route between
+requests, so the same request flips (8 probes: 1 heard, 7 dropped).
+`max_tokens` does NOT decide it: an earlier run looked like it (300 heard,
+400 dropped, 6 of 6) and was the route rotation. A real turn sends no
+`max_tokens`; the probe sends none either (`--max-tokens N` to test one).
+
+So the probe records `route` and `maxTokens` with each verdict, and a
+reply that says it got nothing ("no audio", "not provided", "cannot
+hear") is `dropped: true`: not a "no" about the model, `modalityOf` gives
+`undefined` for it. The clip is 4.1 s (a 1.5 s clip was dropped by some
+routes too). A "yes" is a fact about that route; probing again can land
+on another one.
+
+## Image check (2026-12-18)
+
+`phalanx-ctl send --image rb.png` (64x64, red left, blue right) and the
+probe (`tools/modality-probe.js --probe --kind image`), no `max_tokens`:
+
+| model              | route answered                       | saw it |
+|--------------------|--------------------------------------|--------|
+| agnes-2.5-flash    | agnes-2.5-flash                      | yes    |
+| qwen3.8-27b        | Qwen3.8-27B                          | yes    |
+| llama-4-scout      | @cf/meta/llama-4-scout-17b-16e-instruct | yes |
+| gemini-3.5-flash   | google (ctl send: yes; probe: timeout) | yes  |
+
+No route that dropped an image turned up. One failure of another kind:
+`agnes-2.5-flash` answers 400 ("data did not match any variant of
+untagged enum MessageContent", `messages[5]`) once the history holds a
+content-array message after an image turn, so a session that keeps going
+on agnes after an image fails; the attachment is only sent once, the
+later request still carries the array form of that turn.
 
 ## Open
 

@@ -27,6 +27,9 @@
  *                                             text answers an ask_user question; exit 0 once it is
  *                                             settled, 1 when it was refused (already answered...)
  *
+ *   phalanx-ctl [-s SESSION] send --attach FILE LINE   also attach an image (.png .jpg .webp .gif) or audio
+ *                                             (.wav .mp3) file; --image and --audio are the same, repeatable
+ *
  * SESSION is a session name (phalanx --name), a pid, a model-name
  * fragment or a socket path; optional when exactly one session is live.
  * With no matching session it waits (stderr says so) for the user to start
@@ -39,7 +42,7 @@
  */
 import { exit, err as stderr, out as stdout } from "std";
 import { TextDecoder } from "textcode";
-import { clearTimeout, setReadHandler, setTimeout, sleep } from "quickjs:os";
+import { clearTimeout, realpath, setReadHandler, setTimeout, sleep } from "quickjs:os";
 import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from "sockets";
 import { killSession, listSessions, unixAddr } from "./lib/agent/control-socket.js";
 
@@ -52,12 +55,14 @@ const args = scriptArgs.slice(1);
 let session,
   timeout = 600,
   json = false;
-const rest = [];
+const rest = [],
+  files = [];
 
 for(let i = 0; i < args.length; i++) {
   if(args[i] === "-s") session = args[++i];
   else if(args[i] === "-t") timeout = +args[++i];
   else if(args[i] === "--json") json = true;
+  else if(["--attach", "--image", "--audio"].includes(args[i])) files.push(args[++i]);
   else rest.push(args[i]);
 }
 
@@ -157,6 +162,12 @@ const pingPayload = () => {
     return text;
   }
 };
+const absFiles = files.map(f => {
+  const [p, e] = realpath(f);
+  if(e) fail(`${f}: no such file`);
+  return p;
+});
+if(files.length && cmd !== "send") fail("--attach/--image/--audio go with send");
 const sends = cmd === "send" || cmd === "steer" || cmd === "restart";
 const oldSession = found[0];
 
@@ -196,7 +207,7 @@ const handle = ev => {
   switch (ev.type) {
     case "hello":
       if(sends) {
-        sock.send(wire + "\n");
+        sock.send((files.length && cmd === "send" ? JSON.stringify({ type: "submit", line: wire, files: absFiles }) : wire) + "\n");
         sent = true;
       }
       if(cmd === "ping") sock.send(JSON.stringify({ type: "ping", payload: pingPayload() }) + "\n");

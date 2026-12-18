@@ -53,3 +53,11 @@ authentication. The configured upstream API key(s) look invalid", while its othe
 rate-limited or lack tool calling. One provider key of the gateway needs replacing or disabling;
 `/gateway keys` shows the status. The gateway could also disable a key that fails authentication
 so it stops being counted as an attempted route.
+
+## 4.2 Routes that drop audio (found 2026-12-18)
+
+`nemotron-3-nano-omni-30b-a3b-reasoning` is served by `nvidia/...:free`, which hears an `input_audio` part, and
+by `nvidia/...`, which drops it silently ("No audio content provided."). Both answer 200. The reply `model` is the
+only hint. Wish: a per-route capability (`input_audio`, `image_url`) in `/v1/models` or the dashboard, and routing a
+request that carries such a part only to routes that declare it; else a 4xx for a route that cannot take the part.
+Details and the probe: `doc/MODALITIES.md`.

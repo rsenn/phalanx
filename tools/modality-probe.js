@@ -4,7 +4,7 @@
  * asks multimodal-looking models with a real request (uses quota).
  *
  *   qjsm tools/modality-probe.js [--probe] [--match RE] [--all]
- *                                [--kind image|audio] [--force] [--limit N] [--dry]
+ *                                [--kind image|audio] [--max-tokens N] [--force] [--limit N] [--dry]
  */
 import * as std from "std";
 import { OpenAIClient } from "../lib/clients/openai-client.js";
@@ -54,8 +54,9 @@ async function main() {
     cache,
     kinds,
     force: has("force"),
+    maxTokens: +opt("max-tokens") || undefined,
     onResult: (id, kind, v) => {
-      console.log(`${id.padEnd(44)} ${kind.padEnd(6)} ${v === "cached" ? "cached" : v === null ? "unknown (retry later)" : v.ok ? "YES" : `no  ${v.note ?? ""}`}`);
+      console.log(`${id.padEnd(44)} ${kind.padEnd(6)} ${v === "cached" ? "cached" : v === null ? "unknown (retry later)" : (v.ok ? "YES" : v.dropped ? "dropped" : "no") + `  via ${v.route ?? "?"}, max_tokens ${v.maxTokens ?? "none"}${v.note ? `  ${v.note}` : ""}`}`);
       if(v && v !== "cached") saveModalities(cache);
     },
   });
