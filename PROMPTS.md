@@ -1578,6 +1578,14 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > the local agent couldn't read the files it was supposed to (web/* to write doc/WEB-UI.md): sub-agent read_file web/server.js resolved to ~/.cache/phalanx/sessions/web/server.js. Just make the changes so the next run works, no test run, no mistakes.
 
+## 2026-12-18 20:20 - Roman Senn
+
+> we have a foie gras congestion or diarrhea problem when wanting to do documentation generation using /delegate
+
 ## 2026-12-18 22:18 - Roman Senn
 
 > Two bounded changes: (1) non-blocking /js (bypass, pager for view/oversized, copy via clipboard tool, one-line ANSI-free output); (2) one non-contradictory delegation/work-style rule, sub-agent prompts without parent-only notes, formatSystemPrompt on the fallback, read withdrawal gated on `hold && !opts.agentId && mode !== "plan"`; report verified edits and checks (a)-(e).
+
+## 2026-12-18 20:45 - Roman Senn
+
+> Follow-up task: qwen3.5:9b tool call parsing EOF (presence_penalty 1.5 starves closing tool-call tokens): ollama-client per-call presencePenalty/think, default presence_penalty 0 with tools, diagnostic note on premature close; chat-round: do not retry the identical payload, mutate once; anti-stub guard for doc/WEB-UI.md writes; narrow tests only, print git diff.

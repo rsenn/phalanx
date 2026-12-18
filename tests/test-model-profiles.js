@@ -1,5 +1,6 @@
 /* test-model-profiles.js: family profiles, the wider stop gate, output clipping at ingestion and the limits executeTool takes */
-import { profileFor, toolLimits, PROFILE_NOTES, WORK_STYLE } from '../lib/agent/model-profiles.js';
+import { profileFor, toolLimits, PROFILE_NOTES, WORK_STYLE, SEAM_RULE, resolvePromptTier, tierOptions } from '../lib/agent/model-profiles.js';
+import { promptNotes } from '../lib/agent/state.js';
 import { createStopGate, isFailure, createProgress } from '../lib/agent/loop-control.js';
 import { clipMiddle, executeTool, TIMEOUT_HINT } from '../lib/agent/tool-requests.js';
 import { open } from 'std';
@@ -56,6 +57,22 @@ check('a profile limit refuses it', /too large/.test(out) && /limit is 24KB/.tes
 
 out = await executeTool('run_command', { command: `i=0; while [ $i -lt 2000 ]; do echo "row $i xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"; i=$((i+1)); done; echo FINAL-LINE` }, root, null, null, null, null, { cmdBytes: 4000 });
 check('command output clipped, final line kept', out.length < 4400 && out.includes('FINAL-LINE') && /chars cut/.test(out));
+
+
+/* prompt tiers (lib/agent/model-profiles.js, state.js promptNotes) */
+const tiers = [['ollama/qwen3.5:9b', 'tier2_small'], ['llama3.2:3b', 'tier2_small'], ['qwen3:14b', 'tier2_small'], ['qwen3:32b', 'tier1_mid'], ['gemma-27b-it', 'tier1_mid'], ['gpt-oss-120b', 'tier0_heavy'], ['nemotron-3-ultra-550b-a55b', 'tier0_heavy'], ['claude-sonnet-5-5', 'tier0_heavy']];
+for(const [m, t] of tiers) check(`tier of ${m}`, resolvePromptTier(m) === t);
+check('explicit tier wins', resolvePromptTier('qwen3.5:9b', { promptTier: 'tier0_heavy' }) === 'tier0_heavy');
+check('small tier turns thinking off', tierOptions('tier2_small').think === false && !('think' in tierOptions('tier0_heavy')));
+
+const count = (t, s) => t.split(s).length - 1;
+const heavy = promptNotes('agnes-2.5-flash', true);
+check('heavy: the rule appears once', count(heavy, SEAM_RULE) === 1 && /spawn_agent/.test(heavy) && /Work style:/.test(heavy));
+check('no profile: delegation note alone', count(promptNotes('gpt-oss-120b', true), SEAM_RULE) === 1);
+check('delegation off: the style note keeps the rule', count(promptNotes('agnes-2.5-flash', false), SEAM_RULE) === 1);
+check('mid: one short delegation rule', count(promptNotes('qwen3:32b', true), 'Delegation:') === 1 && promptNotes('qwen3:32b', true).length < heavy.length);
+const small = promptNotes('qwen3.5:9b', true);
+check('small: strict rules, no delegation essay', /exact paths/.test(small) && /placeholders/.test(small) && !/spawn_agent/.test(small) && count(small, SEAM_RULE) === 1);
 
 rmSync(dir, { recursive: true, force: true });
 console.log('test-model-profiles: ok');

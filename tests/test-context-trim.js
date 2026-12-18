@@ -1,5 +1,5 @@
 /* test-context-trim.js: old tool results become stubs at a new prompt and when the history is over the budget */
-import { elideOldTurns, elideToBudget, isStub } from '../lib/agent/context-trim.js';
+import { elideOldTurns, elideToBudget, isStub, wholeReadBytes } from '../lib/agent/context-trim.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-context-trim: ${what}`);
@@ -49,5 +49,10 @@ elideOldTurns(dm);
 check('digest names the call', dm[2].content.includes('read_file src/a.c 200-280'));
 check('digest has the line count and first line', dm[2].content.includes('61 lines') && dm[2].content.includes('starts "static int tar_next(void)"'));
 check('digest is still a stub', isStub(dm[2]));
+
+/* a whole-file read is a quarter of the window, never the 160000 that overflows 32k */
+check('32k window: 20480 bytes', wholeReadBytes(32768) === 20480);
+check('big window: capped at 160000', wholeReadBytes(1000000) === 160000);
+check('no window: 160000', wholeReadBytes(undefined) === 160000);
 
 console.log('test-context-trim: ok');

@@ -1,5 +1,19 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/model-profiles.js (resolvePromptTier, SEAM_RULE,
+	SMALL_NOTES, MID_NOTES, tierOptions), lib/agent/state.js
+	(promptNotes), lib/agent/delegates.js (DELEGATE_NOTES),
+	lib/agent/chat-round.js (chatRound): the system notes are tiered by
+	model size (<=14B strict rules and no thinking, 20-32B one short
+	delegation rule, else full); the working rule is stated once.
+	* lib/agent/spawn-agent.js (spawnAgentRun), lib/cli/parse-args.js:
+	docs sub-agents use native tool calls unless --doc-stream.
+	* lib/clients/ollama-client.js (chat, chatStream), lib/agent/chat-round.js
+	(chatRound): presence_penalty 0 on every qwen3.5 call; an empty cut
+	stream is retried at most twice with or without native tools.
+	* lib/agent/delegate-check.js (docWriteNote): warns on thin docs.
+	* tests/test-model-profiles.js: tiers and the single rule.
+
 	* lib/tui/chat-repl.js (handleCmd, JS_NOW): /js runs at once beside a
 	running turn, like the other instant commands: no queue, no cancel.
 	* lib/commands/project.js (cmdJs, evalCaptured, compactJs): /js prints
@@ -17,6 +31,25 @@
 	* lib/agent/tool-loop.js (streak.round): read withdrawal needs
 	!opts.agentId.
 	* tests/test-delegates.js: checks the new note wording.
+
+	* lib/clients/ollama-client.js (chat, chatStream): presence_penalty 0
+	with tools on a qwen3.5 model unless the call sets presencePenalty; a
+	premature close with tools active carries toolsActive and a note.
+	* lib/agent/chat-round.js (chatRound): a cut tool stream is retried
+	at most twice, with think false and presencePenalty 0.
+	* lib/agent/delegate-check.js (docDensity, docWriteNote): a docs
+	result naming doc/X.md gets a warning when the file is missing, under
+	1500 characters, without sections or table rows, or has placeholders.
+	* lib/agent/spawn-agent.js (spawnAgentRun): appends docWriteNote.
+	* tests/test-delegate-check.js: docDensity.
+	* lib/agent/context-trim.js (wholeReadBytes): new; a whole-file read
+	is a quarter of the model's window, at most 160000 bytes.
+	* lib/agent/tool-loop.js (loopBody): docs sub-agents read with
+	wholeReadBytes, and the history budget uses the sub-agent's own window.
+	* lib/agent/spawn-agent.js (spawnAgentRun): passes the local
+	sub-agent's window as `window`. A 32k delegate no longer gets 160 KB
+	in one read (prefill stall, then read/elide loops).
+	* tests/test-context-trim.js: wholeReadBytes.
 
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
