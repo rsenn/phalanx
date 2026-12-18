@@ -27,15 +27,16 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
-- **Y11 Tool modes + multimodal test, 2026-12-17** (IN PROGRESS, design `doc/TOOL-MODES.md`): 1. no `tools` for a model without them
-  (`/tools auto|on|off|emulated|probe`), 2. text-protocol emulation + grade cache, 3. failover stays on native models.
-  Then: audio test through `phalanx-ctl -s phalanx send --audio` on a model with audio input (candidates: nemotron-3-nano-omni,
-  qwen3.5-omni-flash; the probe's gemini "no" verdicts look wrong, clip in `probe-assets.js` to rebuild); image already works
-  (agnes-2.5-flash, gemini-3.5-flash). Open: agnes rejects array content parts (400 "MessageContent") after an image turn.
-  `phalanx-ctl send --attach`, the stale-`control` boot fix and the three tool modes are done (ChangeLog, uncommitted).
-  Audio: route-dependent (`doc/MODALITIES.md` "Audio and the route"): the probe now records route and max_tokens and marks
-  a dropped part as unknown. Open: the harness cannot choose the route; a way to prefer or retry a route that passes audio
-  (gateway wish, `doc/GATEWAY-PROPOSALS.md`). `--no-failover` now gates every switch point in chat-round.js (test-no-failover).
+- **Y11 Tool modes + multimodal test, 2026-12-17** (image part DONE, audio parked 2026-12-18; design `doc/TOOL-MODES.md`,
+  `doc/MODALITIES.md`): built and pushed: `/tools auto|on|off|emulated|probe`, `phalanx-ctl send --attach|--image|--audio`,
+  `--no-failover` at every switch point, the route-aware modality probe, the stale-`control` boot fix. Image verified on
+  agnes-2.5-flash, qwen3.8-27b, llama-4-scout, gemini-3.5-flash. Open, in order:
+  (1) audio: the route decides (`nvidia/...:free` hears it, `nvidia/...` drops it); needs a gateway capability flag per route
+  (`doc/GATEWAY-PROPOSALS.md` 4.2) or a retry on another route; (2) `agnes-2.5-flash` answers 400 (MessageContent) when the
+  history holds a content-array message after an image turn: send `content` as a string for old turns on that route;
+  (3) tool modes: only the refusal path (native -> text) was run live; no test drives a whole emulated tool round, and
+  `/tools probe` was not run; (4) `considerTakeover` still suggests a better model under `--no-failover` (only a note);
+  (5) `/model` filter by modality and an `/attach PATH` command (doc/MODALITIES.md "Open").
 - **Y10 Background shells, 2026-12-17** (built, tests green; design in `doc/ARCHITECTURE.md` "Background shells"): registry,
   exit events with idle wake-up, `wait_background`, `/bg`, the Down panel, the exit prompt. Open, in order: (1) check in a
   real session after `/restart` (a background `sleep 5` while idle starts a turn; Down panel; `/exit` prompt); (2) a job moved

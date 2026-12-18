@@ -1,5 +1,11 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (Y11), doc/ARCHITECTURE.md (gotchas): what is open after the
+	tool modes and the multimodal test (audio route, agnes array content,
+	emulated rounds not run live); two gotchas: boot phases copying a runtime
+	value that is set later, and media probe verdicts depending on the route.
+
+
 	* repl.js: the header is an entry-point map by task (startup flow,
 	where each area lives, where to extend); the long provider docblock
 	is trimmed to --failsafe and the three logs.

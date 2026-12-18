@@ -1501,3 +1501,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-18 09:00 - Roman Senn
 
 > [pasted plan, tasks 2-5] probe: record the routed provider/model and the max_tokens of each probe request, same max_tokens as a real turn, re-run with a >= 4 s audio clip (nemotron-3-nano-omni-30b-a3b-reasoning max_tokens 300 expected to transcribe; nvidia/... with 400 noted as provider drop, not "model can't hear"); investigate `--no-failover` (reproduce, fix or document, test); verify image input end to end and document dropping routes; update docs/TODO/ChangeLog, run tests + check-names, build/install/restart, follow commit-and-push.tmp, stage explicitly, commit, push. Out of scope: limits.js, loop-control.js, loop-budget.js, model-profiles.js, tool-requests.js, context-trim.js, TODO.md section V, doc/LIMITS.md; do not commit other sessions' changes.
+
+## 2026-12-18 11:00 - Roman Senn
+
+> image is enough for now... please record everything worth mentioning then commit and push

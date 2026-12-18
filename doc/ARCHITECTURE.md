@@ -2222,6 +2222,20 @@ The right pane of the web console is a set of tabs, one per detail view of the T
 - History of a session whose name is not the cache key (a branch name): the server looks for the cache directory of the
   project (`<basename of root>-*`, same `root` in its state.json), newest first.
 
+### Gotcha: a boot phase copies a runtime value that is set later (2026-12-17)
+
+`const { control } = runtime;` at the top of a `lib/boot/*.js` phase is a snapshot. `control` is set last, by
+`bootRepl` (`startControl`), so every earlier phase kept `null` forever: no session name in the status line, no output or
+`ready` event for `phalanx-ctl`, and `/restart` never closed the old socket (the new process then became `name-2`).
+Read `runtime.control` where it is used. The same holds for any value a later phase assigns (`tui`, `repl`, `gateway`
+before their phase): inside a closure, use `runtime.X`, not a copy taken at boot.
+
+### Gotcha: probe verdicts for media depend on the route (2026-12-18)
+
+A gateway model is served by several providers and the reply `model` names the one that answered. One of them can drop
+an `input_audio` part and still answer 200 ("No audio content provided."). `max_tokens` does not choose the route. The
+probe stores `route`, `maxTokens` and `dropped`; read `doc/MODALITIES.md` "Audio and the route" before trusting a "no".
+
 ### Gotcha: std.err is the terminal (2026-12-09)
 
 ### Gotcha: bounded-mode refusals are not `read_file` output (2026-12-16)
