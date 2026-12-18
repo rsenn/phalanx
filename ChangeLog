@@ -1,5 +1,8 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/PROPOSAL-gateway-hold.md: new; the freellmapi reasoning hold,
+	two options (B1 no early commit, B2 real cause in the final frame).
+
 	* lib/failover/gateway-errors.js (gatewayFault): new; tells a gateway
 	fault (hold, quota, upstream) from a model error.
 	* lib/agent/turn-record.js (infraOf, turnRow): a failed turn caused by
