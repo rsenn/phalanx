@@ -618,8 +618,56 @@ const isInstant = line => instantRes.some(re => re.test(line.trim()));
 
 /* the buttons beside the input, one slot: text in the line shows Send (Queue while busy); an empty line shows Stop while busy,
    else nothing */
+/* the queue widget: shown while prompts wait ("2 queued", "⏸ 2 queued" after an interrupt) */
+const queuedOf = v => v?.insp?.queued ?? [];
+
+function paintQueue(v) {
+  const n = queuedOf(v).length;
+
+  $("qbox").hidden = !n;
+  $("qnext").textContent = `${v?.insp?.paused ? "\u23f8 " : ""}${n} queued`;
+}
+
+/* the newest queued prompt goes back into the input and leaves the queue (/queue drop N) */
+function pullQueued(v) {
+  const q = queuedOf(v);
+
+  if(!v || !q.length) return false;
+  const text = q[q.length - 1];
+
+  sendMsg({ type: "input", session_id: v.id, data: `/queue drop ${q.length}\n` });
+  v.insp.queued = q.slice(0, -1);
+  paintQueue(v);
+  return text;
+}
+
+function dropQueued(v) {
+  const q = queuedOf(v);
+
+  if(!v || !q.length) return;
+  sendMsg({ type: "input", session_id: v.id, data: `/queue drop ${q.length}\n` });
+  v.insp.queued = q.slice(0, -1);
+  paintQueue(v);
+}
+
+$("qnext").onclick = () => {
+  const v = views.get(shown);
+
+  if(v) sendMsg({ type: "input", session_id: v.id, data: "/queue next\n" });
+};
+$("qup").onclick = () => {
+  const text = pullQueued(views.get(shown));
+
+  if(text === false) return;
+  $("input").value = text;
+  $("input").focus();
+  $("input").oninput();
+};
+$("qdown").onclick = () => dropQueued(views.get(shown));
+
 function paintSend(v) {
   const busy = !!v?.busy;
+  paintQueue(v);
 
   const text = !!$("input").value.trim();
 
@@ -1795,7 +1843,10 @@ function connect() {
         break;
       case "inspect":
         Object.assign(v.insp, m.data);
-        if(isShown(v)) renderInspect(v, Object.keys(m.data));
+        if(isShown(v)) {
+          renderInspect(v, Object.keys(m.data));
+          if("queued" in m.data) paintQueue(v);
+        }
         break;
     }
   };
@@ -1901,6 +1952,7 @@ $("inputbar").onsubmit = e => {
       continue;
     }
 
+    inHistAdd(text);
     term(v, `> ${text}\n`);
     /* the images go with the first line that is not a command */
     const mine = text.startsWith("/") ? [] : files.splice(0);
@@ -1911,8 +1963,8 @@ $("inputbar").onsubmit = e => {
     (v.sent ??= []).push(text.trim()); // shown again if a history reload rebuilds the transcript before the turn is saved
     sendMsg({ type: "input", session_id: v.id, data: `${text}\n`, ...(mine.length ? { files: mine } : {}) });
   }
-  $("input").value = "";
   v.pics = [];
+  $("input").value = "";
   v.suggest = "";
   paintSuggest(v);
   paintSend(v);
@@ -2004,7 +2056,6 @@ $("cmdpop").onclick = e => {
 
   if(li) pickCmd(+li.dataset.i);
 };
-$("stop").onclick = () => {
 /* images for the next prompt: only when the model in use takes them (caps "img" of its /model row). Each file is
    POSTed to /upload at once; the line then carries the saved paths and the session attaches them (doc/MODALITIES.md). */
 const seesImages = v => {
@@ -2079,10 +2130,51 @@ $("inputbar").ondrop = e => {
   e.preventDefault();
   addPics(views.get(shown), [...e.dataTransfer.files]);
 };
+$("stop").onclick = () => {
   const v = views.get(shown);
 
   if(v) sendMsg({ type: "input", session_id: v.id, data: "/stop\n" });
 };
+/* input history: Up / Down on the first / last line of the box walk the lines sent from here
+ * (all sessions, kept in localStorage); the line being typed comes back after the newest. */
+const IN_HIST_MAX = 200;
+let inHist = [],
+  inPos = -1, // -1: not browsing
+  inDraft = "";
+
+try {
+  inHist = JSON.parse(localStorage.getItem("phalanx.inputHistory") || "[]").filter(t => typeof t == "string");
+} catch {}
+
+function inHistAdd(text) {
+  inPos = -1;
+  if(inHist[inHist.length - 1] != text) inHist.push(text);
+  if(inHist.length > IN_HIST_MAX) inHist.splice(0, inHist.length - IN_HIST_MAX);
+  try {
+    localStorage.setItem("phalanx.inputHistory", JSON.stringify(inHist));
+  } catch {}
+}
+
+/* true when the key was taken: Up needs the caret on the first line, Down on the last */
+function inHistKey(e) {
+  const el = $("input");
+
+  if(e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || el.selectionStart != el.selectionEnd) return false;
+  const up = e.key == "ArrowUp";
+
+  if((up ? el.value.slice(0, el.selectionStart) : el.value.slice(el.selectionEnd)).includes("\n")) return false;
+  if(up ? !inHist.length || inPos == 0 : inPos < 0) return false;
+  if(inPos < 0) {
+    inDraft = el.value;
+    inPos = inHist.length;
+  }
+  inPos += up ? -1 : 1;
+  el.value = inPos >= inHist.length ? ((inPos = -1), inDraft) : inHist[inPos];
+  el.setSelectionRange(el.value.length, el.value.length);
+  el.oninput();
+  return true;
+}
+
 $("input").onkeydown = e => {
   const v = views.get(shown);
 
@@ -2115,6 +2207,19 @@ $("input").onkeydown = e => {
       return void pickCmd(cmdSel);
     }
   }
+  /* Up on an empty input pulls the newest queued prompt back, like the TUI */
+  if(e.key == "ArrowUp" && !$("input").value && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    const text = pullQueued(v);
+
+    if(text !== false) {
+      e.preventDefault();
+      $("input").value = text;
+      $("input").setSelectionRange(text.length, text.length);
+      $("input").oninput();
+      return;
+    }
+  }
+  if((e.key == "ArrowUp" || e.key == "ArrowDown") && inHistKey(e)) return void e.preventDefault();
   if(e.key == "Enter" && !e.shiftKey) {
     e.preventDefault();
     $("inputbar").requestSubmit();

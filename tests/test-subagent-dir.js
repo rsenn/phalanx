@@ -31,7 +31,7 @@ const extract = name => {
 };
 
 /* the directories that exist under the session root */
-const DIRS = new Set(["/home/u/src/aurora-synth", "/home/u/src/physical-modelling", "/home/u/src", "/home/u/src/lib"]);
+const DIRS = new Set(["/home/u/src/aurora-synth", "/home/u/src/physical-modelling", "/home/u/src", "/home/u/src/lib", "/home/u/src/web", "/home/u/cache/sessions"]);
 
 const sandbox = {
   S_IFDIR: 0o40000,
@@ -61,6 +61,10 @@ check("no directory in the task", taskDir(null, "Summarize the project at no-suc
 check("a non-directory path is not a directory", taskDir(null, "Summarize the project at repl.js in aurora-synth", root) === "/home/u/src/aurora-synth");
 check("two directories is ambiguous", taskDir(null, "Compare aurora-synth and physical-modelling", root) === null);
 check("a bare word is not a directory reference", taskDir(null, "Summarize the project at aurora", root) === null);
+check("a directory outside the root is ignored", taskDir(null, "Document ~/cache/sessions/ in aurora-synth", root) === "/home/u/src/aurora-synth");
+check("a directory outside the root alone is null", taskDir(null, "Summarize ~/cache/sessions", root) === null);
+check("a root-relative path outside the directory keeps the root", taskDir(null, "Write doc/WEB-UI.md documenting the Web UI in web/ and read web/server.js", root) === null);
+check("paths inside the directory still pick it", taskDir(null, "Read web/server.js and web/login.html in web/", root) === "/home/u/src/web");
 check("the task with no paths at all", taskDir(null, "Summarize the codebase", root) === null);
 
 console.log("ok");

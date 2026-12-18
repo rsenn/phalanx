@@ -6,6 +6,7 @@ const check = (what, got, want) => {
 
 check('settings', [toolMode('on', 'none'), toolMode('off', 'native'), toolMode('emulated', undefined)], ['native', 'none', 'emulated']);
 check('auto', [toolMode('auto', 'emulated'), toolMode('auto', 'none'), toolMode('auto', undefined), toolMode(undefined, 'native')], ['emulated', 'none', 'native', 'native']);
+check('on beats grade', [toolMode('on', 'emulated'), toolMode('emulated', 'none')], ['native', 'emulated']);
 const now = Date.now();
 check('grade', [gradeOf({ a: { grade: 'emulated', at: now } }, 'a'), gradeOf({}, 'b', { toolsFalse: true }), gradeOf({}, 'c'), gradeOf({ a: { grade: 'emulated', at: now - 40 * 86400e3 } }, 'a')], ['emulated', 'emulated', undefined, undefined]);
 

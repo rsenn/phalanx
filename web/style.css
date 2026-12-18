@@ -293,6 +293,12 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 .transcript-entry.ev-request::before { color:var(--mute); content:"request"; }
 .transcript-entry.ev-request.queued::before { color:var(--amber); content:"queued"; }
 #stop { border-color:var(--red); color:var(--red); }
+#qbox { display:inline-flex; align-items:stretch; }
+#qbox[hidden] { display:none; }
+#qbox button { border-radius:0; margin:0; padding:0 8px; }
+#qbox button + button { border-left:0; }
+#qnext { border-radius:4px 0 0 4px !important; color:var(--amber); }
+#qdown { border-radius:0 4px 4px 0 !important; }
 button:disabled { opacity:.4; }
 .transcript-entry.ev-request .model { color:#58a6ff; }
 .transcript-entry.ev-request .tok { color:#e3b341; }

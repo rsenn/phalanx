@@ -26,7 +26,7 @@ const SLASH = [
   ["/verbose", "/verbose [on|off]", "full tool results and all headers", ["on", "off"]],
   ["/remote-control", "/remote-control [PATH|off]", "open the control socket", ["off"]],
   ["/listen", "/listen [PATH|off]", "same as /remote-control", ["off"]],
-  ["/queue", "/queue [list|clear|drop N]", "the prompts waiting behind the running one", ["list", "clear", "drop"]],
+  ["/queue", "/queue [list|next|clear|drop N]", "the prompts waiting behind the running one", ["list", "next", "clear", "drop"]],
   ["/env", "/env [forget]", "the environment variables this session records", ["forget"]],
   ["/sessions", "/sessions [list|prune [DAYS]]", "browse or prune the saved sessions", ["list", "prune"]],
   ["/theme", "/theme [list|reset]", "edit the colour palette (TUI)", ["list", "reset"]],

@@ -1,5 +1,71 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/state.js (DOCS_BRIEF): a docs sub-agent writes a complete,
+	source-grounded reference document (tables of flags, endpoints,
+	environment, file map) with write_file and answers with one line.
+	* lib/agent/spawn-agent.js (spawnAgentRun): docs sub-agents get
+	noStreak, wholeRead, emulated tools and streaming; the final prompt
+	asks for a one-line result.
+	* lib/agent/tool-loop.js (runToolLoop): noStreak turns the read streak
+	off; wholeRead reads whole files up to 160000 bytes; a tool that was
+	not offered in the run is refused instead of executed.
+	* lib/agent/doc-stream.js: new; follows an emulated write_file call
+	(JSON or XML form) in the token stream and reports its content as it
+	grows.
+	* lib/agent/chat-round.js (chatRoundOnce): opts.onRawToken sees every
+	streamed token.
+	* lib/agent/spawn-agent.js (spawnAgentRun): the content of a docs
+	sub-agent's write_file fills a live panel that stays in the transcript.
+
+	* lib/agent/subagent-dir.js (taskDir): a directory outside the session
+	root that the task text cites (a ~/.cache/... path) no longer becomes
+	the sub-agent's root; its `web/server.js` resolved inside the cache.
+	* tests/test-subagent-dir.js: covers it.
+	* lib/agent/subagent-dir.js (taskDir): a bare directory (`web/`) no
+	longer becomes the root when the task also cites a root-relative path
+	outside it (`doc/WEB-UI.md`).
+	* lib/tui/chat-repl.js (sigintHandler, termReadHandler, #run,
+	#haltAll, handleKey, paused): Ctrl-C and Esc keep the queue and it no
+	longer drains after an interrupted turn; a new prompt resumes it. Only
+	/stop clears it. Up at an empty prompt pulls the newest queued prompt
+	back into the input.
+	* lib/tui/prompt-queue.js (parseQueueArg), lib/tui/queue-command.js:
+	/queue next sends the front prompt now.
+	* lib/tui/pending-text.js: the Ctrl-C notice no longer names queued
+	prompts.
+	* lib/agent/inspect.js, lib/agent/start-control.js: the inspector
+	carries the queued prompts and the paused flag.
+	* web/app.js, web/console.html, web/style.css, web/commands.js: the
+	queued prompts show as a button with up/down arrows; Up on an empty
+	input pulls the newest one back.
+	* tests/test-queue-interrupt.js: new; tests/test-pending-text.js.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/delegate-tools.js: new; the tools per delegate kind
+	(docs: read + write_file, edit_file, insert_above) and the client
+	plan of a sub-agent.
+	* lib/agent/spawn-agent.js (spawnAgentRun): a gateway or pinned
+	model keeps the gateway client, only ollama/... or --provider ollama
+	is asked of the local server, which gets numCtx 32768; the prompt
+	names the allowed tools and the directory it is already inside.
+	* lib/paths.js (stripRootPrefix), lib/agent/tool-requests.js
+	(writablePath, readFile): doc/X.md inside root .../doc is X.md; the
+	write error names the resolved path and the root.
+	* lib/agent/chat-round.js (chatRound): first-token wait is 90s
+	remote, 300s local Ollama, 600s with a 32768 window; the error names
+	model and endpoint.
+	* lib/agent/delegates.js (DELEGATE_NOTES): tools per kind.
+	* lib/cli/parse-args.js: --first-token-timeout help.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/spawn-agent.js (spawnAgent): the dynamic client imports
+	use ../clients/, so spawn_agent with a local model no longer fails
+	with "could not load module lib/agent/lib/clients/ollama-client.js".
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/failover/standby.js (pickNext): a gateway row with
 	supportsTools=false is never picked, as the /v1/models path
 	already did.
@@ -24,38 +90,28 @@
 
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdTools): the /tools list wraps to the panel
+	width, not the terminal's, and aligns on the longest tool name.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/boot/approvals.js (bootApprovals): the prefill hook and
+	chooseRef read runtime.repl when called; it was undefined here, so a
+	"Next:" suggestion died with "cannot read property 'setPrefill'".
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/gateway/availability.js (recordLocalFailure): a 429 "keys are
 	paused" blocks the model until the gateway's retryAtMs, not for one
 	minute; /gateway models no longer shows it ready meanwhile.
 	* tests/test-availability-paused.js: new.
 
-	* lib/tui/session-ui.js (reportBusy, emitReport): a report command run
-	while a turn streams (/queue list, /status) now reaches the web
-	Monitor and the control socket as a panel; it printed plain text in
-	the TUI only. Only what the command prints before its first await is
-	captured, so the stream is not swallowed.
-	* lib/boot/repl.js (onImmediate): busy-time commands go through
-	reportBusy.
-	* tests/test-report-busy.js: new; panel, control output, TUI text,
-	late output and other lines untouched.
-	* lib/attach/attachments.js (AttachStore.restore), lib/agent/turn.js:
-	a turn that is dropped gives its images back to the store, so the
-	line sent again after /model while busy keeps its pictures; it went
-	out with the [Image #N] label and no data.
-	* tests/test-attachments.js: restore keeps the label and the counters.
-
-	* web/app.js (paintAttach, addPics): the web page can attach images
-	to a prompt when the model in use takes them (clip button, paste,
-	drop; thumbnails above the input and in the sent prompt). The input
-	message carries the saved paths as `files`.
-	* web/upload.js: new; POST /upload saves an image (png jpg webp gif,
-	5 MB) under $XDG_RUNTIME_DIR/phalanx/uploads, removed after an hour.
-	* web/server.js (upload, input): /upload route; an input with `files`
-	goes to the session as `submit` + `files`, as phalanx-ctl send --attach.
-	* web/console.html, web/style.css: clip button, thumbnails, drop mark.
-	* tests/test-web-upload.js: new; type and size checks, safe name, only
-	own uploads attachable, old ones pruned.
-	* doc/MODALITIES.md, doc/ARCHITECTURE.md: "Images from the web page".
+	* lib/agent/models-push-key.js (modelsPushGate): new; says when the
+	web model rows must be rebuilt.
+	* lib/agent/start-control.js (pushModels): rebuilds the rows only when
+	an input moved or after 60 s, not every 5 s; the idle lag in
+	getFilteredModels and likelyModels is gone.
+	* tests/test-models-push-gate.js: new.
 
 	* doc/PROPOSAL-gateway-hold.md: new; the freellmapi reasoning hold,
 	two options (B1 no early commit, B2 real cause in the final frame).
@@ -75,6 +131,21 @@
 	quota gate.
 	* doc/TURN-DATA.md: the `infra` field.
 	* doc/DRAFT-gemini-qwen-recovery.md: new; Phase 0 evidence.
+
+	* lib/tui/session-ui.js (reportBusy, emitReport): a report command run
+	while a turn streams (/queue list, /status) now reaches the web
+	Monitor and the control socket as a panel; it printed plain text in
+	the TUI only. Only what the command prints before its first await is
+	captured, so the stream is not swallowed.
+	* lib/boot/repl.js (onImmediate): busy-time commands go through
+	reportBusy.
+	* tests/test-report-busy.js: new; panel, control output, TUI text,
+	late output and other lines untouched.
+	* lib/attach/attachments.js (AttachStore.restore), lib/agent/turn.js:
+	a turn that is dropped gives its images back to the store, so the
+	line sent again after /model while busy keeps its pictures; it went
+	out with the [Image #N] label and no data.
+	* tests/test-attachments.js: restore keeps the label and the counters.
 
 	* check-scopes.cjs: new; resolves every name through its real scope
 	chain (check-names.cjs is flat: a declaration anywhere in the file
@@ -103,15 +174,36 @@
 	* TODO.md: Y13 (model sweep rerun with --no-failover), the check-scopes
 	line of the pre-commit checks.
 
+	* web/app.js (paintAttach, addPics): the web page can attach images
+	to a prompt when the model in use takes them (clip button, paste,
+	drop; thumbnails above the input and in the sent prompt). The input
+	message carries the saved paths as `files`.
+	* web/upload.js: new; POST /upload saves an image (png jpg webp gif,
+	5 MB) under $XDG_RUNTIME_DIR/phalanx/uploads, removed after an hour.
+	* web/server.js (upload, input): /upload route; an input with `files`
+	goes to the session as `submit` + `files`, as phalanx-ctl send --attach.
+	* web/console.html, web/style.css: clip button, thumbnails, drop mark.
+	* tests/test-web-upload.js: new; type and size checks, safe name, only
+	own uploads attachable, old ones pruned.
+	* doc/MODALITIES.md, doc/ARCHITECTURE.md: "Images from the web page".
+
 	* doc/MODEL-SWEEP-2026-12-18.md: new; model sweep batch 1 (3 of 8 models
 	attempted, only qwen3.8-27b measured; both Gemini models failed upstream),
 	turn rows, failovers, harness findings, what is pending.
 
-	* TODO.md (Y11), doc/ARCHITECTURE.md (gotchas): what is open after the
-	tool modes and the multimodal test (audio route, agnes array content,
-	emulated rounds not run live); two gotchas: boot phases copying a runtime
-	value that is set later, and media probe verdicts depending on the route.
+	* lib/agent/tool-loop.js (loopBody): a native tool call in the
+	tools-withdrawn round (round limit, repeat, stale, waste) is no longer
+	run; it used to execute and the loop went on after the stop line. The
+	no-change stop now sets facts.stopText.
+	* lib/agent/turn-record.js (stopOf): no-change is read from
+	facts.stopText; the returned prose never matched, so the row said ok.
+	* tests/test-loop-stop-halt.js: new; prose stop, round-limit stop and
+	interrupt each end the turn with no further request.
 
+	* web/app.js (inHistKey, inHistAdd): Up and Down in the input box
+	browse the lines sent from the web (kept in localStorage, 200 max);
+	the line being typed comes back after the newest. Multi-line text
+	keeps the caret keys until the first or last line.
 
 	* repl.js: the header is an entry-point map by task (startup flow,
 	where each area lives, where to extend); the long provider docblock
@@ -119,6 +211,22 @@
 
 2026-12-17  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/key-setup.js: new; noKeyPlan groups the selected NO_KEY
+	models by provider, keySetup asks once per provider and stores the key
+	(POST /api/keys), then reloads the availability; redactKey.
+	* lib/commands/model-explore.js (modelHealth, healthAction): /model
+	health adds a key for NO_KEY rows: Enter or + on a marked or focused
+	row; the rest of the selection is used as before.
+	* lib/tui/chat-repl.js (askSecret): a masked prompt for a key (dots,
+	no history entry). lib/agent/prompt-broker.js: a `secret` ask keeps its
+	answer out of ask_resolved.
+	* lib/tui/keys-help.js, README.md: the + key of /model health.
+	* tests/test-model-health-key.js: new.
+
+	* doc/TURN-DATA.md: new; every field of turns.jsonl, what is not recorded,
+	the limits of the data, and how to use it (rating, routing, profiles,
+	limits, loops, before/after, decision rules for the fit).
+	* doc/ARCHITECTURE.md, TODO.md (F8): pointers.
 	* lib/agent/chat-round.js (chatRound), tests/test-no-failover.js:
 	`--no-failover` is honoured by every switch point (provider cooling,
 	sibling, auto skip, standby, failover, provider fallback); before, only
@@ -140,25 +248,6 @@
 	`auto`, a model the exploration or the gateway's refusal flags is asked
 	without `tools`; failover stays on native models.
 
-	* lib/boot/start.js (bootStart): the status line shows the session
-	name again (`⇄ phalanx`); `control` was read from runtime once at boot,
-	before the socket opened, so it stayed null. Read at draw time.
-
-	* lib/boot/repl.js, models.js, approvals.js, state.js: the same stale
-	copy of `control` (the socket opens last, in bootRepl); read from
-	runtime at use. Output, ready, failover and model events now reach
-	phalanx-ctl and the web, and a restart closes the old socket, so the
-	new process keeps the session name instead of `-2`.
-
-	* ctl.js, lib/agent/control-socket.js (submitOf), lib/agent/start-control.js,
-	doc/MODALITIES.md, tests/test-submit.js: `phalanx-ctl send --attach|--image|
-	--audio FILE LINE` attaches images and audio to a prompt over the control
-	socket (a `submit` message with file paths).
-
-	* doc/TURN-DATA.md: new; every field of turns.jsonl, what is not recorded,
-	the limits of the data, and how to use it (rating, routing, profiles,
-	limits, loops, before/after, decision rules for the fit).
-	* doc/ARCHITECTURE.md, TODO.md (F8): pointers.
 	* lib/boot/start.js (bootStart): the status line shows the session
 	name again (`⇄ phalanx`); `control` was read from runtime once at boot,
 	before the socket opened, so it stayed null. Read at draw time.
