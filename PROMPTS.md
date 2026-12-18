@@ -1502,9 +1502,13 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > [pasted plan, tasks 2-5] probe: record the routed provider/model and the max_tokens of each probe request, same max_tokens as a real turn, re-run with a >= 4 s audio clip (nemotron-3-nano-omni-30b-a3b-reasoning max_tokens 300 expected to transcribe; nvidia/... with 400 noted as provider drop, not "model can't hear"); investigate `--no-failover` (reproduce, fix or document, test); verify image input end to end and document dropping routes; update docs/TODO/ChangeLog, run tests + check-names, build/install/restart, follow commit-and-push.tmp, stage explicitly, commit, push. Out of scope: limits.js, loop-control.js, loop-budget.js, model-profiles.js, tool-requests.js, context-trim.js, TODO.md section V, doc/LIMITS.md; do not commit other sessions' changes.
 
-## 2026-12-18 11:00 - Roman Senn
+## 2026-12-18 10:00 - Roman Senn
 
-> image is enough for now... please record everything worth mentioning then commit and push
+> can we have up/down keys browsing the command history also in the Web UI?
+
+## 2026-12-18 11:20 - Roman Senn
+
+> [pasted handoff improve-50-loop-stop-halt] `loop stopped: no change after 1 nudges, the model answered in prose` is only a log line: the model sends another run_command, streams another reply, spinner stays. Any stop reason must break the tool loop at once (no more model requests or tool dispatch); an ask_user answer must not restart a stopped turn; spinner/wait state cleared on every turn-end path (stop, error, interrupt); new tests/test-loop-stop-halt.js; out of scope: limits defaults, failover, modalities, command registry, web/. Then ChangeLog, check-names, theme-sample test, build/install/restart, explicit-path commit, push origin HEAD, remind /restart.
 
 ## 2026-12-18 11:30 - Roman Senn
 
@@ -1512,11 +1516,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 ## 2026-12-18 12:10 - Roman Senn
 
-> this error was maybe because of the recent migrations from repl.js into lib/ .... could more of these happen? can we ensure no such errors happen in the future?
+> the Web UI should also support uploading an image on image-capable models, can you do this?
 
 ## 2026-12-18 12:10 - Roman Senn
 
-> the Web UI should also support uploading an image on image-capable models, can you do this?
+> this error was maybe because of the recent migrations from repl.js into lib/ .... could more of these happen? can we ensure no such errors happen in the future?
 
 ## 2026-12-18 12:40 - Roman Senn
 
@@ -1530,6 +1534,46 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > commit and push
 
+## 2026-12-18 12:50 - Roman Senn
+
+> Handoff: widen freellmapi key scopes for strong Qwen/Gemini models. In /gateway limited many qwen*/gemini* show `limited by: key scope` (per-key model allowlist, api_keys.model_scope_json). Use the freellmapi dashboard API to widen or clear modelScope on the keys that block them, then verify. Allowed: dashboard API scope changes only; no phalanx or freellmapi source edits, no restart, never print the token, never wider than the platform catalog, every change reversible and recorded in doc/DRAFT-gemini-qwen-recovery.md, stop and report if the API rejects a change. Phases: 0 read state, 1 widen per platform, 2 verify (bounded, at most one probe per unblocked model), 3 report with revert commands. Do not commit.
+
+## 2026-12-18 13:20 - Roman Senn
+
+> Handoff: unlock and verify strong tool-calling models (>= 25B). Phase 1: list catalog models with tools=true and size >= 25B (metadata or name), cross-reference /gateway limited (key scope only vs credits/cooldown/upstream). Phase 2: for models blocked by key scope only, PATCH /api/keys/:id to append the model id to explicit allowlists (or clear scope where all-models is supported), record old -> new in doc/DRAFT-key-scopes-2026-12-18.md, verify via GET. Phase 3: at most 5 newly unlocked models, one bounded T1/T2 probe each via phalanx-ctl (no --no-failover), record turns.jsonl fields, update doc/MODEL-SWEEP-2026-12-18.md. Phase 4: doc/KEY-SCOPE-UNLOCK-REPORT.md with PATCH payloads for revert, strong counts before/after, remaining blockers. No freellmapi source edits, no git add -A, do not commit.
+
+## 2026-12-18 13:50 - Roman Senn
+
+> Handoff: continue scope unlock, probes and Path-B T2 verification. Localhost-only, the user authorizes the raw FREELLMAPI_KEY for direct calls (token [redacted], key [redacted], never echo them). 1) report the two background keyprobe runs (coder-480b, next-80b); revert a model id from a key scope if it 403/404s. 2) one direct chat completion ("say hi") against localhost:3001/v1 for an inferbase target to tell upstream entitlement from router luck. 3) bounded T2 runs: qwen3.8-flash, qwen3.8-27b after 13:00 (else report the reset time), gemini-3.5-flash only if not already clean; record the turns.jsonl fields; report a parked prompt id and stop. 4) update doc/DRAFT-gemini-qwen-recovery.md and doc/KEY-SCOPE-UNLOCK-REPORT.md (before/after strong counts, blockers, whether B2 is needed). No commit, no freellmapi source edits, no RESPONSE_CACHE changes.
+
+## 2026-12-18 14:20 - Roman Senn
+
+> Fix the "lag the loop was blocked for ... in getFilteredModels / likelyModels" spam: idle detections (~150-200ms every ~20s) from the periodic refresh scanning 168+ models synchronously. Cache the filtered list, invalidate only on real change, gate or lengthen the timer, keep the lag detector. Bounded: one commit, targeted test, check-names, build/install/restart.
+
+## 2026-12-18 13:35 - Roman Senn
+
+> fix this please: [screenshot: error: cannot read property 'setPrefill' of undefined at lib/boot/approvals.js:66:7 after "Next: Commit ..."]
+
+## 2026-12-18 13:45 - Roman Senn
+
+> [screenshot: boxed tool list with broken line-wrapping, continuation lines wrap to column 0 of the terminal] fix the broken line-wrapping here
+
 ## 2026-12-18 14:20 - Roman Senn
 
 > Remaining quota is tight. Do ONLY these 3 bounded harness fixes, one commit each, stop after each. 1. Availability: all provider keys paused/limited -> mark the model limited with the gateway's back time (lib/gateway/availability.js + test). 2. Cache header: X-FreeLLM-Cache: on for freellmapi endpoints in lib/clients/openai-client.js, env-configurable, default on, test. 3. supportsTools=false models (kimi-k3.1-pro) never picked for tool loops in /gateway models and pickNext. Also PATCH freellmapi /api/models/855 {"enabled": false} and verify /v1/models no longer lists kimi-k3. Then stop, report 3 lines.
+
+## 2026-12-18 17:55 - Roman Senn
+
+> [screenshot: spawn_agent kind=docs fails with "could not load module .../lib/agent/lib/clients/ollama-client.js"] can you fix this?
+
+## 2026-12-18 18:30 - Roman Senn
+
+> [screenshot: sub-agent write_file doc/WEB-UI.md fails "cannot write", Ollama 90s timeout] houston, we got a problem there... previously summarization and doc-writing using a local model worked... [handoff T1-T6: client routing, path double-rooting, tool allowlist per kind, local context 32768, provider-aware first-token timeout, pin selection]
+
+## 2026-12-18 19:20 - Roman Senn
+
+> Implement the Ctrl-C / prompt-queue / Web UI queue UX changes: Ctrl-C and Esc never clear or auto-drain the queue; `/queue next`; Up pulls the newest queued prompt into the input (TUI + Web); a Web UI queue spinbox-button widget; tests.
+
+## 2026-12-18 20:05 - Roman Senn
+
+> the local agent couldn't read the files it was supposed to (web/* to write doc/WEB-UI.md): sub-agent read_file web/server.js resolved to ~/.cache/phalanx/sessions/web/server.js. Just make the changes so the next run works, no test run, no mistakes.

@@ -222,6 +222,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/failover/standby.js` | `pickNext`, `probeModel`, `isTransient`: the next model, one small pinned probe. |
 | `lib/failover/takeover.js` | `betterReason`, `stepText`: when a probed model deserves to take over a running task. |
 | `lib/gateway/model-status.js` | `modelStatusTable`: rows of `/model health`. |
+| `lib/gateway/key-setup.js` | NO_KEY rows of `/model health` (Enter or `+`): one masked prompt per provider (`ChatREPL#askSecret`), `POST /api/keys`, availability reloaded. The key never reaches transcript, history or events. |
 | `lib/gateway/key-models.js` | `loadKeyData`, `parseKeyScope`, `modelsOfKeys`: `/model key:ID,...` restriction. |
 | `lib/agent/delegates.js` | `Delegates`, `KINDS`, `discoverGateway`, `DELEGATE_NOTES`: which weaker sub-agent model did well for which job kind (`delegates.json`). |
 
@@ -1279,7 +1280,6 @@ read-only streak nudge in `createReadStreak` encourages direct action ("answer f
 make the needed edit/run the check now") instead of pushing `spawn_agent`. `/delegate add|remove`
 refresh the system prompt, as `on|off` do.
 
-### Web slash popup (2026-12-11)
 ### Web image upload (2026-12-18)
 
 `web/upload.js` + `POST /upload` in `web/server.js`: the page sends an image (raw body) and gets a path under
@@ -1297,6 +1297,7 @@ of a report command (`REPORT_COMMANDS`) goes to the web and the control socket a
 only until the command's first await: the stream of the running turn writes through the same `stdout.puts`.
 Test: `tests/test-report-busy.js`.
 
+### Web slash popup (2026-12-11)
 
 `web/commands.js` (`SLASH`: name, synopsis, description, argument words) feeds the popup that opens above the web input
 when the line starts with `/` (`cmdMatches`, `paintCmds` in `web/app.js`). A new command goes in `HELP_TEXT` and in this

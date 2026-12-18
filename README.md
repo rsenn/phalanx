@@ -915,7 +915,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 
 | Keys | What it does |
 | --- | --- |
-| `Esc`, `Ctrl-C` | cancel the running request; Esc ×3 or Ctrl-C ×2 within 2 s (or `/stop`) stops the whole loop and clears the queue (a lone Esc with nothing running is ignored) |
+| `Esc`, `Ctrl-C` | cancel the running request; Esc ×3 or Ctrl-C ×2 within 2 s (or `/stop`) stops the whole loop; queued prompts stay until the next prompt, `/queue next` or `/queue clear` (a lone Esc with nothing running is ignored) |
 | `Down` | on an empty prompt while a shell job runs, open the shell jobs panel (`/bg`): ↑/↓ select, Enter details, ← back, `x` stops, Esc/Space close |
 | `Esc Esc` | on an empty line, quit |
 | `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request; on an empty line it sends the whole queue |
@@ -977,7 +977,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Shift-↑↓/PgUp/PgDn/Home/End`, `J`, `K` | lists with rows: mark a range from where it started (also in a filter) |
 | `Space`, `a`, `Ctrl-A`, `c` | lists with rows: mark the row, mark all visible rows, clear the marks |
 | `Click`, `Shift/Ctrl-click`, `drag` | lists with rows: cursor to the row, extend the range, toggle the row, mark a range |
-| `Enter`, `e` | /model health: use the marked models, explore them again |
+| `Enter`, `e`, `+` | /model health: use the marked models, explore them again, add a key for the NO_KEY ones (Enter does it for them too) |
 | `←`, `→`, `f`, `/` | lists with rows: focus a column header; typing filters the rows on that column |
 
 #### Session browser (/sessions)
@@ -1499,7 +1499,7 @@ end to end.
 - Enter while the model works queues the prompt (`/queue` lists the queue,
   `/queue drop N` and `/queue clear` remove entries; the status line shows `N
   queued`). `/queue flush` cancels the running request and sends all queued
-  prompts now, in order; `/queue pick N` sends only number N and keeps the
+  prompts now, in order; `/queue next` sends the front prompt now (Ctrl-C and Esc keep the queue; Up at an empty prompt pulls the newest back); `/queue pick N` sends only number N and keeps the
   rest queued. Ctrl-X Ctrl-S sends the typed prompt now (it goes first, the
   running request is cancelled, the queue follows); on an empty line it does
   what `/queue flush` does. The queue lives in memory only: it is not saved

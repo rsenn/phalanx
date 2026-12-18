@@ -61,3 +61,10 @@ by `nvidia/...`, which drops it silently ("No audio content provided."). Both an
 only hint. Wish: a per-route capability (`input_audio`, `image_url`) in `/v1/models` or the dashboard, and routing a
 request that carries such a part only to routes that declare it; else a 4xx for a route that cannot take the part.
 Details and the probe: `doc/MODALITIES.md`.
+
+## 4.3 Platform choice for qwen3-7-max is gateway-side (2026-12-18)
+
+The route table offers only `blaze/free/qwen3.7-max` (503) for this name; inferbase's id is
+`qwen3-7-max` on another catalog entry. A key-scope widening did not change the pick. phalanx
+`inKeyScope` filters model ids only and cannot steer the platform. Wish: when a route answers 5xx,
+try the next route of the same logical model, and merge the catalog entries that share a display name.
