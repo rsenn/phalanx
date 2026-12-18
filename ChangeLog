@@ -1,5 +1,10 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/availability.js (recordLocalFailure): a 429 "keys are
+	paused" blocks the model until the gateway's retryAtMs, not for one
+	minute; /gateway models no longer shows it ready meanwhile.
+	* tests/test-availability-paused.js: new.
+
 	* lib/tui/session-ui.js (reportBusy, emitReport): a report command run
 	while a turn streams (/queue list, /status) now reaches the web
 	Monitor and the control socket as a panel; it printed plain text in
