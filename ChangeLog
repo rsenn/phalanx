@@ -1,5 +1,12 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/standby.js (pickNext): a gateway row with
+	supportsTools=false is never picked, as the /v1/models path
+	already did.
+	* tests/test-pick-next-tools.js: new.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/gateway/gateway-headers.js (gatewayHeadersFor): requests to a
 	freellmapi send X-FreeLLM-Cache: on; PHALANX_FREELLM_CACHE=off
 	turns it off.
