@@ -9,7 +9,7 @@ const check = (what, ok) => {
   if(!ok) throw new Error(`test-delegates: ${what}`);
 };
 
-check('the optional note mentions spawn_agent as an option', /spawn_agent/.test(DELEGATE_NOTES) && /optional/.test(DELEGATE_NOTES));
+check('the delegate note mentions spawn_agent as an option', /spawn_agent/.test(DELEGATE_NOTES) && /smallest reversible hook/.test(DELEGATE_NOTES));
 
 const path = `/tmp/test-delegates-${Date.now()}.json`;
 

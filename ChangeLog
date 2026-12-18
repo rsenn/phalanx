@@ -1,5 +1,25 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (handleCmd, JS_NOW): /js runs at once beside a
+	running turn, like the other instant commands: no queue, no cancel.
+	* lib/commands/project.js (cmdJs, evalCaptured, compactJs): /js prints
+	one ANSI-free line (190 chars), keeps the last result; "/js view" and
+	big results open the pager, "/js copy" copies it.
+	* lib/commands/index.js: a bare /js reaches cmdJs (usage line).
+	* lib/attach/clipboard.js (pickClipboardTool): wl-copy only with
+	WAYLAND_DISPLAY set; on X11 xclip is used.
+	* lib/agent/delegates.js (DELEGATE_NOTES), lib/agent/model-profiles.js
+	(WORK_STYLE, YIELD_NOTE): one rule (seam, smallest hook, edit, one
+	check, stop); "delegation is optional" is gone.
+	* lib/agent/state.js (subAgentPrompt), lib/agent/spawn-agent.js: a
+	sub-agent prompt drops the delegation and yield notes; the fallback
+	uses formatSystemPrompt(opts.root).
+	* lib/agent/tool-loop.js (streak.round): read withdrawal needs
+	!opts.agentId.
+	* tests/test-delegates.js: checks the new note wording.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/INDEX.md, web/INDEX.md: new; compact file maps (task to files,
 	key files with line counts) so a weak local model finds code cheaply.
 	* lib/agent/delegate-tools.js (READ): a sub-agent may use outline.
