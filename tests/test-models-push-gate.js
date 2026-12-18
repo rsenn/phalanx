@@ -1,0 +1,22 @@
+/* test-models-push-gate.js: the web model rows are rebuilt only when an input moved */
+import { modelsPushGate } from '../lib/agent/models-push-key.js';
+import { runtime } from '../lib/session/runtime.js';
+
+const check = (what, ok) => {
+  if(!ok) throw new Error(`test-models-push-gate: ${what}`);
+};
+const list = () => [{ name: 'a', available: true, status: 'ok' }, { name: 'b', available: true, status: 'ok' }];
+
+runtime.availability = { at: 1 };
+const g = modelsPushGate(1000);
+check('first call is stale', g.stale(list(), 'x', 0) === true);
+check('same inputs, fresh list objects: not stale', g.stale(list(), 'x', 500) === false);
+check('model flag changed: stale', g.stale([{ name: 'a', available: false }, { name: 'b', available: true, status: 'ok' }], 'x', 600) === true);
+check('current model changed: stale', g.stale(list(), 'y', 700) === true);
+check('maxAge passed: stale', g.stale(list(), 'y', 1800) === true);
+check('right after: not stale', g.stale(list(), 'y', 1900) === false);
+runtime.availability = { at: 2 };
+check('gateway refresh (new availability): stale', g.stale(list(), 'y', 2000) === true);
+g.reset();
+check('reset: stale', g.stale(list(), 'y', 2001) === true);
+console.log('test-models-push-gate: ok');
