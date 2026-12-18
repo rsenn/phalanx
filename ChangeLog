@@ -1,5 +1,13 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/gateway-headers.js (gatewayHeadersFor): requests to a
+	freellmapi send X-FreeLLM-Cache: on; PHALANX_FREELLM_CACHE=off
+	turns it off.
+	* lib/boot/state.js (bootSessionState): gatewayHeaders uses it.
+	* tests/test-gateway-headers.js: new.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/gateway/availability.js (recordLocalFailure): "N keys are
 	paused" without a status or retryAtMs still limits the model, back
 	from "first back in ~8h" in the text.
