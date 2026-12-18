@@ -1,5 +1,9 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/MODEL-SWEEP-2026-12-18.md: new; model sweep batch 1 (3 of 8 models
+	attempted, only qwen3.8-27b measured; both Gemini models failed upstream),
+	turn rows, failovers, harness findings, what is pending.
+
 	* TODO.md (Y11), doc/ARCHITECTURE.md (gotchas): what is open after the
 	tool modes and the multimodal test (audio route, agnes array content,
 	emulated rounds not run live); two gotchas: boot phases copying a runtime
