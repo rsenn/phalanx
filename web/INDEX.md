@@ -1,0 +1,13 @@
+# web/ index (read this first; paths relative to repo root)
+server.js 738 — HTTP+WS proxy; /login /upload /quota.json /ws; session scan/attach/follow; Shell harness LLM proxy
+app.js 2359 — console client: ws dispatch, rendering, completion, uploads, queue, telemetry, reconnect, update check
+console.html — console DOM: 3 panes, modal, input bar, right tabs
+login.html — token login form (POST /login JSON {token,path})
+index.html — Shell harness demo UI (trace / AST / execution)
+auth.js — COOKIE=phalanx_auth, parseCookies, safeEqual, cookiePath, randomToken, loadToken
+upload.js — MAX_IMAGE=5MiB, uploadDir, safeName, saveUpload, isUpload
+history.js — HISTORY_KEEP=200, LOG_KEEP=400, TEXT_MAX=20000, FRAME_MAX=1500000, loadHistory
+commands.js — SLASH completion table
+sw.js — service worker cache phalanx-shell-4
+manifest.webmanifest — PWA manifest
+style.css — styles

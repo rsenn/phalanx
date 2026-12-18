@@ -1,5 +1,14 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/INDEX.md, web/INDEX.md: new; compact file maps (task to files,
+	key files with line counts) so a weak local model finds code cheaply.
+	* lib/agent/delegate-tools.js (READ): a sub-agent may use outline.
+	* lib/agent/spawn-agent.js (spawnAgentRun): the READ-ONLY text follows
+	read_only, not the tool count, and names outline.
+	* lib/agent/state.js (systemNotes, DOCS_BRIEF): the system prompt and
+	the docs brief point at lib/INDEX.md and web/INDEX.md; isDefaultSystem
+	still recognises the prompt with the new note.
+
 	* lib/clients/ollama-client.js (chatStream): the stream is decoded
 	with a streaming TextDecoder, so a UTF-8 character split across
 	chunks is not mangled.
