@@ -1505,3 +1505,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-18 11:00 - Roman Senn
 
 > image is enough for now... please record everything worth mentioning then commit and push
+
+## 2026-12-18 11:30 - Roman Senn
+
+> [pasted task] Guide the running phalanx session through phalanx-ctl and monitor a bounded model usefulness sweep (batch 1: 8 stratified ready models x 2 tasks: T1 read-only "where is /limits implemented", T2 small real edit in tests/test-tool-mode.js). Do not run models inside the Claude session; use phalanx-ctl send/monitor; /stop spiralling models; afterwards turn-stats + jq on ~/.cache/phalanx/turns.jsonl; write doc/MODEL-SWEEP-2026-12-18.md (useful coding models, weak models to demote, dark horses). Do not change limits/rating/breaker thresholds, do not edit freellmapi, do not commit .tmp/local state; explicit-path staging, push origin HEAD.
+
+## 2026-12-18 12:10 - Roman Senn
+
+> this error was maybe because of the recent migrations from repl.js into lib/ .... could more of these happen? can we ensure no such errors happen in the future?

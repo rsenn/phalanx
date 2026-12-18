@@ -23,9 +23,12 @@
  *                                             it parses, else a string; exits 0 once acknowledged
  *   phalanx-ctl [-s SESSION] asks        list the approvals and questions the session waits on
  *                                             (promptId, kind, title, options)
- *   phalanx-ctl [-s SESSION] reply ID ANSWER   answer one: a number picks that option (1st = 0), any other
- *                                             text answers an ask_user question; exit 0 once it is
- *                                             settled, 1 when it was refused (already answered...)
+ *   phalanx-ctl [-s SESSION] reply ID ANSWER   answer one explicitly (nothing answers by itself): an index
+ *                                             (1st option = 0, as `asks` prints), or the option text (exact,
+ *                                             else a unique prefix); an ask_user prompt takes any text; exit 0
+ *                                             once settled, 1 for an unknown ID, a bad answer or a prompt
+ *                                             already answered. `send` and `steer` print the open prompt
+ *                                             (ID, options) on stderr before they exit 3
  *
  *   phalanx-ctl [-s SESSION] send --attach FILE LINE   also attach an image (.png .jpg .webp .gif) or audio
  *                                             (.wav .mp3) file; --image and --audio are the same, repeatable
@@ -45,6 +48,7 @@ import { TextDecoder } from "textcode";
 import { clearTimeout, realpath, setReadHandler, setTimeout, sleep } from "quickjs:os";
 import { AF_UNIX, SOCK_STREAM, SockAddr, Socket } from "sockets";
 import { killSession, listSessions, unixAddr } from "./lib/agent/control-socket.js";
+import { resolveAnswer } from "./lib/agent/ask-answer.js";
 
 function fail(msg, code = 1) {
   stderr.puts(`phalanx-ctl: ${msg}\n`);
@@ -211,11 +215,9 @@ const handle = ev => {
         sent = true;
       }
       if(cmd === "ping") sock.send(JSON.stringify({ type: "ping", payload: pingPayload() }) + "\n");
-      if(cmd === "reply") {
-        const [promptId, ...a] = words,
-          text = a.join(" ");
-        sock.send(`${JSON.stringify({ type: "ask_reply", promptId, choice: /^\d+$/.test(text) ? +text : undefined, text, by: "ctl" })}\n`);
-      }
+      /* reply waits for the ask_open of its prompt (a late client is sent the open ones at once) */
+      if(cmd === "reply")
+        setTimeout(() => fail(`${words[0]}: not pending (phalanx-ctl asks lists the open prompts)`), 2000);
       if(cmd === "asks")
         setTimeout(() => {
           if(!asked && !json) stdout.puts("(no open prompts)\n");
@@ -226,6 +228,14 @@ const handle = ev => {
     case "ask_open":
       asked = true;
       if(!json && (cmd === "asks" || cmd === "watch" || cmd === "monitor")) stdout.puts(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(" | ")}\n`);
+      /* send/steer: the question and how to answer it, on stderr before exit 3 */
+      if(!json && (cmd === "send" || cmd === "steer") && accepted)
+        stderr.puts(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(" | ")}\n  answer: phalanx-ctl reply ${ev.promptId} <index or option text>\n`);
+      if(cmd === "reply" && ev.promptId === words[0]) {
+        const r = resolveAnswer(ev, words.slice(1).join(" "));
+        if(r.error) fail(`${ev.promptId}: ${r.error}`);
+        sock.send(`${JSON.stringify({ type: "ask_reply", promptId: ev.promptId, ...r, by: "ctl" })}\n`);
+      }
       break;
     case "ask_resolved":
       if(!json && (cmd === "watch" || cmd === "monitor" || cmd === "reply")) stdout.puts(`> ${ev.promptId} answered by ${ev.by}: ${ev.choice ?? ev.text}\n`);
@@ -252,7 +262,8 @@ const handle = ev => {
       if((cmd === "send" || cmd === "steer") && accepted) {
         stdout.flush();
         stderr.puts(`\nphalanx-ctl: session waits for the user at the terminal (${ev.kind}): ${ev.text}\n`);
-        exit(3);
+        /* a moment, so the ask_open that follows is printed with its ID */
+        setTimeout(() => exit(3), 300);
       }
       break;
     case "ready":

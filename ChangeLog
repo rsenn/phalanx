@@ -1,5 +1,20 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* ctl.js (reply, ask_open): `reply ID ANSWER` takes an index or the
+	option text (exact or unique prefix) and waits for the prompt; an
+	unknown ID, a bad answer or an answered prompt exits 1. send and
+	steer print the open prompt (ID, options) on stderr before exit 3
+	(a short wait after `waiting` so the ask_open arrives). Nothing
+	answers by itself.
+	* lib/agent/ask-answer.js (resolveAnswer): new; operator text to the
+	reply of an open prompt.
+	* tests/test-ask-answer.js: new; harness prompt replies 0/1/2 and
+	text, invalid answers, ask_user text, no-reply decline.
+	* BUGS: prefillhook-repl-undefined, false-nudge-after-answer-only-reply,
+	model-switch-does-not-pin-under-failover (found by the model sweep).
+	* TODO.md: Y13 (model sweep rerun with --no-failover), the check-scopes
+	line of the pre-commit checks.
+
 	* doc/MODEL-SWEEP-2026-12-18.md: new; model sweep batch 1 (3 of 8 models
 	attempted, only qwen3.8-27b measured; both Gemini models failed upstream),
 	turn rows, failovers, harness findings, what is pending.

@@ -20,6 +20,8 @@ health work in `doc/HEALTH-EXPERIMENTS.md`, the gateway wishes in `doc/GATEWAY-P
 
 Checks before a commit: `for t in tests/test-*.js; do qjsm $t >/dev/null 2>&1 || echo FAIL $t; done` and
 `node --expose-internals check-names.cjs repl.js $(find lib -name '*.js')` (undeclared and doubly declared names).
+`node --expose-internals check-scopes.cjs repl.js ctl.js $(find lib tools -name '*.js')` (a name used outside the scope that declares it;
+`tests/test-check-scopes.js` runs it).
 `tests/test-theme-sample.js` skips itself when stdout is not a tty (the loop counts that as a pass): run it as
 `script -qec "qjsm tests/test-theme-sample.js" /dev/null`. Install: `cmake -S . -B build && cmake --install build` (alone,
 `--install` copies a STALE tree: the installed files are rewritten at configure time), then `/restart`. Experiment rule:
@@ -27,6 +29,15 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Y13 Model sweep batch 1, 2026-12-18** (INCOMPLETE; report `doc/MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b was
+  measured (T1 correct, T2 passes); both Gemini models failed upstream and failover hid it. Open, in order: (1) start the
+  session again with `--no-failover`; (2) run gemini-flash, agnes-2.5-flash, nemotron-3-ultra-550b-a55b, qwen3.8-flash,
+  gemini-3.1-flash-lite, then the two Gemini models when their routes are back, T1 and T2 per model, answering the
+  harness prompt with `phalanx-ctl reply ID "Yes, this edit"` (never "whole session" unasked); (3) read each row's
+  `models`, not `requested`; (4) update the report: useful, demote, dark horses. No limits/rating/breaker changes, no
+  freellmapi edits. Defects found are in `BUGS` (prefillhook-repl-undefined, false-nudge-after-answer-only-reply,
+  model-switch-does-not-pin-under-failover). `lib/boot/approvals.js` and other boot modules that destructure `runtime`
+  at load time may hold the same bug as `prefillHook`: check them.
 - **Y11 Tool modes + multimodal test, 2026-12-17** (image part DONE, audio parked 2026-12-18; design `doc/TOOL-MODES.md`,
   `doc/MODALITIES.md`): built and pushed: `/tools auto|on|off|emulated|probe`, `phalanx-ctl send --attach|--image|--audio`,
   `--no-failover` at every switch point, the route-aware modality probe, the stale-`control` boot fix. Image verified on
