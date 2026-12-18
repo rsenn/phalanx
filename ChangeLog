@@ -1,5 +1,14 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/availability.js (recordLocalFailure): "N keys are
+	paused" without a status or retryAtMs still limits the model, back
+	from "first back in ~8h" in the text.
+	* lib/gateway/exploration.js (explore): a probe that hit paused
+	keys marks the model limited.
+	* tests/test-availability-paused.js: covers the text-only case.
+
+2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/gateway/availability.js (recordLocalFailure): a 429 "keys are
 	paused" blocks the model until the gateway's retryAtMs, not for one
 	minute; /gateway models no longer shows it ready meanwhile.

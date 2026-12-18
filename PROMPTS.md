@@ -1529,3 +1529,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-18 13:30 - Roman Senn
 
 > commit and push
+
+## 2026-12-18 14:20 - Roman Senn
+
+> Remaining quota is tight. Do ONLY these 3 bounded harness fixes, one commit each, stop after each. 1. Availability: all provider keys paused/limited -> mark the model limited with the gateway's back time (lib/gateway/availability.js + test). 2. Cache header: X-FreeLLM-Cache: on for freellmapi endpoints in lib/clients/openai-client.js, env-configurable, default on, test. 3. supportsTools=false models (kimi-k3.1-pro) never picked for tool loops in /gateway models and pickNext. Also PATCH freellmapi /api/models/855 {"enabled": false} and verify /v1/models no longer lists kimi-k3. Then stop, report 3 lines.
