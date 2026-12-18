@@ -8,6 +8,7 @@
  */
 import fs from "fs";
 import { loadHistory } from "./history.js";
+import { MAX_IMAGE, uploadDir, saveUpload, isUpload } from "./upload.js";
 import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken } from "./auth.js";
 
 const USAGE = `usage: server.js [options]
@@ -593,7 +594,7 @@ function askReply(ws, id, msg) {
 }
 
 /* a session takes one line per message: inner newlines become spaces, as ctl.js does */
-function input(ws, id, data) {
+function input(ws, id, data, files = []) {
   const st = ws.data;
   const line = data.trim();
 
@@ -607,6 +608,11 @@ function input(ws, id, data) {
   const sock = st.socks.get(id);
 
   if(!sock) return tell(ws, id, { type: "output", data: "[not attached: pick the session again]\n" });
+
+  /* images: the session reads the saved files and puts [Image #N] labels in the line (same as phalanx-ctl send --attach) */
+  const own = (Array.isArray(files) ? files : []).filter(f => isUpload(uploadDir(), f)).slice(0, 8);
+
+  if(own.length && !line.startsWith("/")) return void sock.write(`${JSON.stringify({ type: "submit", line: line.replaceAll("\n", " "), files: own })}\n`);
 
   sock.write(`${data.replace(/\n+$/, "").replaceAll("\n", " ")}\n`);
 }
@@ -640,6 +646,18 @@ async function login(req) {
   return new Response("ok", { headers: { "set-cookie": `${COOKIE}=${token}; Path=${cookiePath(body.path)}; Max-Age=31536000; HttpOnly; SameSite=Strict${secure}` } });
 }
 
+async function upload(req) {
+  const name = new URL(req.url).searchParams.get("name") ?? "";
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+
+  if(+(req.headers.get("content-length") ?? 0) > MAX_IMAGE) return json({ error: `${name}: more than ${MAX_IMAGE >> 20} MB` }, 413);
+
+  const r = saveUpload(uploadDir(), name, new Uint8Array(await req.arrayBuffer()));
+
+  log("  upload", name, r.error ?? r.path);
+  return json(r, r.error ? 400 : 200);
+}
+
 const server = Bun.serve({
   port,
   hostname: host,
@@ -662,7 +680,7 @@ const server = Bun.serve({
       const id = String(msg.session_id ?? "");
 
       if(msg.type == "attach") attach(ws, id);
-      else if(msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data);
+      else if(msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data, msg.files);
       else if(msg.type == "ask_reply") askReply(ws, id, msg);
       else if(msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
       else if(msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
@@ -685,6 +703,9 @@ const server = Bun.serve({
       log("  401 (no valid cookie)");
       return path == "/" ? page("login.html", 401) : new Response("unauthorized", { status: 401 });
     }
+
+    /* POST /upload?name=pic.png, the raw image as body: saved for the next prompt; { path } or { error } */
+    if(req.method == "POST" && path == "/upload") return upload(req);
 
     if(path == "/ws")
       return srv.upgrade(req, { data: { socks: new Map(), mock: false, confirming: false, verbose: false, pending: new Map(), asking: new Set() } })

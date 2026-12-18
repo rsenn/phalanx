@@ -80,6 +80,22 @@ prompt. A refused file (unknown type, too large) is printed as a note and
 the rest still goes. Paths, not base64, on the wire: a 10 MB clip would
 be a 13 MB line.
 
+## Images from the web page (decided 2026-12-18)
+
+The web console attaches images the way `phalanx-ctl send --attach` does:
+- The clip button, paste and drop show only when the model in use has
+  `img` in its `/model` row (`caps`). Nothing else is offered.
+- Each file is POSTed (raw body) to `/upload?name=pic.png`: png jpg webp
+  gif, 5 MB. `web/server.js` saves it as
+  `$XDG_RUNTIME_DIR/phalanx/uploads/<id>-<name>`, answers `{path}` or
+  `{error}`, and removes files older than an hour on the next upload.
+- The input message then has `files: [path]`; the server keeps only paths
+  that are direct children of the uploads dir and writes
+  `{"type":"submit","line","files"}` to the session socket. From there it
+  is the ctl route (labels `[Image #N]`, the same limits and wire format).
+- Only on a line that is not a slash command; an image with no text is
+  allowed. Same machine as the session (phalanxd runs as the user).
+
 ## Capabilities column of /model health (decided 2026-12-10)
 
 - A `Capabilities` column after `Quota / Reset`: tags `img vid aud emb

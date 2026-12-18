@@ -29,6 +29,9 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Y14 Web image upload, follow-ups** (2026-12-18; the feature is done, `doc/MODALITIES.md` "Images from the web page"):
+  audio upload and a drop zone over the whole page are postponed. After a `/restart` check by hand: `/queue list` while a
+  turn runs shows a panel in the web Monitor; `/model OTHER` mid-turn answers from the image.
 - **Y13 Model sweep batch 1, 2026-12-18** (INCOMPLETE; report `doc/MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b was
   measured (T1 correct, T2 passes); both Gemini models failed upstream and failover hid it. Open, in order: (1) start the
   session again with `--no-failover`; (2) run gemini-flash, agnes-2.5-flash, nemotron-3-ultra-550b-a55b, qwen3.8-flash,

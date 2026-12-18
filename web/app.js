@@ -627,6 +627,7 @@ function paintSend(v) {
   $("send").disabled = !v;
   $("send").hidden = !text;
   $("stop").hidden = !busy || text;
+  paintAttach(v);
 }
 
 function activity(v, ev) {
@@ -1783,7 +1784,10 @@ function connect() {
           modelTiers.set(r.name, r.tier);
           modelTiers.set(r.name.split("/").pop(), r.tier);
         }
-        if(isShown(v)) renderRouting();
+        if(isShown(v)) {
+          renderRouting();
+          paintSend(v); // the image button follows the model in use
+        }
         break;
       case "theme":
         applyTheme(m.data.types ?? m.data, m.data.roles);
@@ -1876,9 +1880,14 @@ $("inputbar").onsubmit = e => {
     .map(l => l.trimEnd())
     .filter(l => l.trim());
 
-  if(!lines.length || !v) return;
+  const pics = (v?.pics ?? []).filter(p => p.path);
+
+  if((!lines.length && !pics.length) || !v) return;
+  if(v.pics?.some(p => !p.path && !p.error)) return; // an upload is still running: Send again in a moment
+  const files = seesImages(v) ? pics.map(p => p.path) : [];
+  const shots = seesImages(v) ? pics.map(p => p.url) : [];
   /* a pasted block of commands is one line each: each runs, or waits, on its own */
-  for(const text of lines) {
+  for(const text of lines.length ? lines : [""]) {
     if(/^\/ping(\s|$)/.test(text)) {
       /* out-of-band: the payload is JSON when it parses, else a string; the model never sees it */
       const raw = text.replace(/^\/ping\s*/, "");
@@ -1893,13 +1902,17 @@ $("inputbar").onsubmit = e => {
     }
 
     term(v, `> ${text}\n`);
-    const d = mon(v, "uprompt", promptHtml(esc(text)));
+    /* the images go with the first line that is not a command */
+    const mine = text.startsWith("/") ? [] : files.splice(0);
+    const seen = text.startsWith("/") ? [] : shots.splice(0);
+    const d = mon(v, "uprompt", promptHtml(esc(text)) + (seen.length ? `<div class="pimgs">${seen.map(u => `<img src="${u}">`).join("")}</div>` : ""));
 
     if(v.busy && !isInstant(text)) d.classList.add("queued");
     (v.sent ??= []).push(text.trim()); // shown again if a history reload rebuilds the transcript before the turn is saved
-    sendMsg({ type: "input", session_id: v.id, data: `${text}\n` });
+    sendMsg({ type: "input", session_id: v.id, data: `${text}\n`, ...(mine.length ? { files: mine } : {}) });
   }
   $("input").value = "";
+  v.pics = [];
   v.suggest = "";
   paintSuggest(v);
   paintSend(v);
@@ -1992,6 +2005,80 @@ $("cmdpop").onclick = e => {
   if(li) pickCmd(+li.dataset.i);
 };
 $("stop").onclick = () => {
+/* images for the next prompt: only when the model in use takes them (caps "img" of its /model row). Each file is
+   POSTed to /upload at once; the line then carries the saved paths and the session attaches them (doc/MODALITIES.md). */
+const seesImages = v => {
+  const m = v?.models;
+
+  return !!m?.rows?.find(r => r.name == m.current)?.caps?.includes("img");
+};
+
+function paintAttach(v) {
+  const ok = seesImages(v);
+  const pics = ok ? (v.pics ??= []) : [];
+
+  $("attach").hidden = !ok;
+  $("pics").hidden = !pics.length;
+  $("pics").innerHTML = pics.map((p, i) => `<div class="pic${p.path ? "" : p.error ? " bad" : " up"}" title="${esc(p.error ?? p.name)}"><img src="${p.url}"><b data-i="${i}">\u00d7</b></div>`).join("");
+}
+
+async function addPics(v, list) {
+  if(!v || !seesImages(v)) return;
+  const base = `${location.protocol}//${location.host}${location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`}`;
+
+  for(const f of list) {
+    if(!f.type.startsWith("image/")) continue;
+    const name = /\.(png|jpe?g|webp|gif)$/i.test(f.name) ? f.name : `pasted.${f.type.split("/")[1].replace("jpeg", "jpg")}`;
+    const p = { name, url: URL.createObjectURL(f) };
+
+    (v.pics ??= []).push(p);
+    paintAttach(v);
+    try {
+      const r = await (await fetch(new URL(`upload?name=${encodeURIComponent(name)}`, base), { method: "POST", body: f })).json();
+
+      if(r.path) p.path = r.path;
+      else p.error = r.error ?? "upload failed";
+    } catch(e) {
+      p.error = String(e.message ?? e);
+    }
+    if(isShown(v)) paintAttach(v);
+  }
+}
+
+$("attach").onclick = () => $("file").click();
+$("file").onchange = () => {
+  addPics(views.get(shown), [...$("file").files]);
+  $("file").value = "";
+};
+$("pics").onclick = e => {
+  const v = views.get(shown);
+  const b = e.target.closest("b[data-i]");
+
+  if(v && b) {
+    v.pics.splice(+b.dataset.i, 1);
+    paintAttach(v);
+  }
+};
+$("input").onpaste = e => {
+  const imgs = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith("image/"));
+
+  if(imgs.length && seesImages(views.get(shown))) {
+    e.preventDefault();
+    addPics(views.get(shown), imgs);
+  }
+};
+$("inputbar").ondragover = e => {
+  if(!seesImages(views.get(shown)) || ![...(e.dataTransfer?.types ?? [])].includes("Files")) return;
+  e.preventDefault();
+  $("inputbar").classList.add("drop");
+};
+$("inputbar").ondragleave = () => $("inputbar").classList.remove("drop");
+$("inputbar").ondrop = e => {
+  $("inputbar").classList.remove("drop");
+  if(!seesImages(views.get(shown))) return;
+  e.preventDefault();
+  addPics(views.get(shown), [...e.dataTransfer.files]);
+};
   const v = views.get(shown);
 
   if(v) sendMsg({ type: "input", session_id: v.id, data: "/stop\n" });

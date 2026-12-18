@@ -46,6 +46,9 @@
     </section>
     <form id="inputbar" autocomplete="off">
       <div id="cmdpop" hidden></div>
+      <div id="pics" hidden></div>
+      <button type="button" id="attach" hidden title="Attach an image (or paste / drop one)">&#128206;</button>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
       <textarea id="input" rows="1" placeholder="message or command"></textarea>
       <button type="button" id="stop" hidden>Stop</button>
       <button type="submit" id="send" disabled>Send</button>

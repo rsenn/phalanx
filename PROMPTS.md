@@ -1513,3 +1513,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-18 12:10 - Roman Senn
 
 > this error was maybe because of the recent migrations from repl.js into lib/ .... could more of these happen? can we ensure no such errors happen in the future?
+
+## 2026-12-18 12:10 - Roman Senn
+
+> the Web UI should also support uploading an image on image-capable models, can you do this?
+
+## 2026-12-18 12:40 - Roman Senn
+
+> /queue list doesn't show the repl in the Web UI (should be "no prompts queued")
+
+## 2026-12-18 13:05 - Roman Senn
+
+> do both, retry fix and queue list
+
+## 2026-12-18 13:30 - Roman Senn
+
+> commit and push

@@ -1,5 +1,33 @@
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (reportBusy, emitReport): a report command run
+	while a turn streams (/queue list, /status) now reaches the web
+	Monitor and the control socket as a panel; it printed plain text in
+	the TUI only. Only what the command prints before its first await is
+	captured, so the stream is not swallowed.
+	* lib/boot/repl.js (onImmediate): busy-time commands go through
+	reportBusy.
+	* tests/test-report-busy.js: new; panel, control output, TUI text,
+	late output and other lines untouched.
+	* lib/attach/attachments.js (AttachStore.restore), lib/agent/turn.js:
+	a turn that is dropped gives its images back to the store, so the
+	line sent again after /model while busy keeps its pictures; it went
+	out with the [Image #N] label and no data.
+	* tests/test-attachments.js: restore keeps the label and the counters.
+
+	* web/app.js (paintAttach, addPics): the web page can attach images
+	to a prompt when the model in use takes them (clip button, paste,
+	drop; thumbnails above the input and in the sent prompt). The input
+	message carries the saved paths as `files`.
+	* web/upload.js: new; POST /upload saves an image (png jpg webp gif,
+	5 MB) under $XDG_RUNTIME_DIR/phalanx/uploads, removed after an hour.
+	* web/server.js (upload, input): /upload route; an input with `files`
+	goes to the session as `submit` + `files`, as phalanx-ctl send --attach.
+	* web/console.html, web/style.css: clip button, thumbnails, drop mark.
+	* tests/test-web-upload.js: new; type and size checks, safe name, only
+	own uploads attachable, old ones pruned.
+	* doc/MODALITIES.md, doc/ARCHITECTURE.md: "Images from the web page".
+
 	* doc/PROPOSAL-gateway-hold.md: new; the freellmapi reasoning hold,
 	two options (B1 no early commit, B2 real cause in the final frame).
 

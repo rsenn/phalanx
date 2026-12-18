@@ -20,6 +20,13 @@ check('labels', [a, b, c], ['[Image #1]', '[Audio #1]', '[Image #2]']);
 check('take', st.take(`see ${c} and ${a} and ${a}, [Image #9]`).map(x => x.label), ['[Image #2]', '[Image #1]']);
 check('left', st.size, 1);
 
+/* a dropped turn gives its attachments back under the same labels; the counters go on */
+const got = st.take(`${b} again`);
+check('restore: taken', [got.length, st.size], [1, 0]);
+st.restore(got);
+check('restore: back', st.take(`${b}`).map(x => x.data), ['BBB']);
+check('restore: next label', st.add({ kind: 'image', mime: 'image/png', data: 'DDD' }), '[Image #3]');
+
 const at = [{ kind: 'image', mime: 'image/png', data: 'AAA', label: '[Image #1]' }, { kind: 'audio', mime: 'audio/mpeg', data: 'BBB', label: '[Audio #1]' }];
 check('openai', openaiParts('hi', at), [{ type: 'text', text: 'hi' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } }, { type: 'input_audio', input_audio: { data: 'BBB', format: 'mp3' } }]);
 check('gemini', geminiParts(at)[0], { inlineData: { mimeType: 'image/png', data: 'AAA' } });

@@ -1280,6 +1280,23 @@ make the needed edit/run the check now") instead of pushing `spawn_agent`. `/del
 refresh the system prompt, as `on|off` do.
 
 ### Web slash popup (2026-12-11)
+### Web image upload (2026-12-18)
+
+`web/upload.js` + `POST /upload` in `web/server.js`: the page sends an image (raw body) and gets a path under
+`$XDG_RUNTIME_DIR/phalanx/uploads`; the `input` message then carries `files`, and the server forwards `submit` + `files`
+to the session socket (`submitOf`, `openControl`), the route `phalanx-ctl send --attach` uses. The page offers it only
+when the model in use has `img` in its `/model` row (`seesImages` in `web/app.js`). Design: `doc/MODALITIES.md`,
+"Images from the web page". Gotcha: qjsm's `fs` default export has no `rmSync`; import it by name. Test: `tests/test-web-upload.js`.
+A turn that is dropped (interrupted, failed, `/model` while busy) gives its attachments back with `AttachStore.restore`,
+because the line runs again with the same `[Image #N]` labels and `take` would find nothing.
+
+### Report commands while a turn streams (2026-12-18)
+
+`onImmediate` (`lib/boot/repl.js`) runs a busy-time command through `reportBusy` (`lib/tui/session-ui.js`): the panel
+of a report command (`REPORT_COMMANDS`) goes to the web and the control socket as when idle. It captures `stdout.puts`
+only until the command's first await: the stream of the running turn writes through the same `stdout.puts`.
+Test: `tests/test-report-busy.js`.
+
 
 `web/commands.js` (`SLASH`: name, synopsis, description, argument words) feeds the popup that opens above the web input
 when the line starts with `/` (`cmdMatches`, `paintCmds` in `web/app.js`). A new command goes in `HELP_TEXT` and in this
