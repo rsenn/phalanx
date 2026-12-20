@@ -1,5 +1,16 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/run-command.js (env --default-signal=PIPE): when GNU env is
+	  available (probed once, falling back to the plain argv otherwise),
+	  the shell call is wrapped so QuickJS's inherited SIGPIPE handler
+	  no longer turns `cmd | head` into `write error: Broken pipe`
+	  gap noise; shellIsShish now checks the whole argv list.
+	* lib/shish-gaps.js (sigpipe): doc comment updated to reflect the
+	  mitigation; the kind is kept for historical rows.
+	* tests/test-shish-gaps.js: new.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/agent.js, lib/failover/compact-hook.js (lastCompact,
 	  compactReceipt): a bounded receipt of the last compaction (when,
 	  reason, the summarizer, how many older messages were cut,

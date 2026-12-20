@@ -262,8 +262,9 @@ Open decisions (the user):
 
 - **S1** harness records what the model uses and shish lacks (`lib/shish-gaps.js`, `~/.cache/phalanx/shish-gaps.jsonl`). The 7
   records left are `X: write error: Broken pipe` before `| head` (QuickJS ignores SIGPIPE, the child shell inherits it); the shish
-  half is task `pipe-1` in `~/Sources/shish/FIX.md`. OPEN here: run the shell as `env --default-signal=PIPE SHELL -c CMD` in
-  `lib/run-command.js` (probe GNU env 8.31+ once, fall back to the plain call), fix the comment in `lib/shish-gaps.js`, then read the file after a few days.
+  half is task `pipe-1` in `~/Sources/shish/FIX.md`. DONE 2026-12-21: `env --default-signal=PIPE` wrapping in `lib/run-command.js`
+  (probe once, fall back to plain argv), `shellIsShish` checks the whole argv, comment in `lib/shish-gaps.js` updated, `tests/test-shish-gaps.js` added.
+  OPEN: read the gaps file after a few days.
 - **S2** shish.wasm in-process / shell AST tools (built 2026-12-08): a live turn with a model calling `shell_execute_harness` under
   `--shell-ui`; y/n from the page; the exact blocked range; the visitor only blocks `rm -r /` and `/*` (nothing in `$(...)`/`eval`);
   later bind Wasmtime as a third backend and have shish ship an exnref or no-EH build (`~/Sources/quickjs/qjs-modules/doc/wasm-runtime-evaluation.md`);
