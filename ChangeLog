@@ -1,5 +1,16 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/agent.js, lib/failover/compact-hook.js (lastCompact,
+	  compactReceipt): a bounded receipt of the last compaction (when,
+	  reason, the summarizer, how many older messages were cut,
+	  before/after message and char counts, and a summary excerpt capped
+	  at 400 chars) is recorded in the agent state whenever compaction
+	  runs, without bloating the persisted session; lib/commands/view.js,
+	  lib/commands/index.js (/context compact) print the receipt and its
+	  excerpt, or a "no compaction yet" note; tests/test-compact-receipt.js
+	  covers the receipt and its capped excerpt.
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/loop-control.js (stopLine): new `final` flag (default
 	  round >= maxRounds - 1) gates the round-limit branch, so a grace
 	  round that ends the loop for repeats, stale or waste no longer
