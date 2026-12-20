@@ -34,12 +34,16 @@ const FAMILIES = [
   ["agnes", /agnes/i],
   ["nemotron-3-ultra", /nemotron-3-ultra/i],
 ];
+/* doubt, discovery and re-decision phrasing in assistant prose */
+const RUMINATION = /didn'?t expect|turns? out|on closer inspection|not (?:entirely |quite )?sure|re-?think|second thoughts?|let me (?:double[- ]check|re-?consider|reconsider)|before making (?:any )?changes|wait,|actually,|hmm/i;
+
 const SEVERITY = {
   interrupted: 5,
   "stop-gate": 5,
   nudge: 4,
   "noop-edit": 4,
   "read-only-streak": 4,
+  rumination: 3,
   "token-spike": 4,
   duplicate: 3,
   overlap: 3,
@@ -250,6 +254,9 @@ for(const cache of opt.caches) {
         if(m.role === "assistant") {
           t.rounds++;
           const calls = m.toolCalls ?? [];
+          const prose = text(m.content);
+          const rm = prose.match(RUMINATION);
+          if(rm) t.marks.push({ i, kind: "rumination", note: `"${clip(norm(prose.slice(Math.max(0, rm.index - 20))), 60)}"` });
           const onlyReads = calls.length > 0 && calls.every(tc => READ_TOOLS.has(tc.name));
           const writes = calls.some(tc => WRITE_TOOLS.has(tc.name));
 
@@ -392,7 +399,7 @@ for(const t of inScope) {
   for(const m of t.marks) t.kinds.set(m.kind, (t.kinds.get(m.kind) ?? 0) + 1);
 
   /* one failed command or one missing file is part of work; two, or any worse kind, is a problem */
-  const hard = [...t.kinds.keys()].filter(k => k !== "cmd-fail" && k !== "not-found" && k !== "big-output");
+  const hard = [...t.kinds.keys()].filter(k => k !== "cmd-fail" && k !== "not-found" && k !== "big-output" && k !== "rumination");
   t.bad = opt.re ? t.marks.length > 0 : hard.length > 0 || (t.kinds.get("cmd-fail") ?? 0) >= 2 || (t.kinds.get("not-found") ?? 0) >= 2 || (t.kinds.get("big-output") ?? 0) >= 1;
   t.score = t.marks.reduce((n, m) => n + (SEVERITY[m.kind] ?? 1), 0);
 }

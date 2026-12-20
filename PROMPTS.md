@@ -1589,3 +1589,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-18 20:45 - Roman Senn
 
 > Follow-up task: qwen3.5:9b tool call parsing EOF (presence_penalty 1.5 starves closing tool-call tokens): ollama-client per-call presencePenalty/think, default presence_penalty 0 with tools, diagnostic note on premature close; chat-round: do not retry the identical payload, mutate once; anti-stub guard for doc/WEB-UI.md writes; narrow tests only, print git diff.
+
+## 2026-12-20 00:10 - Roman Senn
+
+> Task 1: stop withdrawing native/emulated tools on final rounds (tool-loop.js, loop-control.js stopLine; or gate behind an opt-in flag). Task 2: READ_ONLY streak withdrawal warn-only unless withdrawReads. Task 3: agnes profile - raise stopGate and maxStale to harness defaults, keep readBytes/cmdBytes. (re-applied after the tree was reset)
+
+## 2026-12-20 00:40 - Roman Senn
+
+> Surgical Strike A (phalanx): add rumination phrase flagging to tools/triage.js and reset the live /clear request/token counter via a watermark (keep usage.jsonl append-only). Then run the narrowest tests, reinstall/restart phalanxd, stage only the scoped files, commit "feat(triage,ui): flag rumination and reset /clear counters" and push.

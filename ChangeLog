@@ -1,3 +1,25 @@
+2026-12-20  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tools/triage.js (RUMINATION, SEVERITY): assistant prose that shows
+	doubt or a re-decision ("turns out", "not sure", "let me double
+	check") is marked rumination, severity 3; it does not fail a turn
+	alone.
+	* lib/session/usage-stats.js (UsageStats.markCleared, live),
+	lib/commands/session.js (cmdClear), lib/tui/session-ui.js
+	(statusLinesNow): /clear sets a watermark; the status bar counts
+	requests and tokens since it, usage.jsonl and /usage stay whole.
+	* tests/test-clear-watermark.js: covers it.
+
+2026-12-19  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/tool-loop.js (runToolLoop), lib/agent/loop-control.js
+	(stopLine, createReadStreak), lib/agent/model-profiles.js (FAMILIES):
+	a final round keeps its tools for roundGrace extra rounds before they
+	are withdrawn (opts.withdrawTools withdraws at once); the read streak
+	only warns unless opts.withdrawReads; agnes uses the default stopGate
+	and maxStale.
+	* tests/test-loop-control.js, tests/test-loop-stop-halt.js: cover them.
+
 2026-12-18  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/agent/model-profiles.js (resolvePromptTier, SEAM_RULE,
