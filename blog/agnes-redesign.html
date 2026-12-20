@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Harness Becomes the Engineer — phalanx</title>
+<meta name="description" content="phalanx — Local AI coding harness: one tool loop, shared by human and model.. Phalanx runs AI coding agents locally against your repo: a shared tool surface, per-command approval gates, failover and a persistent session store.">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="has-sidebar" data-site="phalanx" data-root="../">
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="mark">$_</span> <span class="brand-name">phalanx</span></a>
+  <nav class="topnav">
+    <a href="../overview.html">Overview</a>
+    <a href="../docs/commands.html">Commands</a>
+    <a href="../blog/agnes-redesign.html">Blog</a>
+    <a href="https://github.com/rsenn/phalanx" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="themetoggle" type="button" aria-label="Toggle colour scheme">◐</button>
+</header>
+<div class="layout">
+<aside class="sidebar"><div class="navgroup"><h3>Start here</h3><ul><li><a href="../overview.html">Overview</a></li><li><a href="../architecture.html">Architecture</a></li></ul></div><div class="navgroup"><h3>Reference</h3><ul><li><a href="../docs/commands.html">Slash commands</a></li></ul></div><div class="navgroup"><h3>Blog</h3><ul><li><a href="agnes-redesign.html" class="here">When the harness becomes the engineer</a></li></ul></div></aside>
+<main class="doc">
+<article><h1 id="when-the-harness-becomes-the-engineer"><a class="anchor" href="#when-the-harness-becomes-the-engineer" aria-hidden="true">#</a>When the Harness Becomes the Engineer</h1>
+<p><em>The Agnes-2.5 redesign, in three moves.</em></p>
+<h2 id="a-milestone-post"><a class="anchor" href="#a-milestone-post" aria-hidden="true">#</a>A milestone post</h2>
+<p>This is the story of the redesign that turned Phalanx from "a chat REPL that
+happens to have tools" into a harness where the model and the human drive
+the <em>same</em> machine. The work was traced across five files and above before
+a single line was written — <code>repl.js</code>, <code>lib/agent/tool-loop.js</code>,
+<code>lib/agent/tool-requests.js</code>, <code>lib/session/scratchpad.js</code> and
+<code>lib/agent/system-prompt.js</code> — because the interesting bugs in a harness
+are always <em>between</em> files, not inside them.</p>
+<h2 id="move-1-the-universal-scratchpad-by-placeholder-injection"><a class="anchor" href="#move-1-the-universal-scratchpad-by-placeholder-injection" aria-hidden="true">#</a>Move 1: the universal scratchpad, by placeholder injection</h2>
+<p>Before the redesign, scratch paths leaked: the model sometimes learned the
+<em>shape</em> of a scratch directory from an example in its prompt and reused it
+for a different session. The fix is one paragraph in the system prompt
+(<code>lib/agent/system-prompt.js</code>):</p>
+<p>&gt; You may ONLY write files to: (a) the project root directory
+&gt; ([PROJECT_ROOT]), or (b) your session scratchpad at
+&gt; [SESSION_SCRATCHPAD_PATH] … The actual scratchpad path is injected at
+&gt; runtime by the harness.</p>
+<p>The path is a <em>placeholder</em>, filled in per session by
+<code>agent/state.js</code> (the <code>sessionScratch</code> note is "inserted once into the
+system prompt"), and <code>isInScratch()</code> in <code>lib/session/scratchpad.js</code>
+answers the containment question with a real <code>../</code> test —
+<code>.../scratchpad/../../etc/passwd</code> is false, not a trick. One mechanism
+serves every session, every project: that is what "universal" means here.</p>
+<h2 id="move-2-tool_name-commands-generated-not-written"><a class="anchor" href="#move-2-tool_name-commands-generated-not-written" aria-hidden="true">#</a>Move 2: <code>/tool_name</code> commands, generated, not written</h2>
+<p>The second move is the dual-access surface. <code>lib/commands/tool-commands.js</code>
+generates one slash command per entry of the <code>TOOLS</code> registry — the file
+says it plainly: <em>nothing is hardcoded here; a tool added to the registry
+gets its command automatically</em>. A human types</p>
+<div class="codeblock" data-lang="sh"><pre><code class="language-sh">/<span class="t-id">read_file</span> <span class="t-op">--path</span> <span class="t-id">lib</span>/<span class="t-id">foo.js</span> <span class="t-op">--start</span> <span class="t-num">1</span>
+/<span class="t-id">run_command</span> <span class="t-str">"git status"</span></code></pre></div>
+<p>and the call goes through the <em>same</em> <code>executeTool()</code> the model uses: same
+arg guards, same <code>runtime.confirmRun</code> / <code>confirmAst</code> approvals, same
+limits. A direct command can never bypass a check the model-facing path
+runs, because there is only one path.</p>
+<h2 id="move-3-why-dynamic-beat-hardcoded"><a class="anchor" href="#move-3-why-dynamic-beat-hardcoded" aria-hidden="true">#</a>Move 3: why dynamic beat hardcoded</h2>
+<p>The tempting design was a list: <code>/read</code>, <code>/grep</code>, <code>/run</code> — each command
+special-cased, each gate re-implemented per command, each new tool a PR
+touching three places. The redesign replaced the list with a registry
+loop and moved every gate <em>down</em> into <code>executeTool()</code>, so new tools (and
+their commands) inherit the security for free. The test that proves it:
+add a tool to <code>TOOLS</code> in <code>agent/tool-requests.js</code>, and
+<code>/tool_name</code> exists in the REPL the next boot — the completer's
+<code>commandNames</code> set in <code>lib/boot/repl.js</code> picks it up, no other file
+changes.</p>
+<p>That is the harness becoming the engineer: it stopped being a fixed menu
+and started being a <em>mechanism</em> that makes the right things the default.</p></article>
+<p class="editlink"><a href="https://github.com/rsenn/phalanx/blob/main/blog/agnes-redesign.md">Edit this page on GitHub →</a></p>
+</main>
+<nav class="toc"><h3>On this page</h3><ul><li class="lvl2"><a href="#a-milestone-post">A milestone post</a></li><li class="lvl2"><a href="#move-1-the-universal-scratchpad-by-placeholder-injection">Move 1: the universal scratchpad, by placeholder injection</a></li><li class="lvl2"><a href="#move-2-tool_name-commands-generated-not-written">Move 2: /tool_name commands, generated, not written</a></li><li class="lvl2"><a href="#move-3-why-dynamic-beat-hardcoded">Move 3: why dynamic beat hardcoded</a></li></ul></nav>
+</div>
+<footer class="sitefoot">
+  <p>phalanx — MIT. Built from the repo's own markdown by
+     <a href="https://github.com/rsenn/rsenn/tree/main/tools/site">rsenn/rsenn tools/site</a>.</p>
+</footer>
+<script>
+document.querySelector('.themetoggle').addEventListener('click', function () {
+  var d = document.documentElement;
+  var dark = d.dataset.theme ? d.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  d.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('theme', d.dataset.theme); } catch (e) {}
+});
+</script>
+</body>
+</html>

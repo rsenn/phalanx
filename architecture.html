@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — phalanx</title>
+<meta name="description" content="phalanx — Local AI coding harness: one tool loop, shared by human and model.. Phalanx runs AI coding agents locally against your repo: a shared tool surface, per-command approval gates, failover and a persistent session store.">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="has-sidebar" data-site="phalanx" data-root="">
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="mark">$_</span> <span class="brand-name">phalanx</span></a>
+  <nav class="topnav">
+    <a href="overview.html">Overview</a>
+    <a href="docs/commands.html">Commands</a>
+    <a href="blog/agnes-redesign.html">Blog</a>
+    <a href="https://github.com/rsenn/phalanx" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="themetoggle" type="button" aria-label="Toggle colour scheme">◐</button>
+</header>
+<div class="layout">
+<aside class="sidebar"><div class="navgroup"><h3>Start here</h3><ul><li><a href="overview.html">Overview</a></li><li><a href="architecture.html" class="here">Architecture</a></li></ul></div><div class="navgroup"><h3>Reference</h3><ul><li><a href="docs/commands.html">Slash commands</a></li></ul></div><div class="navgroup"><h3>Blog</h3><ul><li><a href="blog/agnes-redesign.html">When the harness becomes the engineer</a></li></ul></div></aside>
+<main class="doc">
+<article><h1 id="architecture"><a class="anchor" href="#architecture" aria-hidden="true">#</a>Architecture</h1>
+<p>A technical tour of Phalanx, from boot to tool execution. Paths are relative
+to the repo root; the task map below is the content of <code>lib/INDEX.md</code>.</p>
+<h2 id="boot-sequence"><a class="anchor" href="#boot-sequence" aria-hidden="true">#</a>Boot sequence</h2>
+<p><code>repl.js</code> is a thin entry point; its <code>main()</code> runs:</p>
+<div class="codeblock"><pre><code>parseArgs -&gt; bootSession -&gt; bootSessionState -&gt; bootModels
+-&gt; bootResume -&gt; bootStart -&gt; bootApprovals -&gt; bootRepl
+-&gt; runtime.repl.run() -&gt; flushState</code></pre></div>
+<ul>
+<li><code>parseArgs</code> (<code>lib/cli/parse-args.js</code>) reads <code>--provider</code>, <code>--model</code>,
+<code>--root</code>, <code>--config</code>, <code>--resume</code> etc.</li>
+<li>The <code>boot/*.js</code> phases each return <code>{ state, next }</code>; state is carried
+between phases instead of living in <code>repl.js</code> itself.</li>
+<li><code>bootApprovals</code> wires in the approval functions (<code>approveWrite</code>,
+<code>confirmRun</code>, <code>askUser</code>) that every later gate uses.</li>
+<li><code>bootRepl</code> builds the TUI and registers <code>runtime.repl.commandNames</code>;
+<code>runtime.repl.run()</code> then takes over the terminal.</li>
+</ul>
+<p>New state goes in <code>&lt;area&gt;/state.js</code> (agent, gateway, session) or
+<code>session/runtime.js</code> — never in <code>repl.js</code>.</p>
+<h2 id="tool-execution-path"><a class="anchor" href="#tool-execution-path" aria-hidden="true">#</a>Tool execution path</h2>
+<p>Human and model commands converge on one executor:</p>
+<div class="codeblock"><pre><code>human:  /run_command "ls"        model:  tool_call run_command({command:"ls"})
+             \                          /
+              v                        v
+       commands/tool-commands.js   agent/tool-loop.js
+              \                        /
+               v                      v
+        executeTool(name, args, root, confirmRun, askUser, forEach,
+                    confirmAst, limits, ...)
+                    in agent/tool-requests.js</code></pre></div>
+<ul>
+<li>A model tool call is validated (<code>validateToolCall</code>, required args,
+unknown names → <code>unknown tool: ...</code>), then run inside <code>loopBody</code>
+with limits resolved by <code>toolLimits()</code>.</li>
+<li>The guard runs <em>before</em> execution: for writes,
+<code>needsApproval(mode, name)</code> and <code>approveWrite(describeWrite(...))</code>
+(<code>lib/agent/tool-loop.js</code>); for shells, <code>confirmRun</code> / the AST-level
+<code>confirmAst</code> gate.</li>
+<li>Slash commands generated for tools (<code>commands/tool-commands.js</code>)
+invoke the same <code>executeTool</code>, so the human path gets the identical
+security guards — a <code>/run_command</code> is not looser than a model
+<code>run_command</code>.</li>
+<li>Sub-agents are the special case: <code>spawnAgent</code> receives the same
+<code>confirmRun</code> / <code>askUser</code> / <code>forEach</code> handles, so a delegated tool
+loop respects the same gates.</li>
+</ul>
+<h2 id="security-boundaries"><a class="anchor" href="#security-boundaries" aria-hidden="true">#</a>Security boundaries</h2>
+<ul>
+<li><strong>Scratchpad containment.</strong> <code>isInScratch(targetPath, scratchDir)</code>
+(<code>lib/session/scratchpad.js</code>) answers whether a path is inside the
+session scratch directory; <code>../</code> segments that escape the prefix are
+rejected (<code>.../scratchpad/../../etc/passwd</code> → false).</li>
+<li><strong>Write approval.</strong> In the current mode every non-exempt write
+(<code>write_file</code>, <code>edit_file</code>, <code>insert_above</code>, ...) asks
+<code>approveWrite</code> with a one-line description of the change
+(<code>describeWrite</code>).</li>
+<li><strong>Command confirmation.</strong> <code>run_command</code> passes the shell AST through
+<code>shell_parse</code> / <code>shell_splice</code> / <code>shell_execute_harness</code>; dangerous
+commands are intercepted and confirmed via <code>confirmAst</code>, and the
+plain <code>run_command</code> path via <code>confirmRun</code>.</li>
+<li><strong>Mode-based.</strong> Gates are keyed off the session mode
+(<code>opts.mode</code>, <code>needsApproval</code>); read-only tools never ask.</li>
+</ul>
+<h2 id="file-map"><a class="anchor" href="#file-map" aria-hidden="true">#</a>File map</h2>
+<p>From <code>lib/INDEX.md</code>:</p>
+<div class="tablewrap"><table><thead><tr><th>Task</th><th>Files</th></tr></thead><tbody><tr><td>Slash commands</td><td><code>commands/index.js</code>, <code>commands/*.js</code></td></tr><tr><td>One prompt / chat round</td><td><code>agent/turn.js</code>, <code>agent/chat-round.js</code></td></tr><tr><td>Tool loop &amp; tools</td><td><code>agent/tool-loop.js</code>, <code>agent/tool-requests.js</code>, <code>agent/tool-mode.js</code>, <code>agent/limits.js</code>, <code>agent/loop-control.js</code>, <code>agent/loop-budget.js</code></td></tr><tr><td>Sub-agents</td><td><code>agent/delegate-tools.js</code>, <code>agent/spawn-agent.js</code>, <code>agent/subagent-dir.js</code>, <code>agent/doc-stream.js</code>, <code>agent/delegates.js</code>, <code>agent/delegate-candidates.js</code></td></tr><tr><td>Models / gateway / failover</td><td><code>gateway/*.js</code>, <code>failover/*.js</code>, <code>clients/*.js</code></td></tr><tr><td>Session / boot</td><td><code>session/*.js</code>, <code>boot/*.js</code></td></tr><tr><td>TUI</td><td><code>tui/*.js</code></td></tr><tr><td>Project scan / files</td><td><code>project/*.js</code></td></tr><tr><td>Config / CLI</td><td><code>config.js</code>, <code>cli/parse-args.js</code>, <code>paths.js</code></td></tr></tbody></table></div>
+<p>Key files by size: <code>agent/tool-requests.js</code> (1127 lines, tool
+implementations), <code>agent/tool-loop.js</code> (621, the tool-calling loop),
+<code>agent/chat-round.js</code> (444, failover/streaming chat round),
+<code>agent/spawn-agent.js</code> (308, sub-agent dispatch), <code>gateway/availability.js</code>
+(782), <code>tui/tui.js</code> (1246), <code>tui/chat-repl.js</code> (1624).</p></article>
+<p class="editlink"><a href="https://github.com/rsenn/phalanx/blob/main/architecture.md">Edit this page on GitHub →</a></p>
+</main>
+<nav class="toc"><h3>On this page</h3><ul><li class="lvl2"><a href="#boot-sequence">Boot sequence</a></li><li class="lvl2"><a href="#tool-execution-path">Tool execution path</a></li><li class="lvl2"><a href="#security-boundaries">Security boundaries</a></li><li class="lvl2"><a href="#file-map">File map</a></li></ul></nav>
+</div>
+<footer class="sitefoot">
+  <p>phalanx — MIT. Built from the repo's own markdown by
+     <a href="https://github.com/rsenn/rsenn/tree/main/tools/site">rsenn/rsenn tools/site</a>.</p>
+</footer>
+<script>
+document.querySelector('.themetoggle').addEventListener('click', function () {
+  var d = document.documentElement;
+  var dark = d.dataset.theme ? d.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  d.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('theme', d.dataset.theme); } catch (e) {}
+});
+</script>
+</body>
+</html>

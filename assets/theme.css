@@ -1,0 +1,10 @@
+/* phalanx — imprint. Override tokens once with light-dark(light, dark);
+   see tools/site/README.md "Theming" for the full token and hook list. */
+:root {
+  --accent:      light-dark(#2f8a3d, #8dbf94);
+  --accent-fg:   light-dark(#ffffff, #0d1114);
+  --accent-soft: light-dark(#e6f1e8, #162719);
+
+  /* --bg / --fg / --line ... tint the neutrals toward the accent hue */
+  /* --radius: 8px;  --font-display: var(--sans);  --hero-bg: none; */
+}

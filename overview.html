@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phalanx: Local AI Development Harness — phalanx</title>
+<meta name="description" content="phalanx — Local AI coding harness: one tool loop, shared by human and model.. Phalanx runs AI coding agents locally against your repo: a shared tool surface, per-command approval gates, failover and a persistent session store.">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body class="has-sidebar" data-site="phalanx" data-root="">
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="mark">$_</span> <span class="brand-name">phalanx</span></a>
+  <nav class="topnav">
+    <a href="overview.html">Overview</a>
+    <a href="docs/commands.html">Commands</a>
+    <a href="blog/agnes-redesign.html">Blog</a>
+    <a href="https://github.com/rsenn/phalanx" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <button class="themetoggle" type="button" aria-label="Toggle colour scheme">◐</button>
+</header>
+<div class="layout">
+<aside class="sidebar"><div class="navgroup"><h3>Start here</h3><ul><li><a href="overview.html" class="here">Overview</a></li><li><a href="architecture.html">Architecture</a></li></ul></div><div class="navgroup"><h3>Reference</h3><ul><li><a href="docs/commands.html">Slash commands</a></li></ul></div><div class="navgroup"><h3>Blog</h3><ul><li><a href="blog/agnes-redesign.html">When the harness becomes the engineer</a></li></ul></div></aside>
+<main class="doc">
+<article><h1 id="phalanx-local-ai-development-harness"><a class="anchor" href="#phalanx-local-ai-development-harness" aria-hidden="true">#</a>Phalanx: Local AI Development Harness</h1>
+<p>Phalanx is a local AI development harness with a dual-access architecture:
+users and models share the same secure tool interfaces. What a model can do
+through a tool call, you can do through a slash command — with the same
+approval gates on both paths.</p>
+<h2 id="key-features"><a class="anchor" href="#key-features" aria-hidden="true">#</a>Key features</h2>
+<ul>
+<li><strong>Auto-generated slash commands.</strong> Every model tool gets a matching
+<code>/tool_name</code> command in the REPL (<code>commands/tool-commands.js</code>), so the
+human and the model drive one and the same tool surface.</li>
+<li><strong>Universal scratchpad.</strong> Every session has a private scratch directory
+(<code>/tmp/phalanx-&lt;uid&gt;/-&lt;project-root&gt;/&lt;session&gt;/scratchpad</code>) that the model
+may use for throwaway files and probes, and path traversal out of it is
+rejected (<code>lib/session/scratchpad.js</code>).</li>
+<li><strong>Tab-completion.</strong> Command names are collected into one sorted set
+(built-in help commands, <code>/listen</code>, <code>/quit</code>, plus every tool command) and
+exposed to the REPL's completer (<code>lib/boot/repl.js</code> →
+<code>runtime.repl.commandNames</code>).</li>
+<li><strong>Approval gates.</strong> Writes and shell execution are confirmed through
+<code>approveWrite</code> / <code>confirmRun</code> before the shared <code>executeTool()</code> runs
+(<code>lib/agent/tool-loop.js</code>).</li>
+<li><strong>Failover and session persistence.</strong> Gateway routing with failover,
+standby and takeover; turns recorded to <code>turns.jsonl</code>
+(<code>lib/gateway/</code>, <code>lib/session/</code>).</li>
+</ul>
+<h2 id="architecture-birds-eye"><a class="anchor" href="#architecture-birds-eye" aria-hidden="true">#</a>Architecture (bird's-eye)</h2>
+<div class="codeblock"><pre><code>qjsm repl.js --model &lt;name&gt; --root &lt;project&gt;
+        |
+        v
+  parseArgs -&gt; bootSession -&gt; bootSessionState -&gt; bootModels
+  -&gt; bootResume -&gt; bootStart -&gt; bootApprovals -&gt; bootRepl
+        |
+        v
+  runtime.repl.run()  (TUI + chat REPL)
+        |
+        +-- human: /command line ------+
+        |                               v
+        |                     executeTool(name, args, root,
+        +-- model: tool call ---------&gt; confirmRun, askUser, ...)
+                                        |
+                                        +-&gt; agent/tool-loop.js
+                                        +-&gt; agent/tool-requests.js (18 tools)</code></pre></div>
+<p>See <a href="architecture.html">architecture</a> for the full tour.</p>
+<h2 id="quick-start"><a class="anchor" href="#quick-start" aria-hidden="true">#</a>Quick start</h2>
+<div class="codeblock" data-lang="sh"><pre><code class="language-sh"><span class="t-id">qjsm</span> <span class="t-id">repl.js</span> <span class="t-op">--model</span> &lt;<span class="t-id">name</span>&gt; <span class="t-op">--root</span> &lt;<span class="t-id">project</span>&gt;
+<span class="t-cm"># installed:</span>
+<span class="t-id">phalanx</span> <span class="t-op">--provider</span> <span class="t-id">ollama</span> <span class="t-op">--model</span> <span class="t-id">qwen2.5</span>:14b <span class="t-op">--root</span> ~/<span class="t-id">Sources</span>/<span class="t-id">phalanx</span></code></pre></div>
+<p>The thin entry point is <code>repl.js</code> at the repo root; the harness lives under
+<code>lib/</code> (see <a href="docs/commands.html">reference</a> for the tool list).</p></article>
+<p class="editlink"><a href="https://github.com/rsenn/phalanx/blob/main/index.md">Edit this page on GitHub →</a></p>
+</main>
+<nav class="toc"><h3>On this page</h3><ul><li class="lvl2"><a href="#key-features">Key features</a></li><li class="lvl2"><a href="#architecture-birds-eye">Architecture (bird's-eye)</a></li><li class="lvl2"><a href="#quick-start">Quick start</a></li></ul></nav>
+</div>
+<footer class="sitefoot">
+  <p>phalanx — MIT. Built from the repo's own markdown by
+     <a href="https://github.com/rsenn/rsenn/tree/main/tools/site">rsenn/rsenn tools/site</a>.</p>
+</footer>
+<script>
+document.querySelector('.themetoggle').addEventListener('click', function () {
+  var d = document.documentElement;
+  var dark = d.dataset.theme ? d.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  d.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('theme', d.dataset.theme); } catch (e) {}
+});
+</script>
+</body>
+</html>
