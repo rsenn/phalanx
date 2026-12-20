@@ -5,6 +5,12 @@
 	  round that ends the loop for repeats, stale or waste no longer
 	  reports "round limit (N) reached"; lib/agent/tool-loop.js passes its
 	  `final` (which includes the grace rounds) to stopLine.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tests/test-triage-rumination.js: covers the rumination marks of
+	tools/triage.js (tiered prompts and their tests are already in).
+
 2026-12-20  Roman Senn  <roman.l.senn@gmail.com>
 
 	* tools/triage.js (RUMINATION, SEVERITY): assistant prose that shows
