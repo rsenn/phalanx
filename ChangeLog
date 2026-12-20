@@ -7,7 +7,7 @@
 	  gap noise; shellIsShish now checks the whole argv list.
 	* lib/shish-gaps.js (sigpipe): doc comment updated to reflect the
 	  mitigation; the kind is kept for historical rows.
-	* tests/test-shish-gaps.js: new.
+	* tests/test-run-command-sigpipe.js: new.
 
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 

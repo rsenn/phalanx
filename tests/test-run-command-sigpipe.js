@@ -1,4 +1,4 @@
-/* test-shish-gaps.js: sigpipe gap parsing and shellIsShish argv-shaping */
+/* test-run-command-sigpipe.js: sigpipe gap parsing and shellIsShish argv-shaping */
 import { shellIsShish } from '../lib/run-command.js';
 import { detectGaps } from '../lib/shish-gaps.js';
 
