@@ -115,7 +115,7 @@ In progress (a detour from the one above it; postponed parts are named):
   (S) shish session tasked (message sent 2026-12-15 20:05) with every recorded gap and bug: `grep --exclude-dir/--exclude`
   first, `-a`, `pgrep -a`, `tar -f`, `ls --time-style`, `env --default-signal`, the SIGPIPE noise (326 of 344 records,
   `pipe-1` in its FIX.md), 5 parse errors (`<(...)`, multi-line `for`, leading `#` lines). Waiting for its report; then
-  S1 here (wrap with `env --default-signal=PIPE`, `lib/run-command.js`) and drop the `grep --exclude-dir` fallback if any.
+  S1 DONE 2026-12-21 (wrap with `env --default-signal=PIPE`, `lib/run-command.js`, commit 3ba28c6) and drop the `grep --exclude-dir` fallback if any.
   Postponed (not asked): X5-X9 in "Triage 2026-12-15" at the end of this file; the matching defects are in `BUGS`.
 - **UX rework: quota first, one way to ask** (started 2026-12-13, collecting only, `doc/UX-REWORK.md`; nothing built):
   (1) spinner during `ask_user`: fixed 2026-12-13, install and check,
