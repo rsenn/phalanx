@@ -11,4 +11,4 @@ check('detectGaps on a cat sigpipe line',
 
 check('shellIsShish() is a boolean', typeof shellIsShish() === 'boolean');
 
-console.log('ok test-shish-gaps');
+console.log('ok test-run-command-sigpipe');
