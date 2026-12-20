@@ -65,10 +65,11 @@ check('no retry after a write or a stop', !shouldRetryItem({ stopped: false, wro
 
 const stop = o => stopLine({ round: 3, maxRounds: 40, repeatRounds: 0, maxRepeat: 2, staleRounds: 0, stalled: false, ...o });
 check('no stop line while the loop runs', stop({}) === '');
-check('round limit, with the hint to raise it', stop({ round: 39 }) === 'stopped: round limit (40) reached - tools withdrawn, the model answers from what it has; say "continue" to go on, or raise --max-rounds');
+check('round limit, with the hint to raise it', stop({ round: 39, withdraw: true }) === 'stopped: round limit (40) reached - tools withdrawn, the model answers from what it has; say "continue" to go on, or raise --max-rounds' && stop({ round: 39, grace: 3 }) === 'stopped: round limit (40) reached - tools stay offered, at most 3 more rounds to wrap up; say "continue" to go on, or raise --max-rounds');
 check('repeats', stop({ repeatRounds: 2 }).startsWith('stopped: the same calls repeated for 2 rounds') && !stop({ repeatRounds: 2 }).includes('--max-rounds'));
 check('stale', stop({ stalled: true, staleRounds: 4 }).startsWith('stopped: no new information for 4 rounds') && !stop({ stalled: true, staleRounds: 4 }).includes('--max-rounds'));
 check('repeats win over stale and round limit', stop({ round: 39, repeatRounds: 2, stalled: true, staleRounds: 4 }).includes('repeated'));
+check('a grace round does not report the round limit', stop({ round: 39, repeatRounds: 2, final: false }) === 'stopped: the same calls repeated for 2 rounds - tools stay offered, at most 3 more rounds to wrap up; say "continue" to go on' && stop({ round: 39, stalled: true, staleRounds: 4, final: false }).includes('no new information') && stop({ round: 39, final: false }) === '' && stop({ round: 39, final: true }) === 'stopped: round limit (40) reached - tools stay offered, at most 3 more rounds to wrap up; say "continue" to go on, or raise --max-rounds');
 
 const file = n => Array.from({ length: n }, (_, i) => `l${i + 1}`).join('\n');
 let c = createCoverage();
@@ -286,7 +287,7 @@ console.log('test-loop-control: ok');
   const opts = { change: true, hold: true };
 
   /* a change task: hint at 2 read-only rounds, the reads are withdrawn after the second hint */
-  let st = createReadStreak({ limit: 3 });
+  let st = createReadStreak({ limit: 3, withdrawReads: true });
   st.round(read, opts);
   ok('1st hint at 2 rounds', /changed nothing/.test(st.round(read, opts)));
   ok('reads still offered after the 1st hint', st.withdrawn() === false);
@@ -297,16 +298,21 @@ console.log('test-loop-control: ok');
   st.round(edit, opts);
   ok('an edit gives the reads back', st.withdrawn() === false);
 
-  /* eager (few turns, bounded): the first hint already withdraws */
+  /* default: the hints only warn, the reads stay offered */
   st = createReadStreak({ limit: 3 });
+  for(let i = 0; i < 8; i++) st.round(read, { ...opts, eager: true });
+  ok('warn-only by default', st.withdrawn() === false);
+
+  /* eager (few turns, bounded): the first hint already withdraws */
+  st = createReadStreak({ limit: 3, withdrawReads: true });
   st.round(read, { ...opts, eager: true });
   ok('eager: 1st hint withdraws', /withdrawn/.test(st.round(read, { ...opts, eager: true })) && st.withdrawn());
 
   /* not a change task, or plan mode (hold false): never withdrawn */
-  st = createReadStreak({ limit: 3 });
+  st = createReadStreak({ limit: 3, withdrawReads: true });
   for(let i = 0; i < 8; i++) st.round(read, { change: true, hold: false, eager: true });
   ok('plan mode / read-only task keeps its reads', st.withdrawn() === false);
-  st = createReadStreak({ limit: 3 });
+  st = createReadStreak({ limit: 3, withdrawReads: true });
   for(let i = 0; i < 8; i++) st.round(read, { change: false, hold: true, eager: true });
   ok('an analysis keeps its reads', st.withdrawn() === false);
 
@@ -318,7 +324,7 @@ console.log('test-loop-control: ok');
   ok('grep and git diff are looks', isReadOnlyCommand('grep -n tar_next a.c; git diff -- a.c'));
   ok('sed -i, redirection, build, rm are not', !isReadOnlyCommand('sed -i s/a/b/ a.c') && !isReadOnlyCommand('cat a > b') && !isReadOnlyCommand('cmake --build build') && !isReadOnlyCommand('grep x a && rm a') && !isReadOnlyCommand('find . -delete'));
   const look = [{ name: 'run_command', args: { command: "sed -n '1,50p' a.c" } }];
-  st = createReadStreak({ limit: 3 });
+  st = createReadStreak({ limit: 3, withdrawReads: true });
   for(let i = 0; i < 6; i++) st.round(look, { change: true, hold: true });
   ok('looking commands start the streak and withdraw', st.withdrawn() && /withdrawn/.test(st.refuses(look[0])));
   ok('a build is never refused', st.refuses({ name: 'run_command', args: { command: 'cmake --build build' } }) === null);
