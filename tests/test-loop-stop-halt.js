@@ -53,12 +53,16 @@ check('prose stop: the tool-call reply is left unasked', replies.length === 2);
 const row = readTurns({}).at(-1);
 check(`row: no-change (${row.stop})`, row.stop === 'no-change' && row.calls === 0 && row.requests === 3);
 
-/* 2. the round limit: the last round is asked with the tools withdrawn; a tool call in that round is not run */
+/* 2. the round limit: the tools stay offered for roundGrace more rounds, then the closing round has them withdrawn (withdrawTools: at once) */
 replies = [tool, tool, tool, tool, tool, tool, tool, tool];
 requests = 0;
 await run('list things', { ...opts, maxRounds: 2 });
 const row2 = readTurns({}).at(-1);
-check(`round limit: bounded requests (${requests})`, requests === 2);
+check(`round limit: tools stay offered for the grace rounds, then withdrawn (${requests})`, requests === 5);
+replies = [tool, tool, tool, tool, tool, tool, tool, tool];
+requests = 0;
+await run('list things', { ...opts, maxRounds: 2, withdrawTools: true });
+check(`round limit: withdrawTools ends at the limit (${requests})`, requests === 2);
 check(`round limit: row stop (${row2.stop})`, /round-limit/.test(row2.stop));
 
 /* 3. an interrupt ends the turn and is recorded; nothing else is asked */
