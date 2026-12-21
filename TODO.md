@@ -137,10 +137,6 @@ In progress (a detour from the one above it; postponed parts are named):
   full prompts, web-only Verbose; `/restart` + `sv restart phalanxd`, then check; remove when seen). Still open: the sidebar
   MODEL ROUTING table is the hard-coded `ROUTES` mock; the Raw view has no backlog; pickers (`/model next`, `/model health`, `/sessions`), `/view` pager and theme editor are TUI only;
   the Alt-key split-pane choice is not synced.
-- **I7 Context breakdown in the Status pane** (idea 2026-12-10, `doc/PLAN.md` I7, not started): a "Context" block like Claude
-  Code's /context: `13% used  67.4K / 500K`, stacked bar, rows per part (system prompt, tools, skills, brief, files,
-  messages, reasoning, free space, compaction buffer) with tokens and share; same data as `lib/tui/context-view.js`.
-
 - **W-net panes of the TUI and the web** (built 2026-12-10; `/restart` every session, then check; remove when seen): net pane
   request lines with host:port, the web net pane drawn from the TUI's cards (`netCards`: kind, route, colours); spinner and quips
   during /brief and other local-model calls; pane divider repainted on every rule draw; status pane with a `local work` section

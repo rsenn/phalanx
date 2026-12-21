@@ -1,5 +1,9 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tui (I7): a "Context" block in the Status pane — 13% used 67.4K / 500K,
+	a stacked bar and one row per part (system prompt, tools, skills, brief, files,
+	messages, reasoning, free space, compaction buffer) with tokens and share; the
+	single-line ctx meter stays as-is; rows sum to the window
 	* lib/tui/pager.js: numeric (`>N`/`<=N`/`=N`) and regex (`/re/` or `re:re`)
 	filters in the filter bar; an invalid regex falls back to a literal (no
 	crash); dragging past the bottom/top edge auto-scrolls the visible window
