@@ -56,6 +56,7 @@ import './lib/agent/state.js';
 import './lib/session/state.js';
 import './lib/gateway/state.js';
 import { parseArgs } from './lib/cli/parse-args.js';
+import { makeSupervisor } from './lib/agent/supervisor-client.js';
 import { ShellUi } from './lib/tui/shell-ui.js';
 import { startShellUi } from './lib/tui/shell-ui-server.js';
 import { flushState } from './lib/session/persist.js';
@@ -71,6 +72,7 @@ import { bootRepl } from './lib/boot/repl.js';
    The state of the session lives in lib/session/runtime.js and the state modules of lib/agent, lib/gateway and lib/session. */
 async function main() {
   runtime.opts = parseArgs(scriptArgs.slice(1));
+  if(runtime.opts.supervisor) runtime.supervisor = makeSupervisor({ model: runtime.opts.supervisor, opts: runtime.opts });
 
   if(runtime.opts.shellUi) {
     runtime.shellUi = new ShellUi();

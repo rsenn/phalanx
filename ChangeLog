@@ -1,3 +1,18 @@
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/supervisor.js (new): pure supervisor seam — `observation` builds the fixed-shape round snapshot
+	(all strings clipped), `parseDecision` reads NONE / NUDGE: … / INTERRUPT: … (prose is never a nudge),
+	`supervisorPrompt` is the short no-tool prompt. No I/O, unit-testable.
+	* lib/agent/tool-loop.js: after a tool result, when `runtime.supervisor` is set (under the nudge and per-call
+	budgets, not on the final round) call `runtime.supervisor.onRound(observation(...))`; a nudge pushes a user
+	message, an interrupt sets `runtime.stopRequested`, none/throw is ignored. No-op when the supervisor is off.
+	* lib/session/runtime.js: `runtime.supervisor = null` field for the tandem monitor.
+	* tests/test-supervisor-observation.js (new): pure observation/decision/prompt plus the hook path with a fake onRound.
+	* lib/agent/supervisor-client.js (new): `makeSupervisor` — one no-tool client (Ollama/Gemini/OpenAI) that sends
+	`supervisorPrompt(obs)` as a single user message and parses with `parseDecision`; never throws, respects a per-run
+	call budget. `--supervisor MODEL` (CLI) and `/supervisor [MODEL|off]` wire it into `runtime.supervisor`.
+	* tests/test-supervisor-client.js (new): budget, decision parsing, no-tools payload, and the /supervisor command.
+
 2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/config.js: new exports `THINK_MODES`, `concreteModel`, `thinkSetting`, `setThinkByModel`, `unsetThinkByModel` — L3 think level stored globally per model in `settings.json` (`thinkByModel`) instead of per session.
