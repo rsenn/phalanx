@@ -1,5 +1,18 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/chat-round.js (chatRound): L3; an explicit opts.think
+	  (on, off, low, medium, high) is forwarded to every provider as
+	  chatOptions.think; a 400 that names the thinking field is asked
+	  once more with think 'auto' (field omitted), then fails over.
+	* lib/clients/openai-client.js (thinkFields): reasoning_effort for
+	  openai and openrouter (true high, false none); other providers
+	  send nothing; think no longer leaks into the payload.
+	* lib/clients/gemini-client.js (thinkConfig): low, medium, high and
+	  true become generationConfig.thinkingConfig.thinkingLevel.
+	* tests/test-thinking-level.js: new.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/commands/view.js (cmdThink): new; `/think [detect|on|off|auto|
 	  low|medium|high]` and `/set think MODE` toggle model thinking
 	  (opts.think, client.think) and persist it with the session.
