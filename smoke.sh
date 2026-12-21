@@ -51,10 +51,10 @@ OUT=$(cd "$DIR" && timeout --foreground 30 sh tests/run-test.sh tests/test-own-s
 # timeout --foreground: a plain timeout puts its child in a background process group, and the pty tests then stop on SIGTTOU
 # at their first tcsetattr when smoke.sh runs in a terminal (exit 124, no output; exit 124 means "hung until the timeout")
 # 1g. the session files: atomic session.json, keys, saved settings, listing and pruning
-for T in session-store session-cache session-browser empty-reply session-env quota-panel shared-spinner press-counter keys-help menu tui-overlay menu-open; do
+for T in session-store session-cache session-browser empty-reply session-env quota-panel shared-spinner press-counter keys-help menu tui-overlay menu-open pager-select; do
   case $T in
     # these open a terminal: run them on a pty (a rejection after a top-level await is not reported there)
-    session-browser|tui-overlay|menu-open) OUT=$(cd "$DIR" && timeout --foreground 30 script -qec "qjsm tests/test-$T.js" /dev/null </dev/null 2>&1) || { echo "FAIL $T (exit $?${OUT:+, output below}): $OUT"; FAILED=1; } ;;
+    session-browser|tui-overlay|menu-open|pager-select) OUT=$(cd "$DIR" && timeout --foreground 30 script -qec "qjsm tests/test-$T.js" /dev/null </dev/null 2>&1) || { echo "FAIL $T (exit $?${OUT:+, output below}): $OUT"; FAILED=1; } ;;
     *) OUT=$(cd "$DIR" && timeout --foreground 30 sh tests/run-test.sh tests/test-$T.js 2>&1) || { echo "FAIL $T (exit $?${OUT:+, output below}): $OUT"; FAILED=1; } ;;
   esac
 done

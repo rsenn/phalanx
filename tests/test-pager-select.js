@@ -3,17 +3,44 @@ import * as std from 'std';
 import { isatty } from 'quickjs:os';
 import { Pager } from '../lib/tui/pager.js';
 
-if(!isatty(std.out.fileno())) {
-  console.log('test-pager-select: skipped (no tty)');
-  std.exit(0);
-}
-
 const check = (what, ok) => {
   if(!ok) {
     std.err.puts(`test-pager-select: ${what}\n`);
     std.exit(1);
   }
 };
+
+/* ---- F11: numeric and regex filters + marks (synthetic keys, no tty needed) ---- */
+const selNum = (rows) => ({ ids: rows.map((_, i) => String(i)), columns: ['Row'], cell: r => String(rows[r]), actions: { '\r': ['use', 'use'] }, onAction: () => {} });
+const newNum = (rows) => new Pager({ title: 'n', text: ['head', ...rows.map((r, i) => `row ${i} ${r}`)].join('\n'), out: std.out, select: selNum(rows) }).open();
+
+/* (a) numeric filter >10 keeps only rows >10 */
+const pn = newNum([2, 15, 20, 7]);
+pn.key('\x1b[C'); for(const ch of '>10') pn.key(ch); pn.key('\n');
+check('numeric >10 keeps only >10', pn.visible.join() === '1,2' && pn.isOpen);
+pn.close();
+/* numeric =7 keeps 7 (fresh pager so the previous filter is gone) */
+const pe = newNum([2, 15, 20, 7]);
+pe.key('\x1b[C'); for(const ch of '=7') pe.key(ch); pe.key('\n');
+check('numeric =7 keeps 7', pe.visible.join() === '3');
+pe.close();
+
+/* (b) regex /^2/ matches rows 20,22; invalid regex falls back to literal */
+const pr = newNum([0, 20, 22, 5]);
+pr.key('\x1b[C'); for(const ch of '/^2/') pr.key(ch); pr.key('\n');
+check('regex /^2/ matches 20,22', pr.visible.join() === '1,2');
+pr.close();
+/* invalid regex falls back to literal (no crash, valid visible array) */
+const pi = newNum([0, 20, 22, 5]);
+pi.key('\x1b[C'); for(const ch of '/[/') pi.key(ch); pi.key('\n');
+check('invalid regex does not crash', pi.isOpen && Array.isArray(pi.visible));
+pi.close();
+console.log('test-pager-select: synthetic filters ok');
+
+if(!isatty(std.out.fileno())) {
+  console.log('test-pager-select: skipped (no tty)');
+  std.exit(0);
+}
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 const text = ['head', ...ids.map(i => `row ${i}`)].join('\n');

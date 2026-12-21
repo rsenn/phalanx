@@ -1,4 +1,26 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/pager.js: numeric (`>N`/`<=N`/`=N`) and regex (`/re/` or `re:re`)
+	filters in the filter bar; an invalid regex falls back to a literal (no
+	crash); dragging past the bottom/top edge auto-scrolls the visible window
+	* lib/tui/session-ui.js / chat-repl openPager: the `select` API is wired
+	(session browser uses it); non-selectable model/session pagers unchanged
+	* lib/session/usage-stats.js compactTable: flexible column already absorbs
+	the remaining width; narrow terminals keep name+back-time and drop provider
+	* smoke.sh: test-pager-select.js now runs under a pty (script -qec)
+	* tests/test-pager-select.js: numeric + regex filter checks (synthetic keys,
+	no tty needed), the mark/range/clear keys run under the pty
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* commands: `/gateway` day-reset windows show the exact UTC 00:00 reset
+	time alongside the relative countdown; `/model list [all] FILTER` accepts
+	a substring/glob; IP-limited blocks are marked with their platform;
+	unexposed gateway features (fusion, cache/compress headers, profiles)
+	are noted, not implemented
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 	* commands: `/think [detect|on|off|auto|low|medium|high]` and `/set think MODE`
 	toggle model thinking at runtime, persisted with the session via `opts.think`
 

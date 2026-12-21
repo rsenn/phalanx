@@ -180,7 +180,7 @@ In progress (a detour from the one above it; postponed parts are named):
 3. Failover and routing: B2 rest, B3 rest, D5, B4, C2, C3, B5, F3, B6.
 4. Long sessions and quality: I3, L3, P5, I6, I5, L4, I1, I4, L7, M1, L6.
 5. Cost and triage: X3 (handoff repro).
-6. Exploration and rating: F8, F9, F4, F10, F6 rest, C5, C4, E4 rest, E5, G1 rest, G2, G4, G6, F12, F11, F1.
+6. Exploration and rating: F8, F9, F4, F10, F6 rest, C5, C4, E4 rest, E5, G1 rest, G2, G4, G6, F12, F1.
 7. Responsiveness: N1 rest, BUGS `loadavailability-stalls-the-loop`, BUGS `stream-dropped-in-long-reasoning`, H3 rest.
 8. Agents: C7, C8, C9, J4, J1, J2, Y5 (delegation).
 9. UI polish: T1-T6, H2 rest, H1, H6, H7, H8, H4/H5, P2-P4, A3 rest (keep or move `harness.mp4`, 2.5 MB; decide on `qwen2.5-coder.json`).
@@ -320,8 +320,6 @@ Open decisions (the user):
 - **F6 rest** (H, S) the TCP check goes to the gateway: make it connect to the model's upstream where exposed.
 - **F4** (H, M) decide on the explored identity: re-add a cheap identity field for routing, or drop the idea and the stale wording.
 - **F10** (H, M) save `/model a,b,c` and the last sweep with the session, show in `/status`, accept a sweep list split over lines, show the request-rate window in `/model next`.
-- **F11** (H, M) one flexible column in `compactTable`, more selectable pagers, numeric and regex filters, mouse selection, `test-pager-select.js` under a pty in `smoke.sh`.
-- **F12** (H, M) `/gateway` details: exact day reset, IP limits, `/model list FILTER`, narrow layout of `/gateway limited`, unexposed gateway features (fusion, cache/compress headers, profiles).
 - **F9** (H, M) benchmark table by model family as a strength tie-break; replace `MODEL_STRENGTH_PATTERNS`.
 - **F8** (H, M) `usage.jsonl` cannot rank models (99% of requests work for every model that carries traffic). `turns.jsonl` records the outcome of each turn since 2026-12-17 (`doc/TURN-DATA.md`: fields, limits of the data, how to use it, decision rules for the fit; `qjsm tools/turn-stats.js`). After a few weeks of daily use: fit the rating weights (a quality term from `done`/`verified`/rounds to first edit, compared per task group), add it to `score()` in `lib/gateway/rating.js`; gateway-usage evidence term; map provider rows to catalog ids.
 - **F1** (H, M, after C7) probe Ollama and Gemini with tier 0 when selected.
