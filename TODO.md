@@ -292,7 +292,6 @@ Open decisions (the user):
 - **C3** (H, S) key restriction `/model key:ID,ID`: status mark, `/route` refusal, warning for shared platforms.
 - **C5** (H, M) a tier 0/1 sweep, diagnosis steps, the `12k?` busy display, takeover end to end, the prompt-cache question for the fixed needles.
 - **C4** (H, M) Tor: `autoExit`, `/proxy keyless fix`, proxy policy, PATCH/DELETE key calls, chips against real sockets; tune the 10 minute gap and the "all exhausted" rule. Feeds E4.
-- **C7** (H, M) Ollama and Gemini `onMeta` token counts and failed-request records, `OllamaClient` with `tools` and streaming `tool_calls`, `/brief` built by the local model.
 - **C8** (H, L) agents: `spawn_agent` with `kind`, read-only switch, a worker waiting for approval, `restart_harness`, self-edit dialog, `ask_user`, repeat guard, standby switch-over on a real 429/5xx, `phalanx-ctl monitor`.
 - **C9** (H, M) `--provider bridge`: names and context meter, standby switch-over, strength, the "/min" label, the dropped-input report.
 - **D5** (H, S) live check after a `/restart` (needs a rate_limited provider in `/v1/providers`) and the success measure (fewer probes failing on a listed-usable model).

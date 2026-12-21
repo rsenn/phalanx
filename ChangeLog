@@ -1,5 +1,14 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* clients (C7): onMeta now also fires on failed requests (error, finish:
+	'error', no usage) in OllamaClient and GeminiClient, exactly once per
+	request; Ollama chatStream onMeta carries price and Gemini chatStream
+	carries finish to match the chat() shapes; streamed tool_calls chunks are
+	accumulated into the returned message (never dropped)
+	* lib/clients/ollama-client.js / gemini-client.js
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* gateway (F9): the strength tier of a model comes from a family benchmark
 	table (`BENCHMARK_FAMILIES`, keyed by `familyOf(name)`) instead of regex
 	patterns; `MODEL_STRENGTH_PATTERNS` removed. An intelligence score still wins.
