@@ -318,7 +318,6 @@ Open decisions (the user):
 
 ### Exploration and rating
 
-- **F3** (H, M) queue limited models until their `until`, report them as "waiting".
 - **F6 rest** (H, S) the TCP check goes to the gateway: make it connect to the model's upstream where exposed.
 - **F4** (H, M) decide on the explored identity: re-add a cheap identity field for routing, or drop the idea and the stale wording.
 - **F10** (H, M) save `/model a,b,c` and the last sweep with the session, show in `/status`, accept a sweep list split over lines, show the request-rate window in `/model next`.
@@ -373,7 +372,7 @@ Open decisions (the user):
 Decided 2026-12-04: local Ollama models (`gemma4:e4b`, `qwen3.5:9b`, `qwen3:4b-instruct`) only write the summaries of compaction and handoff; coding quality is judged on gateway models.
 
 - **L6** (H, S) re-test piped input at `ask_user` and `[y/N]` (the 90 s timeout at EOF).
-- **L3** (H, S) several `for_each` items per request (`think` per round and Gemini `thinkingLevel`: DONE 2026-12-21; longer retries on a busy 503: DONE 2026-12-17, `retryDelays` in `gemini-client.js`).
+- **L3** (H, S) several `for_each` items per request (`think` per round and Gemini `thinkingLevel`: DONE 2026-12-21, stored globally per effective model in `settings.json` `thinkByModel`; longer retries on a busy 503: DONE 2026-12-17, `retryDelays` in `gemini-client.js`).
 - **L4** (H, M) a rename across files (grep, `for_each(files)`, build step).
 - **L7** (H, S) the comment task on other providers; check free tiers at the provider.
 - **M1** (H, S, needs a model) re-run the binding demo, record the result in the README demo section.

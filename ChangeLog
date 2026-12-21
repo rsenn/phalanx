@@ -1,5 +1,43 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/route-queue.js (loadRouteQueue, rowOf): F3 - a blocked
+	  row with a known `until` is now reported as `waiting` (with its
+	  `until` on every queue entry, null when unknown), a blocked row
+	  without one stays `limited`; ready rows still sort first.
+	* tests/test-route-queue-waiting.js: new; waiting vs limited vs
+	  ready for pinned and auto queues, ordering and the pinned route.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/turn.js (runPromptTurn): guard - tool-calling models get
+	  filename-only refs, force read_file recon. On a day-limit route the
+	  zero-byte override (fileBytes/totalBytes 0) now applies when
+	  modalityOf(cache, client.model, "tool") is not false (unknown ->
+	  tool-capable); models with an explicit no-tools verdict keep the
+	  full /limits caps, so their named files still attach whole.
+	* tests/test-attachment-guard.js: new; the three guard verdicts and
+	  the namedFiles behaviour under zero-byte vs full caps.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/gateway/freellm.js (Gateway.login): a FREELLMAPI_DASHBOARD_TOKEN
+	  the gateway refuses (401) no longer hides the other sources;
+	  email/password and the browser are tried, and the note says the
+	  token was rejected.
+	* lib/config.js (setThinkByModel, loadThinkByModel,
+	  unsetThinkByModel, thinkSetting, concreteModel, THINK_MODES): new;
+	  thinkByModel is a global map in settings.json keyed by the
+	  effective model name; auto, auto:* and globs are refused.
+	* lib/commands/view.js (cmdThink, effectiveModelName): saves under
+	  the routed model name; under auto with no reply it only sets the
+	  global opts.think; the per-session write is gone.
+	* lib/commands/model.js (cmdModel), lib/boot/resume.js: the global
+	  map wins, the per-session thinkByModel stays a read-only fallback.
+	* tests/test-think-global.js: new; tests/test-think-per-model.js
+	  follows the global storage.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/session/session-cache.js (thinkForModel): new; the think
 	  setting saved for a model name, else a fallback.
 	* lib/commands/view.js (cmdThink): saves the setting under
