@@ -1,5 +1,18 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/session-cache.js (thinkForModel): new; the think
+	  setting saved for a model name, else a fallback.
+	* lib/commands/view.js (cmdThink): saves the setting under
+	  state.json thinkByModel[model] (provider-agnostic); no argument
+	  shows the effective value of the current model.
+	* lib/commands/model.js (cmdModel): a model switch applies the
+	  saved thinkByModel entry of the new model to opts.think.
+	* lib/boot/resume.js: resume applies thinkByModel[model] over the
+	  legacy state.think.
+	* tests/test-think-per-model.js: new.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/chat-round.js (chatRound): L3; an explicit opts.think
 	  (on, off, low, medium, high) is forwarded to every provider as
 	  chatOptions.think; a 400 that names the thinking field is asked
