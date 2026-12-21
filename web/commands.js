@@ -24,6 +24,7 @@ const SLASH = [
   ["/each", "/each CMD :: TASK", "run TASK once per output line of CMD"],
   ["/mode", "/mode [NAME]", "show or set the mode", ["plan", "auto", "manual", "edits"]],
   ["/verbose", "/verbose [on|off]", "full tool results and all headers", ["on", "off"]],
+  ["/think", "/think [detect|on|off|auto|low|medium|high]", "model thinking for the next turns", ["detect", "on", "off", "auto", "low", "medium", "high"]],
   ["/remote-control", "/remote-control [PATH|off]", "open the control socket", ["off"]],
   ["/listen", "/listen [PATH|off]", "same as /remote-control", ["off"]],
   ["/queue", "/queue [list|next|clear|drop N]", "the prompts waiting behind the running one", ["list", "next", "clear", "drop"]],

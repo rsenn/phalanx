@@ -1,5 +1,16 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdThink): new; `/think [detect|on|off|auto|
+	  low|medium|high]` and `/set think MODE` toggle model thinking
+	  (opts.think, client.think) and persist it with the session.
+	* lib/commands/index.js (think): registered.
+	* lib/commands/help-text.js: /think in HELP_TEXT and HELP_SECTIONS.
+	* web/commands.js: /think in the popup table.
+	* tests/test-think-toggle.js: new.
+	* tests/test-commands-registry.js: command count 59.
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/run-command.js (env --default-signal=PIPE): when GNU env is
 	  available (probed once, falling back to the plain argv otherwise),
 	  the shell call is wrapped so QuickJS's inherited SIGPIPE handler
