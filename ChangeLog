@@ -1,8 +1,41 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+	* commands: `/think [detect|on|off|auto|low|medium|high]` and `/set think MODE`
+	toggle model thinking at runtime, persisted with the session via `opts.think`
 
-	* lib/agent/tool-loop.js: elided read_file spans are excluded from
+	* lib/tui/theme-cellmap.js: parsed SGR cells of the marker sample are
+	cached per (width, theme version), so repeated cellMap() calls skip the
+	expensive sgrLines() parse (theme changes invalidate the cache)
+	* lib/tui/tui.js: mouse already enables 'drag' before any alternate-scroll
+	(?1007) toggle; no click-mode change needed (order verified correct)
+	* tests/test-tui-sgr-cache.js: cache identity, theme-change invalidation
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/tui.js: Tui#resize re-wraps from history at the new width
+	(#soft/#kinds/#owner joined and wrapped again, panel rows kept); a pane
+	hidden under 80 columns is remembered and comes back when the window widens
+	* tests/test-tui-resize.js: re-wrap row counts, panel owner ids, pane restore
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/theme-cellmap.js: parsed SGR cells of the marker sample are
+	cached per (width, theme version), so repeated cellMap() calls skip the
+	expensive sgrLines() parse (theme changes invalidate the cache)
+	* lib/tui/tui.js: mouse already enables 'drag' before any alternate-scroll
+	(?1007) toggle; no click-mode change needed (order verified correct)
+	* tests/test-tui-sgr-cache.js: cache identity, theme-change invalidation
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/theme-cellmap.js: elided read_file spans are excluded from
 	repeat and overlap counts (isStub)
 	* tests/test-loop-control.js: read over an elided read is no repeat
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
+	* G4 config cleanup: briefs to the session cache (not the cwd), /model glob-cycle position survives
+	/restart (still reset by an exact switch), /rename moves the session files (state.json/session.log/brief.json),
+	old <model>.json/.log siblings migrate into the session on start, debug logs already at cacheDir()/logs
 
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 

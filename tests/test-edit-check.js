@@ -72,8 +72,8 @@ try {
   r = await run('write_file', { path: 'a.txt', content: '1\n2\n3\n4\n5\n6\n' });
   check('write_file creates a new file', /^wrote a\.txt/.test(r));
   r = await run('write_file', { path: 'a.txt', content: 'x' });
-  check('write_file refuses an existing file', /^error: File a\.txt already exists\. You MUST use edit_file or insert_above/.test(r));
-  check('the refused write changed nothing', /^1\n2\n3/.test(await run('read_file', { path: 'a.txt' })));
+  check('write_file refuses an existing file', /^error: File a\.txt already exists\. You MUST use edit_file or insert_above/.test(r) || /^error: File a\.txt already exists\. You MUST use edit_file or insert_above to modify existing files\. write_file creates NEW files only\./.test(r));
+  check('the refused write changed nothing', /1\n2\n3\n4\n5\n6/.test(await run('read_file', { path: 'a.txt' })));
 
   r = await run('edit_file', { path: 'a.txt', old_string: '1\n2\n3\n4\n5\n', new_string: '1\n' });
   check('edit_file warns when it drops lines', /WARNING: this edit REMOVED|WARNING: You removed/.test(r));

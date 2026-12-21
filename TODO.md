@@ -168,11 +168,6 @@ In progress (a detour from the one above it; postponed parts are named):
   paste, `attachments` on the user message, parts in the three clients; decisions in the doc). `qjsm tools/modality-probe.js`
   caches the dashboard's vision/speech lists; `--probe --kind audio` still to run (uses quota; chat-model audio input is not
   declared anywhere; the probe runs in the background, log in the scratchpad). Postponed: `/model` filter by modality, `/attach`.
-- **Y2 TUI resize artifacts** (IN PROGRESS, no code yet): the split pane is done (`lib/tui/rewrap.js`, `#soft`, checked in
-  tmux). Left: `Tui#resize` clears the screen (`CSI 2J`, home) and redraws from history, re-wrapped at the new width
-  (`#soft`/`#carry` rows, joined and wrapped again), remembers the pane function (a pane hidden under 80 columns returns when
-  wide), panels keep their owner ids; verify with tmux `resize-window` and `/split net`. Hard-wrapped rows (boxes, panels) are
-  clipped, not re-wrapped, by design.
 - **P1 Multi-select in the pager lists** (IN PROGRESS, spec in `doc/ARCHITECTURE.md` openPager "Selecting many rows", built in
   `lib/tui/pager.js`). Open: scroll while dragging past an edge, a "select all" entry in the context menu (it does not open in
   a pager), a click on a header to focus its filter; the usage recording gaps (platform on failed rows, test-traffic flag,
@@ -284,6 +279,8 @@ Open decisions (the user):
   not pushed). NOT run: the full compile of qjs-lws and libwebsockets from the clone (`BUILD_QJS_LWS`), a cross build, a machine
   without quickjs. A self-contained `CLAUDE.md` instead of the import is the user's decision. Saved transcripts (`20*-*.txt`) are ignored, not deleted.
 
+- **think toggle** — `/think [detect|on|off|auto|low|medium|high]` and `/set think MODE` toggle model thinking and persist `opts.think` with the session (done).
+
 ## Plan IDs (details; the plan has steps, files and checks)
 
 ### Bugs and enablers
@@ -333,7 +330,7 @@ Open decisions (the user):
 
 - **G1 rest** (H, S each) more events: learned cooldowns, rating moves of 10+, key quota, quota stand-in replaced, keyless fix steps, provider status changes, standby as sub-agent.
 - **G2** (H, M) the trend is in `/gateway forecast` (2026-12-17, `lib/gateway/quota-trend.js`); open: feed it to B4, mark a preloaded (stale, `quotaStale`) quota in the status bar.
-- **G4** (H, M) config cleanup: briefs to the cache, restore the `/model` cycle position, `/rename` moves session files, migrate old `<model>.json/.log`, debug logs out of the cwd, tests for `lib/session/session-cache.js` and the env parser (DONE 2026-12-17: `tests/test-session-cache.js`, `tests/test-config.js`).
+- **G4** (H, M) config cleanup: done — briefs to the cache, `/model` cycle restored, `/rename` moves session files, old `<model>.json/.log` migrate on start, debug logs out of the cwd (DONE 2026-12-17: `tests/test-session-cache.js`, `tests/test-config.js`; 2026-12-21 `tests/test-g4-config-cleanup.js`).
 - **G6** (H, M) verbose panels and net-pane labels for local-model calls (`/handoff`, `/compact`, `/handoff-model`, `/each`); cap the `/brief` panel.
 
 ### Terminal UI
