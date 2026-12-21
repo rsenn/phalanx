@@ -272,7 +272,8 @@ Open decisions (the user):
 
 ## Y. Other open work
 
-- **Y-supervisor: tandem monitor/guide model (no tool calls)** — observation seam (task-23) and the no-tool client with `--supervisor MODEL` / `/supervisor [MODEL|off]` (task-24) landed; default off.
+- **Y-supervisor: tandem monitor/guide model (no tool calls)** — observation seam (task-23), the no-tool client with `--supervisor MODEL` / `/supervisor [MODEL|off]` (task-24), and the lockstep `task_complete` signal (task-25) landed; default off.
+- **Z-triad: triad runtime with architect landed** — dynamic agent selection by strength+tools (`selectModelForRole`), the architect role with the reset/refine protocol and lockstep `nextTask` handoff, and `/triad [MODE]` (solo|watch|refine|off).
 - **Y3 Port to Bun** (plan in `doc/port-to-bun.md`, no code): 8 steps from node names for `std`/`os` to the Bun TUI on the common API
   qjs-modules has. Decided: own input loop over `LineEditor`, SOCKS stays, `phalanxd` stays on qjsm, common HTTP client = a generic
   `LLMClient` base class (transport interface, lws and fetch) under `OllamaClient`, `OpenAIClient`, `GeminiClient`. Open: Bun first-class or convenience.

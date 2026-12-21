@@ -57,6 +57,8 @@ import './lib/session/state.js';
 import './lib/gateway/state.js';
 import { parseArgs } from './lib/cli/parse-args.js';
 import { makeSupervisor } from './lib/agent/supervisor-client.js';
+import { makeArchitect } from './lib/agent/architect-client.js';
+import { selectModelForRole } from './lib/agent/agent-selection.js';
 import { ShellUi } from './lib/tui/shell-ui.js';
 import { startShellUi } from './lib/tui/shell-ui-server.js';
 import { flushState } from './lib/session/persist.js';
@@ -73,6 +75,17 @@ import { bootRepl } from './lib/boot/repl.js';
 async function main() {
   runtime.opts = parseArgs(scriptArgs.slice(1));
   if(runtime.opts.supervisor) runtime.supervisor = makeSupervisor({ model: runtime.opts.supervisor, opts: runtime.opts });
+
+  /* triad wiring: when not in solo mode, auto-select supervisor/architect models
+     by strength+tools and instantiate their clients on the runtime. */
+  if(runtime.opts.triad && runtime.opts.triad !== "solo") {
+    const workerModel = runtime.opts.worker || selectModelForRole("worker", runtime.opts, runtime)?.id || runtime.opts.model;
+    const supervisorModel = runtime.opts.supervisor || selectModelForRole("supervisor", runtime.opts, runtime)?.id || null;
+    const architectModel = runtime.opts.architect || (runtime.opts.triad === "refine" ? selectModelForRole("architect", runtime.opts, runtime)?.id : null);
+    runtime.triad = { mode: runtime.opts.triad, workerModel, supervisorModel, architectModel };
+    if(supervisorModel) runtime.supervisor = makeSupervisor({ model: supervisorModel, opts: runtime.opts });
+    if(architectModel) runtime.architect = makeArchitect({ model: architectModel, opts: runtime.opts });
+  }
 
   if(runtime.opts.shellUi) {
     runtime.shellUi = new ShellUi();

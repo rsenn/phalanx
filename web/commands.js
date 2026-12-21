@@ -72,6 +72,7 @@ const SLASH = [
     ["usage", "status", "providers", "keys", "forecast", "quota", "limits", "limited", "models", "login"],
   ],
   ["/tools", "/tools", "the tools the model can call"],
+  ["/triad", "/triad [MODE]", "enable the three-role runtime (solo, watch, refine, off)"],
   ["/system", "/system [default|+TEXT|file PATH|off|TEXT]", "show or set the system prompt", ["default", "file", "off"]],
   ["/stream", "/stream [on|off]", "token streaming", ["on", "off"]],
   ["/redraw", "/redraw", "draw the screen again (TUI)"],

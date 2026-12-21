@@ -9,7 +9,7 @@ const check = (what, ok) => {
 };
 
 /* defaults equal the constants of 2026-12-17 */
-const want = { maxRounds: 40, continueRounds: 12, subAgentRounds: 12, directRounds: 15, roundGrace: 3, extendStep: 12, hardMaxRounds: 48, tokenBudget: 0, maxStale: 4, staleMinNew: 0.2, repeatRounds: 2, wasteRounds: 3, readStreak: 3, stopGate: 3, maxNudges: 2, wasteWarn: 3, wasteRunaway: 15, boundedCallLines: 400, boundedTurnLines: 1500, softReadLines: 150, softReadBytes: 8192, maxRanges: 6, readBytes: 65536, cmdBytes: 32768, contextBudget: 24000, keepResults: 4, attachFileBytes: 49152, attachTotalBytes: 122880, attachFiles: 6, compactHint: 90000, compactAt: 80 };
+const want = { maxRounds: 40, continueRounds: 12, subAgentRounds: 12, directRounds: 15, roundGrace: 3, extendStep: 12, hardMaxRounds: 48, tokenBudget: 0, maxStale: 4, staleMinNew: 0.2, repeatRounds: 2, wasteRounds: 3, readStreak: 3, stopGate: 3, maxNudges: 2, wasteWarn: 3, wasteRunaway: 15, boundedCallLines: 400, boundedTurnLines: 1500, softReadLines: 150, softReadBytes: 8192, maxRanges: 6, readBytes: 65536, cmdBytes: 32768, contextBudget: 24000, keepResults: 4, attachFileBytes: 49152, attachTotalBytes: 122880, attachFiles: 6, compactHint: 90000, compactAt: 80, architectTriggerTokens: 0 };
 for(const [k, v] of Object.entries(want)) check(`default ${k}`, limitOf(k) === v);
 check('no extra names', Object.keys(LIMITS).length === Object.keys(want).length);
 check('every entry has group and text', Object.values(LIMITS).every(l => l.group && l.text));

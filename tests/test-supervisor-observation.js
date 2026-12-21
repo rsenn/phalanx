@@ -41,6 +41,7 @@ const check = (what, ok) => { ok ? pass++ : fail++; if(!ok) console.log("FAIL:",
   check("parseDecision: empty -> none", parseDecision("").action === "none");
   check("parseDecision: long nudge text clipped to 600", parseDecision("NUDGE: " + "y".repeat(900)).text.length === 600);
   check("parseDecision: long interrupt clipped to 200", parseDecision("INTERRUPT: " + "z".repeat(400)).text.length === 200);
+  check("parseDecision: TASK_COMPLETE -> task_complete", JSON.stringify(parseDecision("task_complete: work done")) === JSON.stringify({ action: "task_complete", text: "work done" }));
 }
 
 // (c) supervisorPrompt mentions the protocol and no tools instruction
