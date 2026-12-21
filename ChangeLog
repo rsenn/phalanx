@@ -1,5 +1,11 @@
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js: elided read_file spans are excluded from
+	repeat and overlap counts (isStub)
+	* tests/test-loop-control.js: read over an elided read is no repeat
+
+2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
+
 	* triad: dynamic agent selection by strength+tools, architect reset protocol, lockstep supervisor→architect handoff, /triad CLI
 
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>

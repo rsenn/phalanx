@@ -389,7 +389,7 @@ From the 24 h triage run of 2026-12-15; the matching defects are in `BUGS` (entr
 
 - **X5** DONE 2026-12-16 (digest in the stub). (2026-12-15, M, H) digest for elided tool results: `(output elided ... run the tool again if needed)` becomes a line with file, range
   and what was found (symbols, match count, first match), so the model does not repeat the search. Files: `lib/agent/context-trim.js`,
-  `repl.js` (`elideToBudget`). Bug: `elided-reads-restart-the-search`. Check: a turn like nemotron#1 with fewer overlapping reads.
+  `repl.js` (`elideToBudget`). Bug: `elided-reads-restart-the-search`. 2026-12-21: elided read_file spans no longer count as repeats/overlap (tool-loop.js). Check: a turn like nemotron#1 with fewer overlapping reads.
 - **X6** DONE 2026-12-16 (`lib/failover/breaker.js`, windows 20 / 20% / 30 s are a first guess, tune from usage.jsonl). (2026-12-15, M, H/G) per-model circuit breaker in the route: a model with a 429/5xx rate over 20% of its last 20 requests, or a median
   over 30 s, drops back for a window and the status pane says why. Candidates in 24 h: glm-5.3-flash, Qwen3.8-27B, the gemini-flash
   variants. Files: `lib/failover/failover.js`, `lib/gateway/route-queue.js`, `lib/gateway/latency.js`. Bugs:

@@ -348,3 +348,19 @@ console.log('test-loop-control: ok');
   ok('no task file in the prompt: no job', unfinishedJob('fix the bug', 'I can edit X', none) === '');
   console.log('test-loop-control (read withdrawal): ok');
 }
+
+/* a read overlapping an elided (stubbed) earlier read is no repeat */
+{
+  const { createCoverage } = await import('../lib/agent/loop-control.js');
+  const { isStub } = await import('../lib/agent/context-trim.js');
+  const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
+  const cov = createCoverage();
+  const body = '(lines 1-100 of 300)\n' + 'x\n'.repeat(99);
+
+  cov.add({ path: 'a.js', start: 1, end: 100 }, body);
+  ok('live read covers its range', cov.covers({ path: 'a.js', start: 10, end: 20 }));
+  const stub = { role: 'tool', name: 'read_file', content: '(output elided to save context: read_file a.js 1-100)' };
+  ok('stub is recognised', isStub(stub));
+  cov.clear();
+  ok('cleared coverage after elision: no repeat', !cov.covers({ path: 'a.js', start: 10, end: 20 }));
+}
