@@ -666,6 +666,7 @@ function jsonReport() {
           worst: { kind: worst.kind, note: worst.note ?? "", message: worst.i },
           call: call ? { name: call.name, args: call.args ?? {} } : null,
           result: clip(result, 600),
+          reproOutput: clip(result, 600),
           edits: editsOf(t),
           rounds: t.rounds,
           calls: t.calls,

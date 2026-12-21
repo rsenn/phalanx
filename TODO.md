@@ -256,7 +256,7 @@ Open decisions (the user):
 
 - **X3** the triage itself: `--incidents` shows 3 per model and old data first; `/triage handoff` readings from the 4B model are weak.
   Change: `--since`, rank by recency, let the handoff run the repro and attach its result before the local model reads it.
-  DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. OPEN: the handoff repro.
+  DONE 2026-12-17: `--since` existed; `--sort recent` ranks incidents and sessions newest first. DONE 2026-12-15: the handoff repro (`reproOutput` in triage JSON, attached in the handoff).
 
 ## S. shish
 

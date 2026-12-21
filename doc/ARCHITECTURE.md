@@ -1385,7 +1385,7 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 
 | Path | Writer | Content |
 |---|---|---|
-| `~/.config/phalanx/settings.json` | `config.js` `setSetting` | defaults for options (`SETTINGS`) |
+| `~/.config/phalanx/settings.json` | `config.js` `setSetting` | defaults for options (`SETTINGS`), `limits`, `thinkByModel` (effective model name -> think mode) |
 | `~/.config/phalanx/env` | user | `KEY=VALUE` environment (`FREELLMAPI_*`) |
 | `~/.config/phalanx/system.md` | user | replaces the built-in system prompt |
 | `~/.config/phalanx/delegates.json` | `delegates.js` | sub-agent model track record |

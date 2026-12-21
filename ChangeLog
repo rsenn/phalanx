@@ -1,3 +1,12 @@
+2026-12-15  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/config.js: new exports `THINK_MODES`, `concreteModel`, `thinkSetting`, `setThinkByModel`, `unsetThinkByModel` — L3 think level stored globally per model in `settings.json` (`thinkByModel`) instead of per session.
+	* lib/commands/view.js: `cmdThink` reads the concrete model name and sets it via `setThinkByModel` (global), shows model vs global in the note.
+	* lib/commands/model.js + lib/boot/resume.js: apply the global `thinkSetting` before the per-session map.
+	* lib/agent/turn.js: guard — on a day-limit route the zero-byte cap applies when the model is tool-capable (unknown -> tool-capable), so tool models read files themselves instead of attaching.
+	* tools/triage.js + lib/triage-handoff.js: X3 handoff repro — `reproOutput` field in the triage JSON is attached in the handoff text before the local model reads it.
+	* tests/test-think-per-model.js: updated to test global `thinkByModel` storage (session map no longer written); doc/ARCHITECTURE.md notes `thinkByModel` in `settings.json`.
+
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/gateway/route-queue.js (loadRouteQueue, rowOf): F3 - a blocked

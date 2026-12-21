@@ -3,6 +3,7 @@ import * as std from 'std';
 import * as os from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
 import { loadSessionState, saveSessionState, thinkForModel } from '../lib/session/session-cache.js';
+import { loadThinkByModel } from '../lib/config.js';
 import { cmdThink } from '../lib/commands/view.js';
 import { chatRound } from '../lib/agent/chat-round.js';
 
@@ -12,6 +13,7 @@ const check = (what, ok) => {
 
 const tmp = `/tmp/phalanx-test-think-per-model-${os.getpid?.() ?? 0}`;
 std.setenv('XDG_CACHE_HOME', tmp);
+std.setenv('XDG_CONFIG_HOME', tmp);
 const key = 'think-per-model';
 
 const log = console.log;
@@ -31,8 +33,8 @@ const main = async () => {
     runtime.saveSession = () => { saved++; };
     await cmdThink('/think on');
     check('opts.think set', runtime.opts.think === true);
-    check('entry of the model saved', loadSessionState(key).thinkByModel.a === true);
-    check('other entry untouched (e)', loadSessionState(key).thinkByModel.b === 'high');
+    check('entry of the model saved (global)', loadThinkByModel().a === 'on');
+    check('session map no longer written', loadSessionState(key).thinkByModel.a === 'off');
     check('session saved', saved === 1);
 
     /* (c) switch: the new model's entry wins, a model without one keeps opts.think */
@@ -41,7 +43,7 @@ const main = async () => {
     check('switch to unknown keeps', thinkForModel(by, 'zzz', 'low') === 'low');
     check('false is an entry', thinkForModel({ a: false }, 'a', 'high') === false);
     const model = std.loadFile('lib/commands/model.js');
-    check('model.js applies it', /opts\.think = thinkForModel\(loadSessionState\(cacheKey\)\.thinkByModel, arg, opts\.think\)/.test(model));
+    check('model.js applies it', /thinkForModel\(loadSessionState\(cacheKey\)\.thinkByModel, arg, opts\.think\)/.test(model));
 
     /* (d) resume: the model entry wins over the legacy scalar */
     check('resume entry wins', thinkForModel({ a: 'off' }, 'a', 'high') === 'off');
@@ -56,7 +58,7 @@ const main = async () => {
     client.model = opts.model = 'b';
     opts.think = thinkForModel(by, 'b', opts.think);
     await chatRound(client, [{ role: 'user', content: 'hi' }], opts, { current: null }, {});
-    check('a then b forwarded', seen[0] === true && seen[1] === 'high');
+    check('a then b forwarded', (seen[0] === 'off' || seen[0] === false) && seen[1] === 'high');
   } finally {
     console.log = log;
     os.exec?.(['rm', '-rf', tmp]);
