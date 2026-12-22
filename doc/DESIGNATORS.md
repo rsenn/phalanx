@@ -32,7 +32,7 @@ them as `{ route }` so callers keep their own handling.
 
 | Context | provider | model |
 |---|---|---|
-| pin a model (`/model NAME`, `--model`) | exact or `*` | exact, no mask (a pin names one model) |
+| pin a model (`/model NAME`, `--model`) | exact or `*` | exact, no mask (a pin names one model); `/model qwen*` without a provider still cycles |
 | `/model` pattern cycle, `/model skip`, `/model unskip` | any mask | any mask |
 | lookup (`/gateway models`, where/has below) | any mask | any mask |
 | key scope (`/model key:ID`) | exact | any mask |
@@ -49,6 +49,13 @@ So `kilo/*` is refused for a pin ("name one model"), accepted for a skip or a lo
   `[{ provider, modelId, keyIds }]`.
 
 Both return the same row shape: `{ provider, modelId, catalogId, keyIds }`.
+
+## `/model PROVIDER/MODEL` (step 3, done)
+
+The provider is checked against the gateway's rows (`MODEL is not served by PROVIDER` otherwise) and then dropped: the
+session pins the model, the gateway still picks the route. `provider/*`, a model mask with a provider, a provider mask
+and `provider#KEY/...` are refused with a pointer to `/model skip` and `/gateway has`. A text that already is a model
+name (`nvidia/poolside/laguna-xs-2.1`) is never split.
 
 ## Build order
 

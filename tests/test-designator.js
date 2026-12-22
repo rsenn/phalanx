@@ -1,6 +1,6 @@
 /* test-designator.js: parsing `provider/model` with masks, where masks are allowed, and the two lookups (lib/gateway/designator.js). */
 import { hasText, whereText } from '../lib/gateway/designator-views.js';
-import { parseDesignator, allowsMask, matchesRow, rowsOf, modelsOf, providersOf, maskRe } from '../lib/gateway/designator.js';
+import { parseDesignator, allowsMask, matchesRow, rowsOf, resolvePin, modelsOf, providersOf, maskRe } from '../lib/gateway/designator.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-designator: ${what}`);
@@ -54,6 +54,17 @@ const who = providersOf(P('qwen3.8-27b'), data, idOf);
 check('providersOf by catalog id', who.map(r => r.provider).join() === 'kilo,agnes' && who[0].keyIds.join() === '1,7' && who[1].keyIds.join() === '2');
 check('providersOf with a mask', providersOf(P('*/glm*'), data, idOf).length === 1);
 check('matchesRow ignores routes', matchesRow({ route: 'auto' }, who[0]) === false);
+
+/* /model pin */
+const plat = { 'qwen3.8-27b': ['kilo', 'agnes'], 'glm-5.3': ['kilo'] };
+const pinOpts = { providers, isModel: t => t === 'nvidia/poolside/laguna-xs-2.1' || t in plat, platformsOf: m => plat[m] ?? null };
+check('pin: a known model name is left alone', resolvePin('nvidia/poolside/laguna-xs-2.1', pinOpts).model === 'nvidia/poolside/laguna-xs-2.1' && !resolvePin('qwen3.8-27b', pinOpts).provider);
+check('pin: provider/model is checked and split', resolvePin('kilo/qwen3.8-27b', pinOpts).provider === 'kilo' && resolvePin('kilo/qwen3.8-27b', pinOpts).model === 'qwen3.8-27b');
+check('pin: the wrong provider', /not served by agnes/.test(resolvePin('agnes/glm-5.3', pinOpts).error));
+check('pin: provider/* is no pin', /names one model/.test(resolvePin('kilo/*', pinOpts).error) && /\/gateway has kilo/.test(resolvePin('kilo/*', pinOpts).error));
+check('pin: a masked model with a provider', !!resolvePin('kilo/qwen*', pinOpts).error);
+check('pin: a model mask alone still passes through', resolvePin('qwen*', pinOpts).model === 'qwen*' && resolvePin('auto', pinOpts).model === 'auto');
+check('pin: unknown platforms are not an error', resolvePin('kilo/other', { ...pinOpts, platformsOf: () => null }).provider === 'kilo');
 
 /* the two views */
 const w = whereText('qwen3.8-27b', data, idOf);

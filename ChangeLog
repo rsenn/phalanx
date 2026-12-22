@@ -1,5 +1,28 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* model (designators, step 3, /model pin): /model PROVIDER/MODEL checks that the provider
+	  serves the model (gateway rows) and pins the model; provider/*, a model mask with a
+	  provider, a provider mask and provider#KEY are refused with a pointer to /model skip and
+	  /gateway has; a text that is already a model name (nvidia/poolside/...) is never split.
+	* lib/gateway/designator.js (resolvePin) / lib/commands/model.js / tests/test-designator.js
+	  / doc/DESIGNATORS.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
+	* shell trace (opt-in, PHALANX_SHELL_TRACE=/path/to/shish built with ENABLE_TRACE=ON):
+	  run_command runs through the traced shish and the harness reads what it decided:
+	  commands not found, unsupported syntax, a failed execve, the slowest commands and
+	  the wall time. Every traced run is a row of shell.jsonl; missing commands also go to
+	  shish-gaps.jsonl. triage.js prints them with a timing sketch of the longest run.
+	  The trace goes to an unlinked file the child opens by its /proc path (os.exec closes
+	  inherited descriptors, and a pipe would stall shish while the poll loop sleeps).
+	* lib/shell-trace.js (new) / lib/run-command.js (traceShell, tracedArgv, runCommand)
+	  / lib/shell-record.js (shellRow, noteMissing) / lib/agent/tool-requests.js
+	  (run_command) / tools/triage.js (traceSection) / tests/test-shell-trace.js (new)
+	  / tests/test-triage-tools.js / doc/ARCHITECTURE.md / PROMPTS.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* shell diagnostics: shish's `<string>:1:1: nosuch: No such file or directory` with
 	  exit 127 is a not-found (it was only a no-file); the same line with another exit
 	  code stays a missing file.
