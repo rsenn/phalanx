@@ -953,6 +953,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
+| `Ctrl-X y` | copy all model replies, reasoning and tool calls currently visible in the scrollback to the clipboard (tool results are not copied) |
 
 #### Questions (approvals, /model next ...)
 

@@ -1,5 +1,12 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tui (P-copy-visible): Ctrl-X y copies the model replies, reasoning and tool calls on
+	  screen to the clipboard as plain text; tool results are left out.
+	* lib/tui/copy-visible.js (new) / lib/tui/tui.js (transcriptState) / lib/tui/chat-repl.js
+	  / lib/tui/keys-help.js / README.md / tests/test-copy-visible.js (new)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* loop-control (P5): isFuzzyRepeatCall spots a grep or list_directory call that asks
 	  again up to spelling (trailing slash, ./, context); an optional done tool
 	  (DONE_TOOL, withDoneTool) that TOOLS does not include unless a caller asks.
