@@ -46,14 +46,6 @@
 
     qjsm tools/triage.js --all --since 2026-12-14T19:00   (turn nemotron-3-ultra#1)
 
-- provider-error-rate-not-routed-around (lib/failover/failover.js, lib/gateway/route-queue.js, 2026-12-15): in 24 h 90 requests ended 429 and 66 ended 502 (gemini-3.8-flash 11x 502, gemma-4-26b-a4b 8x 429, gemini-3.5-flash 5x 502 and 4x 429, nemotron-3-ultra 4x 429, nemotron-3.5-bolt-e4b 4x 503); a model with a high error rate stays in the route and costs a failed round each time
-
-    python3 over ~/.cache/phalanx/usage.jsonl: count `status` != 200 per `model` for the last 24 h
-
-- slow-models-stay-in-the-route (lib/gateway/latency.js, lib/gateway/route-queue.js, 2026-12-15): 58 requests of 24 h took over 60 s (Qwen3.8-27B 19x, z-ai/glm-5.3-flash 17x with a median of 65 s, gemini-3.8-flash 6x); `auto` and nemotron-3-ultra were skipped for "no response after Ns (no first token)" 6 times; the route does not weigh median latency
-
-    python3 over ~/.cache/phalanx/usage.jsonl: `ms` and `ttfbMs` per `model`, last 24 h
-
 - failover-event-flood (lib/failover/skips.js, lib/events.js, 2026-12-15): 217 failover warnings in 24 h, most of them the same cause once per model ("every key of electronhub ran out" for dozens of gemma, mistral and huggingface variants); the log and the status pane show the symptom per model, not the cause once. Also 14x "automatic exit change failed while reading the keys from the gateway: OpenAI: no response after 10s"
 
     python3 over ~/.cache/phalanx/events.jsonl: group `text` with digits removed, last 24 h

@@ -1,5 +1,13 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS (provider-error-rate-not-routed-around, slow-models-stay-in-the-route): closed
+	  after re-measuring usage.jsonl. Turn rows of the last 24 h: 16 failed (10 x 429, 6 x
+	  5xx) of 819, against 156 failures in the 24 h of the report; over 60 s: 12 (11 are
+	  the pinned Qwen3.8-27B, 0 failures, the user's own choice) against 58. Of the 1079
+	  failed rows since 2026-12-17, 829 are exploration probes. TODO.md updated.
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* failover (Y11-4): --no-failover also silences considerTakeover, so an idle probe no
 	  longer suggests a better model in a session that must stay on its model.
 	* lib/failover/takeover.js (considerTakeover) / tests/test-takeover.js / TODO.md
