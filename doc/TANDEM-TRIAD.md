@@ -9,7 +9,8 @@ Status: PLAN, nothing built beyond what `lib/agent/supervisor*.js`, `architect-c
 - Roles: **architect**, **worker**, **supervisor**.
 - **Exactly one model calls tools** (the worker, or in a tandem whichever of the two is the doer). The others observe
   or wait for a report they process; they never touch files or run commands.
-- A **tandem** is any 2 of the 3 roles; a **triad** is all 3.
+- **There is always at least one worker.** A **tandem** is a worker plus one of architect or supervisor; a **triad** is all 3.
+  (Decided 2026-12-22; there is no architect + supervisor pair.)
 - Goal: learning for tighter control, and detecting **rumination** and **hallucination**.
 - The **architect** holds the complete design or recon and writes **bounded prompts** for the worker.
 - The **supervisor** monitors execution and feeds back to the architect so the architect's later prompts improve.
@@ -22,16 +23,17 @@ architect --bounded prompt--> worker (tools) --rounds--> supervisor (observes, n
     +------------- feedback: what went wrong, why ------------+
 ```
 
-## The three possible tandems
+## The tandems and the triad
 
-| Pair | Who does tools | Who else | What it is for |
+| Mode | Who does tools | Who else | What it is for |
 |---|---|---|---|
+| worker alone (solo) | worker | nobody | today's default |
 | architect + worker | worker | architect waits for the worker's report, then writes the next bounded prompt | task decomposition without a monitor; the report is the only feedback |
 | supervisor + worker | worker | supervisor reads every round, nudges or interrupts | the current `--supervisor` mode: control of one model, no planning |
-| architect + supervisor | the architect's prompt is executed by... | | needs a doer: here the architect IS the doer (tools on), the supervisor watches it; use when the strongest model must act but is prone to drift |
+| architect + worker + supervisor (triad) | worker | architect plans, supervisor watches and critiques the prompts | the full loop |
 
-So in a tandem the role that holds tools is chosen, not fixed: `doer` = worker by default; in architect + supervisor the
-architect takes the tools. The invariant "one tool caller" is checked at start, not assumed.
+The invariant "one tool caller, and it is the worker" is checked at start, not assumed. The doer is always the worker
+role, so a strong model that must act (for example Claude) is simply given the worker role.
 
 ## What each role sees and emits
 
@@ -109,7 +111,7 @@ Open: a Claude worker with its own tools bypasses phalanx's approval and limit g
 
 ## Open questions (answers change the build)
 
-1. In architect + supervisor, is the architect really the doer, or should the pair always include a worker?
+1. ~~In architect + supervisor, is the architect the doer?~~ Decided: no such pair; there is always a worker.
 2. Does the architect keep its recon in its own context (long-lived) or does the harness hand it a brief per task?
 3. May the supervisor interrupt the worker alone, or must it go through the architect (slower, more control)?
 4. One bounded prompt per worker conversation (fresh context, like `for_each`) or one long conversation?
