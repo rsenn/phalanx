@@ -1,5 +1,12 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests (G1 rest): test-events-more.js fires the 10+ rating move through recordResult
+	  (recordProbe never emits, and the old seed hit the score floor), uses its own Ratings
+	  origin, and no longer expects dedup from emit (it lives in key-events.js).
+	* tests/test-events-more.js (new)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* Tui#resize re-wraps from history and restores a hidden pane (Y2): the transcript is
 	  re-wrapped at the new width (soft-wrapped rows joined and wrapped again via rewrapRows
 	  on #hist/#soft/#kinds/#owner; panel rows with owner != 0 are clipped, not re-wrapped).
