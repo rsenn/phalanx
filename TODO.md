@@ -331,6 +331,7 @@ Open decisions (the user):
 
 ### Events, statistics, persistence
 
+- **Y-failover-log** (H, S) failover output: suppress learned-cooldown 0s emits (availability.js), keep the one switch line.
 - **G1 rest** (H, S each) more events: learned cooldowns, rating moves of 10+, key quota, quota stand-in replaced, keyless fix steps, provider status changes, standby as sub-agent.
 - **G2** (H, M) the trend is in `/gateway forecast` (2026-12-17, `lib/gateway/quota-trend.js`); open: feed it to B4, mark a preloaded (stale, `quotaStale`) quota in the status bar.
 - **G4** (H, M) config cleanup: done — briefs to the cache, `/model` cycle restored, `/rename` moves session files, old `<model>.json/.log` migrate on start, debug logs out of the cwd (DONE 2026-12-17: `tests/test-session-cache.js`, `tests/test-config.js`; 2026-12-21 `tests/test-g4-config-cleanup.js`).

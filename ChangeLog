@@ -1,5 +1,13 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* gateway (Y-failover-log): failover log - zero-length learned cooldowns are no
+	  longer emitted; one switch line per failover stays; events for real cooldowns
+	  are unchanged.
+	* lib/gateway/availability.js (cooldownSecs, positiveCooldownModels, rowBlocks)
+	* tests/test-failover-log-noise.js (new)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* tests (G1 rest): test-events-more.js fires the 10+ rating move through recordResult
 	  (recordProbe never emits, and the old seed hit the score floor), uses its own Ratings
 	  origin, and no longer expects dedup from emit (it lives in key-events.js).

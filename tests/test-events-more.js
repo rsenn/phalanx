@@ -17,7 +17,7 @@ check('the sink got the event', seen.length === 1 && seen[0].kind === 'failover'
 check('the event is in recent()', recent({ n: 5 }).some(e => e.text.includes('learned cooldown')));
 
 /* (b) a rating move of 10+ emits, a move under 10 does not */
-const R = new Ratings('http://events-more'); /* own origin: the saved ratings do not leak in */
+const R = new Ratings(`http://events-more-${Date.now()}`); /* fresh origin per run: saved ratings do not leak in */
 check('no rating events yet', recent({ filter: 'rating' }).length === 0);
 R.recordResult('t-10', { ok: true, ms: 1000 }); /* seed: fast, latency bonus */
 const b0 = R.rating('t-10');
