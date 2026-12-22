@@ -28,3 +28,8 @@
 .loop .arr { flex: 0 0 auto; align-self: center; border: 0; background: none; padding: 0; color: var(--accent); font-size: 1.3rem; }
 .tools { display: flex; flex-wrap: wrap; gap: 6px; margin: .8rem 0; }
 .tools code { padding: .15rem .5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-sunken); }
+
+.shot { margin: 1.2rem 0; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius); background: #000; box-shadow: 0 6px 24px #0003; }
+.shot figcaption { margin-top: .5rem; color: var(--fg-muted); font-size: .92rem; line-height: 1.45; }
+.shots2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 18px; }

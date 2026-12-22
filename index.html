@@ -62,6 +62,17 @@
     </div>
   </section>
 
+  <section class="section" id="screens">
+    <h2>In use</h2>
+    <p class="sub">Real sessions of the terminal UI, captured on 2026-12-10. Click a shot for the full size.</p>
+      <figure class="shot"><a href="assets/shots/subagents.png"><img src="assets/shots/subagents.png" alt="phalanx terminal UI: a read_file tool call beside a side panel listing running sub-agents" loading="lazy"></a><figcaption><b>One turn, live.</b> The model's <code>read_file</code> call with its arguments on the left; on the right the context window, session counters and five sub-agents running in parallel on a local <code>qwen3:4b</code>.</figcaption></figure>
+      <figure class="shot"><a href="assets/shots/network.png"><img src="assets/shots/network.png" alt="phalanx terminal UI: chat with a network panel listing requests to the gateway" loading="lazy"></a><figcaption><b>Every request visible.</b> The network panel lists each call to the gateway with status, time, size and the model it was routed to, while the reply streams in the chat.</figcaption></figure>
+    <div class="shots2">
+      <figure class="shot"><a href="assets/shots/gateway.png"><img src="assets/shots/gateway.png" alt="phalanx terminal UI: gateway status and provider table" loading="lazy"></a><figcaption><b><code>/gateway status</code> and <code>/gateway providers</code>.</b> Provider health, rate, keys and tokens used this month.</figcaption></figure>
+      <figure class="shot"><a href="assets/shots/models.png"><img src="assets/shots/models.png" alt="phalanx terminal UI: model health table" loading="lazy"></a><figcaption><b><code>/model health</code>.</b> Models ranked by rate, with capabilities and the providers behind each.</figcaption></figure>
+    </div>
+  </section>
+
   <section class="section">
     <h2>Why phalanx</h2>
     <p class="sub">Your code, your models, your approval gates. Nothing leaves the machine except the model call you choose to make.</p>
