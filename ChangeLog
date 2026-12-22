@@ -1,3 +1,14 @@
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
+	* overnight turn guards: eager read withdrawal and overlap refusal for task-file turns
+	  (a task-file turn is one whose request names @?file.tmp|.txt). Read tools are withdrawn
+	  on the first hinted read-only streak; a read that repeats a range already read this turn
+	  is refused unless the earlier read was elided. unfinishedJob now matches .txt task files
+	  (marker stays <file>.done). A task-file turn that ends with .done present but no write
+	  tool call logs a no-write warning (verify with git diff). Per-turn token cap of 200000
+	  for task-file turns when opts.tokenBudget is 0 or larger.
+	  (lib/agent/tool-loop.js, lib/agent/loop-control.js)
+
 2026-12-21  Roman Senn  <roman.l.senn@gmail.com>
 
 	* clients (C7): onMeta now also fires on failed requests (error, finish:

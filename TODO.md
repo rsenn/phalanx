@@ -29,6 +29,11 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## Uncommitted and open right now
 
+- **Y-turn-guards: overnight agnes failures (task-9/task-7)** (code landed 2026-12-22; verify in the next overnight run): eager
+  read withdrawal for task-file turns (first hinted streak, not the second), refuse a read that repeats a range already read this
+  turn, unfinishedJob now matches .txt task files (marker stays `<file>.done`), a task-file turn that ends with .done present but no
+  write tool call logs a no-write warning, and a 200000 per-turn token cap for task-file turns.
+
 - **Y14 Web image upload, follow-ups** (2026-12-18; the feature is done, `doc/MODALITIES.md` "Images from the web page"):
   audio upload and a drop zone over the whole page are postponed. After a `/restart` check by hand: `/queue list` while a
   turn runs shows a panel in the web Monitor; `/model OTHER` mid-turn answers from the image.
