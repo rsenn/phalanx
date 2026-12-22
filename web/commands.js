@@ -73,6 +73,7 @@ const SLASH = [
   ],
   ["/tools", "/tools", "the tools the model can call"],
   ["/triad", "/triad [MODE]", "enable the three-role runtime (solo, watch, refine, off)"],
+  ["/tandem", "/tandem worker=M [supervisor=M] [architect=M]", "roles by model: the worker alone calls tools; /tandem off"],
   ["/system", "/system [default|+TEXT|file PATH|off|TEXT]", "show or set the system prompt", ["default", "file", "off"]],
   ["/stream", "/stream [on|off]", "token streaming", ["on", "off"]],
   ["/redraw", "/redraw", "draw the screen again (TUI)"],

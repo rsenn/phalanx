@@ -8,7 +8,7 @@ const check = (what, ok) => {
 const names = commands.map(c => c[0]);
 const at = n => names.indexOf(n);
 
-check('61 commands', names.length === 61);
+check('62 commands', names.length === 62);
 check('names are unique', new Set(names).size === names.length);
 const pick = p => commands.find(c => c[1](p))?.[0];
 check('limits and exit come first', at('limits') === 0 && at('exit') === 1);

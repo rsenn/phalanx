@@ -1,5 +1,17 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tandem (steps 1 and 2 of doc/TANDEM-TRIAD.md): /tandem worker=M [supervisor=M]
+	  [architect=M] | off names the roles; there is always a worker and only it calls
+	  tools; modes solo, supervisor, architect, triad; claude:NAME is accepted as a model
+	  name. The architect's bounded prompt is JSON (id, goal, files, tools, gate, tokenCap)
+	  that is validated before it goes to the worker and rendered as its task text.
+	* lib/agent/tandem.js (new) / lib/agent/bounded-prompt.js (new) / lib/commands/view.js
+	  (cmdTandem, cmdTriad default) / lib/commands/index.js / lib/commands/help-text.js /
+	  web/commands.js / tests/test-tandem.js (new) / tests/test-commands-registry.js /
+	  doc/TANDEM-TRIAD.md / doc/ARCHITECTURE.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* tui (P-copy-visible): Ctrl-X y copies the model replies, reasoning and tool calls on
 	  screen to the clipboard as plain text; tool results are left out.
 	* lib/tui/copy-visible.js (new) / lib/tui/tui.js (transcriptState) / lib/tui/chat-repl.js

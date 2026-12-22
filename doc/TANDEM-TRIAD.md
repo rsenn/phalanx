@@ -109,11 +109,21 @@ B is the fallback for "the session I am already in"; C is for Claude Code as the
 Open: a Claude worker with its own tools bypasses phalanx's approval and limit guards, so its `--permission-mode` and
 `--allowedTools` must be set from the bounded prompt, and the supervisor sees events only after the fact (no per-call veto).
 
-## Open questions (answers change the build)
+## Decisions (2026-12-22, all five accepted as recommended)
 
-1. ~~In architect + supervisor, is the architect the doer?~~ Decided: no such pair; there is always a worker.
-2. Does the architect keep its recon in its own context (long-lived) or does the harness hand it a brief per task?
-3. May the supervisor interrupt the worker alone, or must it go through the architect (slower, more control)?
-4. One bounded prompt per worker conversation (fresh context, like `for_each`) or one long conversation?
-5. How is a worker's "done" accepted: supervisor sign-off, a test/gate command, or the architect's review?
-6. Cost ceiling: how many extra model calls per worker round are acceptable (supervisor every round, every N, on triggers)?
+1. There is always a worker (no architect + supervisor pair).
+2. Recon: a Claude architect keeps it in its own long-lived (resumed) context; other models get a harness brief file,
+   so a restart loses nothing.
+3. The supervisor may interrupt the worker directly for hard stops only (repeated identical calls, token cap, a write
+   outside the prompt's scope); softer feedback (nudge, prompt change) goes through the architect.
+4. Each bounded prompt is a fresh worker conversation, like `for_each`; the lessons list carries what was learned.
+5. "Done" is a gate command named in the bounded prompt; the supervisor checks the report against the round log; the
+   architect reviews the diff only when no gate exists.
+6. Supervisor cost: cheap checks every round without a model call; its model runs on triggers (stall, repeat, error
+   streak, a write) and once at the end for the critique.
+
+## Build status
+
+- Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).
+- Step 2 `lib/agent/bounded-prompt.js`: the architect's output format (JSON), validator, renderer.
+- Next: 3 critique row and prompt id in logs; 4 architect reads critiques; 5 hallucination check; 6 measure.
