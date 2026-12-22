@@ -1,5 +1,23 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* Tui#resize re-wraps from history and restores a hidden pane (Y2): the transcript is
+	  re-wrapped at the new width (soft-wrapped rows joined and wrapped again via rewrapRows
+	  on #hist/#soft/#kinds/#owner; panel rows with owner != 0 are clipped, not re-wrapped).
+	  A pane hidden because the window narrowed under 80 columns is remembered (#paneHidden)
+	  and comes back when the window is wide again without re-running /split net. Owner ids
+	  survive the re-wrap.
+	  (lib/tui/tui.js)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tools (Y-overnight): overnight rerun guard - tools/rerun-failed-tasks.js derives the
+	  open task files (missing .done) and verifies each against a real scoped commit since
+	  the batch start; a .done without a matching commit is claimed-not-verified and never
+	  marked; --mark-done backfills .done only for PASS
+	* tools/rerun-failed-tasks.js (new) / tests/test-rerun-failed-tasks.js (new)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* overnight turn guards: eager read withdrawal and overlap refusal for task-file turns
 	  (a task-file turn is one whose request names @?file.tmp|.txt). Read tools are withdrawn
 	  on the first hinted read-only streak; a read that repeats a range already read this turn

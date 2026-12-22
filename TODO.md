@@ -34,6 +34,12 @@ scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   turn, unfinishedJob now matches .txt task files (marker stays `<file>.done`), a task-file turn that ends with .done present but no
   write tool call logs a no-write warning, and a 200000 per-turn token cap for task-file turns.
 
+- **Y-overnight: rerun failed tasks only after task-26 guards; verify .done against scoped commits** (2026-12-22):
+  `tools/rerun-failed-tasks.js` derives the open task files (missing `.done`, excluding `task-1-*` and `--skip`) and reports
+  each as `PASS` only when a real commit since the batch start touched a file in the task's `Scope:` line; a `.done` without such
+  a commit is `claimed-not-verified` (`UNVERIFIED`), never marked. Run one UNVERIFIED task file per session (worker pinned,
+  `/think` off), then `--mark-done`.
+
 - **Y14 Web image upload, follow-ups** (2026-12-18; the feature is done, `doc/MODALITIES.md` "Images from the web page"):
   audio upload and a drop zone over the whole page are postponed. After a `/restart` check by hand: `/queue list` while a
   turn runs shows a panel in the web Monitor; `/model OTHER` mid-turn answers from the image.
