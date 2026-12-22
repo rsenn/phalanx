@@ -75,7 +75,3 @@
 - prompt-cost-of-long-turns (repl.js:runToolLoop, lib/agent/context-trim.js, 2026-12-15): 41M prompt tokens in 24 h at 71% cached, 23.7M of them nemotron-3-ultra (1039 requests); the 34-round nemotron turn averaged 21k prompt tokens per request, the 43-round agnes turn 17k at only 34% cached
 
     python3 over ~/.cache/phalanx/usage.jsonl: sum `usage.prompt` and `usage.cached` per `model`, last 24 h
-
-- model-switch-does-not-pin-under-failover (lib/failover): `/model NAME` sent through `phalanx-ctl` is undone by the next failover: both Gemini models of the 2026-12-18 sweep ended "every route failed upstream", the session fell back to qwen3.8-27b and kept it for the next tasks, so a sweep row says "gemini" while qwen3.8-27b did the work
-
-    note: workaround for sweeps: start the session with `--no-failover`, or read `models` of each turn row instead of the requested model (doc/MODEL-SWEEP-2026-12-18.md)

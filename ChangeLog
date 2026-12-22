@@ -1,5 +1,15 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* failover (model-switch-does-not-pin-under-failover): a model chosen by name
+	  (/model NAME, also through phalanx-ctl) is pinned; when failover moved a round off
+	  it, the next turn asks it again unless it is blocked. A later user switch cancels
+	  the restore.
+	* lib/failover/pin.js (new) / lib/agent/chat-round.js (chatRound) / lib/agent/turn.js
+	  (runPromptTurn) / lib/commands/model.js
+	* tests/test-model-pin.js (new) / TODO.md / BUGS
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* clients (Y11-2): for agnes models only the last user message keeps its image/audio
 	  parts; older turns are sent as a string with a "not resent" note (the route answered
 	  400 MessageContent for a content array after an image turn).

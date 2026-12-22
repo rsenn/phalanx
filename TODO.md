@@ -15,14 +15,11 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P1. Defects with a code-only fix (do first)
 
-1. **model-switch-does-not-pin-under-failover** (BUGS, H, S-M): `/model NAME` through `phalanx-ctl` is undone by the next
-   failover and the session keeps the fallback. A switch the user asked for pins until it is switched again; failover returns
-   to it when it recovers (`lib/failover/`). Also lets sweeps run without `--no-failover`.
-2. **Y11-4 `considerTakeover` under `--no-failover`** (H, S): it still suggests a better model (only a note); silence it.
-3. **provider-error-rate-not-routed-around / slow-models-stay-in-the-route** (BUGS): the breaker landed (X6,
+1. **Y11-4 `considerTakeover` under `--no-failover`** (H, S): it still suggests a better model (only a note); silence it.
+2. **provider-error-rate-not-routed-around / slow-models-stay-in-the-route** (BUGS): the breaker landed (X6,
    `lib/failover/breaker.js`); re-measure on `usage.jsonl` since 2026-12-17, close both entries or tune the windows
    (20 requests / 20% / 30 s are a first guess).
-4. **Learned-cooldown events are gone** (H, S): `68c5555` (another session) removed both emits from `availability.js`
+3. **Learned-cooldown events are gone** (H, S): `68c5555` (another session) removed both emits from `availability.js`
    after the zero-length gate of `8d36a57`. `cooldownSecs` / `positiveCooldownModels` stay (tested). Decide: leave it, or
    emit one `failover` line when a learned average above 0 s is first learned (not per model per pass).
 
