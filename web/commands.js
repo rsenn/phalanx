@@ -67,7 +67,7 @@ const SLASH = [
   ["/requests", "/requests [N]", "the last N requests, one line each"],
   [
     "/gateway",
-    "/gateway [usage|status|providers|keys|forecast|quota|limits|limited|models|login]",
+    "/gateway [usage|status|providers|keys|forecast|quota|limits|limited|models|where MODEL|has PROVIDER[#KEY]|login]",
     "ask the freellmapi gateway",
     ["usage", "status", "providers", "keys", "forecast", "quota", "limits", "limited", "models", "login"],
   ],

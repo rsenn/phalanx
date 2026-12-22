@@ -1,5 +1,14 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* gateway (designators, step 2): /gateway where MODEL lists the providers and keys that
+	  serve a model (or a mask), /gateway has PROVIDER[#KEY] lists the models a provider or
+	  one key serves; the key's model scope and disabled rows and keys are honoured.
+	* lib/gateway/designator-views.js (new) / lib/commands/gateway-view.js /
+	  lib/commands/gateway.js / lib/commands/help-text.js / web/commands.js /
+	  tests/test-designator.js
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* shell diagnostics for triage: every shell a tool ran (run_command, grep, background
 	  shells) that failed, timed out or printed a diagnostic (command not found, syntax
 	  error, ...) is a row of the session's shell.jsonl and a SHELL line of session.log.

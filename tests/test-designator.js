@@ -1,4 +1,5 @@
 /* test-designator.js: parsing `provider/model` with masks, where masks are allowed, and the two lookups (lib/gateway/designator.js). */
+import { hasText, whereText } from '../lib/gateway/designator-views.js';
 import { parseDesignator, allowsMask, matchesRow, rowsOf, modelsOf, providersOf, maskRe } from '../lib/gateway/designator.js';
 
 const check = (what, ok) => {
@@ -53,5 +54,18 @@ const who = providersOf(P('qwen3.8-27b'), data, idOf);
 check('providersOf by catalog id', who.map(r => r.provider).join() === 'kilo,agnes' && who[0].keyIds.join() === '1,7' && who[1].keyIds.join() === '2');
 check('providersOf with a mask', providersOf(P('*/glm*'), data, idOf).length === 1);
 check('matchesRow ignores routes', matchesRow({ route: 'auto' }, who[0]) === false);
+
+/* the two views */
+const w = whereText('qwen3.8-27b', data, idOf);
+check('where lists providers and keys', /2 provider rows/.test(w) && /kilo\s+qwen-r \(qwen3.8-27b\)\s+keys 1, 7/.test(w) && /agnes\s+qwen3.8-27b\s+keys 2/.test(w));
+check('where finds nothing', /no provider row serves it/.test(whereText('nope', data, idOf)));
+check('where needs an argument', /^usage/.test(whereText('', data, idOf)) && /is a route/.test(whereText('auto', data, idOf)));
+const h = hasText('kilo', data, idOf);
+check('has a bare provider lists its models', /^kilo: 2 models/.test(h) && /qwen-r/.test(h) && /glm-r/.test(h));
+const h7 = hasText('kilo#7', data, idOf);
+check('has a key lists only its models', /kilo: 1 model for key 7/.test(h7) && !/glm-r/.test(h7));
+check('has with a mask', /kilo: 1 model/.test(hasText('kilo/glm*', data, idOf)));
+check('has refuses a model', /names no provider/.test(hasText('qwen3.8-27b', data, idOf)));
+check('has: a disabled key serves nothing', /nothing served/.test(hasText('agnes#3', data, idOf)));
 
 console.log('test-designator: ok');
