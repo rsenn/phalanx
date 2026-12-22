@@ -1609,3 +1609,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-22 21:03 - Roman Senn
 
 > the exit code and stderr of every shell launched by tool-calls (run_command and others) should be logged to the session log and thus by made available to the triage.... any syntax error or command that is not found should be recorded... tools/triage.js should output these ... maybe by a filter for tool calls e.g. --tools all   , or --tools run_command,write_file,read_file,...
+
+## 2026-12-22 22:10 - Roman Senn
+
+> fix the not-found detector for shish's wording

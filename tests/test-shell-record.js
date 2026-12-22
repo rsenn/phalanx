@@ -9,6 +9,9 @@ const kinds = (o, s) => detectShellDiag(o, s).map(d => d.kind);
 
 check('sh not found', kinds('sh: 1: nosuch: not found', 127).join() === 'not-found');
 check('shish not found', kinds('<string>:1:1: nosuch: command not found', 127).join() === 'not-found');
+check('shish wording, exit 127', kinds('<string>:1:1: nosuch: No such file or directory', 127).join() === 'not-found');
+check('same wording, exit 1 is a missing file', kinds('<string>:1:5: nofile: No such file or directory', 1).join() === 'no-file');
+check('a file error with exit 127 stays no-file + not-found', kinds('<string>:1:1: cat: x: No such file or directory', 127).join() === 'no-file,not-found');
 check('exit 127 alone', kinds('', 127).join() === 'not-found');
 check('syntax', kinds('sh: 1: Syntax error: ")" unexpected', 2).join() === 'syntax');
 check('shish syntax', kinds('<string>:2:5: unexpected token `)`', 2).join() === 'syntax');
