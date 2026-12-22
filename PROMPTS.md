@@ -1597,3 +1597,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-20 00:40 - Roman Senn
 
 > Surgical Strike A (phalanx): add rumination phrase flagging to tools/triage.js and reset the live /clear request/token counter via a watermark (keep usage.jsonl append-only). Then run the narrowest tests, reinstall/restart phalanxd, stage only the scoped files, commit "feat(triage,ui): flag rumination and reset /clear counters" and push.
+
+## 2026-12-22 18:30 - Roman Senn
+
+> i want to plan more the operation mode with 2 models in tandem (one directing or controlling the other) or triad (architect, worker, supervisor). In these modes, only 1 model does tool calls, the other either monitor or wait on a report they process. The goal is learning for tighter control, and to detect rumination and hallucinating. The architect model has a complete design or recon and it crafts bounded prompts for the worker. The supervisor model monitors task execution and gives feedback to the architect to improve the prompts it outputs. The 2 models of a tandem can be any 2 of the 3 roles.
