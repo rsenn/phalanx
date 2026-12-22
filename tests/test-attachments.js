@@ -1,5 +1,5 @@
 /* test-attachments.js: labels, path kinds, pasted paths, message parts and data stripping */
-import { AttachStore, kindOfPath, pastedPath, openaiParts, geminiParts, ollamaImages, stripData, liveAttachments } from '../lib/attach/attachments.js';
+import { AttachStore, kindOfPath, pastedPath, openaiParts, openaiContent, geminiParts, ollamaImages, stripData, liveAttachments } from '../lib/attach/attachments.js';
 import { elideOldTurns } from '../lib/agent/context-trim.js';
 
 const check = (what, got, want) => {
@@ -28,6 +28,8 @@ check('restore: back', st.take(`${b}`).map(x => x.data), ['BBB']);
 check('restore: next label', st.add({ kind: 'image', mime: 'image/png', data: 'DDD' }), '[Image #3]');
 
 const at = [{ kind: 'image', mime: 'image/png', data: 'AAA', label: '[Image #1]' }, { kind: 'audio', mime: 'audio/mpeg', data: 'BBB', label: '[Audio #1]' }];
+check('openaiContent keeps parts', openaiContent('hi', at, true), openaiParts('hi', at));
+check('openaiContent old turn is a string', openaiContent('hi', at, false), 'hi\n[2 attachments of this earlier turn not resent]');
 check('openai', openaiParts('hi', at), [{ type: 'text', text: 'hi' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAA' } }, { type: 'input_audio', input_audio: { data: 'BBB', format: 'mp3' } }]);
 check('gemini', geminiParts(at)[0], { inlineData: { mimeType: 'image/png', data: 'AAA' } });
 check('ollama', ollamaImages(at), ['AAA']);

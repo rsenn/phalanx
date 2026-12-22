@@ -1,5 +1,13 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* clients (Y11-2): for agnes models only the last user message keeps its image/audio
+	  parts; older turns are sent as a string with a "not resent" note (the route answered
+	  400 MessageContent for a content array after an image turn).
+	* lib/clients/openai-client.js (#toMessages) / lib/attach/attachments.js (openaiContent)
+	* tests/test-attachments.js / TODO.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* agent (false-nudge-after-answer-only-reply): an "answer only" or "do not edit"
 	  request is report-only, so a reply that ends in an offer is no longer sent back
 	  with the announced-action nudge. BUGS prefillhook-repl-undefined (fixed in
