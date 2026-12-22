@@ -1,5 +1,15 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* agent (false-nudge-after-answer-only-reply): an "answer only" or "do not edit"
+	  request is report-only, so a reply that ends in an offer is no longer sent back
+	  with the announced-action nudge. BUGS prefillhook-repl-undefined (fixed in
+	  lib/boot/approvals.js) and this one are removed; TODO.md rewritten by priority.
+	* lib/agent/loop-control.js (REPORT_ONLY) / lib/agent/tool-loop.js
+	* lib/gateway/availability.js: dead variable removed
+	* tests/test-loop-control.js / TODO.md / BUGS
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* gateway (Y-failover-log): failover log - zero-length learned cooldowns are no
 	  longer emitted; one switch line per failover stays; events for real cooldowns
 	  are unchanged.

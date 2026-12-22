@@ -76,14 +76,6 @@
 
     python3 over ~/.cache/phalanx/usage.jsonl: sum `usage.prompt` and `usage.cached` per `model`, last 24 h
 
-- prefillhook-repl-undefined (lib/boot/approvals.js:runtime.prefillHook): the end of a turn printed "error: cannot read property 'setPrefill' of undefined" after a correct answer (gemini-3.5-flash, T1 of the 2026-12-18 sweep, a session driven by `phalanx-ctl send`); line 13 destructures `repl` from `runtime` when the module loads, before the session sets it, so `repl` stays undefined (the same class as the `statusPane` crash: a value copied out of `runtime` too early); the suggested follow-up is lost and the turn ends as stop `error`
-
-    repro: `phalanx-ctl -s NAME send "Where is /limits implemented? Answer only"` on a model that ends with a suggestion line; check the turn row (`stop: error`) in ~/.cache/phalanx/turns.jsonl
-
-- false-nudge-after-answer-only-reply (lib/agent/tool-loop.js:331): a correct answer to a read-only question ("Answer only; do not edit") is followed by the nudge "announced an action without a tool call" and a second, empty "done" model reply; seen on every T1 run of the 2026-12-18 sweep (qwen3.8-27b, gemini-3.5-flash, gemini-3.8-flash), about 3-5 s and 100-200 tokens each
-
-    note: the same sweep saw the stop-gate text "grep failed 2 times in a row" after two greps that returned lines (qwen3.8-27b T1, first run); check what counts as a failure in lib/agent/loop-control.js
-
 - model-switch-does-not-pin-under-failover (lib/failover): `/model NAME` sent through `phalanx-ctl` is undone by the next failover: both Gemini models of the 2026-12-18 sweep ended "every route failed upstream", the session fell back to qwen3.8-27b and kept it for the next tasks, so a sweep row says "gemini" while qwen3.8-27b did the work
 
     note: workaround for sweeps: start the session with `--no-failover`, or read `models` of each turn row instead of the requested model (doc/MODEL-SWEEP-2026-12-18.md)

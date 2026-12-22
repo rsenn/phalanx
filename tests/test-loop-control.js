@@ -332,6 +332,8 @@ console.log('test-loop-control: ok');
   const { announcedAction, createStopGate, stopGateRetryText } = await import('../lib/agent/loop-control.js');
   ok('announced action', announcedAction('Found it.\n\nNow I will write the files:') && announcedAction("Let me run the tests."));
   ok('a result or a question is not an announcement', !announcedAction('Done: the files are written.') && !announcedAction('Shall I write the files now?') && !announcedAction(''));
+  const { REPORT_ONLY } = await import('../lib/agent/loop-control.js');
+  ok('answer-only and do-not-edit requests are report-only', REPORT_ONLY.test('Where is /limits implemented? Answer only; do not edit') && REPORT_ONLY.test("Don't edit anything") && !REPORT_ONLY.test('Fix the bug in a.c'));
   const gate = createStopGate();
   const bad = 'error: nope';
   gate.result('run_command', bad); gate.result('run_command', bad);
