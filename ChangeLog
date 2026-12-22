@@ -1,5 +1,15 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* gateway (designators, step 1 of doc/DESIGNATORS.md): one parser for provider/model
+	  names with masks (model is */model, provider/* is every model of a provider, kilo#7/*
+	  the models of one key); a first segment counts as a provider only when it is a known
+	  one, so slashed model names stay whole. allowsMask refuses provider/* for a pin.
+	  modelsOf and providersOf answer what a provider or key serves and who serves a model.
+	* lib/gateway/designator.js (new) / tests/test-designator.js (new) / doc/DESIGNATORS.md
+	  (new) / doc/ARCHITECTURE.md / TODO.md / PROMPTS.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* tandem (step 3 of doc/TANDEM-TRIAD.md): a bounded prompt's id (runtime.boundedPrompt)
 	  goes on its usage and turn rows; when its run ends one row goes to critiques.jsonl:
 	  outcome, failure class (rumination, wrong-anchor, scope-creep, budget, blocked), gate

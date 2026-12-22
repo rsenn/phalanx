@@ -1,0 +1,59 @@
+# Routing designators: `provider/model` with masks (design, 2026-12-22)
+
+One parser for every place that names a model or a route, instead of one ad-hoc reading per command
+(`routeTarget`, `resolveModel`, `parseKeyScope`, `catalogId`, `modelGlobRe`, the `claude:NAME` of `/tandem`).
+
+## Grammar
+
+```
+designator = [ PROVIDER [ "#" KEYID ] "/" ] MODEL
+PROVIDER, MODEL: literal text with masks  *  (any run)  ?  (one char)
+```
+
+| Text | Reads as |
+|---|---|
+| `qwen3.8-27b` | `*/qwen3.8-27b`: any provider |
+| `kilo/qwen3.8-27b` | that model through provider `kilo` |
+| `kilo/*` | every model of provider `kilo` |
+| `kilo#7/*` | every model key 7 of `kilo` can serve |
+| `*/qwen*` , `qwen*` | a mask over models, any provider |
+| `*` | everything |
+| `nvidia/poolside/laguna-xs-2.1` | model names contain `/` too: see below |
+
+**Provider or part of the model name?** A model name may itself contain `/` (`nvidia/poolside/laguna-xs-2.1`,
+`kilo/nvidia/x:free`). The first segment is a provider only when it is `*`, contains a mask, or is in the set of known
+providers (the gateway's platform ids). Otherwise the whole text is the model and the provider is `*`. The known set is
+passed to the parser; it never guesses from the text alone. `#KEYID` is accepted after a provider only.
+
+Special routes (`auto`, `auto:smart`, `auto:NAME`, `fusion`) and `claude:NAME` are not designators: the parser returns
+them as `{ route }` so callers keep their own handling.
+
+## Where a mask makes sense (the context table)
+
+| Context | provider | model |
+|---|---|---|
+| pin a model (`/model NAME`, `--model`) | exact or `*` | exact, no mask (a pin names one model) |
+| `/model` pattern cycle, `/model skip`, `/model unskip` | any mask | any mask |
+| lookup (`/gateway models`, where/has below) | any mask | any mask |
+| key scope (`/model key:ID`) | exact | any mask |
+| tandem roles (`/tandem worker=…`) | exact or `*` | exact, no mask |
+
+So `kilo/*` is refused for a pin ("name one model"), accepted for a skip or a lookup. The check is one function,
+`allowsMask(designator, context)`, returning an error text or null.
+
+## Lookups (pure over the gateway's keys, provider rows and catalog)
+
+- `modelsOf(designator, data)`: which models a provider or key serves: `kilo/*`, `kilo#7/*`, `*/qwen*` (rows that match,
+  each with its keys). Honours a key's `modelScope` and disabled rows/keys, as `modelsOfKeys` does today.
+- `providersOf(designator, data)`: by which providers and keys a model is served: `qwen3.8-27b` ->
+  `[{ provider, modelId, keyIds }]`.
+
+Both return the same row shape: `{ provider, modelId, catalogId, keyIds }`.
+
+## Build order
+
+1. `lib/gateway/designator.js` (pure): `parseDesignator`, `matchesRow`, `allowsMask`, `modelsOf`, `providersOf`; test.
+2. Wire the lookups: `/gateway where MODEL` (providers and keys of a model) and `/gateway has PROVIDER[#KEY]` (its models).
+3. Move callers one by one: `/model NAME` pin, `/model skip`, key scope, `/route`, `/tandem` roles; each keeps its
+   behaviour (same tests) and loses its own parsing.
+4. Names in events, status and turn rows use the same `provider/model` text.

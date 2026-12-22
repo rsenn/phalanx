@@ -1601,3 +1601,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-22 18:30 - Roman Senn
 
 > i want to plan more the operation mode with 2 models in tandem (one directing or controlling the other) or triad (architect, worker, supervisor). In these modes, only 1 model does tool calls, the other either monitor or wait on a report they process. The goal is learning for tighter control, and to detect rumination and hallucinating. The architect model has a complete design or recon and it crafts bounded prompts for the worker. The supervisor model monitors task execution and gives feedback to the architect to improve the prompts it outputs. The 2 models of a tandem can be any 2 of the 3 roles.
+
+## 2026-12-22 19:40 - Roman Senn
+
+> we should have a central and generic <provider/model> (routing) designator parsing ... it can have masks... just <model> is <*/model> and just <provider/*> is possible... (but doesn't make sense everywhere, to pin a model using /model you don't want provider/*) ... then we must have means to explore which models a provider/key has.. (model lookup by provider/key) ... or to look up by which providers/keys a model is served etc.
+
+## 2026-12-22 21:03 - Roman Senn
+
+> the exit code and stderr of every shell launched by tool-calls (run_command and others) should be logged to the session log and thus by made available to the triage.... any syntax error or command that is not found should be recorded... tools/triage.js should output these ... maybe by a filter for tool calls e.g. --tools all   , or --tools run_command,write_file,read_file,...

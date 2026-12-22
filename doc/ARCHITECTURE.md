@@ -216,6 +216,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 |---|---|
 | `lib/gateway/availability.js` | `loadAvailability`, `reportChanges`, `noteIpChange`, `limitsText`, `limitedText`, `kindsText`, `backText`, `backShort`, `untilText`, `spanText`, `recordLocalFailure`, learned cooldowns (`saveCooldowns`/`loadCooldowns`), `groupId`. §12. |
 | `lib/agent/tandem.js`, `lib/agent/bounded-prompt.js` | `parseRoles`, `tandemShape` (one worker always; solo/supervisor/architect/triad); the architect's bounded-prompt JSON: `parseBoundedPrompt`, `validateBoundedPrompt`, `renderBoundedPrompt`. `/tandem`. Design: `doc/TANDEM-TRIAD.md`. |
+| `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/DESIGNATORS.md`. |
 | `lib/gateway/rating.js` | `Ratings` (state), `score`, `setRater`/`rateOf`, `setProviderRater`/`rateProvider`, `sortByRating`, `ratingCell`. §12. |
 | `lib/gateway/exploration.js` | `Exploration` (cache + worker), `probeUsable` (tier 0/1), `isTransientProbe`, `probeCells`, `probeBrief`, `deepText`. §12. |
 | `lib/gateway/probe-context.js` | `buildProbe`, `grade`, `deepBudget`, `plainQuestion`, `NEEDLES`: the synthetic compacted context of the deep probe. |
