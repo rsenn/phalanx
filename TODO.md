@@ -26,7 +26,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, overlap refusal, the no-write warning and
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
-- **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-2 done (`/tandem`, bounded-prompt contract). Next: 3 critique row + prompt id in logs, 4 architect reads critiques and writes bounded prompts (replace the report-only `architect-client`), 5 hallucination check, 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
+- **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-3 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 4 architect reads critiques and writes bounded prompts (replace the report-only `architect-client`), 5 hallucination check, 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
 - **Y-supervisor / Z-triad** (H, M): both landed and default off; one live run each (`--supervisor MODEL`, `/triad watch`),
   record what they cost per turn.
 - **Landed 2026-12-22, one look in a real session each** (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7

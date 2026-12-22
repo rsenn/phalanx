@@ -1,5 +1,16 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tandem (step 3 of doc/TANDEM-TRIAD.md): a bounded prompt's id (runtime.boundedPrompt)
+	  goes on its usage and turn rows; when its run ends one row goes to critiques.jsonl:
+	  outcome, failure class (rumination, wrong-anchor, scope-creep, budget, blocked), gate
+	  result, rounds, tokens, files written outside the prompt, and one `change` line that
+	  the supervisor's model writes (its own call, never fails the turn).
+	* lib/agent/critique.js (new) / lib/agent/turn-record.js (promptId) / lib/agent/tool-loop.js
+	  / lib/agent/supervisor-client.js (critique) / lib/session/persist.js (critiques.jsonl,
+	  trimmed at 90 days, promptId on usage rows) / lib/session/runtime.js / tests/test-critique.js (new)
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* tandem (steps 1 and 2 of doc/TANDEM-TRIAD.md): /tandem worker=M [supervisor=M]
 	  [architect=M] | off names the roles; there is always a worker and only it calls
 	  tools; modes solo, supervisor, architect, triad; claude:NAME is accepted as a model

@@ -126,4 +126,5 @@ Open: a Claude worker with its own tools bypasses phalanx's approval and limit g
 
 - Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).
 - Step 2 `lib/agent/bounded-prompt.js`: the architect's output format (JSON), validator, renderer.
-- Next: 3 critique row and prompt id in logs; 4 architect reads critiques; 5 hallucination check; 6 measure.
+- Step 3 `lib/agent/critique.js`: prompt id on usage/turn rows, `critiques.jsonl` row per run, `supervisor.critique()`.
+- Next: 4 architect reads critiques; 5 hallucination check; 6 measure.
