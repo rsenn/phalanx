@@ -23,33 +23,64 @@
 </header>
 <section class="hero">
   <div>
-    <span class="eyebrow">Local AI development harness</span>
-    <h1>phalanx: one tool loop, shared by human and model</h1>
-    <p class="lede">Phalanx runs AI coding agents locally against your repo. Every model tool gets a matching slash command with the same approval gates — 18 tools, one <code>executeTool()</code>, no special paths.</p>
+    <span class="eyebrow">Local AI coding harness</span>
+    <h1>The agent gets tools. You get the same tools, and the final say.</h1>
+    <p class="lede">phalanx runs coding agents against your repo on your machine. Every tool the model can call is also a slash command you can type, and both go through <em>one</em> function with the same approval gates. Written in plain JavaScript for QuickJS, no Python, no containers.</p>
     <div class="cta">
       <a class="btn primary" href="overview.html">Overview</a>
+      <a class="btn" href="architecture.html">Architecture</a>
       <a class="btn" href="https://github.com/rsenn/phalanx" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
   <div class="codeblock" data-lang="sh"><pre><code class="language-sh"><span class="t-id">qjsm</span> <span class="t-id">repl.js</span> <span class="t-op">--model</span> <span class="t-id">qwen2.5</span>:14b <span class="t-op">--root</span> ~/<span class="t-id">Sources</span>/<span class="t-id">phalanx</span>
-/<span class="t-id">read_file</span> <span class="t-op">--path</span> <span class="t-id">lib</span>/<span class="t-id">agent</span>/<span class="t-id">tool-loop.js</span> <span class="t-op">--start</span> <span class="t-num">1</span> <span class="t-op">--end</span> <span class="t-num">40</span></code></pre></div>
+/<span class="t-id">read_file</span> <span class="t-op">--path</span> <span class="t-id">lib</span>/<span class="t-id">agent</span>/<span class="t-id">tool-loop.js</span> <span class="t-op">--start</span> <span class="t-num">1</span> <span class="t-op">--end</span> <span class="t-num">40</span>
+/<span class="t-id">run_command</span> <span class="t-op">--command</span> <span class="t-str">'git status'</span>   <span class="t-cm"># asks first</span></code></pre></div>
 </section>
 
 <main>
   <section class="section">
-    <h2>Why phalanx</h2>
-    <p class="sub">Your code, your models, your approval gates. Nothing leaves the machine except the model call you explicitly make.</p>
-    <div class="grid">
-      <article class="card"><span class="ico">01</span><h3>One tool surface</h3><p>The TOOLS registry in agent/tool-requests.js is the single source: 18 tools for the model, and generated /tool_name commands for you. A tool added to the registry is completable in the REPL at the next boot.</p></article>
-      <article class="card"><span class="ico">02</span><h3>Approval gates, shared</h3><p>Writes ask approveWrite, shells go through confirmRun and the AST-level shell_execute_harness filter — on both the model path and the human path, because both funnel into executeTool().</p></article>
-      <article class="card"><span class="ico">03</span><h3>Universal scratchpad</h3><p>Every session has a private scratchpad (per user, project and session) the model may use; path traversal out of it is rejected by isInScratch().</p></article>
+    <div class="stats">
+      <div><b>18</b><span>model tools, one registry</span></div>
+      <div><b>1</b><span><code>executeTool()</code> for human and model</span></div>
+      <div><b>250</b><span>test files in the repo</span></div>
+      <div><b>0</b><span>Python, Docker or npm at runtime</span></div>
     </div>
   </section>
 
   <section class="section">
-    <h2>Install</h2>
+    <h2>One loop, two drivers</h2>
+    <p class="sub">There is no privileged path for the model and no back door for you. Both funnel into the same gate.</p>
+    <div class="loop">
+      <div><b>you</b><small>/command in the REPL or TUI</small></div>
+      <div class="arr">→</div>
+      <div class="core"><b>executeTool()</b><small>approveWrite · confirmRun · shell AST filter</small></div>
+      <div class="arr">←</div>
+      <div><b>model</b><small>native or text tool calls, up to <code>--max-rounds</code> per prompt</small></div>
+    </div>
+    <div class="tools">
+      <code>read_file</code><code>list_directory</code><code>outline</code><code>grep</code><code>edit_file</code><code>insert_above</code><code>write_file</code><code>for_each</code><code>run_command</code><code>wait_background</code><code>shell_parse</code><code>shell_splice</code><code>shell_execute_harness</code><code>ask_user</code><code>yield_control</code><code>restart_harness</code><code>load_skill</code><code>spawn_agent</code>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Why phalanx</h2>
+    <p class="sub">Your code, your models, your approval gates. Nothing leaves the machine except the model call you choose to make.</p>
+    <div class="grid">
+      <article class="card"><span class="ico">01</span><h3>One tool surface</h3><p>The <code>TOOLS</code> registry in <code>agent/tool-requests.js</code> is the single source. A tool added there is a slash command with tab-completion at the next boot.</p></article>
+      <article class="card"><span class="ico">02</span><h3>Gates that parse, not grep</h3><p>Shell commands go through an AST-level filter: dangerous nodes are listed, shown in a modal and stripped from the safe script. A strict allowlist mode refuses everything not listed.</p></article>
+      <article class="card"><span class="ico">03</span><h3>Any model, with failover</h3><p>Ollama, Gemini, OpenAI-compatible endpoints, a local gateway with failover and takeover, or free chat sites driven through your own browser (<code>--provider bridge</code>).</p></article>
+      <article class="card"><span class="ico">04</span><h3>Files you can review</h3><p>Every attached and written file is tracked; overwrites are saved as diffs, revertible with <code>patch -R</code>. Turns persist to <code>turns.jsonl</code> and sessions resume.</p></article>
+      <article class="card"><span class="ico">05</span><h3>Scratchpad per session</h3><p>A private scratch directory for throwaway probes; path traversal out of it is rejected by <code>isInScratch()</code>.</p></article>
+      <article class="card"><span class="ico">06</span><h3>Small enough to read</h3><p>The shell is a C binary compiled to WASM, the harness runs in one QuickJS process. The trusted core fits in your head, and in a security review.</p></article>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Start</h2>
     <div class="codeblock" data-lang="sh"><pre><code class="language-sh"><span class="t-id">git</span> <span class="t-id">clone</span> <span class="t-id">https</span>://<span class="t-id">github.com</span>/<span class="t-id">rsenn</span>/<span class="t-id">phalanx.git</span>
-<span class="t-id">cd</span> <span class="t-id">phalanx</span></code></pre></div>
+<span class="t-id">cd</span> <span class="t-id">phalanx</span>
+<span class="t-id">qjsm</span> <span class="t-id">repl.js</span> <span class="t-op">--provider</span> <span class="t-id">ollama</span> <span class="t-op">--model</span> <span class="t-id">qwen2.5-coder</span> <span class="t-op">--root</span> .</code></pre></div>
+    <p class="note">Needs <a href="https://github.com/rsenn/qjs-modules" target="_blank" rel="noopener">qjsm</a> (QuickJS with the qjs-* modules). See the <a href="overview.html">overview</a> for providers and the <a href="docs/commands.html">command reference</a>.</p>
   </section>
 </main>
 

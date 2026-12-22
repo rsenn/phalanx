@@ -1,10 +1,30 @@
-/* phalanx — imprint. Override tokens once with light-dark(light, dark);
-   see tools/site/README.md "Theming" for the full token and hook list. */
+/* phalanx - imprint: phosphor terminal, CIWS green on near-black. */
 :root {
-  --accent:      light-dark(#2f8a3d, #8dbf94);
-  --accent-fg:   light-dark(#ffffff, #0d1114);
-  --accent-soft: light-dark(#e6f1e8, #162719);
-
-  /* --bg / --fg / --line ... tint the neutrals toward the accent hue */
-  /* --radius: 8px;  --font-display: var(--sans);  --hero-bg: none; */
+  --bg:          light-dark(#f8faf8, #0d120e);
+  --bg-raised:   light-dark(#ffffff, #121912);
+  --bg-sunken:   light-dark(#edf1ed, #0a0e0b);
+  --bg-code:     light-dark(#f0f4f0, #121912);
+  --fg:          light-dark(#171c18, #e0e8e1);
+  --fg-muted:    light-dark(#505a52, #93a095);
+  --fg-faint:    light-dark(#818c83, #5f6c62);
+  --line:        light-dark(#dce3dd, #1c261e);
+  --line-strong: light-dark(#c3cdc5, #2b392d);
+  --accent:      light-dark(#1f7a30, #6fd187);
+  --accent-fg:   light-dark(#ffffff, #07120a);
+  --accent-soft: light-dark(#e3f0e5, #12281a);
+  --radius: 4px;
+  --font-display: var(--mono);
+  --hero-bg: repeating-linear-gradient(0deg, light-dark(#1f7a3010, #6fd18710) 0 1px, transparent 1px 4px);
 }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 1.2rem 0; }
+.stats div { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: .8rem; background: var(--bg-raised); }
+.stats b { display: block; font: 600 1.8rem var(--mono); color: var(--accent); }
+.stats span { color: var(--fg-muted); font-size: .88rem; }
+.loop { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; margin: 1.2rem 0; }
+.loop > div { flex: 1 1 170px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: .7rem .8rem; background: var(--bg-raised); }
+.loop > div.core { border-color: var(--accent); background: var(--accent-soft); }
+.loop b { display: block; font-family: var(--mono); margin-bottom: .2rem; }
+.loop small { color: var(--fg-muted); }
+.loop .arr { flex: 0 0 auto; align-self: center; border: 0; background: none; padding: 0; color: var(--accent); font-size: 1.3rem; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: .8rem 0; }
+.tools code { padding: .15rem .5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg-sunken); }
