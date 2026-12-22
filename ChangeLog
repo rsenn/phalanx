@@ -1,5 +1,12 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* loop-control (P5): isFuzzyRepeatCall spots a grep or list_directory call that asks
+	  again up to spelling (trailing slash, ./, context); an optional done tool
+	  (DONE_TOOL, withDoneTool) that TOOLS does not include unless a caller asks.
+	* lib/agent/loop-control.js / lib/agent/tool-requests.js / tests/test-loop-control.js
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* BUGS (provider-error-rate-not-routed-around, slow-models-stay-in-the-route): closed
 	  after re-measuring usage.jsonl. Turn rows of the last 24 h: 16 failed (10 x 429, 6 x
 	  5xx) of 819, against 156 failures in the 24 h of the report; over 60 s: 12 (11 are
