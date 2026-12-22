@@ -242,3 +242,136 @@ grep -rlE "from '(std|os|misc|io|lws\.so|sockets|textcode|repl|util|wasm)'" lib 
 grep -rn "qjs-lws/" lib repl.js ctl.js | wc -l                                                    # target: only the lws backend
 tests/run-all.sh bun    # target: the same list green as tests/run-all.sh qjsm
 ```
+
+## 7. Granular task list — the quickjs-only surface in `lib/` (audit 2026-12)
+
+Inventory of every import in `lib/` that does not resolve on Bun. Specifier mix (file counts):
+bare `'std'` 68, `'quickjs:os'` 60 (45 files use **both**, union 83), `'lws.so'` 9, `'lws/context.js'` +
+`'lws/protocols.js'` 3, `'sockets'` 2, `'textcode'` 4, `'quickjs:repl'` 1, `'quickjs:util'` 1.
+Names actually used: `std` — loadFile 37, getenv 27, open 22, out 14, popen 13, exit 12, getenviron 5,
+err 5, setenv 2, puts 1, in 1, fdopen 1; `os` — setTimeout 23, getpid 16, clearTimeout 16, stat 15,
+readdir 14, realpath 10, S_IFDIR 9, mkdir 8, kill 8, getcwd 7, exec 7, isatty 6, ttyGetWinSize 6,
+S_IFREG 6, rename 5, open/close/read/seek 12, waitpid 4, signal 4, remove 4, WNOHANG 4, setReadHandler 3,
+O_* 7, pipe 2, sleep 2, lstat 1. Nothing in `lib/` imports `misc`, `io`, `wasm`, `mmap` or `yaml`
+(`lib/wasm-bridge.js` takes the `wasm` module as a *parameter*, no import — already portable).
+
+One task = one commit = one grep-verifiable slice, each leaving `qjsm repl.js` green. Pure renames
+(T1–T5, T7–T9) need no qjs-modules change; T6, T10, T11, T12 need the gap table (section 2) first.
+
+### T1. `std.out` / `std.err` / `std.in` -> `process.stdout` / `process.stderr` / `process.stdin`
+
+- what: 20 files (`lib/boot/*`, `lib/agent/chat-round.js`, `lib/agent/shell-ast.js`, `lib/tui/{tui,chat-repl,session-ui}.js`,
+  `lib/session/*`…); `puts(s)` calls become `write(s)` (both have them; qjs-modules' `out` object already exposes both,
+  so T1 is *mostly* an import-name change, not a call-site change).
+- out of scope: anything that passes `std.out` as a *FILE handle* to C-level APIs (check `lib/tui/tui.js:205`,
+  `lib/lag.js`; those move to `ttyWrite` with T11/T13).
+- verify: `grep -rn "from 'std'" lib/ | grep -c "out\|err\|in"` drops by ~20 files; pure tests green on qjsm.
+
+### T2. `std.getenv` / `std.getenviron` / `std.setenv` / `std.unsetenv` -> `process.env`
+
+- what: 44 files (lib.std.getenv 27, getenviron 5, setenv 2 in `lib/config.js`, `lib/session/session-env.js`).
+- shape: `getenv(x)` -> `process.env[x]`; `getenviron()` -> `{...process.env}` (return a copy, callers do not mutate);
+  `setenv/unsetenv` -> assignment/delete.
+- verify: `grep -rn "getenv\|getenviron\|setenv" lib/` -> 0 outside comments.
+
+### T3. `std.loadFile` -> `fs.readFileSync(p, 'utf8')` null-on-error
+
+- what: 37 files. Add **one** helper `lib/fs-read.js`: `loadFile(p)` (null on error, byte-identical semantics) so the 37
+  call sites only change their import line. This helper stays in phalanx (it is a convention, not an API).
+- verify: `grep -rn "loadFile" lib/ | grep -v "lib/fs-read.js"` -> only the helper and the 37 now-importing-it lines.
+
+### T4. `std.open` FILE trio (`open`/`puts`/`close`/`readAsString`/`fdopen`) -> `fs.openSync`/`writeSync`/`readFileSync`
+
+- what: 22 files; the `fdopen` in `lib/session/session-env.js` (redirect a FILE) is the one real design question — becomes
+  `fs.openSync` + a wrapper object with a `puts` method, or direct `writeSync`. One sub-task, review separately.
+- verify: no `std.open` left; `tests/test-write-guards.js` green.
+
+### T5. `std.exit` -> `process.exit` (12 files)
+
+- pure rename, trivial; do it with T1 in the same commit if convenient (same files).
+
+### T6. `std.popen` -> `child_process.execSync` / `Bun.spawnSync` (13 files) — needs qjs-modules gap
+
+- what: `lib/build-id.js`, `lib/shish-gaps.js`, `lib/session/harness.js`, `lib/agent/{peer,shell-ast}.js`,
+  `lib/attach/clipboard.js`, `lib/boot/{models,start}.js`, `lib/commands/session.js`, `lib/gateway/cdp-token.js`,
+  `lib/match.js`, `lib/project/reference-files.js`, `lib/tui/session-browser.js`, `lib/clients/ollama-client.js`.
+- the qjs-modules side (`bun/spawn.js` already has the qjsm backend) must provide a sync `popen(cmd, mode) -> {out, code}`
+  or plain `execSync` with the same "null on failure" contract before this starts.
+- verify: shish tests + `tests/test-popen-*` green on both runtimes.
+
+### T7. `os.setTimeout` / `os.clearTimeout` -> global `setTimeout` / `clearTimeout` (23 / 16, in 30+ files)
+
+- pure rename; qjs-modules' global timers behave the same (event-loop model, section B8).
+
+### T8. `os` filesystem names -> `node:fs` (60 files)
+
+- stat 15, readdir 14, realpath 10, mkdir 8, getcwd 7, rename 5, remove 4, open/close/read/write/seek 12,
+  lstat 1, O_* 7, S_* 17 (`stat.mode & os.S_IFDIR` -> `fs.statSync(p).isDirectory()`, or keep the `S_IF*` constants
+  from a 5-line `lib/fs-const.js` if `mode` is needed numerically — decide in that commit).
+- `lib/project/file-exchange.js` and `lib/agent/{tool-requests,state}.js` have `rmSync throws on missing, os.remove did
+  not` comments: add the try/catch there explicitly; that is the one semantic difference in the whole T8.
+- split into two commits: (a) the read-only side (stat/readdir/realpath/getcwd), (b) the mutating side
+  (mkdir/remove/rename/open/write/seek/lstat) so the `rmSync` semantics are the only change in (b).
+
+### T9. `os.getpid` / `os.kill` -> `process.pid` / `process.kill` (16 / 8, ~15 files)
+
+- pure rename.
+
+### T10. the remaining `os` names: exec, waitpid, signal, setReadHandler, pipe, sleep, isatty, ttyGetWinSize — needs qjs-modules gaps
+
+- `exec` (7) + `waitpid`/`WNOHANG` (4/4) + `pipe` (2): **all** in `lib/run-command.js`, `lib/gateway/bridge-process.js`,
+  `lib/agent/background-shells.js` — this *is* B4, one task: `spawn()` from `bun/spawn.js` with the qjsm backend.
+- `signal` (4) in `lib/agent/*` and `lib/session/restart.js`: the `onSignal` gap (B6).
+- `setReadHandler` (3): `lib/agent/background-shells.js`, `lib/gateway/bridge-process.js` — the `onReadable` gap.
+- `sleep` (2): `Bun.sleepSync` / qjs-modules' `sleep`.
+- `isatty` (6) -> `node:tty`'s `isatty` (qjs-modules `tty.js` has it; verify), `ttyGetWinSize` (6) ->
+  `terminal/core` `windowSize` (already portable, section 1).
+
+### T11. the LWS clients -> `LLMClient` base + two transports (B1, B2)
+
+- files: `lib/clients/{ollama,openai,gemini}-client.js` (each 450-770 lines, the `lib/lws.so` + `lws/context.js` +
+  `lws/protocols.js` + `lib/lws.js` imports all die here), `lib/agent/background-shells.js`, `lib/gateway/bridge-process.js`,
+  `lib/gateway/proxy-probe.js` (`lib.lws.so` `toString` -> `TextDecoder`, `TCPSocket` -> `Bun.connect`/`lib.node:net`),
+  `lib/project/resources.js` (`LWSContext.sockets()` -> registry, B7), `lib/run-command.js` (`lib.lws.so` `toString`),
+  `lib/agent/shell-ast.js` (`lib.lws.so` `toString`).
+- order inside the task: (1) base class + `lib.lws` transport, Ollama; (2) OpenAI, Gemini; (3) `lib.fetch` transport +
+  fake-server test on Bun; (4) `proxy-probe`, `bridge-process`, `background-shells`, `resources`, `run-command`,
+  `shell-ast` to the common surface. Sections B1-B2 already specify the shape; this section only pins the file list.
+
+### T12. unix sockets -> the `lib.listen`/`lib.connect` unix backend (B7)
+
+- files: `lib/agent/control-socket.js` and `lib/agent/peer.js` (`lib.sockets` `Socket`/`SockAddr`/`AF_UNIX` + `lib.textcode`),
+  `lib/gateway/cdp-token.js` (`lib.textcode` `WebSocketStream` -> global `WebSocket` + a small shim),
+  `lib/clients/openai-client.js` (`lib.textcode` — dies with T11 step 1, so just delete the import there).
+- the qjs-modules side: `lib.listen(path, onData)` / `lib.connect(path)` with the `lib.Bun.listen({unix})` /
+  `lib.Bun.connect({unix})` backend, newline-JSON framing stays in phalanx.
+
+### T13. `lib.tui.chat-repl.js`: drop `from 'lib.quickjs:repl'` (B5)
+
+- one file, the only `lib.quickjs:repl` user. `ChatREPL` stops extending `REPL`, gets `lib/tui/input-loop.js` over
+  `lib.LineEditor`; `historyAdd`/load-save/completion/`run()`/`exit()`/piped mode move from the base class to the loop.
+  Written and regression-tested on qjsm first (`/exit`, Esc, Ctrl-C x2/x3, `/stop`, queue), then it just runs on Bun.
+
+### T14. `lib.tui.tui.js`: `lib.quickjs:util` `SIGWINCH` -> the `onSignal` gap (B6)
+
+- one line; do it in the T10 commit.
+
+### T15. `scriptArgs` -> `process.argv` (B8)
+
+- files: `lib/clients/ollama-client.js` (8 uses), `lib/gateway/freellm.js` (4). A `lib.compat.args` shim is the
+  alternative; decide when T11 lands the clients (if the base class owns argv it is one place).
+
+### T16. `lib.build-id.js`: `os` -> `Bun.spawnSync` for `git describe`
+
+- one file; rides on T6's sync-spawn gap.
+
+### T17. gate: `lib.tests.run-all.sh` takes a `RUNTIME` argument
+
+- `lib.tests/run-all.sh qjsm|bun`, record the baseline (which of the 110 tests are already pure-JS and green on Bun
+  with zero changes: e.g. `lib.tests.test-abbreviate.js`, `lib.tests.test-pending-text.js`, `lib.tests.test-explore.js`),
+  and add the section-6 greps as a `lib.tests/check-port.js` (target 0 / "only the lib.lws backend").
+
+Dependency order: T1, T2, T5, T7 (pure, any order) -> T3, T4, T8, T9 (pure, any order) -> T15, T14 ->
+qjs-modules gaps (`lib.spawn`/sync popen, `lib.listen`/`lib.connect` unix, `lib.onSignal`, `lib.onReadable`,
+`lib.onResize`) -> T6, T16 -> T10 -> T11 -> T12 -> T13 -> T17 last. T13 and T17 are the only ones that change
+how anything behaves; everything before them is import-line surgery that must be bit-for-bit green on qjsm.
