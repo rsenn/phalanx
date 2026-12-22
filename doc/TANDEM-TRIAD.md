@@ -75,6 +75,38 @@ architect takes the tools. The invariant "one tool caller" is checked at start, 
 5. **Hallucination check** (report vs round log) and the rumination score as supervisor inputs.
 6. Measure on tasks that failed overnight (`rerun-failed-tasks`): same task, solo vs tandem vs triad.
 
+## Claude Code as a role (2026-12-22)
+
+Wish: phalanx finds a Claude session by name and uses it like another model of the harness, as architect, supervisor
+or worker of a tandem or triad. Facts checked on this machine (claude 2.1.x):
+
+- **Locate by name, documented:** `claude agents --json` prints every active session, interactive and background:
+  `{ pid | id, name, cwd, kind, sessionId, status|state }`. `claude logs <name>`, `claude attach <name>`, `claude stop`
+  take a (partial) name. No input verb: nothing sends a prompt to a running session.
+- **`--remote-control`** serves the claude.ai web/phone UI; no documented local API. Its per-session sockets
+  (`$XDG_RUNTIME_DIR/cc-socks/<pid>.sock`) and `.key` files are internal; phalanx does not use them.
+- **Headless child, documented:** `claude -p --input-format stream-json --output-format stream-json --verbose
+  [--session-id UUID | --resume UUID] [--tools ""] [--permission-mode M]`: one long-lived conversation, one JSON event per
+  line (`assistant` blocks, `tool_use`, `result` with usage and cost). Spike in `doc/PLAN.md` J4.
+
+Three ways to "use a Claude session", by what it can do:
+
+| Way | Controls | Fits role | Cost/limit |
+|---|---|---|---|
+| A. Headless child owned by phalanx, named in phalanx (`claude:NAME` -> stored `sessionId`, `--resume`) | full: prompts in, events out, tools on or off | architect, supervisor (tools off: a plain `ClaudeCodeClient`); worker (tools on, phalanx reads the event stream) | a new process; not the session the user sees |
+| B. Existing interactive session, driven through its tmux pane (`tmux send-keys`, `capture-pane`; `ListAgents` shows the pane) | prompts in, screen out; permission prompts are visible and answerable | any, crudely | screen scraping; races with the user typing |
+| C. Claude session joins phalanx's inbox (`claude-peer`, see below) | Claude pulls work, phalanx cannot push into an idle one | architect that the user already talks to | needs the session to watch the inbox |
+
+Recommendation: **A first.** It is the only route with a real input and event API, it fits the "one tool caller" rule
+(tools off = observer; tools on = the doer, whose `tool_use` events feed the supervisor like any worker's rounds), and it
+is a normal client in `lib/clients/` that `selectModelForRole` can pick. Name lookup: `/tandem architect=claude:phalanx`
+resolves `phalanx` first among phalanx's own saved Claude sessions, then offers `--resume` of a matching entry of
+`claude agents --json --all` (a copy, never a second writer on a live transcript: `--fork-session`).
+B is the fallback for "the session I am already in"; C is for Claude Code as the user's own architect.
+
+Open: a Claude worker with its own tools bypasses phalanx's approval and limit guards, so its `--permission-mode` and
+`--allowedTools` must be set from the bounded prompt, and the supervisor sees events only after the fact (no per-call veto).
+
 ## Open questions (answers change the build)
 
 1. In architect + supervisor, is the architect really the doer, or should the pair always include a worker?
