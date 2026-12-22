@@ -13,13 +13,17 @@
  *   --family    keep only that family (default: agnes and nemotron-3-ultra); --all adds every other model as "other"
  *   --context   lines before and after an incident, like grep -C (default 3)
  *   --max-chars size of the report (default 14000); -1, 0 or a word such as unlimited: no limit
+ *   --tools     all (default) or a comma list (run_command,grep,read_file): only marks of those tools' calls, only
+ *               turnarounds that called one, and only those tools' rows of shell.jsonl (the shell diagnostics)
  *   REGEX       every non-option argument: only failed tool calls whose name + arguments match one of them
  *               (-i: ignore case), e.g. 'run_command.*shish'; -- ends the options
  *
  * A turnaround is one user request up to the next. It is problematic when it shows: an interrupt (Ctrl-C), a harness
  * nudge, a stop gate, a tool/command/file error, a no-op edit, identical or overlapping tool calls, more than 3
  * read-only rounds in a row without a change, or a tool/command output over 4 KB. Dirs named tmp.* are skipped.
- * Method and findings: doc/TRIAGE.md.
+ * Every shell a tool ran (run_command, grep, background shells) that exited non-zero or printed a diagnostic (command not
+ * found, syntax error, permission, ...) is a row of <session>/shell.jsonl (lib/shell-record.js); the report lists them
+ * under "Shell diagnostics". Method and findings: doc/TRIAGE.md.
  */
 import * as std from "std";
 import * as os from "quickjs:os";
@@ -85,6 +89,10 @@ for(let i = 0; i < args.length; i++) {
   else if(a === "--family") opt.families.push(val());
   else if(a === "--model") opt.model = val();
   else if(a === "--session") opt.session = val();
+  else if(a === "--tools") {
+    const v = val().split(",").map(x => x.trim()).filter(Boolean);
+    opt.tools = v.length && !v.includes("all") ? new Set(v) : null;
+  }
   else if(a === "--since") opt.since = Date.parse(val()) || usage("--since needs a date such as 2026-12-09 or 2026-12-09T14:00");
   else if(a === "--build") opt.build = val();
   else if(a === "-C" || a === "--context") opt.context = Math.max(0, +val() || 0);
@@ -118,6 +126,8 @@ Clean against problematic turnarounds of the phalanx session caches, per model f
   --model SUBSTR      only sessions that used a model with this in its name
   --since DATE        only turnarounds that started at or after DATE (2026-12-09, 2026-12-09T14:00)
   --build HASH        only turnarounds whose requests carry this build id (prefix; usage rows since 2026-12-09)
+  --tools LIST        all (default) or tool names, comma separated (run_command,grep,write_file,read_file,...): only the
+                      marks and shell diagnostics of those tools' calls
   --session SUBSTR    only sessions with this in their key or name
   -C N, --context N   lines before and after an incident, like grep -C (default 3)
   --min-edits N       only sessions with at least N edits (calls of write_file, edit_file, insert_above, for_each, shell_splice)
@@ -181,6 +191,20 @@ function logPrompts(file) {
   return out;
 }
 
+/* the rows of a session's shell.jsonl (lib/shell-record.js), [] when there is none */
+function shellRows(file) {
+  const out = [];
+  for(const line of (std.loadFile(file) ?? "").split("\n")) {
+    if(!line) continue;
+    try {
+      out.push(JSON.parse(line));
+    } catch(e) {}
+  }
+  return out;
+}
+
+const callName = hay => (hay ?? "").split(" ", 1)[0];
+
 /* a tool result: which kinds of trouble it shows */
 function toolKinds(m) {
   const c = text(m.content);
@@ -235,7 +259,7 @@ for(const cache of opt.caches) {
     if(opt.session && !`${key} ${state.name ?? ""}`.toLowerCase().includes(opt.session.toLowerCase())) continue;
 
     nSessions++;
-    const s = { key, dir, cache, state, messages: conv.messages, rows, prompts: logPrompts(`${dir}/session.log`) };
+    const s = { key, dir, cache, state, messages: conv.messages, rows, prompts: logPrompts(`${dir}/session.log`), shell: shellRows(`${dir}/shell.jsonl`) };
     const ms = s.messages;
     const starts = ms.map((m, i) => (isRealUser(m) ? i : -1)).filter(i => i >= 0);
     let cursor = 0;
@@ -359,6 +383,12 @@ for(const cache of opt.caches) {
         t.marks = t.marks.filter(m => m.hay !== undefined && opt.re.test(m.hay));
       }
 
+      /* --tools: only turnarounds that called one of them, and only the marks of their calls */
+      if(opt.tools) {
+        if(!ms.slice(a + 1, b).some(m => (m.toolCalls ?? []).some(tc => opt.tools.has(tc.name)))) return;
+        t.marks = t.marks.filter(m => m.hay !== undefined && opt.tools.has(callName(m.hay)));
+      }
+
       nTurnsAll++;
       turns.push(t);
     });
@@ -384,7 +414,7 @@ if(editFilter) {
 }
 
 /* the scope: the two families, or the ones asked for, or everything */
-const wanted = opt.families.length ? opt.families : opt.all || opt.re ? null : FAMILIES.map(([f]) => f);
+const wanted = opt.families.length ? opt.families : opt.all || opt.re || opt.tools ? null : FAMILIES.map(([f]) => f);
 const inScope = wanted ? turns.filter(t => wanted.includes(t.family)) : turns;
 
 /* an outlier: far more tokens than the other turns (95th percentile, at least 150k) */
@@ -400,7 +430,7 @@ for(const t of inScope) {
 
   /* one failed command or one missing file is part of work; two, or any worse kind, is a problem */
   const hard = [...t.kinds.keys()].filter(k => k !== "cmd-fail" && k !== "not-found" && k !== "big-output" && k !== "rumination");
-  t.bad = opt.re ? t.marks.length > 0 : hard.length > 0 || (t.kinds.get("cmd-fail") ?? 0) >= 2 || (t.kinds.get("not-found") ?? 0) >= 2 || (t.kinds.get("big-output") ?? 0) >= 1;
+  t.bad = opt.re || opt.tools ? t.marks.length > 0 : hard.length > 0 || (t.kinds.get("cmd-fail") ?? 0) >= 2 || (t.kinds.get("not-found") ?? 0) >= 2 || (t.kinds.get("big-output") ?? 0) >= 1;
   t.score = t.marks.reduce((n, m) => n + (SEVERITY[m.kind] ?? 1), 0);
 }
 
@@ -539,6 +569,44 @@ function pickBaseline(g) {
   return pool.sort((x, y) => x.rounds - y.rounds || y.writes - x.writes)[0] ?? inScope.find(t => t.family === g && !t.bad && t.calls >= 1) ?? null;
 }
 
+/* ---- shell diagnostics ---- */
+
+/* the rows of shell.jsonl of the sessions in scope, newest window of --since, of the --tools: [{ ...row, session }] */
+function shellList() {
+  const out = [];
+  for(const s of scoped)
+    for(const r of s.shell) {
+      if(opt.since && Date.parse(r.at) < opt.since) continue;
+      if(opt.tools && !opt.tools.has(r.tool)) continue;
+      out.push({ ...r, session: s.key });
+    }
+  return out.sort((x, y) => (x.at < y.at ? 1 : -1));
+}
+
+/* counts by kind, then the distinct commands with a diagnostic, most frequent first */
+function shellSection(list) {
+  if(!list.length) return ["(no shell failures or diagnostics recorded: sessions before shell.jsonl have none)"];
+
+  const kinds = new Map();
+  const cmds = new Map();
+  for(const r of list) {
+    for(const k of new Set(r.diag.map(d => d.kind))) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+    const key = `${r.tool} ${clip(norm(r.command), 90)}`;
+    const e = cmds.get(key) ?? { n: 0, r };
+    e.n++;
+    cmds.set(key, e);
+  }
+
+  const out = [`${list.length} shells failed or printed a diagnostic; by kind: ${[...kinds].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join(", ") || "exit code only"}`];
+  for(const [key, { n, r }] of [...cmds].sort((x, y) => y[1].n - x[1].n || (x[1].r.at < y[1].r.at ? 1 : -1)).slice(0, 12)) {
+    const d = r.diag[0];
+    out.push(`${n > 1 ? `${n}x ` : ""}${key}  [exit ${r.exit}${r.timedOut ? ", timed out" : ""}] ${r.session} ${r.at.slice(0, 16)}`);
+    out.push(`    ${d ? `${d.kind}: ${d.line}` : clip(r.tail.at(-1) ?? "(no output)", LINE - 10)}`);
+  }
+  if(cmds.size > 12) out.push(`(${cmds.size - 12} more distinct commands)`);
+  return out;
+}
+
 /* ---- assembling ---- */
 
 const FRAME = {
@@ -575,7 +643,7 @@ function build() {
     FRAME.ask,
     "",
     FRAME.head("Scope"),
-    `${opt.re ? `regex ${opt.patterns.join(" | ")}${opt.ignoreCase ? " (ignore case)" : ""}: turnarounds with a matching call, failures of matching calls only\n` : ""}caches: ${caches}\n${nSessions} sessions, ${nTurnsAll} turnarounds read${skippedNote()}, ${inScope.length} in scope (${groups.join(", ") || "none"}${opt.all ? " + other" : ""}); failed = interrupt, nudge, stop gate, error, no-op edit, duplicate/overlapping call, >${READ_STREAK} read-only rounds, output >4KB`,
+    `${opt.tools ? `tools: ${[...opt.tools].join(", ")}\n` : ""}${opt.re ? `regex ${opt.patterns.join(" | ")}${opt.ignoreCase ? " (ignore case)" : ""}: turnarounds with a matching call, failures of matching calls only\n` : ""}caches: ${caches}\n${nSessions} sessions, ${nTurnsAll} turnarounds read${skippedNote()}, ${inScope.length} in scope (${groups.join(", ") || "none"}${opt.all ? " + other" : ""}); failed = interrupt, nudge, stop gate, error, no-op edit, duplicate/overlapping call, >${READ_STREAK} read-only rounds, output >4KB`,
     "",
   ];
   const room = () => opt.maxChars - parts.join("\n").length - FRAME.close.length - 100;
@@ -622,6 +690,8 @@ function build() {
   }
 
   if(hidden) parts.push(`(${hidden} more failed turnarounds not shown: --incidents N, --max-chars N, --family, --model or --session narrow or widen it)`, "");
+
+  parts.push(FRAME.head(`Shell diagnostics${opt.tools ? ` (tools: ${[...opt.tools].join(", ")})` : ""}`), ...shellSection(shellList()), "");
 
   parts.push(FRAME.head("Clean baselines (one per model)"));
   if(!baselines.length) parts.push("(none: no clean turnaround with tool calls in scope)");
@@ -681,6 +751,7 @@ function jsonReport() {
     table: inScope.length ? table() : "",
     sessions: sessionList.map(e => ({ session: e.s.key, name: e.s.state.name ?? null, edits: e.edits, turns: e.turns, failed: e.failed })),
     incidents: out,
+    shell: shellList().slice(0, 50),
   };
 }
 

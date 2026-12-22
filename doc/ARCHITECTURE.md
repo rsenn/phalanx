@@ -748,6 +748,11 @@ implemented in shish instead of being rediscovered (127 `grep -r` failures alone
   `{ at, kind, builtin, option, message, tool, command, root, shParses }`. `shParses` (syntax gaps only) is the result of
   `sh -n -c COMMAND`: `true` means real sh parses what shish rejected, a real parser gap; `false` is the model's own error.
 - `qjsm lib/shish-gaps.js` prints the summary: one line per `kind builtin option` with count and the last command.
+- `lib/shell-record.js` `recordShell({ tool, command, output, status, timedOut, root })` is the general record, for any shell
+  (also non-shish): `run_command` (foreground and background), `grep`. A run with exit != 0, a timeout or a diagnostic
+  (`not-found`, `syntax`, `bad-substitution`, `permission`, `no-file`, `bad-option`, read from the merged output; stdout and
+  stderr share one file) is one row of `sessions/<key>/shell.jsonl` and one `SHELL` line of `session.log`. `tools/triage.js`
+  lists the rows under "Shell diagnostics"; `--tools run_command,grep` limits marks and rows to those tools.
 - The `grep` tool itself runs `grep -rnE`, so a shish without `grep -r` breaks the tool: that is the first gap to close.
 
 ## 10. Failover: what happens when a request fails
@@ -1391,6 +1396,7 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `~/.config/phalanx/env` | user | `KEY=VALUE` environment (`FREELLMAPI_*`) |
 | `~/.config/phalanx/system.md` | user | replaces the built-in system prompt |
 | `~/.config/phalanx/delegates.json` | `delegates.js` | sub-agent model track record |
+| `.../sessions/<key>/shell.jsonl` | `lib/shell-record.js` | one row per shell a tool ran that failed, timed out or printed a diagnostic (exit, diag kinds, tail) |
 | `~/.cache/phalanx/shish-gaps.jsonl` | `lib/shish-gaps.js` | one row per shish gap seen in a tool result (see "Shell gaps") |
 | `~/.cache/phalanx/sessions/<key>/session.json` | `SessionStore` | `version`, `updatedAt`, messages, baseline; written via `.tmp` + rename, an unreadable one is kept as `session.json.corrupt` |
 | `.../session.log`, `history`, `state.json`, `diffs/` | `SessionLog`, `ChatREPL`, `session-cache.js`, `FileExchange` | transcript, input history, name/model/project/title/message count, saved `settings` and `skippedModels`, the `/model` pattern, file diffs (see "Sessions" below) |

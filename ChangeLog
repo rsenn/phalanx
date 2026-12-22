@@ -1,5 +1,17 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* shell diagnostics for triage: every shell a tool ran (run_command, grep, background
+	  shells) that failed, timed out or printed a diagnostic (command not found, syntax
+	  error, ...) is a row of the session's shell.jsonl and a SHELL line of session.log.
+	  triage.js lists them and takes --tools all|NAME,NAME to filter marks and rows.
+	* lib/shell-record.js (new) / lib/session/session-log.js (shell) /
+	  lib/agent/tool-requests.js (run_command, grep) / lib/agent/background-shells.js
+	  (#finish) / tools/triage.js (--tools, shellList, shellSection) /
+	  tests/test-shell-record.js (new) / tests/test-triage-tools.js (new) /
+	  doc/ARCHITECTURE.md / doc/TRIAGE.md / PROMPTS.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* gateway (designators, step 1 of doc/DESIGNATORS.md): one parser for provider/model
 	  names with masks (model is */model, provider/* is every model of a provider, kilo#7/*
 	  the models of one key); a first segment counts as a provider only when it is a known

@@ -127,6 +127,16 @@ numbers as a direction, and rerun the benchmark after a change of prompt or tool
 - A guard stays unless the failure it answers is shown not to happen (the table above).
 - A new guard says which failure it answers, in the code and here.
 
+## Shell diagnostics and --tools
+
+Every shell a tool ran that exited non-zero, timed out or printed a diagnostic (command not found, syntax error, bad
+substitution, permission, no such file, invalid option) is a row of `sessions/<key>/shell.jsonl` (`lib/shell-record.js`).
+stdout and stderr share one file, so the kind is read from the merged output. The report lists them under "Shell
+diagnostics" (counts by kind, then the distinct commands); `--json` carries `shell`.
+
+`--tools all` (default) or `--tools run_command,grep,read_file`: only the marks of calls of those tools, only the turnarounds
+that called one, and only their rows of `shell.jsonl`. Sessions from before `shell.jsonl` have no rows.
+
 ## The /triage command
 
 `/triage [here] [OPTIONS]` runs `tools/triage.js` from inside a session and shows the report in the transcript, so a stuck
