@@ -1,5 +1,11 @@
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
+	* failover (Y11-4): --no-failover also silences considerTakeover, so an idle probe no
+	  longer suggests a better model in a session that must stay on its model.
+	* lib/failover/takeover.js (considerTakeover) / tests/test-takeover.js / TODO.md
+
+2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
+
 	* failover (model-switch-does-not-pin-under-failover): a model chosen by name
 	  (/model NAME, also through phalanx-ctl) is pinned; when failover moved a round off
 	  it, the next turn asks it again unless it is blocked. A later user switch cancels
