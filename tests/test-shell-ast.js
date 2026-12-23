@@ -31,7 +31,7 @@ writeFileSync(
   fake,
   `#!/bin/sh
 [ "$1" = --help ] && { echo "  --ast-harness"; exit 0; }
-printf '\\036{"harness":"confirm","ast":{"kind":"list"},"blocked":[{"command":"rm -rf /","reason":"recursive flag on root"}]}\\n'
+printf '\\036{"harness":"confirm","ast":[{"kind":"list"}],"blocked":[{"command":"rm -rf /","reason":"recursive flag on root"}],"script":"echo hello"}\\n'
 read ans
 if [ "$ans" = y ]; then sh -c "$3"; else echo declined; exit 3; fi
 `,

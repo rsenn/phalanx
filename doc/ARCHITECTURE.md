@@ -1960,7 +1960,7 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   `TODO.md` for what was never seen in a real terminal).
 - `tests/test-pager-select.js` needs a tty (`script -qec "qjsm tests/test-pager-select.js" /dev/null`);
   it skips itself otherwise.
-- `smoke.sh [REPL.js]`: the restart gate (§19); `SMOKE_ARGS`, `SMOKE_WAIT`.
+- `smoke.sh [REPL.js]`: the restart gate (§19); `SMOKE_ARGS`, `SMOKE_READY_MAX` (seconds to wait for the ready line, default 90).
 - Syntax and names: `node --check file.js` is a fast pre-check (the code is plain ES modules);
   `node --expose-internals check-names.cjs repl.js $(find lib -name '*.js')` finds undeclared and doubly declared names.
 - Health numbers: `qjsm usage-baseline.js --days 1` (before/after a change to failover or exploration).

@@ -1,5 +1,14 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* smoke.sh: the REPL start waits for the ready line (SMOKE_READY_MAX, default 90 s)
+	  instead of a fixed sleep, so a loaded machine no longer fails it at random.
+	* tests/test-shell-ast.js: the fake shish sends the strict confirm line (ast array,
+	  script), as parseConfirm needs.
+	* BUGS / TODO.md / doc/ARCHITECTURE.md: closed shell-ast-test-needs-new-shish,
+	  subagent-bare-readme-without-files (taskDir already covers it), and
+	  smoke-start-too-slow-under-load; piped-prompt-syscallerror not reproduced; lag numbers of the last 24 h recorded.
+	* TODO.md (P2 Y-overnight closed): task-28, task-29 and task-30 got their .done
+	  files from rerun-failed-tasks.js --mark-done.
 	* input-event popover: Ctrl-X M opens a box at the lower right with the
 	  buttons held, the last x/y, the modifiers of the last event and the last
 	  key on top, then every key and mouse report decoded; keys still work,

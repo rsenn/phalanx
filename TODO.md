@@ -19,8 +19,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P2. Close the loop on what landed (verify, then delete the bullet)
 
-- **Y-overnight** (H, S): the four PASS task files (`task-28`, `task-29`, `task-30`, `task-wave1-p5`) have no `.done`:
-  `qjsm tools/rerun-failed-tasks.js --root . --since 2026-12-20T23:00 --skip task-1-s1-sigpipe.txt --mark-done`.
 - **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, overlap refusal, the no-write warning and
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
@@ -90,10 +88,9 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 ## P6. Responsiveness and bugs in `BUGS`
 
 - **loadavailability-stalls-the-loop**, **ui-stalls-in-pane-and-model-lists** (X8, N1 rest), **stream-dropped-in-long-reasoning**
-  (H, M each): read `lag.jsonl` / `/events lag`; the remaining sections are `drawStatus.lines`, `statusLines`,
-  `getFilteredModels`, `likelyModels`; fetch `/api/models` with an ETag (gateway wish).
-- **piped-prompt-syscallerror**, **subagent-bare-readme-without-files**, **smoke-start-too-slow-under-load**,
-  **shell-ast-test-needs-new-shish** (H, S each): see `BUGS`.
+  (H, M each): 24 h on 2026-12-23: 145 stalls, 143 with no timed section and CPU-bound; next is `perf record -g -p PID`
+  during an idle stall; fetch `/api/models` with an ETag (gateway wish, 160 ms parse).
+- **piped-prompt-syscallerror** (H, S): not reproduced on 2026-12-23; stays in `BUGS` until it shows again.
 
 ## P7. Agents and providers
 

@@ -1,7 +1,3 @@
-- shell-ast-test-needs-new-shish (tests/test-shell-ast.js): the installed shish answers the `--harness` confirm line in a shape that lib/agent/shell-contract.js rejects ("invalid confirm line from shish": needs harness "confirm", ast array, blocked {command, reason}, script string); the shish side is in ~/Sources/shish
-
-    note: 2026-12-17: the other tests of the old entry (agent-colors, edit-check, model-profiles, read-large, soft-read, subagent-dir, web-commands) pass again; the moved-out functions of repl.js are read from lib/ now. `qjsm FILE` exits 0 when a rejection follows a top-level await, so loop with `sh tests/run-test.sh FILE` (exit 1), and run the terminal tests as `script -qec "qjsm tests/test-NAME.js" /dev/null` (run-test.sh needs a tty it cannot get under script)
-
 - loadavailability-stalls-the-loop (lib/clients/openai-client.js:fetchJSON): what is left of the stall of one availability load: JSON.parse of the biggest dashboard tables (about 140 ms for /api/fallback/penalty-inspector in the fake of the live size: 699 models, 1500 rows, 83 keys) and the decoding and chunk handling of 7 responses (about 12 MB in the fake) still run in one block each; the compute part (220-270 ms) gives the loop a turn every 20 ms (lib/gateway/availability.js, slicer in lib/lag.js); the real response sizes are not known, lag.jsonl (lib/lag.js) says which section ran how long.
 
     note: stalls of 1.4 to 1.8 s in phase idle with no timed section (real lag.jsonl, 2026-11-26, four of them in the last hour) are not explained; writeQuota rows of up to 1.2 s are mostly the disk (25 ms of work measured), only the re-read of quota.json is gone; restart a session, read /events lag or ~/.cache/phalanx/lag.jsonl, record perf (perf record -g -p PID) while one happens
@@ -22,13 +18,7 @@
 
     qjsm repl.js --listen --name t --provider ollama --model x < fifo   (then: phalanx-ctl -s t send /export)
 
-- subagent-bare-readme-without-files (repl.js:spawnAgentRun): a spawn_agent whose task names a project directory ("Summarize the project at NAME") but passes no single-directory files entry still runs at the session root, so a small model reading a bare README.md gets a not-found; only the "exists in subdirectories" hint helps there. seen in the physical-modelling session, 17 misses.
-
-    (spawn_agent kind summary, task "Summarize the project at aurora-synth ...", no files)
-
-- smoke-start-too-slow-under-load (smoke.sh:72): the REPL start in the pty takes longer than the fixed sleep and the 60 s timeout when the machine is loaded (load average 20 on 2026-12-10), so "repl never printed ready" and status 124 appear at random, also on a clean checkout; one run in two failed.
-
-    sh smoke.sh repl.js   (with the load average above 15)
+    note: 2026-12-23: not reproduced (fifo stdin, /export through the pipe, answer 1: no SyscallError, clipboard copy done); kept open until it shows again
 
 - grep-broken-pipe-in-run-command (lib/run-command.js, shish): a run_command whose script has a pipeline ending in a reader that exits early prints "grep: write error: Broken pipe" at `<string>:1:293` into the tool result (seen in a physical-modelling session, 2026-12-10, in the request body shown by the net pane); a child that gets SIGPIPE normally dies silently, so the children probably start with SIGPIPE ignored (inherited from qjsm or set by shish), and grep reports EPIPE instead. the model reads the line as a failure of its command.
 
@@ -55,6 +45,8 @@
     python3 over ~/.cache/phalanx/lag.jsonl: kind stall and slow, last 24 h
 
     note: extends loadavailability-stalls-the-loop above (same JSON.parse cost, now /api/models)
+
+    note: 2026-12-23: lag.jsonl of the last 24 h: 145 stalls (1857 on 2026-12-15), median 258 ms, p95 1.06 s, max 3.05 s; 143 have no timed section and only 2 of them have cpuMs under a quarter of lagMs, so the unexplained stalls are compute, not waiting; the only slow sections left are JSON.parse /api/models (160 ms, 952k chars) and modelStatusTable (103 ms); next step is perf record -g -p PID during an idle stall (phases: waiting 74, idle 46, tool run_command 17)
 
     note: 2026-12-15 done: readUsage tail read (1.2 s -> 0.14 s), model lists and pane lines memoised, quota tables every 12 s, pane every 1 s while waiting, stall rows with pid, session and cpuMs; still open: /api/models parse (needs an ETag or a slim endpoint, gateway side) and the stalls that no timed section names; read lag.jsonl after a day of use: a stall with cpuMs far below lagMs is not our code, one with sections names the next thing to fix
 

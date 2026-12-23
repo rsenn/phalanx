@@ -16,7 +16,6 @@
 REPL=${1:-$(dirname "$0")/repl.js}
 DIR=$(cd "$(dirname "$REPL")" && pwd)
 REPL=$DIR/$(basename "$REPL")
-WAIT=${SMOKE_WAIT:-4}
 BAD='error:|Error:|nhandled|is not defined|is read-only|Cannot read'
 FAILED=0
 
@@ -70,12 +69,18 @@ export XDG_CACHE_HOME
 
 LOG=$WORK/out.txt
 {
-  sleep "$WAIT"
+  # wait for the REPL's ready line (up to SMOKE_READY_MAX s), not a fixed time: a loaded machine starts slowly
+  i=0
+  while [ "$i" -lt "${SMOKE_READY_MAX:-90}" ] && ! grep -q 'ready' "$LOG" 2>/dev/null; do
+    sleep 1
+    i=$((i + 1))
+  done
+  sleep 1
   for c in /help '/keys split' /mode /tools /status /model /verbose /quit; do
     printf '%s\r' "$c"
     sleep 1
   done
-} | timeout --foreground 60 script -qec "qjsm '$REPL' --listen '$SOCK' $SMOKE_ARGS" /dev/null > "$LOG" 2>&1
+} | timeout --foreground $((${SMOKE_READY_MAX:-90} + 60)) script -qec "qjsm '$REPL' --listen '$SOCK' $SMOKE_ARGS" /dev/null > "$LOG" 2>&1
 STATUS=$?
 
 # the pty output without escape sequences
