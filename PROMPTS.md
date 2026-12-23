@@ -1637,3 +1637,59 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-23 10:20 - Roman Senn
 
 > move dark/light button to where i marked in the image: the right end of the telemetry tab row (Diff Git Status Net Quota Context)
+
+## 2026-12-23 10:30 - Roman Senn
+
+> well, it wouldn't be a function, maybe a special trap: ```trap 'echo "wanted to exec(): $@" 1>&2; return 1' EXEC```
+
+## 2026-12-23 10:40 - Roman Senn
+
+> 1. yes, 2. non-0 return is meant to stop the exec and set $? to the return value.... 3. for every command, including functions, builtins.. from the trap-handler an 'exec' can  be done .. a return 0 would do the intended exec() after the handler... in the harness shell the /hash builtin can help make <any: name/type> to <any name/type> map with wildcards..  type is function, sbuiltin, builtin, external...
+
+## 2026-12-23 10:55 - Roman Senn
+
+> e.g. /hash ls:* ls:builtin
+
+## 2026-12-23 11:30 - Roman Senn
+
+> harness mode will  open a UNIX socket upon startup which is made non-blocking.. there is a check for a connection and accept() on startup and every time a complete command got execute (also an empty one)... if a connection is incoming it will be switched to blocking and for the duration of the harness prompt the rest of shish is suspended
+
+## 2026-12-23 11:45 - Roman Senn
+
+> 1. yes, 2. either, 3. yes, 4. top-level only
+
+## 2026-12-23 12:10 - Roman Senn
+
+> in the harness mode shell on the UNIX socket we'll only have these builtins: alias, break, command, dump, eval, exit, export , hash, help, local, readonly, return, set -o, shift, trap, true, type, ulimit, umask, unset
+
+## 2026-12-23 12:25 - Roman Senn
+
+> the prompt runs ordinary commands restricted to these builtins
+
+## 2026-12-23 12:50 - Roman Senn
+
+> 4. command and eval should also be restricted to only these builtins
+
+## 2026-12-23 13:10 - Roman Senn
+
+> 1. a.. 2. no, persistent redirects not needed, BUT... interception of file access! and imagine this: exec *.log>&18  would e.g. everytime a .log file is created (not only by redirections, also by builtins like sed and such) redirect it to fd 18, then fd 18 in the fdtable is configured as non-kernel-backed virtual device which traces open/read/write/seek/close and sends the state/events data out to somewhere..
+
+## 2026-12-23 13:30 - Roman Senn
+
+> 1. shish's own I/O is enough, 2. yes, or ```trap 'script' IO```   3.  either real file I/O, or simulated, or a sinkhole (/dev/null) drain.. with loggin and filtering functions.. like a virtual inotif
+
+## 2026-12-23 13:45 - Roman Senn
+
+> 1. yes, 2. queued, 3. as given, 4. yes
+
+## 2026-12-23 13:55 - Roman Senn
+
+> in /status command [screenshot of /status] you must listen process ID and listening socket
+
+## 2026-12-23 14:20 - Roman Senn
+
+> go on with stage 2
+
+## 2026-12-23 15:05 - Roman Senn
+
+> write all about stage 3 in some new doc/ file in ~/Sources/shish/doc/
