@@ -1,5 +1,10 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tool loop: a grep or list_directory that asks what the call before it asked (same
+	  pattern and path, or the same directory, up to spelling) is refused and counted as a
+	  repeat; `--done-tool` offers a `done` tool that ends the turn like yield_control.
+	* lib/agent/tool-loop.js / lib/agent/modes.js / lib/cli/parse-args.js
+	  / tests/test-fuzzy-repeat-done.js / doc/ARCHITECTURE.md / README.md / TODO.md
 	* TODO.md: a header says what the tasks of each ID letter (A-Y) have in common, with open
 	  count, size, owner, blocker and whether it can be done from the checkout alone.
 	* /noattach [on|off]: files named in a prompt are no longer attached while it is on

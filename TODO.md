@@ -116,7 +116,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   duck; periodic tool-use reminder, "already shown" set, cached directory reads.
 - [ ] **improve-48 `OpenAIError.partial`** (H, S) a partial answer cut by a gateway error frame must not re-ask silently.
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
-- [ ] **P5 loop control wiring** (H, S) `isFuzzyRepeatCall` (loop-control.js) and `DONE_TOOL`/`withDoneTool` (tool-requests.js) exist and are tested; call the first from `lib/agent/tool-loop.js` for grep/list_directory loops and offer the second behind an option (`done` handled like `yield_control`).
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.
 - [ ] **Y11 rest** (H, M) no test drives a whole emulated tool round and `/tools probe` was not run; `/model` filter by modality

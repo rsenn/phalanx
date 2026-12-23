@@ -490,6 +490,11 @@ rule here first.
   one, as for `--max-rounds`: tools withdrawn (`toolChoice: 'none'`), the model answers from
   what it has. The stop is announced (see the next rule). This also catches a model that rereads the same file in ranges after the
   answer is known; reading ever new material is only bounded by `--max-rounds`.
+- *A grep or listing spelled differently is a repeat.* A `grep` with the same pattern and path (`lib/`,
+  `./lib`, `lib` are one path; `context` is ignored) or a `list_directory` of the same directory as the
+  call just before it is not run: the model gets `error: this grep asks what your previous grep asked`,
+  and the round counts as a repeat (`isFuzzyRepeatCall`). `--done-tool` offers a `done` tool (summary
+  argument) that ends the turn like `yield_control`, without a next prompt; off by default.
 - *A covered read is a repeat.* A `read_file` with `start` and/or `end` whose lines all lie inside
   an earlier `read_file` of the same path in this turn (a whole file that was not truncated, or a
   range) is a repeat for `MAX_REPEAT_ROUNDS`, so two rounds of rereads end the loop instead of
