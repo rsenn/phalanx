@@ -1621,3 +1621,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-23 09:00 - Roman Senn
 
 > add a mouse-event debugging popover that is activated by control+X M  ...
+
+## 2026-12-23 09:20 - Roman Senn
+
+> the mouse-events popover will be in the lower right... it will always show button state and last X/Y coordinates...
+
+## 2026-12-23 09:40 - Roman Senn
+
+> make it a generic TUI events popover... show also keyboard modifier status and keyboard eventrs
