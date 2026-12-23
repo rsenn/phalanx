@@ -734,6 +734,27 @@ process with another model; chosen by `Delegates.rank` and recorded
 - A relative path that is missing at the root and has no `/` gets a hint when the same name exists one level down:
   `exists in subdirectories: a/README.md, b/README.md (+N more)`, at most 3 named, at most 300 directories looked at.
 
+### Shell trace (decided 2026-12-22)
+
+Opt-in: `PHALANX_SHELL_TRACE=/path/to/shish` names a shish built with `-DENABLE_TRACE=ON`; `run_command` and `grep` then
+run through it with `SHISH_TRACE=exec,builtin,eval,expand,redir,sh,job SHISH_TRACE_TIME=1` and read what it decided.
+Without the variable nothing changes (the installed shish is a release build with no trace).
+
+- Transport: a scratch file, not a pipe. `os.exec` runs `closefrom(3)` in the child, so no pipe end is inherited; the
+  child opens `SHISH_TRACE_FILE=/proc/<harness pid>/fd/<n>` instead (same user). A pipe would also stall shish whenever
+  the single-threaded poll loop (40 ms) lets it fill (64 KB), and a stall is exactly what the timing diagram measures.
+  The file is unlinked and read after the exit; over 64 MB the process group is killed (a runaway loop).
+- `lib/shell-trace.js` (pure) parses lines `[pid:depth t=SEC.USEC] module.event(...)`, skipping any that do not match
+  (shish can interleave long lines), and derives per run: `missing` (`exec.lookup` kind `H_PROGRAM`, `path=NULL`,
+  errno 2, and `exec.program.execve_failed`), `unsupported` (`expand.arith.unsupported`, `parse.expect_failed`), `cmds`
+  (one entry per command: kind, name, argv, source `loc`, start, duration, status) and the process tree.
+- The result goes to the same rows as `lib/shell-record.js`: `shell.jsonl` `trace: { events, wall, forks, procs, ncmds,
+  missing, unsupported, failed, slow }`. With the trace on, every foreground `run_command` is a row, also with exit 0
+  (`false || nosuch` can hide a 127); missing commands also go to `shish-gaps.jsonl` as `kind: 'missing', source:
+  'trace'`. `tools/triage.js` prints them under "Shell diagnostics" with a timing sketch of the longest run.
+- Not traced: background shells and the `grep` tool. A pipeline stage that execs without a fork has no exit status in the
+  trace (`status: null`; its time runs to the process's last event).
+
 ### Shell gaps (decided 2026-12-08)
 
 `run_command` and the `grep` tool run through `shish -c`; what the model uses that shish lacks shows up as an error line of

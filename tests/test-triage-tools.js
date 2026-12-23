@@ -48,4 +48,10 @@ check('--tools run_command: its row only', rc.shell.length === 1 && rc.shell[0].
 check('--tools run_command: the read_file mark is gone', rc.incidents.every(i => i.call?.name === 'run_command'));
 check('--tools all is the default', JSON.parse(run('--tools', 'all', '--json')).shell.length === 2);
 
+/* traced rows: missing commands and the slowest ones */
+const tr = { wall: 0.6, missing: [{ name: 'rg', loc: '<string>:1:1' }], unsupported: [], slow: [{ name: 'sleep', argv: '["sleep", "0.5"]', at: 0.01, ms: 500, status: 0, loc: '<string>:1:5' }] };
+put('shell.jsonl', `${JSON.stringify({ at: '2026-12-22T10:00:00.000Z', tool: 'run_command', command: 'rg x; sleep 0.5', exit: 0, diag: [], tail: [], trace: tr })}\n`);
+const tt = run();
+check('trace section: missing and slow', /1 traced runs/.test(tt) && /commands not found: rg x1/.test(tt) && /sleep 500\/1\/500/.test(tt) && /500 ms  exit 0  sleep 0\.5/.test(tt));
+
 console.log('test-triage-tools: ok');

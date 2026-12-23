@@ -1613,3 +1613,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-22 22:10 - Roman Senn
 
 > fix the not-found detector for shish's wording
+
+## 2026-12-22 22:25 - Roman Senn
+
+> go ahead, opt-in flag, implement the reader

@@ -607,6 +607,36 @@ function shellSection(list) {
   return out;
 }
 
+/* the traced runs (PHALANX_SHELL_TRACE): commands that were missing, unsupported syntax, the slowest commands, one timing sketch */
+function traceSection(list) {
+  const rows = list.filter(r => r.trace);
+  if(!rows.length) return [];
+
+  const count = (pick) => {
+    const m = new Map();
+    for(const r of rows) for(const x of pick(r)) m.set(x, (m.get(x) ?? 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} x${n}`).join(", ") || "none";
+  };
+  const wall = rows.reduce((n, r) => n + (r.trace.wall ?? 0), 0);
+  const slow = new Map();
+  for(const r of rows) for(const c of r.trace.slow ?? []) {
+    const e = slow.get(c.name) ?? { n: 0, ms: 0, max: 0 };
+    e.n++; e.ms += c.ms ?? 0; e.max = Math.max(e.max, c.ms ?? 0);
+    slow.set(c.name, e);
+  }
+  const worst = [...rows].sort((a, b) => (b.trace.wall ?? 0) - (a.trace.wall ?? 0))[0];
+  const out = [
+    `${rows.length} traced runs, ${num(wall)} s in the shell; commands not found: ${count(r => r.trace.missing.map(m => m.name))}`,
+    `unsupported: ${count(r => r.trace.unsupported.map(u => `${u.event} ${u.detail}`))}`,
+    `slowest commands (total ms, calls, longest ms): ${[...slow].sort((a, b) => b[1].ms - a[1].ms).slice(0, 6).map(([k, e]) => `${k} ${Math.round(e.ms)}/${e.n}/${Math.round(e.max)}`).join(", ") || "none"}`,
+  ];
+  if(worst.trace.slow?.length) {
+    out.push(`longest run ${num(worst.trace.wall, 3)} s: ${clip(norm(worst.command), 100)} (${worst.session})`);
+    for(const c of [...worst.trace.slow].sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) out.push(`    +${num(c.at ?? 0, 3)}s ${String(c.ms).padStart(8)} ms  ${c.status === null ? "?" : `exit ${c.status}`}  ${clip((c.argv ?? c.name).replace(/^\[|\]$/g, "").replace(/", "/g, " ").replace(/"/g, ""), 70)}${c.loc ? `  ${c.loc}` : ""}`);
+  }
+  return out;
+}
+
 /* ---- assembling ---- */
 
 const FRAME = {
@@ -691,7 +721,7 @@ function build() {
 
   if(hidden) parts.push(`(${hidden} more failed turnarounds not shown: --incidents N, --max-chars N, --family, --model or --session narrow or widen it)`, "");
 
-  parts.push(FRAME.head(`Shell diagnostics${opt.tools ? ` (tools: ${[...opt.tools].join(", ")})` : ""}`), ...shellSection(shellList()), "");
+  parts.push(FRAME.head(`Shell diagnostics${opt.tools ? ` (tools: ${[...opt.tools].join(", ")})` : ""}`), ...shellSection(shellList()), ...traceSection(shellList()), "");
 
   parts.push(FRAME.head("Clean baselines (one per model)"));
   if(!baselines.length) parts.push("(none: no clean turnaround with tool calls in scope)");
