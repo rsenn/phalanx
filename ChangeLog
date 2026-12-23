@@ -1,5 +1,6 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: every item has a tick box ([ ] open, [✓] done).
 	* smoke.sh: the REPL start waits for the ready line (SMOKE_READY_MAX, default 90 s)
 	  instead of a fixed sleep, so a loaded machine no longer fails it at random.
 	* tests/test-shell-ast.js: the fake shish sends the strict confirm line (ast array,
