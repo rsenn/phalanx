@@ -1,6 +1,6 @@
 /* test-failover-log-noise.js: zero learned cooldowns are not emitted; the one switch line stays (lib/gateway/availability.js). */
 import { exit } from 'std';
-import { cooldownSecs, positiveCooldownModels } from '../lib/gateway/availability.js';
+import { cooldownSecs, positiveCooldownModels, recordCooldownEvent } from '../lib/gateway/availability.js';
 import { skipSummary } from '../lib/failover/skip-summary.js';
 import { failoverNote } from '../lib/failover/failover.js';
 
@@ -28,6 +28,20 @@ check('skipSummary one line', skipSummary({ providers: ['x'], count: 2, ms: 6000
 
 /* (d) failoverNote unchanged */
 check('switch line', failoverNote({ code: 'x', retryAfter: 120 }, 'a', 'b') === 'a: limit reached, back in ~2min - switching to b');
+
+/* (e) one line when a positive average is first learned, none after */
+import { recent } from '../lib/events.js';
+const lines = () => recent({ n: 100, filter: 'learned cooldown' }).length;
+const n0 = lines();
+recordCooldownEvent('p|m', 'failure', 1000);
+recordCooldownEvent('p|m', 'success', 31000);
+check('first learned emits one line', lines() === n0 + 1);
+recordCooldownEvent('p|m', 'failure', 40000);
+recordCooldownEvent('p|m', 'success', 70000);
+check('later averages stay silent', lines() === n0 + 1);
+recordCooldownEvent('q|m', 'failure', 1000);
+recordCooldownEvent('q|m', 'success', 1000);
+check('zero-length stays silent', lines() === n0 + 1);
 
 console.log('test-failover-log-noise: ok');
 exit(0);

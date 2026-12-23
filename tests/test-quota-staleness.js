@@ -19,4 +19,16 @@ check('full form appends ~', quotaMark(q).includes('(45% rpd~)'));
 check('brief form has no ~', quotaMark(q, true) === '\x1b[34m(45%)\x1b[0m');
 check('not stale: no ~', !quotaMark({ pct: 45, what: 'rpd' }).includes('~'));
 
+/* modelQuota: a gateway answer is fresh, an old preloaded snapshot is stale */
+import { Gateway } from '../lib/gateway/freellm.js';
+const gw = new Gateway({ baseUrl: 'http://x/v1' });
+gw.state.rate = [{ platform: 'p', modelId: 'm', rpd: { used: 1, limit: 10 } }];
+const meta = { platform: 'p', routedVia: 'p/m' };
+gw.state.snapshotAt = null;
+check('answered by the gateway is fresh', gw.modelQuota(meta).stale === false);
+gw.state.snapshotAt = Date.now() - 2 * 3600e3;
+check('old preloaded snapshot is stale', gw.modelQuota(meta).stale === true);
+gw.state.snapshotAt = Date.now() - 60e3;
+check('young preloaded snapshot is fresh', gw.modelQuota(meta).stale === false);
+
 console.log('ok test-quota-staleness');

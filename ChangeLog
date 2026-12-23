@@ -1,3 +1,16 @@
+2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
+
+	* failover (learned cooldown): one `failover` line when a model's cooldown average
+	  above 0 s is first learned; later averages and zero-length ones stay silent.
+	* lib/gateway/availability.js (recordCooldownEvent)
+	  / tests/test-failover-log-noise.js / tests/test-persist.js
+	* TODO.md (P1 emptied)
+	* quota (stale mark): a quota the gateway just answered is no longer marked
+	  `~stale` (a refresh clears snapshotAt, and null counted as stale); the quota pane
+	  says "last known, stale" for a preloaded snapshot older than an hour.
+	* lib/gateway/freellm.js (modelQuota) / lib/tui/session-ui.js
+	  / tests/test-quota-staleness.js
+
 2026-12-22  Roman Senn  <roman.l.senn@gmail.com>
 
 	* model (designators, step 3, /model pin): /model PROVIDER/MODEL checks that the provider

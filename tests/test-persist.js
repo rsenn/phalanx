@@ -56,7 +56,8 @@ remove(usagePath());
   check('a quota event is kept', appendEvent({ at, kind: 'quota', level: 'warn', text: 'budget 80%' }) === true);
   check('an exploration event is not', appendEvent({ at, kind: 'explore', level: 'info', text: 'x is usable' }) === false);
   const rows = readEvents({ sinceMs: at - 1000 });
-  check('read back in order', rows.length === 2 && rows[0].kind === 'failover' && rows[1].text === 'budget 80%');
+  const mine = rows.filter(r => r.text === 'a -> b' || r.text === 'budget 80%');
+  check('read back in order', mine.length === 2 && mine[0].kind === 'failover' && mine[1].text === 'budget 80%');
   check('an old event is trimmed at startup', appendEvent({ at: at - 40 * 86400e3, kind: 'proxy', level: 'info', text: 'old' }) && (trimLogs(at), readEvents().every(r => r.text !== 'old')));
 }
 

@@ -15,9 +15,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P1. Defects with a code-only fix (do first)
 
-1. **Learned-cooldown events are gone** (H, S): `68c5555` (another session) removed both emits from `availability.js`
-   after the zero-length gate of `8d36a57`. `cooldownSecs` / `positiveCooldownModels` stay (tested). Decide: leave it, or
-   emit one `failover` line when a learned average above 0 s is first learned (not per model per pass).
+(empty)
 
 ## P2. Close the loop on what landed (verify, then delete the bullet)
 
@@ -66,7 +64,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - **F8** (H, M) after a few weeks of `turns.jsonl` (`doc/TURN-DATA.md`): fit rating weights, quality term in `score()`.
 - **B3 rest / B4 / B5** (H, S-M) headroom for platforms without a month budget (needs a load-share term, decide after B1);
   the req/day meter feeds rating and exit; which tokens `budget.totalUsed` counts (584M vs 876M), then the quota bar text.
-- **G2 rest** (H, S) feed the trend to B4; mark a stale (`quotaStale`) preloaded quota in the status bar.
+- **G2 rest** (H, S) feed the trend to B4 (waits for the B3/B4 headroom decision).
 - **E4 rest / E5** (H, S-M) `ipLimitedPlatforms`/`clearCooldowns` from real address changes; `/proxy keyless fix` second model.
 - **F4 / F6 rest / F1** (H, S-M) explored identity decision; TCP check to the model's upstream; probe Ollama and Gemini at tier 0.
 - **B6** (H, S) 400/1500 tier 1 rerun for `nemotron-3.5-lightning` when usable.
