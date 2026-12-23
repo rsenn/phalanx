@@ -1,5 +1,11 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* /noattach [on|off]: files named in a prompt are no longer attached while it is on
+	  (no argument toggles); acts at once, also while the model works.
+	* lib/commands/view.js (cmdNoattach) / lib/commands/index.js / lib/commands/help-text.js
+	  / lib/boot/repl.js / lib/tui/complete-args.js / lib/agent/turn.js / web/commands.js
+	  / tests/test-noattach.js / tests/test-commands-registry.js / README.md / doc/PLAN.md
+	  / TODO.md
 	* TODO.md: every item has a tick box ([ ] open, [✓] done).
 	* smoke.sh: the REPL start waits for the ready line (SMOKE_READY_MAX, default 90 s)
 	  instead of a fixed sleep, so a loaded machine no longer fails it at random.

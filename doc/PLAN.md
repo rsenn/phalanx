@@ -225,7 +225,7 @@ Harness side (H) unless marked G.
 
 - **I1. File attachment (S each).** The limits are constants in `lib/project/file-refs.js`: add an option and a command, and
   allow a file the user names explicitly up to 100 KB; (a glob inside double-quoted prose no longer attaches, done
-  2026-12-04; left: a `/noattach` and a leading `!` prefix); `read_file` resolves relative to the
+  2026-12-04; `/noattach [on|off]` done 2026-12-23; a leading `!` is the shell turn, not a prefix for this); `read_file` resolves relative to the
   harness root: allow an absolute path under an extra root, or let `/cd` follow the job.
 - **I3. Compaction accuracy (M).** The trigger is an estimate (chars / 3.5 plus the tool schemas), not the provider's
   token count: use `usage.prompt` of the last answer as ground truth; the summarizer is the local ollama model also

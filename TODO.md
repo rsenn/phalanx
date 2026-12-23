@@ -73,7 +73,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P5. Long sessions and quality
 
-- [ ] **I1 rest** (H, S) attachments: absolute paths under an extra root, `/noattach` or a leading `!`.
+- [ ] **I1 rest** (H, S) attachments: absolute paths under an extra root (`read_file` and attaching), or `/cd` following the job.
 - [ ] **I4 / I5 / I6** (H, M) takeover aborts an expensive in-flight request and holds sub-agents; handoff-aware prompt budget for
   duck; periodic tool-use reminder, "already shown" set, cached directory reads.
 - [ ] **improve-48 `OpenAIError.partial`** (H, S) a partial answer cut by a gateway error frame must not re-ask silently.
