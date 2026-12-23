@@ -1912,6 +1912,9 @@ pager / session browser / theme editor, the dialogs) and the README. They are co
   specifics so it can move to `terminal/widgets`). A menu taller than the transcript area (17 items plus separators against about 20 rows on a 24-row terminal) shows a
   window of its rows that follows the cursor (`maxHeight`, `first`), with ▲ / ▼ in the border where rows are hidden.
   Tests: `tests/test-menu.js`, `tests/test-tui-overlay.js`.
+- **Mouse popover.** Ctrl-X M: `lib/tui/mouse-debug.js` (pure: `parseMouse`, `pushEvent`, `mouseDebugLines`) draws the
+  last reports as a `Tui` overlay; `ChatREPL#handleMouse` logs and swallows every report while it is open. Test:
+  `tests/test-mouse-debug.js`.
 - **Openers (built).** `ChatREPL.openMenu(at?)` (no pager and no dialog open, the TUI on): `Alt-M` and `Ctrl-X` then `m`
   put it in the lower left corner of the transcript, a right click (button 2, press) over the transcript opens it at the
   cell, moved inside the transcript by `placeMenu`; a second right click moves it. While it is open every key goes to

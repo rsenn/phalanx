@@ -1617,3 +1617,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-22 22:25 - Roman Senn
 
 > go ahead, opt-in flag, implement the reader
+
+## 2026-12-23 09:00 - Roman Senn
+
+> add a mouse-event debugging popover that is activated by control+X M  ...

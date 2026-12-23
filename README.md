@@ -932,6 +932,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Wheel` | scroll what is under the pointer (transcript, pane, panel) by 3 lines; Ctrl: 1 line, Alt: a page |
 | `Mouse wheel` | scroll the transcript (Shift-drag selects text; /mouse off gives the terminal its selection back) |
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |
+| `Ctrl-X then M` | open the mouse-event popover: every report the terminal sends (button, modifiers, cell) is listed and the mouse does nothing else; Esc closes, `c` clears, Ctrl-X M again closes |
 | `Ctrl-L` | clear the transcript |
 
 #### Commands with a screen of their own

@@ -1,5 +1,11 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* mouse popover: Ctrl-X M opens a box listing every mouse report (button,
+	  modifiers, cell); the mouse does nothing else while it is open, Esc or
+	  `c` (clear) or Ctrl-X M again.
+	* lib/tui/mouse-debug.js (parseMouse, pushEvent, mouseDebugLines)
+	  / lib/tui/chat-repl.js (toggleMouseDebug, handleMouse, handleKey)
+	  / lib/tui/keys-help.js / README.md / tests/test-mouse-debug.js
 	* failover (learned cooldown): one `failover` line when a model's cooldown average
 	  above 0 s is first learned; later averages and zero-length ones stay silent.
 	* lib/gateway/availability.js (recordCooldownEvent)
