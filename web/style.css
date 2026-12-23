@@ -514,3 +514,9 @@ body:not(.web-verbose) .transcript-entry.tool .targs { color:#6b7280; }
 .transcript-entry.answer .mark { flex:none; white-space:nowrap; }
 .transcript-entry.answer .atext { flex:1; min-width:0; overflow-wrap:anywhere; }
 .transcript-entry.answer .atext > :first-child { margin-top:0; }
+
+/* light theme: the palette is dark, so light inverts it at the root;
+ * media is turned back so it keeps its own colours */
+html[data-theme="light"] { filter:invert(1) hue-rotate(180deg); }
+html[data-theme="light"] img, html[data-theme="light"] video, html[data-theme="light"] canvas { filter:invert(1) hue-rotate(180deg); }
+#themebtn { margin-left:auto; }

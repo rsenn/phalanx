@@ -48,6 +48,8 @@
 
     note: 2026-12-23: lag.jsonl of the last 24 h: 145 stalls (1857 on 2026-12-15), median 258 ms, p95 1.06 s, max 3.05 s; 143 have no timed section and only 2 of them have cpuMs under a quarter of lagMs, so the unexplained stalls are compute, not waiting; the only slow sections left are JSON.parse /api/models (160 ms, 952k chars) and modelStatusTable (103 ms); next step is perf record -g -p PID during an idle stall (phases: waiting 74, idle 46, tool run_command 17)
 
+    note: 2026-12-23: a fresh session against the gateway (perf record -g -F 499 -p PID, 10 min, only the start-up exploration and availability loads) wrote no lag.jsonl row at all: the stalls need a session that has been used for a while (history, events, transcript, many models); profile one of those, not a new one
+
     note: 2026-12-15 done: readUsage tail read (1.2 s -> 0.14 s), model lists and pane lines memoised, quota tables every 12 s, pane every 1 s while waiting, stall rows with pid, session and cpuMs; still open: /api/models parse (needs an ETag or a slim endpoint, gateway side) and the stalls that no timed section names; read lag.jsonl after a day of use: a stall with cpuMs far below lagMs is not our code, one with sections names the next thing to fix
 
 - shish-gaps-and-sigpipe-noise (lib/run-command.js, ../shish, 2026-12-15): 344 records in shish-gaps.jsonl, 326 of them "X: write error: Broken pipe" before `| head`; missing options grep --exclude-dir/--exclude and -a, pgrep -a, tar -f, ls --time-style, env --default-signal; 5 parse errors (`<(...)`, multi-line `for`, leading `#` lines) of commands that /bin/sh accepts

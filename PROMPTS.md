@@ -1629,3 +1629,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-23 09:40 - Roman Senn
 
 > make it a generic TUI events popover... show also keyboard modifier status and keyboard eventrs
+
+## 2026-12-23 10:05 - Roman Senn
+
+> the Web UI should be able to switch from dark to light mode
+
+## 2026-12-23 10:20 - Roman Senn
+
+> move dark/light button to where i marked in the image: the right end of the telemetry tab row (Diff Git Status Net Quota Context)

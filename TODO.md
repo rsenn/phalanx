@@ -126,7 +126,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **loadavailability-stalls-the-loop**, **ui-stalls-in-pane-and-model-lists** (X8, N1 rest), **stream-dropped-in-long-reasoning**
   (H, M each): 24 h on 2026-12-23: 145 stalls, 143 with no timed section and CPU-bound; next is `perf record -g -p PID`
-  during an idle stall; fetch `/api/models` with an ETag (gateway wish, 160 ms parse).
+  on a session that has been used for hours (a fresh one has no stalls, 2026-12-23); fetch `/api/models` with an ETag (gateway wish, 160 ms parse).
 - [ ] **piped-prompt-syscallerror** (H, S): not reproduced on 2026-12-23; stays in `BUGS` until it shows again.
 
 ## P7. Agents and providers

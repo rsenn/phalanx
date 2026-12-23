@@ -1898,6 +1898,15 @@ for(const b of document.querySelectorAll("#tabs button"))
     for(const x of document.querySelectorAll("#tabs button, #grid > .pane")) x.classList.toggle("active", x === b || x.id === b.dataset.pane);
   };
 
+/* dark / light: data-theme on <html> (set early in console.html), kept in localStorage */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("themebtn").textContent = t == "light" ? "Dark" : "Light";
+  try { localStorage.setItem("phalanx.theme", t); } catch(e) {}
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t == "light" ? "#f5f5f5" : "#0a0a0a");
+}
+$("themebtn").onclick = () => setTheme(document.documentElement.dataset.theme == "light" ? "dark" : "light");
+setTheme(document.documentElement.dataset.theme == "light" ? "light" : "dark");
 $("viewbtn").onclick = () => setView($("middle").dataset.view == "monitor" ? "raw" : "monitor");
 setView("raw");
 

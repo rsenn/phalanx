@@ -1,5 +1,10 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/console.html / web/app.js / web/style.css (setTheme): the console has a Dark/Light
+	  button at the right end of the telemetry tabs; the choice is kept and follows the system setting at first.
+	  web/sw.js: cache name bumped.
+	* BUGS / TODO.md (R6/R7): a fresh session shows no loop stalls under perf; the profile
+	  has to come from a session in long use.
 	* tool loop: a grep or list_directory that asks what the call before it asked (same
 	  pattern and path, or the same directory, up to spelling) is refused and counted as a
 	  repeat; `--done-tool` offers a `done` tool that ends the turn like yield_control.

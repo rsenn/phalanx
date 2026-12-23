@@ -8,6 +8,6 @@ auth.js — COOKIE=phalanx_auth, parseCookies, safeEqual, cookiePath, randomToke
 upload.js — MAX_IMAGE=5MiB, uploadDir, safeName, saveUpload, isUpload
 history.js — HISTORY_KEEP=200, LOG_KEEP=400, TEXT_MAX=20000, FRAME_MAX=1500000, loadHistory
 commands.js — SLASH completion table
-sw.js — service worker cache phalanx-shell-4
+sw.js — service worker cache phalanx-shell-5
 manifest.webmanifest — PWA manifest
 style.css — styles

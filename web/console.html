@@ -9,6 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem("phalanx.theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div id="grid">
@@ -69,6 +70,7 @@
       <button data-rtab="quota">Quota</button>
       <button data-rtab="context">Context</button>
       <button data-rtab="ast">AST</button>
+      <button id="themebtn" type="button" title="switch dark / light">Light</button>
     </nav>
     <div id="rviews">
       <div class="rview" id="rv-diff"><pre id="rdiff" class="mono"></pre></div>
