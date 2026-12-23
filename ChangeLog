@@ -1,5 +1,7 @@
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: a header says what the tasks of each ID letter (A-Y) have in common, with open
+	  count, size, owner, blocker and whether it can be done from the checkout alone.
 	* /noattach [on|off]: files named in a prompt are no longer attached while it is on
 	  (no argument toggles); acts at once, also while the model works.
 	* lib/commands/view.js (cmdNoattach) / lib/commands/index.js / lib/commands/help-text.js

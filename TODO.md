@@ -6,6 +6,44 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 `BUGS`; facts behind the health work in `doc/HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/GATEWAY-PROPOSALS.md`
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
+## Task IDs: what each letter has in common
+
+An ID is a letter and a number; the letter says what kind of work it is. `doc/PLAN.md` has the long form of A-N
+(its sections have the same letters); R-Y come from later work and are described here. P1-P9 are the priority
+sections of this file, not task IDs (the pager items "P1 pager rest" and "P2/P3/P4" in P8 are a separate, older
+series).
+
+Open = IDs named in open items on 2026-12-23 (86 in all). Size is the S/M/L of the items (S under an hour, M a
+session, L several); Owner as at the top of this file. "Alone?" says whether it needs only the checkout (yes), a
+decision or data first (partly), or a live session, model, terminal or another repository (no).
+
+| Letter | What the tasks share | Open | Size | Owner | Blocked by | Alone? |
+|---|---|---|---|---|---|---|
+| A | decisions and housekeeping that wait on the user (cleanup of big files) | 1 | S | U | the user's decision (A3: strace logs, `harness.mp4`) | no |
+| B | health plan: measured experiments on failover and quota use (`doc/HEALTH-EXPERIMENTS.md`), "after" columns to fill | 5 | S-M | H | B1 needs a full day of real use; B3-B5 wait on B1 and on the load-share decision | partly |
+| C | live verification debts: code that exists and passes fake tests but never ran against real providers, a proxy, a bridge or a terminal | 9 | S-M (C6 M) | H, U | real quota (429s), Tor or SOCKS, chat-bridge, a real terminal | no |
+| D | gateway and failover behaviour (what to ask of freellmapi, what the harness mitigates) | 1 | S-M | H | live check; gateway wishes are policy A2 (nobody patches freellmapi) | no |
+| E | proxy, Tor and the exit address | 2 | S-M | H | real address changes, a second model for `/proxy keyless fix` | no |
+| F | exploration and rating: probing models, identity, tiers, rating weights | 6 | S-M (F8 M) | H, U | F8 weeks of `turns.jsonl`; F1 and F10/F12 a user decision or a look; probes spend quota | partly |
+| G | events, statistics and persistence (quota history, `/events`) | 3 | S | H, U | G2 waits on B3/B4; G1 and G6 need one look in a session | partly |
+| H | terminal UI: panes, popovers, keys, layout | 8 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
+| I | files, context and compaction: attaching, takeover, prompt budget, Context view | 4 (+2 to look at) | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
+| J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 5 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
+| K | chat-bridge parity: what the bridge sites lack compared with real providers | 2 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
+| L | coding quality of the models: assessments of how well they edit and use tools | 5 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
+| M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 2 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
+| N | open bugs, numbered as in `BUGS` | 1 | M | H | profiling a live session (`perf record -g -p PID`) | no |
+| R | review of recent runs: re-check something that already landed (cancel paths, triage fixes, lag) | 6 | S | U, H | a real session; R6/R7 need `perf` during a stall | no |
+| S | shell and small additions: shish gaps, the shell AST, the progress bar | 3 | S | H, U | S1 needs days of `shish-gaps.jsonl`; S2 a live shell turn | partly |
+| T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 6 | S-M | U, H | a real terminal and the user's eye | no |
+| W | the web console: activity stream, spinner, installable console, net panes | 5 | S | H, Q | a browser and a phone; W2/W3 touch qjs-modules (Q) | no |
+| X | triage of overnight and task-file runs (failure rates, spirals, stalls) | 2 | S-M | H | the next overnight run | no |
+| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 10 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
+
+The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
+
+## Checks and install
+
 Checks before a commit: `for t in tests/test-*.js; do qjsm $t >/dev/null 2>&1 || echo FAIL $t; done`,
 `qjsm tests/test-check-scopes.js`, `bash smoke.sh`. Known failures that are not regressions: `test-shells-pane.js` (needs
 a terminal: `script -qec "qjsm tests/test-shells-pane.js" /dev/null`), `test-triage-handoff-repro.js` (truncated WIP,
