@@ -1701,3 +1701,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 03:40 - Roman Senn
 
 > start on Designators: move /model skip and key scope onto the parser
+
+## 2026-12-24 04:57 - Roman Senn
+
+> commit and push
+
+## 2026-12-24 04:57 - Roman Senn
+
+> shparse2ast has been renamed to shparse ... i changed it in the source files.. now please commit and push

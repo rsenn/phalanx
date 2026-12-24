@@ -1,5 +1,8 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/shell-ast.js (parseScript) / lib/agent/tool-requests.js
+	  / doc/ARCHITECTURE.md: the shell parser is called shparse, the new name of
+	  shparse2ast.
 	* /model skip and unskip take PROVIDER/MODEL masks; /model key: also takes
 	  PROVIDER#ID/MASK and PROVIDER/MASK. A skip by provider leaves the models
 	  others serve, too, and says so.

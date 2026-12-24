@@ -675,7 +675,7 @@ duration of the session.
 
 | tool                          | does                                                    |
 |-------------------------------|---------------------------------------------------------|
-| `shell_parse(script)`         | `shparse2ast -P -r range`, returns the JSON AST          |
+| `shell_parse(script)`         | `shparse -r range -m`, returns the JSON AST          |
 | `shell_splice(script, edits)` | `edits` = `[{start, end, text}]` byte ranges, returns the new script |
 | `shell_execute_harness(script)` | `shish --ast-harness -c script`, with a confirmation   |
 
