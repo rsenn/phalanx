@@ -1,5 +1,16 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdAttach), index.js, help-text.js,
+	help-detail.js, web/commands.js: /attach PATH sends an image or audio
+	file with the next prompt.
+	* lib/gateway/modalities.js (parseListFilter), lib/commands/
+	model-list.js (showModelList): /model list takes +img, +aud, ...
+	* tests/test-attach-command.js, test-commands-registry.js, README.md: The
+	above.
+
+	* BUGS (failover-event-flood): Removed; skips are summarised per
+	cause, and most of the rows seen were test fixtures.
+
 	* tests/own-cache.js, test-own-cache.js: New.
 	* tests/test-failover-log-noise.js, test-skip-designator.js,
 	test-availability-paused.js, test-no-failover.js, test-events-more.js:

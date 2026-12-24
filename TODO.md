@@ -48,9 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   2026-12-24 18:15). Needs the user: restart or drop it.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U2 `failover-event-flood` (BUGS): what still repeats in the real log once test rows are gone.
-- [ ] U3 `/model` filter by modality, `/attach PATH` (Y11 UI half).
-- [ ] U4 session browser mouse, delete, rename.  U5 pager rest.  U6 keyboard drift test.
+- [ ] **In progress**: U4 session browser mouse, delete, rename.  U5 pager rest.  U6 keyboard drift test.
 - [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
 - [ ] U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
 - [ ] U9 H7 small things, H2 panel closed when a tool throws.
@@ -162,8 +160,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.
-- [ ] **Y11 rest** (H, M) no test drives a whole emulated tool round and `/tools probe` was not run; `/model` filter by modality
-  and `/attach PATH`; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
+- [ ] **Y11 rest** (H, M) no test drives a whole emulated tool round and `/tools probe` was not run; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
   (`qjsm tools/modality-probe.js --probe --kind audio`, uses quota).
 
 ## P6. Responsiveness and bugs in `BUGS`

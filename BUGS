@@ -36,10 +36,6 @@
 
     qjsm tools/triage.js --all --since 2026-12-14T19:00   (turn nemotron-3-ultra#1)
 
-- failover-event-flood (lib/failover/skips.js, lib/events.js, 2026-12-15): 217 failover warnings in 24 h, most of them the same cause once per model ("every key of electronhub ran out" for dozens of gemma, mistral and huggingface variants); the log and the status pane show the symptom per model, not the cause once. Also 14x "automatic exit change failed while reading the keys from the gateway: OpenAI: no response after 10s"
-
-    python3 over ~/.cache/phalanx/events.jsonl: group `text` with digits removed, last 24 h
-
 - ui-stalls-in-pane-and-model-lists (repl.js:paneLines, getFilteredModels, likelyModels, lib/clients/openai-client.js:fetchJSON, 2026-12-15): 1857 loop stalls in 24 h (median 321 ms, p95 1.2 s, max 10.3 s), 1189 of them in phase waiting; the slow timed sections are paneLines (259), getFilteredModels (81), likelyModels (49) and JSON.parse of /api/models (33, 894k chars); `sections` is empty for most stalls, so the cause is not named
 
     python3 over ~/.cache/phalanx/lag.jsonl: kind stall and slow, last 24 h
