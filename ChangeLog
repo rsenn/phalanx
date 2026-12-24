@@ -1,5 +1,8 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-keys-help.js: Every key chat-repl.js binds must be in the
+	keyboard table, not only eight of them.
+
 	* lib/tui/pager.js (mouse): A click on a column header focuses that
 	column's filter.
 	* lib/tui/keys-help.js, README.md, tests/test-pager-select.js: The

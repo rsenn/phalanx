@@ -52,8 +52,7 @@ fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U6 keyboard drift test.
-- [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
+- [ ] **In progress**: U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
 - [ ] U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
 - [ ] U9 H7 small things, H2 panel closed when a tool throws.
 - [ ] U10 web gaps: MODEL ROUTING sidebar mock, Raw view backlog, Diff colour.
@@ -65,7 +64,7 @@ Batch of 2026-12-24 (every task that needs no user, quota, eyes or other reposit
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
 7. [ ] **In progress**: Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
-8. [ ] Pager rest, keyboard drift test, H1 net pane scrolling.
+8. [ ] H1 net pane scrolling.
 9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.

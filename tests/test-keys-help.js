@@ -14,11 +14,31 @@ check('rows are [keys, what, items?] with text', KEY_SECTIONS.every(([t, rows]) 
 check('no key listed twice in a section', KEY_SECTIONS.every(([, rows]) => new Set(rows.map(r => r[0])).size === rows.length));
 check('no pipe in a cell (it would break the markdown)', KEY_SECTIONS.every(([, rows]) => rows.every(r => !r[0].includes('|') && !r[1].includes('|'))));
 
-/* the keys that chat-repl.js binds are in the table */
+/* no drift: every key chat-repl.js binds has its name here and in the table; a new binding fails until both have it */
 const chat = loadFile(new URL('../lib/tui/chat-repl.js', import.meta.url).pathname);
 const all = KEY_SECTIONS.flatMap(([, rows]) => rows.map(r => r[0])).join(' ');
-for(const [needle, key] of [["'\\x0f'", 'Ctrl-O'], ["'\\x1b[Z'", 'Shift-Tab'], ["'\\x1b\\t'", 'Alt-Tab'], ["'\\x18'", 'Ctrl-X'], ["'\\x1b\\\\'", 'Alt-\\'], ["'\\x1b[5;3~'", 'Alt-PgUp'], ["'\\x1b0'", 'Alt-0'], ["'\\x1bm'", 'Alt-M']])
-  if(chat.includes(`this.commands[${needle}]`)) check(`${key} is in the table`, all.includes(key));
+const NAMES = {
+  '\\x0f': 'Ctrl-O', '\\x13': 'Ctrl-S', '\\x18': 'Ctrl-X', '\\x1b[Z': 'Shift-Tab', '\\x1b\\t': 'Alt-Tab',
+  '\\x1bOQ': 'F2', '\\x1b[12~': 'F2', '\\x1b[1;2Q': 'Shift-F2', '\\x1b[24~': 'Shift-F2',
+  '\\x1b0': 'Alt-0', '\\x1b\\\\': 'Alt-\\', '\\x1bm': 'Alt-M',
+  '\\x1b[5~': 'PgUp', '\\x1b[6~': 'PgDn', '\\x1b[5;5~': 'Ctrl-PgUp', '\\x1b[6;5~': 'Ctrl-PgDn',
+  '\\x1b[5;3~': 'Alt-PgUp', '\\x1b\\x1b[5~': 'Alt-PgUp', '\\x1b[6;3~': 'Alt-PgDn', '\\x1b\\x1b[6~': 'Alt-PgDn',
+};
+const bound = new Set();
+for(const line of chat.split('\n')) {
+  if(!/this\.commands\[/.test(line)) continue;
+  /* `commands['x'] = ...` or `for(const k of ['x', 'y']) commands[k] = ...` */
+  const list = /for\(const k of \[([^\]]*)\]\)/.exec(line)?.[1];
+  const direct = /this\.commands\['((?:\\.|[^'])*)'\]\s*=/.exec(line)?.[1];
+  for(const m of (list ?? '').matchAll(/'((?:\\.|[^'])*)'/g)) bound.add(m[1]);
+  if(direct !== undefined) bound.add(direct);
+}
+check('the bindings were found', bound.size >= 18);
+for(const key of bound) check(`${key} is bound in chat-repl.js and has no name in this test`, NAMES[key] !== undefined);
+for(const key of bound) check(`${NAMES[key]} is bound but not in the table`, all.includes(NAMES[key]) || all.includes(`/ ${NAMES[key]}`));
+/* the pane views on Alt-1 .. are one template */
+const views = /\[('diff'[^\]]*)\]\.forEach/.exec(chat)?.[1].split(',').length;
+check('Alt-1 to Alt-N names the pane views', all.includes(`Alt-1 to Alt-${views}`));
 
 /* text */
 const text = keysText();
