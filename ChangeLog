@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/quips.js, lib/config.js: New setting quips; off shows the
+	plain phase instead of a line about it.
+	* tests/test-slot-quip.js, tests/own-config.js, README.md: The above.
+
 	* lib/commands/session.js (cmdLast): /last is coloured.
 	* tests/test-last-color.js: New.
 

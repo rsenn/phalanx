@@ -563,7 +563,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   honoured): `settings.json` holds defaults for command-line options
   (provider, model, mode, compactAt, standby, ...; a command-line option
   wins), `delegates.json` what the sub-agent models did. `/config` shows
-  saved and current values, `/config set KEY VALUE` and `/config unset KEY`
+  saved and current values, `/config set KEY VALUE` (`quips off`: the spinner and the line after a
+  reply say the plain phase) and `/config unset KEY`
   write the file (used by the next start).
   `env` holds `KEY=VALUE` lines (`FREELLMAPI_URL`, `FREELLMAPI_KEY`, ...)
   put in the environment at startup, a variable already set wins;
