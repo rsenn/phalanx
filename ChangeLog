@@ -1,5 +1,16 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/watch.js (makeWatch): New; the reviewer checks every
+	round, steers or amends, refuses writes outside the task and stops
+	the run.
+	* lib/agent/tool-loop.js (loopBody): Use it; the architect's reset of
+	the conversation and its unchecked next task are gone.
+	* lib/agent/supervisor.js (watchPrompt, parseDecision): AMEND.
+	* lib/agent/supervisor-client.js (ask): New, with a timeout.
+	* lib/agent/limits.js (architectTriggerTokens): Removed.
+	* lib/commands/help-text.js, help-detail.js, doc/TANDEM-TRIAD.md,
+	doc/ARCHITECTURE.md, tests/test-watch.js, test-limits.js: The above.
+
 	* lib/session/session-cache.js (markRunning, runningPid): New; a
 	session open without a control socket is not deleted or pruned.
 	* lib/boot/session.js, lib/commands/session.js, tests/

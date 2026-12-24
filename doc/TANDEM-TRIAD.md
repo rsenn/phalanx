@@ -122,6 +122,31 @@ Open: a Claude worker with its own tools bypasses phalanx's approval and limit g
 6. Supervisor cost: cheap checks every round without a model call; its model runs on triggers (stall, repeat, error
    streak, a write) and once at the end for the critique.
 
+## The tight loop (decided 2026-12-24, user)
+
+"Planner, Worker, Reviewer ... in a tight, self-improving loop ... the reviewer does not only review a finished pass,
+he continuously controls mainly the worker, can intervene and steer him, and can control and adapt the prompts the
+Planner crafts." Planner = architect, Reviewer = supervisor.
+
+This replaces two decisions above: the reviewer steers the worker **directly**, soft feedback too (was 3), and his model
+looks at **every round** by default, not only on triggers (was 6).
+
+```
+planner --spec--> reviewer (amends) --> worker (tools) <--steer/stop-- reviewer (every round)
+   ^                                        |
+   +------ verdict, lesson, amendments -----+
+```
+
+| Part | Where | Rule |
+|---|---|---|
+| watch over one worker run | `lib/agent/watch.js` (`makeWatch`), passed to `runToolLoop` as `opts.watch` | one per run, so budgets are per run |
+| before a call | `guard(call)` | a write outside `spec.files`/`create` is refused, not run (`run_command` is not checked) |
+| after a round | `round(view)` | checks without a model first (repeat, token cap, error streak); then the model: all calls with result excerpts, the worker's text, the task, the last steer |
+| a "done" answer | `finish(text)` | the reviewer may send the worker back |
+| reviewer's answer | one line | `NONE`, `NUDGE: x`, `AMEND: x` (changes the task, recorded for the planner), `INTERRUPT: x` |
+| stop | the watch's own | ends this worker run; the user's Esc still ends everything |
+| a slow reviewer | 30 s race | no answer is `NONE`; the worker is never blocked longer |
+
 ## Build status
 
 - Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).

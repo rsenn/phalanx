@@ -49,9 +49,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/TANDEM-TRIAD.md`; tested with
 fake clients; one commit each). Postponed meanwhile: U5 on.
-- [ ] **In progress**: A supervisor control: per-run budget, own stop signal, timeouts, rich observation, cheap checks every
-  round, writes outside the spec refused, RESET and raw next-task paths removed.
-- [ ] B loop: planner spec, validate, fresh worker conversation, verdict, next; hard bounds; `lib/agent/tandem-loop.js`.
+- [ ] **In progress**: B loop: planner spec, validate, fresh worker conversation, verdict, next; hard bounds; `lib/agent/tandem-loop.js`.
 - [ ] C reviewer checks and amends the planner's prompts (also mid-run), per-model lessons fed back.
 - [ ] D role block in the Status pane (state, time, model, context), `planner=` and `reviewer=` in `/tandem`.
 
