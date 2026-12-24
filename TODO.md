@@ -44,12 +44,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
-- [ ] **BRIEF-REDESIGN** (H, L; spec in `PROMPTS.md` 2026-12-24, decisions in `doc/PROJECT-EXPLORATION.md`):
-  `BriefSpec` flags, explore (preload 3, tight caps) as default, `recon`, `condense`, container roots, tests, one live
-  explore and recon run. Order: the two above first. Not committed unless asked. Code, tests and docs done. Live on this
-  repo with `qwen3:4b-instruct`, 6000 chars: recon 11 s, 3001 chars; explore with capped replies 13 s, 2428 chars,
-  readable (uncapped: one run garbled after 296 s, one timed out). One good run only, and at a large size such as
-  32768 the reply cap (16640 tokens) is above the 16K window, so it limits nothing there.
+- [stopped] Survey: the `physical-modelling` session is no longer running (checked 2026-12-24 12:01) and all 67
+  names in `.notes/missing-from-lists.txt` are still unfiled. Docs stay pinned to `ollama/qwen3:4b-instruct`.
+  The turn stopped at the 200k "task-file" token cap: `lib/agent/tool-loop.js` (~line 160) treats any `.txt`/`.tmp`
+  named in a prompt as a task file, so keep such names out of the next prompt or narrow that rule.
+- Uncommitted: Markdown rendering of TUI output (`lib/tui/markdown.js`), and the `/brief explore`
+  timeout fix (`lib/project/explore.js`), installed, not asked to commit.
 
 ## Checks and install
 
