@@ -58,8 +58,6 @@ repository), Designators step 4 (which rows: your call).
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-7. [ ] Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
-8. [ ] 
 9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
@@ -158,7 +156,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.
-- [ ] **Y11 rest** (H, M) no test drives a whole emulated tool round and `/tools probe` was not run; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
+- [ ] **Y11 rest** (H, M) `/tools probe` was not run live; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
   (`qjsm tools/modality-probe.js --probe --kind audio`, uses quota).
 
 ## P6. Responsiveness and bugs in `BUGS`

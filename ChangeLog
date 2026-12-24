@@ -1,5 +1,8 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-emulated-round.js: New; a whole tool round with the call
+	written as text.
+
 	* README.md: /think, /bounded and /redraw were missing.
 
 	* tests/test-help-agrees.js: New; /help, the commands that run, the
