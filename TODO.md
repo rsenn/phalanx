@@ -63,7 +63,10 @@ Batch of 2026-12-24 (every task that needs no user, quota, eyes or other reposit
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
 9. [ ] I4 rest (abort an expensive request at a takeover: needs a rule for "expensive"), I6 (needs live runs): your call.
-11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
+11. [ ] **Your call**: split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
+    Looked at 2026-12-24: 55 modules are one import cycle (agent, commands, gateway, failover, project, session,
+    `tui/session-ui`), so splitting `state.js` alone cuts none of it; it needs a rule for which layer may import which.
+    J1 asks for a real-session check after each step.
 
 Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (user decisions); Y13, Y1, F probes,
 B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed

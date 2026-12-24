@@ -1,5 +1,7 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: What item 11 needs.
+
 	* TODO.md: R1, Y10 and /queue list checked live in tmux.
 
 	* lib/agent/turn.js: The stop warning names the keys that stopped;
