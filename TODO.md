@@ -48,8 +48,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   2026-12-24 18:15). Needs the user: restart or drop it.
 
 Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/TANDEM-TRIAD.md`; tested with
-fake clients; one commit each). Postponed meanwhile: U5 on.
-- [ ] **In progress**: D role block in the Status pane (state, time, model, context), `planner=` and `reviewer=` in `/tandem`.
+fake clients; one commit each). A to D done.
+- [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
 - [ ] **In progress**: U5 pager rest.  U6 keyboard drift test.
