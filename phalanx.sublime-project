@@ -1,8 +1,24 @@
 {
-	"folders":
-	[
-		{
-			"path": "."
-		}
-	]
+ "folders": [
+    {
+      "path": ".",
+      "follow_symlinks": false,
+      "folder_exclude_patterns": [
+        ".*",
+        "*.cache",
+        "third_party",
+        "build",
+        "/home/roman/Sources/[!s][!h]*",
+        "/home/roman/Sources/[^s][^h].*"
+      ],
+      "file_exclude_patterns": [
+        ".*",
+        "*.stackdump",
+        "*.o",
+        "*.d",
+        "*~",
+        "*.pro.user*"
+      ]
+    }
+  ]
 }
