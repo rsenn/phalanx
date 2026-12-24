@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* README.md: /think, /bounded and /redraw were missing.
+
+	* tests/test-help-agrees.js: New; /help, the commands that run, the
+	detailed help and the README name the same commands.
+
 	* BUGS: piped-prompt-syscallerror did not show with stdin piped and
 	stdout on a terminal either.
 

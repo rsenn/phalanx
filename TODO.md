@@ -52,14 +52,13 @@ fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U12 test that `/help`, README and the commands agree.
 Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
 repository), Designators step 4 (which rows: your call).
 
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-7. [ ] **In progress**: Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
+7. [ ] Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
 8. [ ] 
 9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.

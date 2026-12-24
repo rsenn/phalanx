@@ -1220,6 +1220,10 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/diff` - `git diff` of the project
 - `/each <cmd> :: <task>` - run `<task>` once per output line of `<cmd>` (`{}` = the item), each in a fresh conversation
 - `/reset` - clear the conversation history (keeps the initial project scan)
+- `/think [detect|on|off|auto|low|medium|high]` - show or set model thinking for the next turns, saved with the session
+- `/bounded [on|off|auto]` - bounded task guard: `read_file` capped to 120 lines, `cmd` read as `command`, bare `/tmp`
+  paths refused; `off` lets `read_file` return whole files, `auto` follows the model profile
+- `/redraw` - clear the screen and draw the transcript, panes and input again
 - `/clear` - wipe the conversation history completely, including the
   initial project scan
 - `/stop` - the whole-loop stop at once (like Ctrl-C ×2 or Esc ×3): the running request, the queue and the sub-agents end, and the line says what was stopped; it is never queued. `nothing to stop` when idle
