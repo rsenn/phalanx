@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-requests.js (executeTool): /stop, Ctrl-C x2 and Esc x3
+	kill the running command; it ran on after "stopped" was shown.
+	* tests/test-stop-kills-command.js: New.
+
 	* BUGS: Closed: broken-pipe noise, read-only spiral, elided reads;
 	shish gaps cut to what is open; new numbers for stalls and prompt cost.
 	* doc/HEALTH-EXPERIMENTS.md, TODO.md: The full-day "after" column (B1).
