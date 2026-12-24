@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (netPaneLines), session-ui.js: The elapsed bar
+	counts against the request's own first-token wait, not 90 s.
+	* tests/test-net-pane.js: The above.
+
 	* tests/test-keys-help.js: Every key chat-repl.js binds must be in the
 	keyboard table, not only eight of them.
 

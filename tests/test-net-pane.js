@@ -61,4 +61,14 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   setPanelMode('net.model', was);
 }
 
+{
+  /* the bar counts against the wait the request really has */
+  const bar = (url, secs) => strip(netPaneLines(60, [sk('x:9')], [{ label: 'main', t0: 1000, meta: { url, requested: 'm' } }], 46000, () => null, secs).join('\n'));
+  const fill = t => (t.match(/█/g) ?? []).length;
+  const remote = fill(bar('http://h:9/v1/chat/completions'));
+  check('a local model has ten times as long', remote > 0 && fill(bar('http://localhost:11434/api/chat')) < remote, [remote, fill(bar('http://localhost:11434/api/chat'))]);
+  check('--first-token-secs decides', fill(bar('http://h:9/v1/chat/completions', 45)) > remote);
+  check('no wait, no bar', fill(bar('http://h:9/v1/chat/completions', 0)) === 0);
+}
+
 console.log('test-net-pane: ok');
