@@ -322,7 +322,7 @@ dial(found[0].sock, {
     sock = outbox(s);
   },
   data: (s, chunk) => feed(chunk),
-  drain: () => sock?.flush(),
+  drain: () => void sock?.flush(), // qjs-lws closes on a truthy result
   close: closed,
   error: closed,
 }).catch(e => fail(`cannot connect to ${found[0].sock}: ${e.message}`));

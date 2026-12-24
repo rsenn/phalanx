@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/control-socket.js, peer.js, ctl.js: drain handlers
+	return nothing; qjs-lws closed the connection on a result, and the
+	line queued after a large one was lost.
+	* BUGS: raw-write-dropped-after-large-one is fixed, removed.
+
 	* lib/agent/control-socket.js, lib/agent/peer.js: Use Bun.listen
 	and Bun.connect instead of the sockets module, and node: modules
 	only, so both run on Bun and on qjsm with qjs-lws.

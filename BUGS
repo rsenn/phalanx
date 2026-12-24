@@ -65,7 +65,3 @@
 - prompt-cost-of-long-turns (repl.js:runToolLoop, lib/agent/context-trim.js, 2026-12-15): 41M prompt tokens in 24 h at 71% cached, 23.7M of them nemotron-3-ultra (1039 requests); the 34-round nemotron turn averaged 21k prompt tokens per request, the 43-round agnes turn 17k at only 34% cached
 
     python3 over ~/.cache/phalanx/usage.jsonl: sum `usage.prompt` and `usage.cached` per `model`, last 24 h
-
-- raw-write-dropped-after-large-one (../qjs-lws/lws-socket.c): with lws.so of 2026-12-24 15:32 a short line written right after a 4 MB one on the control socket is never sent and lws closes the connection; test-unix-socket and test-ctl fail on qjsm, pass on bun. reported to the qjs-lws session.
-
-    qjsm tests/test-unix-socket.js
