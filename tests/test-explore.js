@@ -25,7 +25,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
 /* 1. answers at once: nudged twice, then taken */
 {
   const c = fake([{ content: 'it is a thing' }]);
-  const r = await exploreProject(root, { size: 4000, client: c });
+  const r = await exploreProject(root, { size: 4000, client: c, preload: 0 });
   check('lazy model: nudged twice, answer then taken', r && c.seen.length === 3 && /read at least/.test(c.seen[1].last.content) && r.brief.endsWith('it is a thing'));
   check('only the read-only tools are offered', c.seen[0].tools.join() === 'list_directory,read_file,grep');
   check('the harness listed the root first', c.seen[0].n === 4);
@@ -36,7 +36,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
 /* 2. reads three files, then answers: no nudge */
 {
   const c = fake([read('README.md'), read('CLAUDE.md'), read('TODO.md'), { content: 'final answer' }]);
-  const r = await exploreProject(root, { size: 4000, client: c });
+  const r = await exploreProject(root, { size: 4000, client: c, preload: 0 });
   check('enough reads: answer taken at once', r && r.brief.endsWith('final answer') && r.reads === MIN_READS && c.seen.length === 4);
   check('a read result is a tool message with content', c.seen[1].last.role === 'tool' && c.seen[1].last.content.length > 0);
 }
@@ -44,17 +44,21 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
 /* 3. a tool outside the read-only set is refused, the loop goes on */
 {
   const c = fake([{ content: '', toolCalls: [{ id: 'x#0', name: 'write_file', args: { path: 'x', content: 'y' } }] }, read('README.md'), read('TODO.md'), read('BUGS'), { content: 'ok' }]);
-  const r = await exploreProject(root, { size: 4000, client: c });
+  const r = await exploreProject(root, { size: 4000, client: c, preload: 0 });
   check('write_file refused', /not available/.test(c.seen[1].last.content) && r?.brief.endsWith('ok'));
 }
 
 /* 4. endless tool calls: the last round has no tools and asks for the answer; a throwing client gives null */
 {
   const c = fake([read('README.md')]);
-  const r = await exploreProject(root, { size: 4000, client: c });
-  check('round cap: the last round has no tools, an empty answer is null', r === null && c.seen.length === 10 && c.seen[9].tools.length === 0 && /Write the brief now/.test(c.seen[9].last.content));
+  const r = await exploreProject(root, { size: 4000, client: c, preload: 0 });
+  check('the same read again and again: the round after two stale ones has no tools, an empty answer is null', r === null && c.seen.length === 4 && c.seen[3].tools.length === 0 && /Write the brief now/.test(c.seen[3].last.content));
+  let k = 0;
+  const c3 = fake([() => read(`no-such-${k++}`)]);
+  await exploreProject(root, { size: 4000, client: c3, preload: 0 });
+  check('round cap: the sixth round has no tools', c3.seen.length === 6 && c3.seen[5].tools.length === 0);
   const c2 = fake([(m) => (m[m.length - 1].content?.startsWith('Enough') ? { content: 'forced answer' } : read('README.md'))]);
-  const r2 = await exploreProject(root, { size: 4000, client: c2 });
+  const r2 = await exploreProject(root, { size: 4000, client: c2, preload: 0 });
   check('round cap: the forced answer is used', r2?.brief.endsWith('forced answer'));
   const bad = { async chat() { throw new Error('down'); }, destroy() {} };
   check('client error: null', (await exploreProject(root, { size: 4000, client: bad })) === null);
@@ -63,7 +67,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
 /* 5. a long answer is cut to the size */
 {
   const c = fake([read('README.md'), read('TODO.md'), read('BUGS'), { content: 'x'.repeat(9000) }]);
-  const r = await exploreProject(root, { size: 1500, client: c });
+  const r = await exploreProject(root, { size: 1500, client: c, preload: 0 });
   check('answer cut to size', r.brief.length < 1500 + 1500 && r.brief.endsWith('...'));
 }
 

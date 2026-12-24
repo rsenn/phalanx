@@ -50,7 +50,7 @@ for(const root of roots) {
             },
           ],
         ]),
-    ["explore", () => exploreProject(root, { size, model })],
+    ["explore", () => exploreProject(root, { size, model, preload: 0 })],
     ["explore+pre3", () => exploreProject(root, { size, model, preload: 3 })],
   ]) {
     const t = Date.now();

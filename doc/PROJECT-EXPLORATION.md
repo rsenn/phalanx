@@ -10,7 +10,7 @@ change. Design of the loop: `doc/ARCHITECTURE.md`, "Project exploration". Code: 
 |---|---|---|
 | `/brief` (condense) | condenses the ranked docs (up to 40) one call per long file, then merges | picks docs (`pickDocs`), renders the tree |
 | `/brief explore` | explores with `list_directory`, `read_file`, `grep` | lists the root, demands 3 reads, caps rounds, last round without tools |
-| explore + preload 3 (`preload: 3` option, not yet in `/brief`) | as explore | also reads the 3 top docs before the first model turn |
+| explore + preload 3 (the default) | as explore | also reads the 3 top docs before the first model turn |
 
 ## Benchmark 2026-12-09 (phalanx root, size 6000, one run each, temperature 0.2)
 
@@ -52,7 +52,22 @@ Condense scores 0/0, so the grounding check says nothing about it.
   the first directories in `find` order, so the brief describes `RF-Tines` (1 of 384 projects) as the project. Explore
   took 64 s for it.
 
-## Recommendations
+## Decisions 2026-12-24 (`/brief` redesign)
+
+- `BriefSpec` (`lib/project/brief-spec.js`): sections `desc,arch,comp,state,tags`; `state` is off unless `only=`
+  names it, `state=off` wins. Unknown words and flags are errors (a typo must not start a long run).
+- Bare `/brief` explores (preload 3, 6 rounds, forced last round after 2 rounds with nothing new), and falls back to
+  `recon` (one call, no tools). `condense` stays as the legacy mode and is never a fallback.
+- State files (TODO, BUGS, STATUS, CHANGELOG, ROADMAP, PROMPTS) are left out of explore's and recon's tree, preload,
+  `read_file` and `grep`, before the preload documents are picked. `condense` drops them only for `state=off`.
+- Live runs of the redesigned `explore` and `recon` on 2026-12-24 did not finish: `qwen3.5:9b` sat in
+  "Stopping..." and requests got no answer, so brief quality and timings are not measured yet.
+- `physical-modelling` has a `.git` of its own now (23 tracked docs), so it is not a container by the rule above.
+  Its child list alone: 493 repositories, 50 s on a cold disk.
+- A container root (no `.git`, at least 3 child repos making up half or more of the children) is never walked: one
+  line per child, no model call (recommendation 3).
+
+## Recommendations (1-3 are built, see the decisions above)
 
 1. **Make preload the default of `/brief explore`** (3 docs by `pickDocs` order, then the model decides). Costs one
    option change and one test; the measured gain is 6.5x in time and 10x in tokens against plain explore.
@@ -63,3 +78,6 @@ Condense scores 0/0, so the grounding check says nothing about it.
    them, and tell the model to explore one child at a time. Harness-only first (no model call per child); a model
    summary per child is the optional second step. Not built.
 4. **Judge quality, not only speed**: read 3 briefs by someone who knows the projects before deciding the default.
+
+- **Options of slash commands (2026-12-24):** always `name=value` (`only=desc`, `worker=M`), never `--option`;
+  dashes are phalanx command-line syntax only.

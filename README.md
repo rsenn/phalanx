@@ -346,7 +346,7 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/last [N]` | Everything about the last request, or request #N of `/requests`: requested model, served model, routed platform/model (`X-Routed-Via`), upstream provider, request id (`X-Request-ID` = `execution_id`), HTTP status, finish reason, prompt/completion/reasoning/cached tokens, cost, time to headers / first token / end, failed hops before it (`X-Fallback-Attempts`, `-Trail`, `-Detail`), compression, cache, rate limit left |
 | `/requests [N]` | The last N (10) requests of the session, one line each |
 | `/usage` | Session totals, then a table per routed model and per platform |
-| `/triage [here\|handoff [N]] [OPTIONS]` | Clean against failed turnarounds of the session cache, per model, with the incidents; `--min-edits N`, `--max-edits N`, `--sort edits\|-edits\|score` filter and order the sessions by their edits (`tools/triage.js`, [doc/TRIAGE.md](doc/TRIAGE.md)); `here` = this session only; `handoff` = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them |
+| `/triage [here\|handoff [N]] [OPTIONS]` | Clean against failed turnarounds of the session cache, per model, with the incidents; `min-edits=N`, `max-edits=N`, `sort=edits\|-edits\|score` filter and order the sessions by their edits (`tools/triage.js`, [doc/TRIAGE.md](doc/TRIAGE.md)); `here` = this session only; `handoff` = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them |
 | `/budget [N\|off]` | Tokens this run has spent against its budget (`--token-budget`); `N` sets the limit, `off` removes it |
 | `/limits [set NAME N\|off NAME\|reset NAME\|save NAME [N]\|unsave NAME\|group detectors\|bounded on\|off]` | The loop limits and detectors with where each value comes from; `0` switches a detector off; `save` keeps a value in `settings.json` |
 | `/gateway usage` | The gateway's month across all clients: requests and tokens per platform and key, with caps |
@@ -682,7 +682,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   sweep lists its usable models (tier 0 and tier 1 passed), best rated first, one
   per line, and `/model sweep` applies them as the list: a long `/model a,b,c`
   line does not survive wrapping and copying from the terminal.
-- **`/model explore [--tier0] [--workers N] PATTERN..`** (`--tier0`: no context probe, 2 requests per model; `--workers N`: N models at once, 1 to 8) sweeps the READY models that match (a glob
+- **`/model explore [tier=0] [workers=N] PATTERN..`** (`tier=0`: no context probe, 2 requests per model; `workers=N`: N models at once, 1 to 8) sweeps the READY models that match (a glob
   anchored at both ends, `nemotron*`, `*nemotron*`, or a part of the name,
   `nemotron`) through both exploration tiers again, whatever is cached, two at a
   time in the background, then shows the ranking best rated first. The ratings are
@@ -820,17 +820,17 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `/delegate` lists the workers it found. Workers run their own provider,
   model, tools and approvals, so a Gemini or a local Ollama instance can do
   the documentation while the primary stays on the gateway.
-- Tab completes the arguments of the commands too, not only file names:
-  `/mode pl` -> plan, `/proxy`, `/verbose`, `/stream`, `/mouse` (on, off,
-  probe, exit), `/split`, `/provider`, `/gateway` subcommands, `/model` (list,
-  all, skip, unskip and the model names), `/fallback`, `/route` (axes and
-  models), `/standby`, `/delegate` (verbs, model names, kinds), `/config set`
-  (the setting names, then true/false, the mode or the provider names),
-  `/skill` (skill names), `/system` (default, file, off), `/help` (command
-  names). The model names are the ones that can be chosen now: the gateway's
-  ready ones (limited and unavailable models are left out), the host's or the
-  endpoint's list. `/cd`, `/run`, `/each` and unknown commands still complete
-  file names.
+- Tab completes the arguments of the commands too:
+  `/mode pl` -> plan, subcommands and fixed words of `/proxy`, `/split`,
+  `/gateway`, `/brief` and the rest, `/help` (command and subcommand names),
+  `/skill`, `/config set` (names and values), and model names wherever a
+  command takes one: `/model` (comma lists too), `/fallback`, `/route`,
+  `/standby`, `/delegate`, `/tandem worker=`, `/triad worker=`, `/gateway
+  where`. A typed part matches inside a name (`/model qwe` -> `kilo/qwen3`).
+  The model names are the ones that can be chosen now: the gateway's ready
+  ones (limited and unavailable models are left out), the host's or the
+  endpoint's list. File names are completed only where a command takes a
+  path (`/cd`, `/run`, `/brief from`, ...).
 - Tab completion of a `/command` shows what Tab would add, dark grey after
   the cursor (`/gat` -> `/gat`**`eway`**): the part all matching commands
   share, nothing when they differ at once (`/mo`: mode, model, mouse). The
@@ -1212,7 +1212,7 @@ sv restart phalanxd                             # after a change under web/
   initial project scan
 - `/stop` - the whole-loop stop at once (like Ctrl-C ×2 or Esc ×3): the running request, the queue and the sub-agents end, and the line says what was stopped; it is never queued. `nothing to stop` when idle
 - `/exit` / `/quit` - quit (Ctrl-D also works)
-- `/help` - list commands
+- `/help` - list commands; `/help COMMAND [SUBCOMMAND]` explains one in depth (`/help brief recon`). Tab offers file names only where a command takes one
 - `/keys`, `/shortcuts [word]` - the keyboard shortcuts (see "Keyboard shortcuts" above)
 - `/run <command>` - run a shell command yourself, immediately - no model
   round trip, no approval prompt (that's only for the model's own `RUN:`
@@ -1230,8 +1230,8 @@ sv restart phalanxd                             # after a change under web/
 - `/handoff-model [NAME|default]` - show or set, at runtime, the local ollama model that writes the summaries (`/handoff`, `/compact`, `/brief`, the failover handoff); Tab completes the models `ollama list` shows, a name that is not installed is refused. Saved with the session (a restart keeps it); `--handoff-model` and the `handoffModel` setting give the start value.
 - `/brief from FILE [CHARS]` - FILE is a text that names other files (`~/Desktop/docs.txt`: one path per line, or prose); the harness extracts the paths, keeps the doc files (`.md .txt .rst`, README, TODO...; never source code), names only (depth 1), and the local model condenses those files only (no project tree, no scan). Not found paths are listed (`lib/project/brief-from.js`).
 - `/brief` progress: in the TUI the log line of the file being condensed (or the explore round) ends in a bar that fills by an estimate of that step (its characters over the speed learned from the earlier steps) with "~12s left"; it freezes into a plain line when the step ends (`lib/tui/fluent-progress.js`).
-- `/brief [CHARS|refresh|show|explore]` - read CLAUDE.md, AGENTS.md, README, TODO, BUGS, ChangeLog, `doc/` and the other text files (at most 40, the first 40000 characters of each) and the project tree, have the local summarizer model (`qwen3:4b-instruct`, `--handoff-model`) condense the documents, and make the result the project context of the session (it replaces the automatic start scan). The size follows the model that will read it: about 8% of its context window in characters (1500 to 12000), or `CHARS`. The tree is rendered by the harness (shallower until it fits a third of the size), not by the model. The result is cut to the size when the small model overshoots, and cached per project (size, model, file times), so an unchanged project answers at once; `refresh` rebuilds, `show` prints the last brief. `/brief explore [CHARS]` lets the local model explore the root itself with `read_file`, `grep` and `list_directory` (the harness lists the root first and makes it read at least 3 files before it may answer; `lib/project/explore.js`); it falls back to the condensing above when the model fails.
-- `/handoff [--local] [--size N] [--replace] [TEXT]` - writes a document for another assistant that has seen neither the conversation nor the files (a web chat such as Gemini, another model): the model in use (e.g. a gateway model) writes it from the conversation and may take tool rounds to read more files first when the knowledge is not in the conversation yet (names, signal flow, parameters, formulas, no history). `TEXT` says what to keep and is put at the top as the instructions for the reader. About 24000 characters, `--size N` changes that. Afterwards it asks, like `/export`, whether to copy the document to the clipboard, save it (`<date>-<session>-handoff.txt`), both or neither (not asked when input is piped). The conversation is left as it is (the question and the tool rounds are dropped again), `--replace` swaps it for the document. `--local` has the local summarizer model (`/handoff-model`) take notes from the results already read instead, without tool rounds or gateway use; this is also the fallback when the conversation does not fit the model's window or the model fails or answers too short. Esc cancels.
+- `/brief [explore|recon|condense|show|save [FILE]] [CHARS|refresh]` - a local model (`/handoff-model`) writes a brief of the project, which replaces the automatic start scan as the project context (8% of the model's window in characters, 1500 to 12000, or `CHARS` / `max-chars=N`). `explore` (the default) reads with `list_directory`, `grep` and `read_file`, starts with the top 3 documents read (`preload=N`), has at most 6 rounds and falls back to `recon`. `recon` has the harness gather the facts (filtered file list, self references and URLs with `ctx=N` lines around them, file heads) and makes one call without tools. `condense` condenses every documentation file (slow, cached per project). `only=desc,arch,comp,state,tags` picks the sections; TODO, BUGS, CHANGELOG and STATUS are read only with `state`, `state=off` wins. A directory with no `.git` that holds many repositories gets one line per repository.
+- `/handoff [local=on] [size=N] [replace=on] [TEXT]` - writes a document for another assistant that has seen neither the conversation nor the files (a web chat such as Gemini, another model): the model in use (e.g. a gateway model) writes it from the conversation and may take tool rounds to read more files first when the knowledge is not in the conversation yet (names, signal flow, parameters, formulas, no history). `TEXT` says what to keep and is put at the top as the instructions for the reader. About 24000 characters, `size=N` changes that. Afterwards it asks, like `/export`, whether to copy the document to the clipboard, save it (`<date>-<session>-handoff.txt`), both or neither (not asked when input is piped). The conversation is left as it is (the question and the tool rounds are dropped again), `replace=on` swaps it for the document. `local=on` has the local summarizer model (`/handoff-model`) take notes from the results already read instead, without tool rounds or gateway use; this is also the fallback when the conversation does not fit the model's window or the model fails or answers too short. Esc cancels.
 - `/fallback [MODEL|off]` - show, set or clear the fallback model (`--fallback-model`) used when the current one fails.
 - `/provider [NAME]` - show the provider; with a name, restart into that provider (see `/restart`) with the conversation kept. `--model` is dropped, the new provider's default applies.
 - `/restart` - start a new process with the same command line and the current session (messages, model, mode, fallback model, skip list), in the same terminal.

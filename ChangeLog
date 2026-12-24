@@ -1,5 +1,69 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/brief-spec.js (parseBrief), lib/commands/view.js
+	(cmdTriad), lib/failover/handoff.js (handoffNow),
+	lib/commands/model-explore.js (modelExplore),
+	lib/commands/gateway.js (cmdTriage), web/commands.js: Options of
+	slash commands are written name=value, no dashes.
+	* lib/gateway/freellm.js (Gateway.login): A gateway that does not
+	answer is not a rejected token; notes of earlier attempts go.
+	* tests/test-gateway-login.js: New.
+	* README.md, doc/PROJECT-EXPLORATION.md: The above.
+	* lib/tui/match-args.js (matchArgs): New, a typed part matches inside
+	a name ('qwe' gives kilo/qwen3).
+	* lib/tui/complete-args.js (completeArgs): Model, provider and option
+	values for /model, /tandem, /triad, /gateway, /delegate, /config and
+	/brief, comma lists included.
+	* lib/tui/chat-repl.js (completion, #replaceWord): Tab replaces the
+	typed part by a match inside it.
+	* lib/commands/help-text.js, help-detail.js: Say how /triad and
+	/tandem take models; command-line options only at the end of a
+	detailed text.
+	* lib/project/explore.js (exploreProject): Cap each reply, a looping
+	model ran until the timeout.
+	* tests/test-help-color.js: New.
+	* tests/test-help-complete.js, test-complete-popup-repl.js: The above.
+	* lib/commands/help-color.js (colorHelp): New, commands and arguments
+	of /help COMMAND in color.
+	* lib/commands/view.js (cmdHelp): Use it.
+	* lib/ansi.js (cyan): New.
+	* lib/project/brief-recon.js (reconProject, reconFacts, findRefs):
+	The pane names the tree, every file head and reference file sent,
+	the input budget, and whether the model can call tools; heads go
+	whole or not at all.
+	* lib/project/explore.js (exploreProject): The same for the
+	listing, the preloads, each round and tool call.  A doc too big
+	for read_file is given by its start, not by the refusal.
+	* lib/project/brief-spec.js (toolSupport): New.
+	* lib/project/project-brief.js (buildBrief): Say that condense
+	makes no tool calls.
+	* lib/clients/ollama-client.js (capabilities): New, canThink uses
+	it.
+	* lib/commands/help-detail.js (brief): The modes as a two-column
+	table.
+	* lib/commands/help-text.js (/brief): Short description, the modes
+	are under /help brief.
+	* tests/test-brief-spec.js: What the pane lists is what is sent.
+
+	* BUGS: usage-history-unreachable.
+	* /brief has two new ways to work: it explores by default, and recon works
+	  with models that cannot use tools. TODO and CHANGELOG are left out unless
+	  asked for, and a folder of many repositories is listed, not guessed at.
+	* lib/project/brief-spec.js / lib/project/brief-recon.js
+	  / lib/project/brief-container.js / lib/project/brief-run.js
+	  / lib/project/explore.js (exploreProject) / lib/project/project-brief.js
+	  / lib/commands/project.js (cmdBrief) / web/commands.js
+	  / tools/brief-bench.js / tests/test-brief-spec.js / tests/test-explore.js
+	* /help COMMAND explains one command or subcommand in depth, and Tab offers
+	  file names only where a file is expected.
+	* lib/commands/help-detail.js / lib/commands/view.js (cmdHelp)
+	  / lib/commands/index.js / lib/commands/help-text.js
+	  / lib/tui/complete-args.js / lib/tui/chat-repl.js
+	  / tests/test-help-complete.js / README.md / doc/ARCHITECTURE.md
+	  / doc/PROJECT-EXPLORATION.md / TODO.md
+
+2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/shell-ast.js (parseScript) / lib/agent/tool-requests.js
 	  / doc/ARCHITECTURE.md: the shell parser is called shparse, the new name of
 	  shparse2ast.

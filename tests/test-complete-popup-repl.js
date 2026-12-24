@@ -28,4 +28,20 @@ repl.handleKey('\t');
 repl.handleKey('\r');
 check('Enter takes the candidate', !repl.compOpen && repl.cmd.length > 0);
 
+/* a typed fragment is replaced, by Tab alone and from the box */
+repl.argCompleter = (cmd, args, word) => ['kilo/qwen3', 'groq/llama', 'kilo/glm', 'groq/glm'];
+const type = text => {
+  repl.cmd = text;
+  repl.cursorPos = text.length;
+  repl.lastFun = null;
+};
+type('/model qwe');
+repl.handleKey('\t');
+check(`one match replaces the fragment (${repl.cmd})`, repl.cmd === '/model kilo/qwen3 ');
+type('/model lm');
+repl.handleKey('\t');
+check('several: the box', repl.compOpen && repl.cmd === '/model lm');
+repl.handleKey('\r');
+check(`taken from the box (${repl.cmd})`, repl.cmd === '/model kilo/glm ');
+
 console.log('test-complete-popup-repl: ok');

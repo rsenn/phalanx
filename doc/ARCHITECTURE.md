@@ -295,7 +295,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/config.js` | `SETTINGS`, `globalSettings`, `setSetting`, `loadEnvFile`, `userSystemPrompt`, `writeConfigFile` (atomic write). |
 | `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota`, `loadQuota`, `flushPersist`, `trimLogs`. |
 | `lib/project/context-files.js`, `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; unchanged copies still in the conversation are skipped; `File: path` blocks in a reply are written; diffs of what was exchanged. |
-| `lib/project/project-brief.js`, `lib/project/explore.js` (`/brief explore`), `lib/tui/fluent-progress.js` (`Estimator`, `barLine`: the bar on the running step's log line, see `stepLog` in `repl.js`), `lib/project/brief-from.js` (`/brief from FILE`: paths extracted by the harness, doc files only, depth 1), `lib/project/reference-files.js`, `lib/project/binding-context.js`, `lib/project/imports.js` | Project scan, reference docs for QuickJS projects. |
+| `lib/project/project-brief.js`, `lib/project/explore.js`, `brief-spec.js`, `brief-run.js`, `brief-recon.js`, `brief-container.js` (`/brief`), `lib/tui/fluent-progress.js` (`Estimator`, `barLine`: the bar on the running step's log line, see `stepLog` in `repl.js`), `lib/project/brief-from.js` (`/brief from FILE`: paths extracted by the harness, doc files only, depth 1), `lib/project/reference-files.js`, `lib/project/binding-context.js`, `lib/project/imports.js` | Project scan, reference docs for QuickJS projects. |
 | `lib/agent/skills.js` | `/skill`: instruction files loaded into the conversation; `skillNotes` (system-prompt list) and `loadSkillResult` (the `load_skill` tool). |
 | `lib/agent/agent.js` | `Agent`: the per-conversation state moved out of `main()` so far (J1 step 3, `doc/J1-STATE.md`); `main()` holds one `agent`. |
 | `lib/session/about-rows.js` | `aboutRows`: the rows of the banner and `/about`. |
@@ -2363,23 +2363,23 @@ model as one plain request without tools (`lib/agent/ingest.js`, `ingestRun`): u
 survey of fifty directories reads each), a file over 12 KB as head 8 KB and tail 4 KB, answers folded to `path: notes` lines. Use it
 for a plain read-and-summarize of known files. The Ollama client's request timeout is 15 minutes (cold start, large context).
 
-### Project exploration (`lib/project/explore.js`, decided 2026-12-09)
+### Project brief (`/brief`, `lib/project/brief-run.js`)
 
-`/brief explore [CHARS]` has the local handoff model (default `qwen3:4b-instruct`) explore the project root with the
-read-only tools `list_directory`, `read_file`, `grep` (the normal `executeTool`, so the same path rules and caps),
-instead of condensing pre-picked files. Measured with a spike: the 4B model calls tools correctly but stops after one
-listing and writes the brief from file names. So the harness steers:
+`parseBrief` (`brief-spec.js`) turns the command into a spec; `runBrief` picks: a container root gets the repository list
+(`brief-container.js`, no model), `condense` runs `buildBrief`, `recon` runs `reconProject` (`brief-recon.js`: facts
+gathered by the harness, one call without tools), else `exploreProject` and, unless `explore` was asked for by name,
+recon when it fails. State files (`isStateFile`) stay out unless the `state` section is asked for.
 
-- the first `list_directory .` is run by the harness and put in as the first tool result (one round saved);
-- a final answer before 3 distinct files were read is refused with a nudge naming unread docs (`pickDocs` order),
-  at most 2 nudges, then the answer is taken as it is;
-- at most 10 rounds, each tool result cut to 4000 chars, thinking off, `numCtx` 16384; round 10 has no tools and asks
-  for the brief (one-time-pad: the model grepped for 9 rounds and never answered, so it was `null` before this rule);
-- the brief is the harness-rendered tree (`renderTree`, as in `buildBrief`) plus the model's answer, cut to CHARS;
-- a failed run (model unreachable, no answer) returns null and `/brief` falls back to the condenser path.
+Explore: a small model calls tools well but stops early, so the harness steers it:
 
-The client is injected (`o.client`) so the loop is tested with a scripted fake; the live check is `tests/test-explore.js`
-with `LIVE=1`. Open: whether explore becomes the default of `/brief` (decide after the live runs).
+- it lists the root and reads the top 3 documents (`pickDocs`) before the first round;
+- a final answer before 3 files were read (fewer if there are fewer docs) is refused, at most 2 nudges;
+- at most 6 rounds, results cut to 4000 chars; after 2 rounds with nothing new the next one has no tools;
+- the brief is the harness-rendered tree plus the model's answer, cut to the size.
+
+The client is injected (`o.client`) so both are tested with scripted fakes (`tests/test-explore.js`, `LIVE=1` for a live
+run, and `tests/test-brief-spec.js`). Tab offers file names only where `completeArgs` returns null.
+Detailed help texts: `lib/commands/help-detail.js`, colored by `help-color.js`. Argument completion: `lib/tui/complete-args.js` (what), `match-args.js` (matching); a new command needs an entry there (`test-help-complete.js`).
 
 The brief cache (`brief-<hash>.json` in the config dir) is keyed by the resolved absolute root (`realpath`), never by the
 string the user gave: the default root is `.`, which is a different project in every working directory, so a relative key

@@ -1709,3 +1709,91 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 04:57 - Roman Senn
 
 > shparse2ast has been renamed to shparse ... i changed it in the source files.. now please commit and push
+
+## 2026-12-24 05:45 - Roman Senn
+
+> we need /help <command-name> [subcommand]  to show a more detailed help with an in-depth explanation...     also tab-completion only must complete for filenames when there is actually a filename expected as an argument...
+>
+> ## Task: Redesign `/brief` command and mechanism
+>
+> ### Context (existing code & findings)
+> - Current code: `lib/project/project-brief.js`, `lib/project/explore.js` (`/brief explore`), `lib/project/brief-from.js` (`/brief from`), wired into `repl.js` (`runLine`, `HELP_TEXT`, `HELP_SECTIONS`, `completeArgs`, `INSTANT` regex where applicable).
+> - Existing benchmark (`doc/PROJECT-EXPLORATION.md`, `tools/brief-bench.js` on `qwen3:4b-instruct`):
+>   - `condense` (up to 40 docs sequentially): ~11 min, 7.2k chars.
+>   - `explore` (no preload): 24–53s, 6–7 rounds, 30–47k tokens.
+>   - `explore` + `preload: 3`: 8s, 2 rounds, ~4.9–5.7k tokens, 15/17 grounded paths (phalanx) / 10/10 (qjs-lws).
+> - Known issues already documented:
+>   - `listFiles` uses a temp file to avoid `runCommand`'s 32 KB truncation (`tests/test-brief-list.js`).
+>   - Container roots (no `.git`, many child git repos like `physical-modelling` with 384 subdirs) fall back to `find | head -5000` and misidentify one child as the whole project.
+>
+> ### Requirements
+> Implement a unified `/brief` mechanism with a declarative `BriefSpec` and **two core strategies**:
+>
+> 1. **Mode 1 — Agentic Explore (`/brief explore`)**
+>    - Takes a structured prompt derived from `BriefSpec` specifying the extent of the brief, output structure, and what to investigate (e.g. languages, build systems, entry points, UI/DSP/backend components and their tech).
+>    - Uses `list_directory`, `grep`, and `read_file` to gather facts.
+>    - Make `preload: 3` (top 3 docs from `pickDocs`) the default so the model starts grounded instead of burning rounds rediscovering `README.md` / `ARCHITECTURE.md`.
+>    - Enforce tight loop caps (lower `maxRounds` e.g. 5–6, `maxStale` 2–3, final round without tools for synthesis).
+>
+> 2. **Mode 2 — Heuristic Recon + Single-Pass Synthesis (`/brief recon`, usable with non-tool-calling models)**
+>    - List project directory via `listFiles`, filtering out dirs like `.git`, `node_modules`, `build`, `dist`, `target`, `__pycache__`, `.cache`, `vendor`, `out`.
+>    - Filter by relevant extensions (e.g. `md, txt, c, h, cpp, hpp, rs, js, mjs, cjs, ts, cmake, toml, json`).
+>    - Collect notable filenames / relative paths and grep across the project for self-references and URLs using `-C <N>` context (deduplicated and capped per file/total byte budget).
+>    - Read the head of central top-level files and directory index files (e.g. `README*`, `CMakeLists.txt`, `package.json`, `Makefile`).
+>    - Feed the packed recon context + system prompt to a non-tool-calling model (route via `/handoff-model` when configured so it doesn't pollute primary routing ratings).
+>
+> 3. **Declarative `BriefSpec` (what to include)**
+>    Both modes must support specifying which sections to include via flags (and defaults):
+>    - **Description**: precise 1–2 sentence summary, languages, build system/runtime.
+>    - **Architecture & components**: what is implemented and *where* (e.g. UI, DSP, WASM, networking), naming the tech and exact repo-relative paths. Distinguish *implemented* vs *specified/stubbed*.
+>    - **State (opt-in)**: `CHANGELOG`, `TODO.md`, `STATUS.md`, open tasks/gaps — only scanned/included when requested.
+>    - **Tags & features**: compact categorization tags line plus short feature bullets.
+>
+> 4. **Container-root handling (per `doc/PROJECT-EXPLORATION.md`)**
+>    - When root has no `.git` and contains many child git repos, skip recursive `find` and emit a one-line identity per child (README first line, manifest name, `git -C child
+>
+> 5. **CLI & Help/Completion alignment**
+>    - Wire `/brief [explore|recon|condense|show|refresh|from] [--no-state] [--only=desc,arch,comp,state,tags] [--preload=N] [--ctx=N] [--max-chars=N]`.
+>    - Keep `/brief condense` as a legacy fallback.
+>    - Follow the new `/help brief [subcommand]` detailed help format and the rule that tab-completion only completes filenames when a filename argument is actually expected (e.g. `/brief from <file>`).
+>
+> ### Deliverables & Verification
+> - Update `lib/project/project-brief.js`, `lib/project/explore.js`, `repl.js` (and `doc/ARCHITECTURE.md` / `ChangeLog` as appropriate).
+> - Add unit tests alongside `tests/test-brief-list.js` covering:
+>   - Extension & directory filtering
+>   - `-C N` self-reference/URL grep dedup and byte budget cap
+>   - Opt-in state exclusion (`--no-state` omits `TODO.md`/`CHANGELOG.md`)
+>   - Container-root detection
+>   - Tab-completion only offering filenames for `/brief from`
+> - Run the relevant tests and `smoke.sh` (note: do not touch the uncommitted web icons).
+
+## 2026-12-24 08:33 - Roman Senn
+
+> [screenshot of the `/brief recon 32768` pane: "recon: reading the project" / "recon: 4 file heads, 14583 chars to qwen3:4b-instruct"]
+> this pane should be alot more detailed, which files it sends the local model and if it can / or will be tool-calling
+
+## 2026-12-24 08:37 - Roman Senn
+
+> [screenshot of `/help brief`, with "explore (default, falls back to recon)" from the usage description]
+> don't explain the operation modes in sentences.. make 2 columns, the subcommands in the 1st, and in the 2nd column properties + short definition of the mode
+
+## 2026-12-24 08:41 - Roman Senn
+
+> and use some text-coloring on the long help: highlight commands and arguments with a bit color
+
+## 2026-12-24 08:43 - Roman Senn
+
+> there should be sophisticated tab-completion for all commands arguments...  especially model names
+
+## 2026-12-24 08:45 - Roman Senn
+
+> btw. it's not clear from the help text if it is /model worker=<name> or /model --worker=<name>   .,... in the TUI /help don't mention command line options to phalanx in the description text, only at the end of the detailed help you can mention that there are CLI arguments for --worker, --supervisor, --architect
+
+## 2026-12-24 08:49 - Roman Senn
+
+> the /commands in the TUI should always have name=value arguments, never --option=value
+
+## 2026-12-24 08:51 - Roman Senn
+
+> [screenshot: three `/gateway login` attempts failing: "no response after 10s - connection appears dead", "the browser at 127.0.0.1:9222 cannot be asked (no answer from http://127.0.0.1:9222)"]
+> please check why /gateway login is not working.. a chrome with CDP port 9222 is started, and freellmapi gateway page is open

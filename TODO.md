@@ -42,6 +42,15 @@ decision or data first (partly), or a live session, model, terminal or another r
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
+## Uncommitted and open right now
+
+- [ ] **BRIEF-REDESIGN** (H, L; spec in `PROMPTS.md` 2026-12-24, decisions in `doc/PROJECT-EXPLORATION.md`):
+  `BriefSpec` flags, explore (preload 3, tight caps) as default, `recon`, `condense`, container roots, tests, one live
+  explore and recon run. Order: the two above first. Not committed unless asked. Code, tests and docs done. Live on this
+  repo with `qwen3:4b-instruct`, 6000 chars: recon 11 s, 3001 chars; explore with capped replies 13 s, 2428 chars,
+  readable (uncapped: one run garbled after 296 s, one timed out). One good run only, and at a large size such as
+  32768 the reply cap (16640 tokens) is above the 16K window, so it limits nothing there.
+
 ## Checks and install
 
 Checks before a commit: `for t in tests/test-*.js; do qjsm $t >/dev/null 2>&1 || echo FAIL $t; done`,
