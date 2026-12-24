@@ -59,7 +59,6 @@ Batch of 2026-12-24 (every task that needs no user, quota, eyes or other reposit
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
 9. [ ] I4 rest (abort an expensive request at a takeover: needs a rule for "expensive"), I6 (needs live runs): your call.
-10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
 12. [ ] Live checks drivable through tmux and `phalanx-ctl` with local Ollama: R1, Y10, Y14 `/queue list`.
 
@@ -100,7 +99,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, overlap refusal, the no-write warning and
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
-- [ ] **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-3 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 4 architect reads critiques and writes bounded prompts (replace the report-only `architect-client`), 5 hallucination check, 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
+- [ ] **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-5 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
 - [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). `/route` and `/tandem` done. Step 4 open: `routedVia` in status and net panes is already `provider/model`; say which events and turn rows should change too.
 - [ ] **Y-supervisor / Z-triad** (H, M): both landed and default off; one live run each (`--supervisor MODEL`, `/triad watch`),
   record what they cost per turn.

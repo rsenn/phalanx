@@ -159,4 +159,9 @@ he gives one lesson; the newest 10 per worker model are in `~/.cache/phalanx/les
 - Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).
 - Step 2 `lib/agent/bounded-prompt.js`: the architect's output format (JSON), validator, renderer.
 - Step 3 `lib/agent/critique.js`: prompt id on usage/turn rows, `critiques.jsonl` row per run, `supervisor.critique()`.
-- Next: 4 architect reads critiques; 5 hallucination check; 6 measure.
+- Step 4: the planner of the tight loop reads the task results and the lessons (`tandem-loop.js`).
+- Step 5 `lib/agent/hallucination.js`: the worker's report against its round log, no model asked. Findings: an edit that
+  failed and never succeeded later; a file named that no call touched and that does not exist; a change claimed with
+  nothing written. The planner and the lesson prompt get the findings; a claimed change with nothing written and no
+  passed gate fails the task.
+- Next: 6 measure.
