@@ -64,7 +64,6 @@ order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `
 
 9. [ ] I4 rest (abort an expensive request at a takeover: needs a rule for "expensive"), I6 (needs live runs): your call.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
-12. [ ] Live checks drivable through tmux and `phalanx-ctl` with local Ollama: R1, Y10, Y14 `/queue list`.
 
 Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (user decisions); Y13, Y1, F probes,
 B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed
@@ -110,18 +109,18 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **Landed 2026-12-22, one look in a real session each** (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7
   Context block in the Status pane, Y2 resize re-wrap, T2 SGR cache, T5 palette entries, G1 quota/standby/provider events,
   F10 saved `/model` lists, G6 local-model panels, F12 gateway details, S2 sliced `/brief from`, `/model skip` hints.
-- [ ] **Y14 web image upload** (U, S): after `/restart`, `/queue list` mid-turn shows the Monitor panel; `/model OTHER` mid-turn
+- [ ] **Y14 web image upload** (U, S): `/queue list` mid-turn works in the TUI (checked 2026-12-24), the web Monitor panel needs a browser; `/model OTHER` mid-turn
   answers from the image. Postponed: audio upload, a page-wide drop zone.
 
 ## P3. Live checks that need a real session or a model
 
-- [ ] **R1** (U/H, S) hard cancel, Ctrl-C x3, `/stop` mid-request, `for_each` stopping at the first miss, `build` in a usage row.
+- [ ] **R1 rest** (U/H, S) `for_each` stopping at the first miss, `build` in a usage row (need a model that calls them).
 - [ ] **R2** (H, S) triage items of 2026-12-09 measured live: near-miss names, read-only streak hint, bare `continue`, capacity wait.
 - [ ] **R3** (U/H, S) `/split net` while a reply streams (flicker; panel frame vs wrapped text in `/view` panels).
 - [ ] **R5** (U, S) project exploration judged on more projects: read `CMakeLists.txt`/`README.md` first, never cut root files.
 - [ ] **R6 / R7** (H, S) `/events lag` stalls of 2.27 s every 6.5 s and `writeQuota` rows of 300-980 ms (`perf record -g -p PID`);
   `/split status` spawns `ss` every 3 s (byte counters on LWSSocket, qjs-lws side).
-- [ ] **Y10 background shells** (U/H, S): check after `/restart` (background `sleep 5` while idle, Down panel, `/exit` prompt).
+- [ ] **Y10 background shells** (U/H, S): the Down panel and the `/exit` prompt work (checked 2026-12-24).
   Open: output tee lost after "Move to background and exit" in harness mode; foreground jobs keep no log; no web jobs
   view; `/restart` kills the shells (carry them over the re-exec).
 - [ ] **Y13 model sweep batch 1** (U/H, M, INCOMPLETE; `doc/MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b measured. Start with
