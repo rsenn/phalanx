@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tandem-run.js (tandemRun): Give the planner 300 s, not the
+	reviewer's 20 s that cut off a local model.
+	* lib/agent/supervisor-client.js (ask), tandem-loop.js (runTandem):
+	Say why a role did not answer.
+
 	* lib/agent/tandem-loop.js (runTandem), tandem-run.js (tandemRun):
 	New; /tandem run GOAL has the planner, worker and reviewer work
 	through a goal task by task.

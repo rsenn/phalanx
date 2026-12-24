@@ -53,6 +53,8 @@ let stop = false;
 w = worker([true]);
 r = await runTandem({ goal: 'g', planner: answers([task('t1'), task('t2')]), stopped: () => stop, runWorker: async (s, x) => ((stop = true), w.run(s, x)) });
 check('a user stop ends everything', !r.done && r.tasks.length === 1 && r.why === 'stopped by the user');
+r = await runTandem({ goal: 'g', planner: { lastError: 'no answer in 300 s', ask: async () => '' }, runWorker: worker([]).run });
+check('a silent planner says why', /no answer: no answer in 300 s/.test(r.why), r.why);
 check('the goal is in every plan prompt', planPrompt('rename f', []).includes('GOAL: rename f'));
 
 console.log('test-tandem-loop: ok');
