@@ -1,5 +1,8 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdLast): /last is coloured.
+	* tests/test-last-color.js: New.
+
 	* lib/tui/net-pane.js (netPaneLines), session-ui.js: The elapsed bar
 	counts against the request's own first-token wait, not 90 s.
 	* tests/test-net-pane.js: The above.

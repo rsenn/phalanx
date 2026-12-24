@@ -52,8 +52,7 @@ fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
-- [ ] U9 H7 small things, H2 panel closed when a tool throws.
+- [ ] **In progress**: U9 H7 small things, H2 panel closed when a tool throws.
 - [ ] U10 web gaps: MODEL ROUTING sidebar mock, Raw view backlog, Diff colour.
 - [ ] U11 `piped-prompt-syscallerror`: read the code path; U12 test that `/help`, README and the commands agree.
 Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
