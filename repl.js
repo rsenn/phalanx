@@ -46,7 +46,7 @@
  *   logs in ~/.cache/phalanx/logs/ (-x, --debug or DEBUG=1); native
  *   socket traffic with TRAFFIC=<path>.
  *
- * docs: doc/ARCHITECTURE.md, doc/COMMANDS-PLAN.md, TODO.md; tests in
+ * docs: doc/ARCHITECTURE.md, TODO.md; tests in
  *   tests/test-*.js
  */
 

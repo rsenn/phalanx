@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/history/COMMANDS-PLAN.md, doc/history/MIGRATION-ROADMAP.md:
+	Moved from doc/, both are history.
+	* repl.js, tools/lib/migrate.js, doc/MIGRATION-PLANNER.md: Follow.
+	* tests/test-doc-refs.js: New; every doc/ file mentioned exists.
+
 	* lib/commands/index.js (commands): /usage history [DAYS] prints the
 	sums of earlier sessions; /usage took the line before.
 	* tests/test-commands-registry.js: The above.

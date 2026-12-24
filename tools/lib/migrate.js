@@ -301,7 +301,7 @@ export function finalizeEntry(entry, { main = 'main', root = '.' } = {}) {
   lines.push(' *', ' * where things are:');
   for(const [p, note] of Object.entries(DIR_NOTES)) if(fs.existsSync(path.join(root, p))) lines.push(` *   ${(p.endsWith('.js') ? p : `${p}/`).padEnd(24)} ${note}`);
   for(const f of walkFiles(path.join(root, 'lib')).filter(f => f.endsWith('/state.js') && !f.includes('/boot/')).map(f => path.relative(root, f)).sort()) lines.push(` *   ${f.padEnd(24)} state this area owns`);
-  const docs = ['doc/ARCHITECTURE.md', 'doc/COMMANDS-PLAN.md', 'TODO.md'].filter(d => fs.existsSync(path.join(root, d)));
+  const docs = ['doc/ARCHITECTURE.md', 'TODO.md'].filter(d => fs.existsSync(path.join(root, d)));
   if(docs.length) lines.push(' *', ` * docs: ${docs.join(', ')}`);
   lines.push(' */');
   const header = /thin entry point; the program lives under lib\//.test(src) ? '' : lines.join('\n') + '\n\n';

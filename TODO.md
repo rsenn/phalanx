@@ -50,8 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-2. [ ] **In progress**: P9 history docs `doc/COMMANDS-PLAN.md`, `doc/MIGRATION-ROADMAP.md`.
-3. [ ] improve-48 `OpenAIError.partial`.
+3. [ ] **In progress**: improve-48 `OpenAIError.partial`.
 4. [ ] I1 rest: absolute paths under an extra root.
 5. [ ] S2 rest: the shell AST visitor's `rm` guard.
 6. [ ] Designators: `/route`, `/tandem` roles on the parser; step 4 `provider/model` text.
@@ -177,8 +176,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 ## P9. Structure and tooling
 
 - [ ] **repl.js migration** is done (`repl.js` 113 lines). Open: split `lib/session/state.js`, `lib/agent/state.js`,
-  `lib/gateway/state.js` by owner; the import cycles with `lib/tui/session-ui.js`. `doc/COMMANDS-PLAN.md` and
-  `doc/MIGRATION-ROADMAP.md` are history; delete or archive them.
+  `lib/gateway/state.js` by owner; the import cycles with `lib/tui/session-ui.js`.
 - [ ] Migration tooling (`tools/extract-js.js`, `move-function.js`): `main()` split by size only, guessed state areas,
   `--wrap-arrows` untested on a real entry point; coderank v2 measurement; the planner TUI check on `repl.js`, groups.
 - [ ] **Y3 port to Bun** (`doc/port-to-bun.md`, no code, H, L): 8 steps; decided: own input loop over `LineEditor`, SOCKS stays,

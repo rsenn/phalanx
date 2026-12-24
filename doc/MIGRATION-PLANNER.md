@@ -3,7 +3,7 @@
 Tools: `tools/extract-js.js` (analysis, TUI, plan), `tools/move-function.js` (the mover), `tools/lib/` (shared code).
 Run all of them with `bun`, never `qjsm` (JIT; see `tools/lib/parse.js`).
 
-What is built, what is still wanted, the vetted free migrations and the acceptance status: `doc/MIGRATION-ROADMAP.md`.
+What is built, what is still wanted, the vetted free migrations and the acceptance status: `doc/history/MIGRATION-ROADMAP.md`.
 
 ## Layout of `tools/lib/`
 
@@ -83,7 +83,7 @@ on `repl.js` BEFORE the functions move: the mover carries the leading comment al
 
 ## Command branches (`--list-branches`, `--split-branch`)
 
-First move of the plan in `doc/COMMANDS-PLAN.md`: a slash command is a branch of `runLineNow`, not a function, so the
+First move of the plan in `doc/history/COMMANDS-PLAN.md`: a slash command is a branch of `runLineNow`, not a function, so the
 mover cannot take it. `bun tools/extract-js.js repl.js --list-branches` lists the branches (line, size, locals of
 `runLineNow` that become parameters, or why it is refused). `--split-branch=LINE:NAME,...` shows the same for the
 named ones; with `--yes` it writes `repl.js` (old text in `repl.js.bak`). A refused branch (else, falls through, writes
