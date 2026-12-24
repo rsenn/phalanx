@@ -435,6 +435,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
     dashboard session), the gateway's month budget and rate limit,
     fallbacks;
   - `verbose` and `remote:NAME` while those are on.
+- Printed text that looks like markdown (command output too) is rendered,
+  tables in box lines.
 - Replies are rendered markdown, line by line as they stream: headings,
   lists, quotes, tables, inline code, and code blocks in a frame with
   strings, numbers, comments and keywords colored. The plain text of a

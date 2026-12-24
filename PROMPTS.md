@@ -1811,3 +1811,34 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 09:40 - Roman Senn
 
 > go ahead with all 4, then do the tests, then reinstall and commit and push
+
+## 2026-12-24 10:15 - Roman Senn
+
+> do we already have a markdown formatter for the TUI? the /brief show output (and every other output to the TUI that COULD be markdown -  and is heuristically tested that it's markdown) should be formatted (tables -> unicode line drawing art) and highlighted with color..
+
+## 2026-12-24 10:40 - Roman Senn
+
+> run /delegate pin docs ollama/qwen3:4b-instruct and continue the survey
+
+## 2026-12-24 10:42 - Roman Senn
+
+> yes, look into the /brief explore problem
+
+## 2026-12-24 12:06 - Roman Senn
+
+> yes, narrow that rule, reinstall and start the survey session
+
+## 2026-12-24 13:45 - Roman Senn
+
+> let's settle a clear concept for output highlighting...
+>
+> inside the pane, after the "explore: "  is either a log-line, a status message, round-statistics or a tool call.. the same stuff that happens outside the pane when using the main model....
+> it should also be highlighted.. the whole JSON argument is one color (we don't tokenize it)... tool-call names have their distinct color already... then highlight integer/float numbers, but not digits within words.... (highlight the "qwen3:4b-instruct" according to the model color)
+
+## 2026-12-24 13:38 - Roman Senn
+
+> record a HANDOFF.md (append if it already exists) to resume this session later.. don't stage it to git
+
+## 2026-12-24 13:40 - Roman Senn
+
+> commit and push

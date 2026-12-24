@@ -272,7 +272,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/tui/context-pane.js` | `contextPaneLines`: the `/split context` pane (window rows, messages) from `inspectPayload().context`. |
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
-| `lib/tui/markdown.js` | `MarkdownStream`, `highlight`, `inline`: markdown for the terminal, one line at a time. |
+| `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
 | `lib/tui/paste.js` | `splitPaste`: a bracketed paste that starts with /commands (or !commands) runs them line by line (one line each, so /system is always a single line); the first other line starts the prompt, which takes all following lines and is sent last; a block of only commands leaves the last in the input line; text that starts with a non-command is one multi-line prompt (decided 2026-12-09: the base editor inserted the whole block as one line). `ChatREPL#pasteChar` applies it. |
@@ -2414,3 +2414,21 @@ sh plan.sh rollback   # restore the tree from the per-step backups
 - Result: phases of `main()` in `lib/boot/<phase>.js`, top-level state in `lib/<area>/state.js` (reassigned values are `runtime.X`
   assigned by their owner), the entry a thin call chain with an orientation header and its old file comment.
 - Self-test: `qjsm tests/test-migrate-plan-script.js` (plan + run + rollback on `tests/fixtures/migrate-sample`).
+
+## Output highlighting
+
+One concept for the transcript and for the panes. A line is one of four kinds; the colours are the same in all of
+them.
+
+| Kind | Example | Colours |
+|---|---|---|
+| tool call | `explore: grep {"pattern":"x"} -> 12 chars` | tool name in its own colour, the whole JSON argument in one grey (never tokenized) |
+| round statistics | `explore: round 1/6, 4881 chars, tools offered` | numbers and sizes |
+| status | `explore: the first answer includes loading the model` | label, the rest dim |
+| log | `explore: preloaded lib/a.js  4000 chars` | paths, sizes |
+
+- **Label.** A leading `word:` is in the accent colour.
+- **Numbers.** Integers and floats are coloured, digits inside a word never (`qwen3`, `agnes-2.5-flash`, `v1.2`).
+- **Model names** (`qwen3:4b-instruct`) are in `MODEL` (theme).
+- **Where.** `highlight()` (`lib/look.js`) does numbers, models, paths for any text; `logLine()` adds the label,
+  tool names and tool calls for pane and log lines. New panes use `logLine()`, not `dim()`.

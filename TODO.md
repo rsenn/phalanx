@@ -44,12 +44,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
-- [stopped] Survey: the `physical-modelling` session is no longer running (checked 2026-12-24 12:01) and all 67
-  names in `.notes/missing-from-lists.txt` are still unfiled. Docs stay pinned to `ollama/qwen3:4b-instruct`.
-  The turn stopped at the 200k "task-file" token cap: `lib/agent/tool-loop.js` (~line 160) treats any `.txt`/`.tmp`
-  named in a prompt as a task file, so keep such names out of the next prompt or narrow that rule.
-- Uncommitted: Markdown rendering of TUI output (`lib/tui/markdown.js`), and the `/brief explore`
-  timeout fix (`lib/project/explore.js`), installed, not asked to commit.
+- [in progress] Survey: running in tmux session `survey` since 2026-12-24 13:25. See `HANDOFF.md`.
 
 ## Checks and install
 

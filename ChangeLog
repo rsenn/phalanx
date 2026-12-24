@@ -1,5 +1,32 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (logLine): New; pane lines show tool names in their
+	colour, a tool call's JSON in one grey, numbers and model names.
+	(highlight): No digits inside words; model names get MODEL.
+	* lib/palette.js (MODEL): New theme colour.
+	* lib/tui/session-ui.js (stepLog): Use logLine.
+	* tests/test-log-line.js: New.
+	* doc/ARCHITECTURE.md (Output highlighting): The concept.
+
+	* lib/agent/loop-control.js (taskFileOf): New; only `@file.txt'
+	or a `task-' name makes a task-file turn.  A .txt file that was
+	only mentioned capped the run at 200k tokens.
+	* lib/agent/tool-loop.js: Use it.
+	* tests/test-turn-guards.js: The above.
+
+	* lib/project/explore.js (exploreProject): Wait for the first
+	answer as long as the Ollama client does; a cold load of the model
+	took more than the 240 s allowed.  Say that it can take minutes.
+
+	* lib/tui/markdown.js (table, isMarkdown, formatOutput): New;
+	tables are drawn in box lines, and printed text that is markdown
+	is rendered with colors, also in replies.
+	* lib/tui/tui.js (start), session-ui.js (emitReport),
+	lib/agent/chat-round.js, lib/session/replay.js: Use it for command
+	output, report panels and replies, at the terminal's width.
+	* tests/test-markdown.js: Tables and detection.
+	* doc/ARCHITECTURE.md, README.md: The above.
+
 	* lib/agent/delegate-locks.js (take, lockPath), tool-loop.js,
 	spawn-agent.js: A sub-agent locks a file when it writes it; agents
 	that only read a shared list run side by side.
