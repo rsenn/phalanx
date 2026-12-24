@@ -1693,3 +1693,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-23 15:05 - Roman Senn
 
 > write all about stage 3 in some new doc/ file in ~/Sources/shish/doc/
+
+## 2026-12-24 03:40 - Roman Senn
+
+> get the next 3 tasks from TODO.md and show them to me
+
+## 2026-12-24 03:40 - Roman Senn
+
+> start on Designators: move /model skip and key scope onto the parser

@@ -1,3 +1,18 @@
+2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
+
+	* /model skip and unskip take PROVIDER/MODEL masks; /model key: also takes
+	  PROVIDER#ID/MASK and PROVIDER/MASK. A skip by provider leaves the models
+	  others serve, too, and says so.
+	* lib/gateway/designator.js (skipMatches) / lib/gateway/key-models.js
+	  (resolveKeyScope, modelsOfKeys) / lib/gateway/model-pick.js (skipModels)
+	  / lib/gateway/skips.js (unskipModels) / lib/gateway/state.js (keyScope)
+	  / lib/commands/model-skip.js / lib/commands/model-key.js
+	  / lib/commands/model.js / lib/commands/routing.js / lib/tui/session-ui.js
+	  / lib/commands/help-text.js / lib/agent/models-push-key.js
+	  / tests/test-skip-designator.js
+	  / tests/test-key-models.js / tests/test-models-push-gate.js
+	  / doc/DESIGNATORS.md / README.md / TODO.md
+
 2026-12-23  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/commands/view.js (cmdStatus) / tests/test-status-pid-socket.js: /status shows the process id and the

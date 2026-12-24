@@ -1,5 +1,5 @@
 /* test-key-models.js: the models of a selection of gateway keys */
-import { parseKeyScope, modelsOfKeys } from '../lib/gateway/key-models.js';
+import { parseKeyScope, resolveKeyScope, modelsOfKeys } from '../lib/gateway/key-models.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-key-models: ${what}`);
@@ -43,3 +43,20 @@ check('the model scope of a key holds', [...m.ids].join() === 'codestral-2508');
 check('a disabled key reaches nothing', modelsOfKeys(data, [4]).ids.size === 0);
 check('an unknown key is reported', modelsOfKeys(data, [99]).missing.join() === '99');
 check('keys of several platforms add up', modelsOfKeys(data, [1, 3]).ids.size === 3);
+
+/* key designators */
+const scope = t => resolveKeyScope(parseKeyScope(t), data);
+const reach = t => {
+  const s = scope(t);
+  return [...modelsOfKeys(data, s.ids, s.masks).ids].sort().join();
+};
+
+check('key:PROVIDER#ID is that key', reach('key:google#1') === 'gemini-3.5-flash,gemini-3.6-flash');
+check('a mask restricts the key', reach('key:google#1/*3.5*') === 'gemini-3.5-flash');
+check('a mask stays with its own key', reach('key:google#1/*3.5*,key:3') === 'codestral-2508,gemini-3.5-flash');
+check('without an id: every key of the provider', scope('key:google/*3.6*').ids.join() === '1,2' && reach('key:google/*3.6*') === 'gemini-3.6-flash');
+check('a whole key beats a mask on it', reach('key:google#1/*3.5*,key:1') === 'gemini-3.5-flash,gemini-3.6-flash');
+check('label keeps what was typed', scope('key:google#1/*3.5*,key:3').label === 'google#1/*3.5*, 3');
+check('a key of another provider is refused', !!scope('key:mistral#1').error);
+check('an unknown provider is refused', !!scope('key:nope#1').error);
+check('a provider mask is refused', !!scope('key:g*/x').error);

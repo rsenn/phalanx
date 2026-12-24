@@ -57,6 +57,17 @@ session pins the model, the gateway still picks the route. `provider/*`, a model
 and `provider#KEY/...` are refused with a pointer to `/model skip` and `/gateway has`. A text that already is a model
 name (`nvidia/poolside/laguna-xs-2.1`) is never split.
 
+## `/model skip` and `/model key:` (step 3, done)
+
+A typed skip pattern is the whole-name mask it always was, plus the `provider/model` reading (`skipMatches`). An exact
+known name is never split. A skip is stored per model, not per route, so `kilo/*` skips only the models that nobody but
+kilo serves and names the ones it left; unskip takes a model when any of its providers matches. `#KEYID` is refused:
+the gateway picks the key. A bare `/model skip` and the automatic skips do not parse anything. Masks are `*` and `?`,
+matched as `modelGlobRe` does (case matters).
+
+`/model key:ID` stays. `key:PROVIDER#ID`, `key:PROVIDER#ID/MASK` and `key:PROVIDER/MASK` (every key of it) restrict a
+key to the models the mask names; `parseKeyScope` reads the syntax, `resolveKeyScope` reads it against the gateway.
+
 ## Build order
 
 1. `lib/gateway/designator.js` (pure): `parseDesignator`, `matchesRow`, `allowsMask`, `modelsOf`, `providersOf`; test.

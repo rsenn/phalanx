@@ -61,7 +61,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
 - [ ] **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-3 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 4 architect reads critiques and writes bounded prompts (replace the report-only `architect-client`), 5 hallucination check, 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
-- [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. Next: move `/model skip`, key scope, `/route`, `/tandem` roles onto the parser (same tests), 4 `provider/model` text in events, status and turn rows.
+- [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). Next: move `/route`, `/tandem` roles onto the parser (same tests), 4 `provider/model` text in events, status and turn rows.
 - [ ] **Y-supervisor / Z-triad** (H, M): both landed and default off; one live run each (`--supervisor MODEL`, `/triad watch`),
   record what they cost per turn.
 - [ ] **Landed 2026-12-22, one look in a real session each** (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7

@@ -1,6 +1,7 @@
 /* test-models-push-gate.js: the web model rows are rebuilt only when an input moved */
 import { modelsPushGate } from '../lib/agent/models-push-key.js';
 import { runtime } from '../lib/session/runtime.js';
+import { keyScope } from '../lib/gateway/state.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-models-push-gate: ${what}`);
@@ -19,4 +20,9 @@ runtime.availability = { at: 2 };
 check('gateway refresh (new availability): stale', g.stale(list(), 'y', 2000) === true);
 g.reset();
 check('reset: stale', g.stale(list(), 'y', 2001) === true);
+keyScope.models = new Set(['a']);
+keyScope.label = 'kilo/a';
+g.stale(list(), 'y', 2002);
+keyScope.label = 'kilo/b';
+check('another key mask of the same size: stale', g.stale(list(), 'y', 2003) === true);
 console.log('test-models-push-gate: ok');
