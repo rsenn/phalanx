@@ -1,5 +1,7 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: The backlog taken over from the rsenn session.
+
 	* lib/agent/bounded-prompt.js: A gate that always exits 0, or is written
 	as a tool call, is refused.
 	* tests/test-tandem-loop.js: The above.

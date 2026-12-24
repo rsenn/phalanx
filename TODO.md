@@ -55,6 +55,10 @@ UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; on
 Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
 repository), Designators step 4 (which rows: your call).
 
+Backlog from the "rsenn" session (2026-12-24, on the user's behalf; queued behind the batch below; no decisions;
+`~/Sources/BUGS-OVERALL` 3, 4, 44, 46-52, `TODO-OVERALL` 42). Recheck each is open; one commit each; delete closed
+entries from `BUGS`/`TODO.md` and the *-OVERALL files without renumbering; report to "rsenn" (4/51 shish side too).
+
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
