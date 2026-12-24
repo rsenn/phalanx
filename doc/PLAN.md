@@ -280,7 +280,7 @@ Harness side (H) unless marked G.
     prompt, phalanx's tool calls as text (`lib/clients/text-tool-calls.js` already parses written calls).
   Next, if wanted: a `ClaudeCodeClient` (pure-model: tools off, phalanx's tools described in the prompt, one long-lived child per
   session, `--session-id` stored in `session.json`). Decision open: pure model, or front-end over Claude's own loop.
-- **J5. Peers and delegation, rest.** Gemini has no delegation; N restarts leave N waiting `qjsm` processes (no `execve` in
+- **J5. Peers and delegation, rest.** N restarts leave N waiting `qjsm` processes (no `execve` in
   QuickJS: documented in `doc/ARCHITECTURE.md`); a session started before the AF_UNIX fix holds the abstract socket name.
   Built: cancel of a peer task, the notes check (`delegate-check.js`).
 - **J6. Skills, rest.** Plugin skills (`~/.claude/plugins`) and `allowed-tools` / `argument-hint` are ignored. Built: `load_skill`.

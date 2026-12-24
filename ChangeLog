@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/state.js (delegationApplies), delegate-candidates.js: A
+	Gemini session may delegate to listed text models.
+	* tests/test-delegate-gemini.js: New.
+
 	* tests/test-emulated-round.js: New; a whole tool round with the call
 	written as text.
 

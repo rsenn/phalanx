@@ -58,7 +58,7 @@ repository), Designators step 4 (which rows: your call).
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
+9. [ ] I4, I6, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
 12. [ ] Live checks drivable through tmux and `phalanx-ctl` with local Ollama: R1, Y10, Y14 `/queue list`.
@@ -171,7 +171,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **J1 / J2 / H3 rest** (H, L) the `Agent` class around per-agent state (`doc/J1-STATE.md`), several conversations in one
   process, `phalanx-ctl -a NAME`; `main()` locals first.
 - [ ] **J4 / tandem Claude role** (H, L) Claude Code as a provider and as a tandem/triad role through headless `claude -p` stream-json (way A in `doc/TANDEM-TRIAD.md`); locate sessions with `claude agents --json`. Never read the subscription's OAuth token out of `~/.claude/`.
-- [ ] **J5 rest / J6 rest / Y5** (H, S) Gemini has no delegation; N waiting `qjsm` processes after N restarts; does a small model
+- [ ] **J5 rest / J6 rest / Y5** (H, S) N waiting `qjsm` processes after N restarts; does a small model
   load the right skill; re-judge the `docs` delegate record for qwen3 (20 ok / 5 fail).
 - [ ] **C7 / C8** (H, M) client metadata follow-ups; agent live checks (see P3).
 
