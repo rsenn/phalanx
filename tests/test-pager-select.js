@@ -35,6 +35,15 @@ const pi = newNum([0, 20, 22, 5]);
 pi.key('\x1b[C'); for(const ch of '/[/') pi.key(ch); pi.key('\n');
 check('invalid regex does not crash', pi.isOpen && Array.isArray(pi.visible));
 pi.close();
+/* a click on a column header focuses its filter */
+const pc = new Pager({ title: 'c', text: ['Name      Size', 'aaa       1', 'bbb       2'].join('\n'), out: std.out, select: { ids: ['a', 'b'], columns: ['Name', 'Size'], actions: {}, onAction: () => {} } }).open();
+pc.mouse('\x1b[<0;12;2M');
+check('click on the second title', pc.focus === 1);
+pc.mouse('\x1b[<0;3;2M');
+check('click on the first', pc.focus === 0);
+pc.mouse('\x1b[<0;3;4M');
+check('a click on a row leaves the header', pc.focus === null && pc.cursor === 1);
+pc.close();
 console.log('test-pager-select: synthetic filters ok');
 
 if(!isatty(std.out.fileno())) {

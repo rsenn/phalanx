@@ -52,7 +52,7 @@ fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U5 pager rest.  U6 keyboard drift test.
+- [ ] **In progress**: U6 keyboard drift test.
 - [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
 - [ ] U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
 - [ ] U9 H7 small things, H2 panel closed when a tool throws.
@@ -187,7 +187,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **T1, T3, T4, T6** theme: panel styles in a real terminal, hex entry in the picker, named themes and light backgrounds,
   drag on a slider; T2 prompt flicker and mouse drag in a real terminal.
-- [ ] **P1 pager rest** scroll while dragging past an edge, "select all" in the context menu, click on a header to focus its
+ scroll while dragging past an edge, "select all" in the context menu, click on a header to focus its
   filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1, H2 rest, H4/H5, H6, H7, H8, W2, W3** net pane scrolling, pinned exploration panels, kitty keyboard, verbose
   colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), web Diff colour, async-ask queue.

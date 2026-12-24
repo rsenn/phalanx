@@ -986,6 +986,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Click`, `Shift/Ctrl-click`, `drag` | lists with rows: cursor to the row, extend the range, toggle the row, mark a range |
 | `Enter`, `e`, `+` | /model health: use the marked models, explore them again, add a key for the NO_KEY ones (Enter does it for them too) |
 | `←`, `→`, `f`, `/` | lists with rows: focus a column header; typing filters the rows on that column |
+| `click on a column header` | focus the filter of that column |
 
 #### Session browser (/sessions)
 

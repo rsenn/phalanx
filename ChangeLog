@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/pager.js (mouse): A click on a column header focuses that
+	column's filter.
+	* lib/tui/keys-help.js, README.md, tests/test-pager-select.js: The
+	above.
+
 	* lib/tui/role-block.js (roleLines): New; the Status pane shows
 	planner, worker and reviewer with their state.
 	* lib/tui/session-ui.js, lib/agent/tandem-run.js, watch.js: Feed it.
