@@ -77,4 +77,10 @@ r = await runTandem({ goal: 'g', planner: { lastError: 'no answer in 300 s', ask
 check('a silent planner says why', /no answer: no answer in 300 s/.test(r.why), r.why);
 check('the goal is in every plan prompt', planPrompt('rename f', []).includes('GOAL: rename f'));
 
+/* a gate that cannot fail, or is no shell command, goes back to the planner */
+planner = answers([task('t1', { gate: "grep -q x a.js && echo ok || echo no" }), task('t1', { gate: "run_command('make test')" }), task('t1'), 'DONE']);
+w = worker([true]);
+r = await runTandem({ goal: 'g', planner, runWorker: w.run });
+check('useless gates are refused', r.done && w.specs.length === 1 && planner.asked[1].includes('must fail when') && planner.asked[2].includes('not a tool call'), planner.asked[1]);
+
 console.log('test-tandem-loop: ok');

@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/bounded-prompt.js: A gate that always exits 0, or is written
+	as a tool call, is refused.
+	* tests/test-tandem-loop.js: The above.
+
 	* lib/tui/pager.js (#focusAt): A header click counts the gutter; it hit
 	the next column.
 	* lib/agent/hallucination.js (unbacked): Node.js is no file; a
