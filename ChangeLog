@@ -1,5 +1,11 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tandem-loop.js (specPrompt, lessonPrompt, runTandem),
+	tandem-run.js: The reviewer may rewrite a task before it is run and
+	keeps a lesson after it (the commit 2131516 added only lessons.js).
+	* tests/test-tandem-loop.js, doc/TANDEM-TRIAD.md, ARCHITECTURE.md:
+	The above.
+
 	* lib/agent/tandem-run.js (tandemRun): The harness runs the gate; a
 	live run had the right fix and no way to prove it.
 	* lib/agent/watch.js (makeWatch), tandem-loop.js (planPrompt): A token

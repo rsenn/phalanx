@@ -37,8 +37,28 @@ check('what was written is told', r.tasks[1].ok && r.tasks[1].written.join() ===
 
 /* a reviewer stop fails the task and the reason goes back to the planner */
 planner = answers([task('t1'), 'DONE']);
-r = await runTandem({ goal: 'g', planner, reviewer: answers(['INTERRUPT: wrong file']), runWorker: async (spec, watch) => (await watch.round({ calls: [], text: '' }), { report: '', messages: [] }) });
+r = await runTandem({ goal: 'g', planner, reviewer: answers(['OK', 'INTERRUPT: wrong file', 'NONE']), runWorker: async (spec, watch) => (await watch.round({ calls: [], text: '' }), { report: '', messages: [] }) });
 check('stopped by the reviewer', !r.tasks[0].ok && r.tasks[0].stop === 'wrong file' && planner.asked[1].includes('stopped by the reviewer: wrong file'));
+
+/* the reviewer rewrites a prompt before the worker gets it, and its lesson reaches the planner */
+const seen = [];
+const lessons = { list: () => seen, add: l => l && seen.push(l) };
+planner = answers([task('t1'), task('t2'), 'DONE']);
+const reviewer = answers([task('t1', { goal: 'sharper' }), 'name the export', '{"id":"bad"}', 'NONE']);
+w = worker([true, true]);
+r = await runTandem({ goal: 'g', planner, reviewer, lessons, runWorker: w.run });
+check('the amended prompt is the one run', w.specs[0].goal === 'sharper' && reviewer.asked[0].includes('before the worker gets it'));
+check('an invalid amendment is dropped', w.specs[1].id === 't2');
+check('the lesson is kept and planned with', seen.join() === 'name the export' && planner.asked[1].includes('LESSONS about this worker, follow them: name the export') && reviewer.asked[2].includes('LESSONS'));
+
+{
+  const { lessonStore } = await import('../lib/agent/lessons.js');
+  const store = lessonStore('m');
+  for(let i = 0; i < 12; i++) store.add(`l${i}`);
+  store.add('l5');
+  store.add('  ');
+  check('the newest ten per model, on disk', store.list().length === 10 && store.list().at(-1) === 'l5' && !lessonStore('other').list().length, store.list());
+}
 
 /* the bounds */
 planner = answers(Array.from({ length: 9 }, (_, i) => task(`t${i}`)));

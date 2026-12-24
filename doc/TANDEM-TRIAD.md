@@ -151,6 +151,9 @@ planner --spec--> reviewer (amends) --> worker (tools) <--steer/stop-- reviewer 
 reasons (3 times). The worker may use only the tools and write only the files the prompt names. A task is done when
 its gate, run by the harness (approved like any command), exits 0 (or, without a gate, the reviewer did not stop it). Bounds: 8 tasks, 3 failures in a row, Esc.
 
+Before a task goes to the worker the reviewer answers `OK` or a corrected prompt (checked like the planner's). After it
+he gives one lesson; the newest 10 per worker model are in `~/.cache/phalanx/lessons.json` and go into every plan.
+
 ## Build status
 
 - Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).

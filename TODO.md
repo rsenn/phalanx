@@ -49,8 +49,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/TANDEM-TRIAD.md`; tested with
 fake clients; one commit each). Postponed meanwhile: U5 on.
-- [ ] **In progress**: C reviewer checks and amends the planner's prompts (also mid-run), per-model lessons fed back.
-- [ ] D role block in the Status pane (state, time, model, context), `planner=` and `reviewer=` in `/tandem`.
+- [ ] **In progress**: D role block in the Status pane (state, time, model, context), `planner=` and `reviewer=` in `/tandem`.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
 - [ ] **In progress**: U5 pager rest.  U6 keyboard drift test.
