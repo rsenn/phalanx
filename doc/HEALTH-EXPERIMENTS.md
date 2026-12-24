@@ -104,6 +104,19 @@ Every item had a test and closed its `BUGS` entry; tests are in `tests/`.
 | kilo share of requests | 2865 of 4264 = 67 % | 11 of 99 answered = 11 % |
 | gateway retries 1+ | 61 requests | 34 of 206 requests |
 
+**Full day (filled 2026-12-24, B1).** `--days 1`, 1498 requests, 2026-12-23 22:56 to 2026-12-24 14:49 UTC:
+
+| measure | before | full day |
+|---|---|---|
+| failed turns | 3.2 % | 14 of 1225 = 1.1 % |
+| failed hops | 140 | 43 (21 other, 11 connection, 7 provider, 4 upstream) |
+| time to next success | median 17 s, p90 396 s, longest run 9 turns | median 47 s, p90 12071 s, longest run 4 turns (9 runs) |
+| kilo share of requests | 67 % | 0 (agnes 1024, freellm 170, google 140, other 164) |
+| gateway retries 1+ | 61 requests | 20 of 1447 |
+
+Fewer failures, but the load moved to other providers, so this measures the setup as it is used now, not one change
+against the old code. The long p90 is one quota wait of 3.4 h.
+
 **Partial "after" (filled 2026-12-04 20:15, B1 first pass).** Only 4.5 h and 44 turns on the new code
 (since 13:29 UTC, `usage.jsonl` rows of origin `localhost:3001` plus 4 rows of fake servers from the C1 run), not a day,
 so the table is a first look, not the verdict. Read with care: the harness-exception row is 0 (was 12); kilo

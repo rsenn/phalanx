@@ -141,9 +141,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P4. Measured failover and rating work
 
-- [ ] **B1** (H, S) full-day re-run with `usage-baseline.js --since`; fill the "after" column.
 - [ ] **F8** (H, M) after a few weeks of `turns.jsonl` (`doc/TURN-DATA.md`): fit rating weights, quality term in `score()`.
-- [ ] **B3 rest / B4 / B5** (H, S-M) headroom for platforms without a month budget (needs a load-share term, decide after B1);
+- [ ] **B3 rest / B4 / B5** (H, S-M) headroom for platforms without a month budget (needs a load-share term, your call; B1 is in `doc/HEALTH-EXPERIMENTS.md`);
   the req/day meter feeds rating and exit; which tokens `budget.totalUsed` counts (584M vs 876M), then the quota bar text.
 - [ ] **G2 rest** (H, S) feed the trend to B4 (waits for the B3/B4 headroom decision).
 - [ ] **E4 rest / E5** (H, S-M) `ipLimitedPlatforms`/`clearCooldowns` from real address changes; `/proxy keyless fix` second model.
@@ -158,7 +157,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **I4 / I5 / I6** (H, M) takeover aborts an expensive in-flight request; handoff-aware prompt budget for
   duck; periodic tool-use reminder, "already shown" set, cached directory reads.
-- [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
+- [ ] **prompt-cost-of-long-turns** (BUGS, H, M) cached share is 88% now; target is your call.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.
 - [ ] **Y11 rest** (H, M) `/tools probe` was not run live; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe

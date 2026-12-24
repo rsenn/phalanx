@@ -1,5 +1,9 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: Closed: broken-pipe noise, read-only spiral, elided reads;
+	shish gaps cut to what is open; new numbers for stalls and prompt cost.
+	* doc/HEALTH-EXPERIMENTS.md, TODO.md: The full-day "after" column (B1).
+
 	* TODO.md: What item 11 needs.
 
 	* TODO.md: R1, Y10 and /queue list checked live in tmux.
