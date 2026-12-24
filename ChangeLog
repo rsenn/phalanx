@@ -1,5 +1,12 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/turn.js: The stop warning names the keys that stopped;
+	it was read before the stop.
+
+	* lib/tui/chat-repl.js (handleCmd): /stop left its text in the input
+	line, the next prompt was sent as `/stop...`.
+	* tests/test-queue-interrupt.js: The above.
+
 	* TODO.md: The backlog taken over from the rsenn session.
 
 	* lib/agent/bounded-prompt.js: A gate that always exits 0, or is written

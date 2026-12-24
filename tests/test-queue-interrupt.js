@@ -61,4 +61,15 @@ repl.handleCmd('z');
 repl.tui = { active: true, drawStatus() {}, write() {}, scrollOff: 0 };
 repl.handleKey('\x1b[A');
 check('Up pulled z', repl.cmd === 'z' && repl.queue.join() === 'y' && repl.cursorPos === 1);
+/* /stop takes its line out of the editor, busy or not */
+for(const busy of [false, true]) {
+  repl = mk();
+  if(busy) repl.handleCmd('work');
+  repl.cmd = '/stop';
+  repl.cursorPos = 5;
+  repl.handleCmd('/stop');
+  check(`/stop clears the line (busy ${busy})`, repl.cmd === '' && repl.cursorPos === 0);
+  done.length = 0;
+}
+
 console.log('test-queue-interrupt: ok');
