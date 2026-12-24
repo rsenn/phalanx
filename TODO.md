@@ -50,8 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-3. [ ] **In progress**: improve-48 `OpenAIError.partial`.
-4. [ ] I1 rest: absolute paths under an extra root.
+4. [ ] **In progress**: I1 rest: absolute paths under an extra root.
 5. [ ] S2 rest: the shell AST visitor's `rm` guard.
 6. [ ] Designators: `/route`, `/tandem` roles on the parser; step 4 `provider/model` text.
 7. [ ] Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
@@ -137,7 +136,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **I1 rest** (H, S) attachments: absolute paths under an extra root (`read_file` and attaching), or `/cd` following the job.
 - [ ] **I4 / I5 / I6** (H, M) takeover aborts an expensive in-flight request and holds sub-agents; handoff-aware prompt budget for
   duck; periodic tool-use reminder, "already shown" set, cached directory reads.
-- [ ] **improve-48 `OpenAIError.partial`** (H, S) a partial answer cut by a gateway error frame must not re-ask silently.
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.

@@ -863,6 +863,8 @@ gateway's committed-headers failure) or that ends with no text, no tool call, no
 **Mid-stream failure (decided 2026-11-26, D9).** A streamed reply can fail after text was printed: a limit,
 an outage, a connection cut (`dropped after N ms`). Rules:
 
+- A server error frame in the stream (`e.status` set) is the exception (decided 2026-12-20): its partial is not
+  continued, the retry starts over and says so first (`discardNote`, 2026-12-24).
 - What was printed of the *answer* is kept (`e.partial`, set by `chatRoundOnce` from the tokens it wrote);
   reasoning text is not kept, it is shown but not part of the conversation, and a failure with only reasoning
   shown simply asks again.

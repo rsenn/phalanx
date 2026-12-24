@@ -1,5 +1,5 @@
 /* test-continuation.js: what a request that continues a cut reply carries, and when a cut connection is asked again */
-import { CONTINUE_PROMPT, isCutConnection, shouldAskAgain, withContinuation } from '../lib/failover/continuation.js';
+import { CONTINUE_PROMPT, discardNote, isCutConnection, shouldAskAgain, withContinuation } from '../lib/failover/continuation.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-continuation: ${what}`);
@@ -17,5 +17,10 @@ check('a drop before the response is not (fetch retries that itself)', !isCutCon
 check('asked again once', shouldAskAgain(cut, { asked: false, spent: 0, budget: 0 }) && !shouldAskAgain(cut, { asked: true, spent: 0, budget: 0 }));
 check('not past the budget', !shouldAskAgain(cut, { asked: false, spent: 1000, budget: 1000 }) && shouldAskAgain(cut, { asked: false, spent: 999, budget: 1000 }));
 check('other errors are not', !shouldAskAgain(new Error('OpenAI HTTP 429'), { asked: false, spent: 0, budget: 0 }));
+
+const frame = Object.assign(new Error('OpenAI HTTP 502: stream interrupted'), { status: 502, partial: 'Roses are' });
+check('a dropped partial is said', /HTTP 502\).*dropped/.test(discardNote(frame)));
+check('a continued partial is not', discardNote(Object.assign(new Error('dropped after 5 ms'), { partial: 'x' })) === null);
+check('nothing printed, nothing to say', discardNote(Object.assign(new Error('x'), { status: 502 })) === null && discardNote(undefined) === null);
 
 console.log('test-continuation: ok');
