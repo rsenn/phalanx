@@ -1,4 +1,5 @@
 /* test-skip-designator.js: what `/model skip|unskip PATTERN` puts on cooldown and takes off it. */
+import './own-cache.js';
 import { skipModels } from '../lib/gateway/model-pick.js';
 import { unskipModels } from '../lib/gateway/skips.js';
 import { skippedModels } from '../lib/gateway/state.js';

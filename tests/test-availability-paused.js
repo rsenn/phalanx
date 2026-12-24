@@ -1,4 +1,5 @@
 /* test-availability-paused.js: a 429 "keys paused" blocks the model until the gateway's retryAtMs */
+import './own-cache.js';
 import { recordLocalFailure, applyShadowBlocks } from '../lib/gateway/availability.js';
 
 const check = (what, ok) => {

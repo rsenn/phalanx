@@ -47,6 +47,18 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
   2026-12-24 18:15). Needs the user: restart or drop it.
 
+UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
+- [ ] **In progress**: U2 `failover-event-flood` (BUGS): what still repeats in the real log once test rows are gone.
+- [ ] U3 `/model` filter by modality, `/attach PATH` (Y11 UI half).
+- [ ] U4 session browser mouse, delete, rename.  U5 pager rest.  U6 keyboard drift test.
+- [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
+- [ ] U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
+- [ ] U9 H7 small things, H2 panel closed when a tool throws.
+- [ ] U10 web gaps: MODEL ROUTING sidebar mock, Raw view backlog, Diff colour.
+- [ ] U11 `piped-prompt-syscallerror`: read the code path; U12 test that `/help`, README and the commands agree.
+Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
+repository), Designators step 4 (which rows: your call).
+
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
@@ -60,6 +72,21 @@ order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `
 Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (user decisions); Y13, Y1, F probes,
 B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed
 time); K, I5, H7, W2, W3 (other repositories).
+
+## Session analysis (2026-12-24; `doc/session-analysis.md`, plans only, nothing started)
+
+Findings, metrics and the full tables are in the document; the ids below are its ids.
+
+- [ ] **M1, M2, M3** (H, S each, P0, do first): task-file nudge only for job files (a data list was renamed `.done`);
+  refuse `git stash` / `stash pop` in `run_command` (`stash@{0}` of 12-15 is still in this repository); "comment-only"
+  must not take the write tools from documentation jobs.
+- [ ] **M4, M5, L1, C3** (H, M, P1): make "checked or not" true and recorded: a check nudge, exit codes kept through
+  pipes, turn rows with task id, abort source, check command, shell edits and guard notices.
+- [ ] **D1, D2, then C1, C2** (H, M, P1): check state on the status line, end-of-task card, task as an object,
+  `/task run FILE --check CMD` where the harness marks it done.
+- [ ] **M6, M7, M8, C4, C5, D3** (H, S-M, P1): `for_each` redirect, edit recovery, finished task files, task budget,
+  auto continue, `/ledger`.
+- [ ] **M9, M10, C6, C7, C8, D4-D6, L2, L3** (P2): see the document.
 
 ## Checks and install
 

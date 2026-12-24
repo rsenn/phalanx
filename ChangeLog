@@ -1,5 +1,15 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/own-cache.js, test-own-cache.js: New.
+	* tests/test-failover-log-noise.js, test-skip-designator.js,
+	test-availability-paused.js, test-no-failover.js, test-events-more.js:
+	Stop writing fixtures into the user's events, cooldowns and ratings.
+
+	* doc/session-analysis.md: New.  Outcome of every bounded task in
+	the session caches of 11-25 to 12-24, the findings, and plans for
+	model weakness mitigations, control and statistics.
+	* TODO.md (Session analysis): New.  The plan items.
+
 	* lib/gateway/designator.js (pinContext): New.
 	* lib/commands/routing.js (cmdRoute), lib/agent/tandem.js
 	(resolveRoles), lib/commands/view.js (cmdTandem): Take

@@ -1,4 +1,5 @@
 /* test-failover-log-noise.js: zero learned cooldowns are not emitted; the one switch line stays (lib/gateway/availability.js). */
+import './own-cache.js';
 import { exit } from 'std';
 import { cooldownSecs, positiveCooldownModels, recordCooldownEvent } from '../lib/gateway/availability.js';
 import { skipSummary } from '../lib/failover/skip-summary.js';

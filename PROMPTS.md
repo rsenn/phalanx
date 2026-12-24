@@ -1876,3 +1876,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > do all pending and bug/todo tasks concerning the UI or readouts... without requiring my intervention..
 > coordinate with the other session in phalanx so you don't conflict...
 > after each done task, re-install, run tests, smoke test, then commit and push
+
+## 2026-12-24 18:07 - Roman Senn
+
+> yes, coordinate your work with that other session

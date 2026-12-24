@@ -1,4 +1,5 @@
 /* test-events-more.js: the G1 rest events - learned cooldowns, rating moves, key quota, dedup, always-visible kinds */
+import './own-cache.js';
 import { emit, setSink, eventCount, recent, eventsText, showAlways } from '../lib/events.js';
 import { Ratings } from '../lib/gateway/rating.js';
 import { reportKeyUse, resetKeys } from '../lib/gateway/key-events.js';

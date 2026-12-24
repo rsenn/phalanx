@@ -1,3 +1,4 @@
+import './own-cache.js';
 import { chatRound } from '../lib/agent/chat-round.js';
 import { runtime } from '../lib/session/runtime.js';
 
