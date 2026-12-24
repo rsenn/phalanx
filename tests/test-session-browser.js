@@ -1,6 +1,8 @@
 /* test-session-browser.js: the layout and texts of the session browser (no terminal needed) */
 import './own-cache.js';
-import { saveSessionState, loadSessionState, listSavedSessions, deleteSession, renameSession } from '../lib/session/session-cache.js';
+import { saveSessionState, loadSessionState, listSavedSessions, deleteSession, renameSession, markRunning, runningPid, pruneSessions, sessionFile } from '../lib/session/session-cache.js';
+import { writeConfigFile } from '../lib/config.js';
+import { exec, kill, waitpid } from 'quickjs:os';
 import { open } from 'std';
 import { rowCells, paintCell, splitHeights, scrollOffset, columnWidths, rowText, detailLines, transcriptText, ageText, visibleColumns, columnCells, viewOf, nextSort, headerRow, SessionBrowser } from '../lib/tui/session-browser.js';
 
@@ -206,6 +208,15 @@ check('a missing value is muted', paintCell({ id: 'model', text: '-    ' }).slic
   check('rename refuses a bad name', /letters/.test(renameSession(key, 'a/b').error) && /letters/.test(renameSession(key, '..').error));
   const done = renameSession(key, 'renamed');
   check('rename moves it', done.key && loadSessionState(done.key).title === 't' && loadSessionState(done.key).name === 'renamed' && !listSavedSessions().some(s => s.key === key));
+  /* a session another process has open is not pruned, with or without a control socket */
+  const child = exec(['sleep', '5'], { block: false });
+  writeConfigFile(sessionFile(done.key, 'pid'), `${child}\n`);
+  check('a live pid marks it running', runningPid(done.key) === child && !pruneSessions({ days: 0, dry: true, now: Date.now() + 1e9 }).includes(done.key));
+  kill(child, 9);
+  waitpid(child, 0);
+  check('a dead one does not', runningPid(done.key) === null);
+  markRunning(done.key);
+  check('this process itself is not "another"', runningPid(done.key) === null);
   deleteSession(done.key);
   check('delete removes it', !listSavedSessions().some(s => s.key === done.key));
 }

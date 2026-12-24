@@ -47,6 +47,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
   2026-12-24 18:15). Needs the user: restart or drop it.
 
+Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/TANDEM-TRIAD.md`; tested with
+fake clients; one commit each). Postponed meanwhile: U5 on.
+- [ ] **In progress**: A supervisor control: per-run budget, own stop signal, timeouts, rich observation, cheap checks every
+  round, writes outside the spec refused, RESET and raw next-task paths removed.
+- [ ] B loop: planner spec, validate, fresh worker conversation, verdict, next; hard bounds; `lib/agent/tandem-loop.js`.
+- [ ] C reviewer checks and amends the planner's prompts (also mid-run), per-model lessons fed back.
+- [ ] D role block in the Status pane (state, time, model, context), `planner=` and `reviewer=` in `/tandem`.
+
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
 - [ ] **In progress**: U5 pager rest.  U6 keyboard drift test.
 - [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.

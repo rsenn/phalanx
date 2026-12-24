@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/session-cache.js (markRunning, runningPid): New; a
+	session open without a control socket is not deleted or pruned.
+	* lib/boot/session.js, lib/commands/session.js, tests/
+	test-session-browser.js: The above.
+
 	* lib/tui/session-browser.js (SessionBrowser): d deletes and r
 	renames a saved session, and the mouse selects, loads and focuses.
 	* lib/session/session-cache.js (deleteSession, renameSession): New.

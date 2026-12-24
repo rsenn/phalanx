@@ -1880,3 +1880,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 18:07 - Roman Senn
 
 > yes, coordinate your work with that other session
+
+## 2026-12-24 18:25 - Roman Senn
+
+> Planner, Worker, Reviewer... ..
+>
+> i want this (tandem, triad) ...and they should run in a tight, self-improving loop ... the reviewer/supervisor does not only review a finished pass, he continuously controls mainly the worker and he can intervene and steer the worker and he can control/adapt the prompts the Planner crafts
