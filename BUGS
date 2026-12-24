@@ -35,7 +35,7 @@
 
     note: 2026-12-24: last 24 h 317 stalls, median 248 ms, p95 5.4 s, max 198 s (likely a suspend), 304 with no timed section; still needs perf on a long-used session
 
-- shish-gaps (lib/shish-gaps.js, ../shish): commands that /bin/sh accepts and shish does not: `<(...)` process substitution is a parse error; options still logged missing include tar -f/-x/-C/-T/--exclude, sort -V, grep -P/--exclude-dir, split -d, ps --sort, ls --time-style. The fixes are shish's.
+- shish-gaps (lib/shish-gaps.js, ../shish): commands that /bin/sh accepts and shish does not: `<(...)` process substitution is a parse error; still missing on 2026-12-24 (each run on that day's shish): sort -V, grep -P, split -d, ps --sort. The fixes are shish's.
 
     python3 over ~/.cache/phalanx/shish-gaps.jsonl: count by kind, builtin, option
 

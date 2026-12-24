@@ -104,9 +104,9 @@ Every item had a test and closed its `BUGS` entry; tests are in `tests/`.
 | kilo share of requests | 2865 of 4264 = 67 % | 11 of 99 answered = 11 % |
 | gateway retries 1+ | 61 requests | 34 of 206 requests |
 
-**Full day (filled 2026-12-24, B1).** `--days 1`, 1498 requests, 2026-12-23 22:56 to 2026-12-24 14:49 UTC:
+**One day of use (filled 2026-12-24, B1).** `--days 1`, 1498 requests over 16 h, 2026-12-23 22:56 to 2026-12-24 14:49 UTC:
 
-| measure | before | full day |
+| measure | before | 16 h |
 |---|---|---|
 | failed turns | 3.2 % | 14 of 1225 = 1.1 % |
 | failed hops | 140 | 43 (21 other, 11 connection, 7 provider, 4 upstream) |
@@ -115,7 +115,7 @@ Every item had a test and closed its `BUGS` entry; tests are in `tests/`.
 | gateway retries 1+ | 61 requests | 20 of 1447 |
 
 Fewer failures, but the load moved to other providers, so this measures the setup as it is used now, not one change
-against the old code. The long p90 is one quota wait of 3.4 h.
+against the old code. The long p90 (3.4 h until the next success) was not looked into.
 
 **Partial "after" (filled 2026-12-04 20:15, B1 first pass).** Only 4.5 h and 44 turns on the new code
 (since 13:29 UTC, `usage.jsonl` rows of origin `localhost:3001` plus 4 rows of fake servers from the C1 run), not a day,

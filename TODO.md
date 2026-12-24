@@ -55,9 +55,9 @@ UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; on
 Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
 repository), Designators step 4 (which rows: your call).
 
-Backlog from the "rsenn" session (2026-12-24, on the user's behalf; queued behind the batch below; no decisions;
-`~/Sources/BUGS-OVERALL` 3, 4, 44, 46-52, `TODO-OVERALL` 42). Recheck each is open; one commit each; delete closed
-entries from `BUGS`/`TODO.md` and the *-OVERALL files without renumbering; report to "rsenn" (4/51 shish side too).
+Backlog from the "rsenn" session (2026-12-24; done as far as no decision is needed, reported back). Still open:
+`piped-prompt-syscallerror` (not reproduced), the two stall entries (perf on a long-used session), prompt cost and the
+rest of P4/P5 (your targets and decisions).
 
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
@@ -117,7 +117,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P3. Live checks that need a real session or a model
 
-- [ ] **R1 rest** (U/H, S) `for_each` stopping at the first miss, `build` in a usage row (need a model that calls them).
+- [ ] **R1 rest** (U/H, S) one Ctrl-C (hard cancel) while a command runs; `for_each` stopping at the first miss, `build` in a usage row (need a model that calls them).
 - [ ] **R2** (H, S) triage items of 2026-12-09 measured live: near-miss names, read-only streak hint, bare `continue`, capacity wait.
 - [ ] **R3** (U/H, S) `/split net` while a reply streams (flicker; panel frame vs wrapped text in `/view` panels).
 - [ ] **R5** (U, S) project exploration judged on more projects: read `CMakeLists.txt`/`README.md` first, never cut root files.
