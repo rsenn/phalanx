@@ -1,4 +1,6 @@
 /* test-session-browser.js: the layout and texts of the session browser (no terminal needed) */
+import './own-cache.js';
+import { saveSessionState, loadSessionState, listSavedSessions, deleteSession, renameSession } from '../lib/session/session-cache.js';
 import { open } from 'std';
 import { rowCells, paintCell, splitHeights, scrollOffset, columnWidths, rowText, detailLines, transcriptText, ageText, visibleColumns, columnCells, viewOf, nextSort, headerRow, SessionBrowser } from '../lib/tui/session-browser.js';
 
@@ -162,6 +164,51 @@ const paint = id => paintCell(cells.find(c => c.id === id));
 check('cells in screen order', cells.map(c => c.id).join() === 'key,age,msgs,model,project,title');
 check('the columns share one gray, the title another', paint('key').slice(0, 19) === paint('model').slice(0, 19) && paint('key').slice(0, 19) === paint('project').slice(0, 19) && paint('title').slice(0, 19) !== paint('key').slice(0, 19));
 check('a missing value is muted', paintCell({ id: 'model', text: '-    ' }).slice(0, 19) !== paint('model').slice(0, 19));
+
+/* delete, rename, mouse */
+{
+  const gone = [];
+  let loaded = null;
+  const list = [{ key: 'one', at: 3 }, { key: 'two', at: 2 }, { key: 'three', at: 1 }, { key: 'own', at: 0 }];
+  const e = new SessionBrowser({ sessions: list, ownKey: 'own', live: k => (k === 'three' ? { pid: 9 } : null), out: open('/tmp/phalanx-test-sessions.out', 'w'), readSession: () => ({}), onLoad: k => (loaded = k),
+    remove: k => gone.push(k), rename: (k, n) => (n === 'taken' ? { error: 'exists' } : { key: n }) });
+  e.open();
+  e.key('d');
+  e.key('n');
+  check('d then another key keeps it', !gone.length && e.shown.length === 4 && !e.ask);
+  e.key('d');
+  e.key('y');
+  check('d y deletes and the cursor stays', gone.join() === 'one' && e.current.key === 'two');
+  e.key('r');
+  for(const c of ['n', 'e', 'w', 'x', '\x7f', '\r']) e.key(c);
+  check('r renames', e.current.key === 'new' && e.shown.length === 3);
+  e.key('r');
+  for(const c of ['\x15', 'taken', '\r']) e.key(c);
+  check('a refused name is said', e.current.key === 'new' && e.note.includes('exists'));
+  e.key('j');
+  e.key('d');
+  check('a running session is not deleted', !e.ask && e.note.includes('pid 9'));
+  e.mouse('\x1b[<0;10;3M');
+  check('a click selects the row', e.current.key === 'new' && loaded === null);
+  e.mouse('\x1b[<65;10;5M');
+  check('the wheel moves', e.current.key === 'own');
+  e.mouse('\x1b[<0;5;2M');
+  check('a click on a header focuses it', e.focus === 'key');
+  e.mouse('\x1b[<0;10;3M');
+  e.mouse('\x1b[<0;10;3M');
+  check('a click on the selected row loads it', loaded === 'new' && !e.isOpen);
+}
+
+/* the files: a renamed session moves, a deleted one is gone */
+{
+  const key = 'browser-test';
+  saveSessionState(key, { title: 't' });
+  check('rename refuses a bad name', /letters/.test(renameSession(key, 'a/b').error) && /letters/.test(renameSession(key, '..').error));
+  const done = renameSession(key, 'renamed');
+  check('rename moves it', done.key && loadSessionState(done.key).title === 't' && loadSessionState(done.key).name === 'renamed' && !listSavedSessions().some(s => s.key === key));
+  deleteSession(done.key);
+  check('delete removes it', !listSavedSessions().some(s => s.key === done.key));
+}
 
 console.log('test-session-browser: ok');
 

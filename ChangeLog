@@ -1,5 +1,11 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-browser.js (SessionBrowser): d deletes and r
+	renames a saved session, and the mouse selects, loads and focuses.
+	* lib/session/session-cache.js (deleteSession, renameSession): New.
+	* lib/tui/keys-help.js, README.md, doc/ARCHITECTURE.md,
+	tests/test-session-browser.js: The above.
+
 	* lib/commands/view.js (cmdAttach), index.js, help-text.js,
 	help-detail.js, web/commands.js: /attach PATH sends an image or audio
 	file with the next prompt.

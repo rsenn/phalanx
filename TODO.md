@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   2026-12-24 18:15). Needs the user: restart or drop it.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U4 session browser mouse, delete, rename.  U5 pager rest.  U6 keyboard drift test.
+- [ ] **In progress**: U5 pager rest.  U6 keyboard drift test.
 - [ ] U7 H1 net pane: scrolling, elapsed bar against the client's own timeouts.
 - [ ] U8 H6 verbose colouring: `/last` panel, unified diff of an edit in the call panel.
 - [ ] U9 H7 small things, H2 panel closed when a tool throws.
@@ -61,7 +61,7 @@ Batch of 2026-12-24 (every task that needs no user, quota, eyes or other reposit
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
 7. [ ] **In progress**: Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
-8. [ ] Pager rest, session browser mouse/delete/rename, keyboard drift test, H1 net pane scrolling.
+8. [ ] Pager rest, keyboard drift test, H1 net pane scrolling.
 9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
@@ -184,7 +184,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **T1, T3, T4, T6** theme: panel styles in a real terminal, hex entry in the picker, named themes and light backgrounds,
   drag on a slider; T2 prompt flicker and mouse drag in a real terminal.
 - [ ] **P1 pager rest** scroll while dragging past an edge, "select all" in the context menu, click on a header to focus its
-  filter; **P2/P3/P4** keyboard drift test, session browser mouse/delete/rename, `/sessions prune 7` first use.
+  filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1, H2 rest, H4/H5, H6, H7, H8, W2, W3** net pane scrolling, pinned exploration panels, kitty keyboard, verbose
   colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), web Diff colour, async-ask queue.
 - [ ] **Y4** remote prompts in their own pane (ask before building); **UX rework** (`doc/UX-REWORK.md`): per-key breakdown and

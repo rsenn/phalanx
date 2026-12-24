@@ -1685,6 +1685,8 @@ and with `/sessions list` the same sessions are printed as the text table; `/ses
   reply; at least 6), a key line. The list scrolls so the highlighted row is always
   visible; the highlighted row has a background colour over the full width. Columns: marker (`*` running here, `●`
   running elsewhere), key, age, messages, model, project, title; each is cut to its width, the title takes what is left.
+- **Delete, rename, mouse** (2026-12-24). `d` then `y` removes the session directory, `r` moves it to the new name's
+  key as `/rename` does; both refuse the open and a running session. The browser takes mouse reports itself.
 - **Details** (for the highlighted row): key and name, state (this session, running in pid N, or saved), project,
   provider/model, message count and size of `session.json`, last update (absolute and age), the saved settings, the
   title, and the last prompt and the last reply (two lines each; read from `session.json` when the row is highlighted,
