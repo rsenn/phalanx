@@ -1,5 +1,14 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tandem-loop.js (runTandem), tandem-run.js (tandemRun):
+	New; /tandem run GOAL has the planner, worker and reviewer work
+	through a goal task by task.
+	* lib/agent/supervisor-client.js (roleClient): New.
+	* lib/agent/watch.js (guard): Hold the worker to the task's tools.
+	* lib/commands/view.js, index.js, run-line.js, help-text.js,
+	help-detail.js, web/commands.js, README.md, doc/ARCHITECTURE.md,
+	doc/TANDEM-TRIAD.md, tests/test-tandem-loop.js: The above.
+
 	* lib/agent/watch.js (makeWatch): New; the reviewer checks every
 	round, steers or amends, refuses writes outside the task and stops
 	the run.

@@ -829,7 +829,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `/gateway`, `/brief` and the rest, `/help` (command and subcommand names),
   `/skill`, `/config set` (names and values), and model names wherever a
   command takes one: `/model` (comma lists too), `/fallback`, `/route`,
-  `/standby`, `/delegate`, `/tandem worker=`, `/triad worker=`, `/gateway
+  `/standby`, `/delegate`, `/tandem worker=`, `/tandem run GOAL`, `/triad worker=`, `/gateway
   where`. A typed part matches inside a name (`/model qwe` -> `kilo/qwen3`).
   The model names are the ones that can be chosen now: the gateway's ready
   ones (limited and unavailable models are left out), the host's or the

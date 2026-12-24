@@ -147,6 +147,10 @@ planner --spec--> reviewer (amends) --> worker (tools) <--steer/stop-- reviewer 
 | stop | the watch's own | ends this worker run; the user's Esc still ends everything |
 | a slow reviewer | 30 s race | no answer is `NONE`; the worker is never blocked longer |
 
+`/tandem run GOAL`: the planner answers one bounded prompt (JSON) or `DONE`; an invalid one is asked again with the
+reasons (3 times). The worker may use only the tools and write only the files the prompt names. A task is done when
+its gate exits 0 (or, without a gate, the reviewer did not stop it). Bounds: 8 tasks, 3 failures in a row, Esc.
+
 ## Build status
 
 - Step 1 `lib/agent/tandem.js` + `/tandem`: roles, the one-worker rule, mode names (solo, architect, supervisor, triad).

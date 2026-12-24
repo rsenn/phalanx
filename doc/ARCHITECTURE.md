@@ -216,6 +216,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | File | Exports / role |
 |---|---|
 | `lib/gateway/availability.js` | `loadAvailability`, `reportChanges`, `noteIpChange`, `limitsText`, `limitedText`, `kindsText`, `backText`, `backShort`, `untilText`, `spanText`, `recordLocalFailure`, learned cooldowns (`saveCooldowns`/`loadCooldowns`), `groupId`. §12. |
+| `lib/agent/tandem-loop.js`, `tandem-run.js` | `runTandem`: planner prompt, worker in a fresh conversation, verdict, next, with its bounds; `/tandem run GOAL` wires it to the session. |
 | `lib/agent/watch.js` | `makeWatch`: the reviewer's control over one worker run, passed to `runToolLoop` as `opts.watch` (doc/TANDEM-TRIAD.md, "The tight loop"). |
 | `lib/agent/tandem.js`, `lib/agent/bounded-prompt.js` | `parseRoles`, `tandemShape` (one worker always; solo/supervisor/architect/triad); the architect's bounded-prompt JSON: `parseBoundedPrompt`, `validateBoundedPrompt`, `renderBoundedPrompt`. `/tandem`. Design: `doc/TANDEM-TRIAD.md`. |
 | `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/DESIGNATORS.md`. |
