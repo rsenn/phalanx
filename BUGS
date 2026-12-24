@@ -19,6 +19,7 @@
     qjsm repl.js --listen --name t --provider ollama --model x < fifo   (then: phalanx-ctl -s t send /export)
 
     note: 2026-12-23: not reproduced (fifo stdin, /export through the pipe, answer 1: no SyscallError, clipboard copy done); kept open until it shows again
+    note: 2026-12-24: not reproduced either with stdin piped and stdout on a pty (/export, answer 2: file written)
 
 - grep-broken-pipe-in-run-command (lib/run-command.js, shish): a run_command whose script has a pipeline ending in a reader that exits early prints "grep: write error: Broken pipe" at `<string>:1:293` into the tool result (seen in a physical-modelling session, 2026-12-10, in the request body shown by the net pane); a child that gets SIGPIPE normally dies silently, so the children probably start with SIGPIPE ignored (inherited from qjsm or set by shish), and grep reports EPIPE instead. the model reads the line as a failure of its command.
 

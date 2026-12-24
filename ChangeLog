@@ -1,5 +1,11 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: piped-prompt-syscallerror did not show with stdin piped and
+	stdout on a terminal either.
+
+	* TODO.md: The web routing table, Raw view backlog and Diff colour are
+	there already.
+
 	* lib/tui/quips.js, lib/config.js: New setting quips; off shows the
 	plain phase instead of a line about it.
 	* tests/test-slot-quip.js, tests/own-config.js, README.md: The above.

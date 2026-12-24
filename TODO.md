@@ -52,8 +52,7 @@ fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
 UI and readout batch (2026-12-24, ahead of the batch below; no user, no eyes; one commit each, installed, pushed):
-- [ ] **In progress**: U10 web gaps: MODEL ROUTING sidebar mock, Raw view backlog, Diff colour.
-- [ ] U11 `piped-prompt-syscallerror`: read the code path; U12 test that `/help`, README and the commands agree.
+- [ ] **In progress**: U12 test that `/help`, README and the commands agree.
 Left out: C6, R3, W-checks, T1-T6 (eyes, a real terminal or browser), H4, H5, Y4, UX rework (your decision), H8 (other
 repository), Designators step 4 (which rows: your call).
 
@@ -136,7 +135,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   `lib/agent/edit-check.js` (tune `MAX_INSERT_LINES`, 40 is a guess). Every failure becomes a `BUGS` entry.
 - [ ] **W-checks** (H, S): W1 live activity stream, W4 spinner and quips, W5 installable console and token login (cookie across
   browser restarts, new release replaces the cached shell); the W-net panes; S3 fluent progress bar.
-  Web gaps vs the TUI: sidebar MODEL ROUTING is a mock, Raw view has no backlog, pickers/pager/theme editor are TUI only.
+  Web gaps vs the TUI: pickers/pager/theme editor are TUI only.
 
 ## P4. Measured failover and rating work
 
@@ -186,7 +185,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
  scroll while dragging past an edge, "select all" in the context menu, click on a header to focus its
   filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1, H2 rest, H4/H5, H6, H7, H8, W2, W3** net pane scrolling, pinned exploration panels, kitty keyboard, verbose
-  colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), web Diff colour, async-ask queue.
+  colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), async-ask queue.
 - [ ] **Y4** remote prompts in their own pane (ask before building); **UX rework** (`doc/UX-REWORK.md`): per-key breakdown and
   next likely model in the Status pane, token ledger, waste detection, quota calendar; the user answers section 5 first.
 - [ ] **A3 rest** keep or move `harness.mp4` (2.5 MB); decide on `qwen2.5-coder.json`.
