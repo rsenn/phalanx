@@ -185,6 +185,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/clients/ollama-client.js` | `OllamaClient` | `/api/chat` directly on lws; thinking modes (`--think`). |
 | `lib/clients/gemini-client.js` | `GeminiClient` | `generateContent`/`streamGenerateContent`. |
 | `lib/clients/trace-chat.js` | `traceChat` | Wraps a client's `chat` to watch a call it does not own (used by `NetActivity.wrap` for clients without `onPhase`). |
+| `lib/count-arg.js` | `parseCount`, `parseAmount`, `isCount`: every number typed as a command argument goes through them (`64k` = 65536, `M` = 1024 * 1024; decided 2026-12-24). |
 | `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/TOOL-MODES.md`. |
 | `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall` | Tool calls a model wrote as text (`qwen2.5-coder` style) turned into structured ones. |
 
@@ -305,7 +306,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/delegate-check.js` | `checkNote`: cited files of a docs/summary sub-agent that do not exist are appended as a warning. |
 | `lib/match.js`, `lib/paths.js` | Glob matching, `~` expansion. |
 | `lib/run-command.js` | `runCommand`. |
-| `lib/agent/control-socket.js`, `lib/agent/peer.js` | §17. |
+| `lib/agent/control-socket.js`, `lib/agent/peer.js`, `lib/agent/unix-socket.js` | §17. |
 | `lib/agent/prompt-broker.js` | `PromptBroker`: the open approvals/questions by `promptId` (§17 "Async prompts"); `ChatRepl.prompts`. Test: `tests/test-prompt-broker.js`. |
 
 ## 5. `repl.js` anatomy
@@ -1300,6 +1301,16 @@ through `chatRound*`, `runToolLoop`, failover (`providerHook.announce`).
 `ctl.js` is the client; `lib/agent/peer.js` lets one session hand a task to another
 (`findPeers` on the same root, `askPeer`), used by `spawnAgent` and `/delegate`.
 `--worker` makes a session a delegate target.
+
+Sockets (decided 2026-12-24): `control-socket.js` and `peer.js` use `Bun.listen`/`Bun.connect`
+(real Bun, or qjs-lws under qjsm) and import only `node:` modules, so both run on either.
+- A listener binds `PATH~N` and is renamed to `PATH`: the late `stop()` of a closed one unlinks only its own name.
+- Bun takes only part of a large write: all sends go through `outbox` (`lib/agent/unix-socket.js`).
+- A path over 107 bytes is checked there, before lws or Bun see it.
+- qjs-lws writes and closes on a later turn of the loop: `ControlSocket.close()` stops the listener
+  50 ms later, and `restartNow` waits 100 ms before its blocking `exec`. Lines sent in the same tick
+  as `process.exit` are lost under qjsm.
+- `ctl.js` is the same: it runs on either, and writes its output with `writeSync`, so an exit right after loses nothing.
 
 ### Optional delegation (2026-12-15)
 

@@ -1,5 +1,38 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/control-socket.js, lib/agent/peer.js: Use Bun.listen
+	and Bun.connect instead of the sockets module, and node: modules
+	only, so both run on Bun and on qjsm with qjs-lws.
+	(unixAddr): Removed.
+	(ControlSocket.close): Stop the listener 50 ms later; qjs-lws
+	dropped the last lines otherwise.
+	(ControlSocket.start): Bind PATH~N and rename it to PATH, so a
+	late stop() cannot remove the next socket's file.
+	(parentPid): Is process.ppid.
+	* lib/agent/unix-socket.js (checkUnixPath, outbox, lineReader):
+	New; Bun takes only part of a large write.
+	* lib/session/restart.js (restartNow): Wait 100 ms before exec, so
+	clients of the control socket see the connection close.
+	* ctl.js: Ported too; node: modules only, output through
+	writeSync.
+	* tests/test-ctl.js: New.
+	* tests/test-unix-socket.js: New.
+	* tests/test-ping.js: Use Bun.connect.
+	* ctl.js (match): -s NAME works with a session published without
+	a model; it exited silently.
+	* doc/ARCHITECTURE.md (Control socket): The above.
+
+	* lib/count-arg.js (parseCount, parseAmount, isCount): New; `k'
+	(1024) and `M' units.
+	* lib/project/brief-spec.js, lib/commands/gateway.js, bg.js,
+	view.js, session.js, run-line.js, model-explore.js,
+	lib/tui/prompt-queue.js, session-browser.js,
+	lib/failover/handoff.js, lib/agent/limits.js, lib/config.js: Every
+	number given to a command takes them.
+	* tests/test-count-arg.js: New.
+	* lib/commands/help-detail.js, README.md, doc/ARCHITECTURE.md: Say
+	so.
+
 	* lib/look.js (logLine): New; pane lines show tool names in their
 	colour, a tool call's JSON in one grey, numbers and model names.
 	(highlight): No digits inside words; model names get MODEL.

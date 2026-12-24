@@ -1208,6 +1208,9 @@ sv restart phalanxd                             # after a change under web/
 
 ## REPL commands
 
+A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: `/brief explore max-chars=64k`,
+`/budget 200k`, `/limits set readBytes 128k`.
+
 - `/undo` - restore every file the model changed while handling the last prompt
 - `/diff` - `git diff` of the project
 - `/each <cmd> :: <task>` - run `<task>` once per output line of `<cmd>` (`{}` = the item), each in a fresh conversation

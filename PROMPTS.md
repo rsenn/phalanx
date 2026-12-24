@@ -1842,3 +1842,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 13:40 - Roman Senn
 
 > commit and push
+
+## 2026-12-24 14:00 - Roman Senn
+
+> UNIX sockets in lib/agent/control-socket.js   lib/agent/peer.js are still implemented which qjs-modules 'sockets' module ... please port it to the Bun API for UNIX sockets.. test it with Bun and with qjsm+qjs-lws
+
+## 2026-12-24 14:35 - Roman Senn
+
+> all numeric arguments of commands like ```/brief explore preload=0 max-chars=65536```   should also support k, M units (e.g. max-chars=64k)
+
+## 2026-12-24 15:40 - Roman Senn
+
+> migrate ctl.js too!
+
+## 2026-12-24 16:00 - Roman Senn
+
+> commit and push
