@@ -774,7 +774,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `quota`, `limits` and `limited`, and an explored count to `/gateway
   providers`. A model that looks better than the running one (stronger tier,
   or the same tier and twice as fast) is offered as a **takeover**: the
-  running model pauses at its next step, the candidate gets a compacted
+  running model and its sub-agents pause at their next step, the candidate gets a compacted
   handoff of the task and says what it would do next, and you are asked
   whether to switch (the context is kept). `--no-takeover` only logs it. `--done-tool` offers the model a `done` tool that ends the turn with a summary.
 - Delegation: unless `--no-delegate` or `/delegate off`, the primary model's

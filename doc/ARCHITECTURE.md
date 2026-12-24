@@ -1091,7 +1091,7 @@ sweep so a sweep can find models outside the list.
   `/standby`. Used by failover step 5 and as a sub-agent model.
 - **Takeover** (`considerTakeover`, `lib/failover/takeover.js`): when `explored()` finds a
   tool-capable model that `betterReason` calls better (stronger tier, or
-  ≥2× faster) *while a request runs*, the running model pauses at its next step
+  ≥2× faster) *while a request runs*, the running model and its sub-agents pause at their next step (`holdAtStep`)
   (`takeoverHook.hold`), the candidate gets a compacted handoff, says what it
   would do (`stepText`), the user is asked (`repl.choose`), then the model is
   switched. `--no-takeover` disables; declined models are not proposed for 30 min.

@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/takeover.js (holdAtStep), lib/boot/state.js: A takeover
+	check holds the sub-agents too, not only the main conversation.
+	* tests/test-takeover-hold.js, README.md, doc/ARCHITECTURE.md: The
+	above.
+
 	* lib/agent/state.js (delegationApplies), delegate-candidates.js: A
 	Gemini session may delegate to listed text models.
 	* tests/test-delegate-gemini.js: New.

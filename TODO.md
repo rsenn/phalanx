@@ -58,7 +58,7 @@ repository), Designators step 4 (which rows: your call).
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-9. [ ] I4, I6, where the design is settled.
+9. [ ] I4 rest (abort an expensive request at a takeover: needs a rule for "expensive"), I6 (needs live runs): your call.
 10. [ ] Tandem steps 4 and 5 with fake clients.
 11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
 12. [ ] Live checks drivable through tmux and `phalanx-ctl` with local Ollama: R1, Y10, Y14 `/queue list`.
@@ -151,7 +151,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P5. Long sessions and quality
 
-- [ ] **I4 / I5 / I6** (H, M) takeover aborts an expensive in-flight request and holds sub-agents; handoff-aware prompt budget for
+- [ ] **I4 / I5 / I6** (H, M) takeover aborts an expensive in-flight request; handoff-aware prompt budget for
   duck; periodic tool-use reminder, "already shown" set, cached directory reads.
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) 41M prompt tokens/24 h at 71% cached.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
