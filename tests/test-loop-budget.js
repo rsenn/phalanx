@@ -84,6 +84,6 @@ check('40 extends to 48 only', shouldExtendBudget({ rounds: 39, maxRounds: 40, r
 /* texts */
 check('waste line', wasteLine(3) === 'waste: 3 consecutive turns with no new information (repeated or failed calls)');
 const stop = o => stopLine({ round: 3, maxRounds: 40, repeatRounds: 0, maxRepeat: 2, staleRounds: 0, stalled: false, ...o });
-check('stopLine waste', stop({ wasted: true }).startsWith('stopped: loop waste: 3 rounds with no new information') && !stop({ wasted: true }).includes('--max-rounds'));
+check('stopLine waste', stop({ wasted: true }).startsWith('stopped: loop waste: 3 rounds with no new information') && !stop({ wasted: true }).includes('/limits'));
 
 console.log('test-loop-budget: ok');

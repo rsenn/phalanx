@@ -1797,3 +1797,17 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > [screenshot: three `/gateway login` attempts failing: "no response after 10s - connection appears dead", "the browser at 127.0.0.1:9222 cannot be asked (no answer from http://127.0.0.1:9222)"]
 > please check why /gateway login is not working.. a chrome with CDP port 9222 is started, and freellmapi gateway page is open
+
+## 2026-12-24 09:12 - Roman Senn
+
+> [screenshot of `/delegate`: every candidate is an `ollama:` model while the session's provider is freellm; the panel says "candidates are found on the gateway"]
+> well, candidates are found on the --provider ollama, not freelllm....  can we make that the ollama models are listed by some command? and then that command should be hinted add in the /delegate long help
+
+## 2026-12-24 09:36 - Roman Senn
+
+> [context export of a phalanx session surveying ~391 projects in physical-modelling]
+> read that context export.. then you get the idea what our goal is
+
+## 2026-12-24 09:40 - Roman Senn
+
+> go ahead with all 4, then do the tests, then reinstall and commit and push

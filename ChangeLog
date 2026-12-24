@@ -1,5 +1,31 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/delegate-locks.js (take, lockPath), tool-loop.js,
+	spawn-agent.js: A sub-agent locks a file when it writes it; agents
+	that only read a shared list run side by side.
+	* lib/agent/loop-control.js (createBoundedInterceptor): The /tmp
+	guard reads each path, so the session scratchpad is accepted.
+	(stopLine): Advise /limits set, not --max-rounds.
+	* lib/agent/delegate-candidates.js (onlyLocal): New; a local model
+	goes to Ollama also while the gateway does not answer.
+	* lib/failover/handoff.js (cleanSummary, writtenFiles): New; a
+	compaction keeps the finished summary only and adds the files that
+	tool results show as written.
+	* lib/agent/tool-requests.js (spawn_agent): Say to start independent
+	agents in one reply.
+	* tests/test-harness-survey.js: New.  test-delegate-locks.js,
+	test-loop-control.js, test-loop-budget.js: The above.
+	* doc/ARCHITECTURE.md, README.md: The locks.
+
+	* lib/commands/project.js (cmdDelegate): /delegate models lists the
+	local Ollama models; candidates that run there show as ollama/NAME,
+	and the footer no longer says they are all found on the gateway.
+	* lib/agent/delegate-candidates.js (shownDelegate): New.
+	* lib/commands/help-detail.js, help-text.js,
+	lib/tui/complete-args.js: /delegate models.
+	* tests/test-delegate-shown.js: New.
+	* README.md: The above.
+
 	* lib/project/brief-spec.js (parseBrief), lib/commands/view.js
 	(cmdTriad), lib/failover/handoff.js (handoffNow),
 	lib/commands/model-explore.js (modelExplore),

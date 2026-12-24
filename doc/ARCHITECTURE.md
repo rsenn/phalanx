@@ -299,7 +299,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/skills.js` | `/skill`: instruction files loaded into the conversation; `skillNotes` (system-prompt list) and `loadSkillResult` (the `load_skill` tool). |
 | `lib/agent/agent.js` | `Agent`: the per-conversation state moved out of `main()` so far (J1 step 3, `doc/J1-STATE.md`); `main()` holds one `agent`. |
 | `lib/session/about-rows.js` | `aboutRows`: the rows of the banner and `/about`. |
-| `lib/agent/delegate-locks.js` | `DelegateLocks`: the files a running write-capable sub-agent owns; a second claim on them is refused. |
+| `lib/agent/delegate-locks.js` | `DelegateLocks`: a sub-agent owns a file from its first write until it ends, another one's write is refused. Reading takes no lock; `run_command` writes are not seen. |
 | `lib/rel-path.js` | `relPaths(text)`: absolute paths under the session directory shown relative (display only; root set in `retargetHarness`). Used by tool lines, tool panels and the status pane; never on read_file content or raw views. |
 | `lib/agent/background-agents.js` | `BackgroundAgents`: `spawn_agent` with `background: true`; `runToolLoop` hands the results over as a user message (`deliverBackground`), `/agents [list [running|done|failed]|show ID]` reads them; it is in `INSTANT` (repl.js), so it never waits for the model or the queue. |
 | `lib/agent/delegate-check.js` | `checkNote`: cited files of a docs/summary sub-agent that do not exist are appended as a warning. |

@@ -787,10 +787,12 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   mean time and your votes (`/delegate good|bad` rates the last run). One
   lucky run does not win (a prior), an untried model gets tried now and then,
   and a model that fails three times in a row for a kind is left out of it
-  for a day. `/delegate` shows the ranking per kind and the memory.
+  for a day. `/delegate` shows the ranking per kind and the memory,
+  `/delegate models` lists the local Ollama models (`/delegate add
+  ollama/NAME` adds one, also on a gateway session).
   `background: true` starts the sub-agent without waiting: its result comes
-  back as a message (`/agents` lists them, `/agents show agent-N` prints one's task and result; it runs at once, even while the model works), two write jobs never get the
-  same files, and the notes of a docs or summary run are checked for cited
+  back as a message (`/agents` lists them, `/agents show agent-N` prints one's task and result; it runs at once, even while the model works), two sub-agents never write the
+  same file, and the notes of a docs or summary run are checked for cited
   files that do not exist.
 
   **Background shells.** `run_command` with `background: true` returns a shell id (`bg-3`) at once; the job goes through the
