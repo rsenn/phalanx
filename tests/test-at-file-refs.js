@@ -1,8 +1,10 @@
 /* Test explicit @<file> attachment handling */
 import { extractFileRefs, formatFileRefs, attachFiles, attachLimits } from '../lib/project/file-refs.js';
 import { namedFiles } from '../lib/agent/attach-files.js';
+import { setSetting } from '../lib/config.js';
 import { FileExchange } from '../lib/project/file-exchange.js';
-import { writeFileSync, rmSync } from 'fs';
+import { mkdirSync, writeFileSync, rmSync } from 'fs';
+import process from 'node:process';
 
 const check = (what, ok, actual) => {
   if(!ok) throw new Error(`FAIL: ${what}\n  got: ${actual}`);
@@ -123,3 +125,32 @@ r = extractFileRefs('look @./lib/paths.js over', root);
 check('@./lib/paths.js still attaches', r.files.some(f => f.path.endsWith('lib/paths.js')), r.files);
 
 console.log('\nAll tests passed!');
+
+/* outside the root: only under a directory of attachRoots, and only with @ */
+{
+  const dir = `${process.env.TMPDIR ?? '/tmp'}/at-outside-${Date.now()}`;
+  const note = `${dir}/other/note.md`;
+  for(const d of ['proj', 'other', 'config']) mkdirSync(`${dir}/${d}`, { recursive: true });
+  writeFileSync(note, 'outside text\n');
+  const saved = [process.env.XDG_CONFIG_HOME, process.env.HOME];
+  process.env.XDG_CONFIG_HOME = `${dir}/config`;
+
+  let r = extractFileRefs(`see @${note}`, `${dir}/proj`);
+  check('refused without attachRoots, and says how', !r.files.length && /attachRoots/.test(r.missing[0]), r.missing);
+  check('attachRoots is a setting', setSetting('attachRoots', `${dir}/nowhere:${dir}/other`) === null);
+  r = extractFileRefs(`see @${note}, please`, `${dir}/proj`);
+  check('@/abs/file under it is attached', r.files.length === 1 && r.files[0].path === note && r.files[0].content === 'outside text\n' && !r.missing.length, JSON.stringify(r));
+  r = extractFileRefs(`the log says ${note} failed`, `${dir}/proj`);
+  check('without @ it is not', !r.files.length, JSON.stringify(r.files));
+  r = extractFileRefs(`see @${dir}/other/../proj-x/a.md`, `${dir}/proj`);
+  check('.. is refused', !r.files.length && r.missing.length === 1, r.missing);
+  process.env.HOME = `${dir}/other`;
+  r = extractFileRefs('see @~/note.md', `${dir}/proj`);
+  check('@~/file', r.files.length === 1 && r.files[0].path === note, JSON.stringify(r));
+  writeFileSync(`${dir}/proj/in.md`, 'in\n');
+  r = extractFileRefs(`see @${dir}/proj/in.md`, `${dir}/proj`);
+  check('an absolute path inside the root is its relative name', r.files.length === 1 && r.files[0].path === 'in.md', JSON.stringify(r));
+
+  [process.env.XDG_CONFIG_HOME, process.env.HOME] = [saved[0] ?? `${saved[1]}/.config`, saved[1]];
+  rmSync(dir, { recursive: true, force: true });
+}

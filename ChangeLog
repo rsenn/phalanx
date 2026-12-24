@@ -1,5 +1,12 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/file-refs.js (extractFileRefs): @/path and @~/path
+	attach a file outside the project root when it is under a directory
+	of the new attachRoots setting; an absolute path inside the root
+	works too.
+	* lib/config.js (SETTINGS): attachRoots.
+	* tests/test-at-file-refs.js, README.md: The above.
+
 	* lib/failover/continuation.js (discardNote): New.
 	* lib/agent/chat-round.js (chatRound): Say that the printed partial
 	reply is dropped before a retry after a server error frame.

@@ -1055,7 +1055,8 @@ edits you spelled out, with less schema in every request.
 `/cd DIR` changes the project directory the model works in mid-session
 (`~`, `~user`, quotes, and `-` for the previous directory; Tab completes
 directories, also below `~/` and absolute paths) -
-file references and writes are resolved against it, `run_command` runs with
+file references and writes are resolved against it (a file outside it is attached only when named `@/path` or
+`@~/path` and under a directory of `/config set attachRoots ~/notes:/srv/specs`), `run_command` runs with
 it as its working directory, and the project scan (if any) is redone on the
 next prompt. It's the in-session equivalent of `--root`:
 
