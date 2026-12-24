@@ -68,6 +68,8 @@ matched as `modelGlobRe` does (case matters).
 `/model key:ID` stays. `key:PROVIDER#ID`, `key:PROVIDER#ID/MASK` and `key:PROVIDER/MASK` (every key of it) restrict a
 key to the models the mask names; `parseKeyScope` reads the syntax, `resolveKeyScope` reads it against the gateway.
 
+`/route MODEL` and the `/tandem` roles take `provider/model` the same way (`resolvePin`, `pinContext`).
+
 ## Build order
 
 1. `lib/gateway/designator.js` (pure): `parseDesignator`, `matchesRow`, `allowsMask`, `modelsOf`, `providersOf`; test.

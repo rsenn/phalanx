@@ -1870,3 +1870,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 18:05 - Roman Senn
 
 > thorougly investigate and assess triage/cache data  in a broad context... the data of all time...  protocol me all coding sessions , the successful ones but also those that had problems.. maybe triage.js alone isn't enough (use broader context, isolate start and end of bounded tasks)... we also want to look for things we previously haven't thought of or which the data doesn't state directly but can be inferred from it..... write a thorough doc/session-analysis.md ... then from this and all other knowledge we have recorded we make plans on 3 layers: model weakness mitigations,  better controllability (in the  broadest sense.. despite specific gaps), and displaying yet more useful and realtime+learned information/statistics...
+
+## 2026-12-24 18:10 - Roman Senn
+
+> do all pending and bug/todo tasks concerning the UI or readouts... without requiring my intervention..
+> coordinate with the other session in phalanx so you don't conflict...
+> after each done task, re-install, run tests, smoke test, then commit and push

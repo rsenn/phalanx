@@ -1,5 +1,6 @@
 /* test-tandem.js: roles of a tandem or triad, the one-worker rule, the bounded prompt (lib/agent/tandem.js, bounded-prompt.js). */
-import { parseRoles, tandemShape, claudeRef } from '../lib/agent/tandem.js';
+import { parseRoles, resolveRoles, tandemShape, claudeRef } from '../lib/agent/tandem.js';
+import { pinContext, resolvePin } from '../lib/gateway/designator.js';
 import { extractJson, validateBoundedPrompt, parseBoundedPrompt, renderBoundedPrompt } from '../lib/agent/bounded-prompt.js';
 
 const check = (what, ok) => {
@@ -41,5 +42,14 @@ const p = parseBoundedPrompt(reply, { exists });
 check('parse ok', p.ok);
 const text = renderBoundedPrompt(p.spec);
 check('render names the gate, files and cap', text.includes('qjsm tests/test-a.js') && text.includes('lib/a.js') && text.includes('TOKEN CAP: 50000'));
+
+const ctx = pinContext(new Map([['qwen3', { platforms: ['kilo'] }], ['nvidia/x', { platforms: ['nvidia'] }], ['m2', { platforms: ['groq'] }]]), ['listed/only']);
+check('pinContext knows providers and names', ctx.providers.has('kilo') && ctx.isModel('listed/only') && ctx.isModel('qwen3') && ctx.platformsOf('m2')[0] === 'groq');
+let r = resolveRoles({ worker: 'kilo/qwen3', supervisor: 'claude:phalanx', architect: null }, ctx);
+check('a role drops its served provider', r.roles.worker === 'qwen3' && r.roles.supervisor === 'claude:phalanx' && r.roles.architect === null);
+check('a role on the wrong provider is refused', /worker: qwen3 is not served by groq/.test(resolveRoles({ worker: 'groq/qwen3' }, ctx).error));
+check('a slashed model name stays whole', resolveRoles({ worker: 'nvidia/x' }, ctx).roles.worker === 'nvidia/x');
+check('without a gateway nothing changes', resolveRoles({ worker: 'kilo/qwen3' }, pinContext(undefined)).roles.worker === 'kilo/qwen3');
+check('/route takes the same pin, auto routes stay', resolvePin('kilo/qwen3', ctx).model === 'qwen3' && resolvePin('auto:smart', ctx).model === 'auto:smart');
 
 console.log('test-tandem: ok');

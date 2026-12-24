@@ -50,9 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
-5. [ ] **In progress**: S2 rest: the shell AST visitor's `rm` guard.
-6. [ ] Designators: `/route`, `/tandem` roles on the parser; step 4 `provider/model` text.
-7. [ ] Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
+7. [ ] **In progress**: Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
 8. [ ] Pager rest, session browser mouse/delete/rename, keyboard drift test, H1 net pane scrolling.
 9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
 10. [ ] Tandem steps 4 and 5 with fake clients.
@@ -82,7 +80,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
 - [ ] **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-3 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 4 architect reads critiques and writes bounded prompts (replace the report-only `architect-client`), 5 hallucination check, 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
-- [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). Next: move `/route`, `/tandem` roles onto the parser (same tests), 4 `provider/model` text in events, status and turn rows.
+- [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). `/route` and `/tandem` done. Step 4 open: `routedVia` in status and net panes is already `provider/model`; say which events and turn rows should change too.
 - [ ] **Y-supervisor / Z-triad** (H, M): both landed and default off; one live run each (`--supervisor MODEL`, `/triad watch`),
   record what they cost per turn.
 - [ ] **Landed 2026-12-22, one look in a real session each** (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7
@@ -181,6 +179,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   (`BUILD_QJS_LWS`), a cross build, a machine without quickjs untested; a self-contained `CLAUDE.md` is the user's decision.
 - [ ] **S1 rest** read `~/.cache/phalanx/shish-gaps.jsonl` after a few days; **S2 shell AST** a live `shell_execute_harness`
   turn under `--shell-ui`; the visitor only blocks `rm -r /` and `/*`.
+  Skipped in the batch of 2026-12-24: the guard is `src/harness/harness_run.c` in the shish repository, and what
+  else it blocks is your decision (`~`, `$HOME`, the project root, `/usr`, `/etc`?).
 - [ ] **K1-K4** (H) bridge work, only when chat-bridge resumes.
 - [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/ARCHITECTURE.md` true; a new slash command touches the six places of
   section 16; update this file when a task closes.

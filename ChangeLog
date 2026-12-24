@@ -1,5 +1,12 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/designator.js (pinContext): New.
+	* lib/commands/routing.js (cmdRoute), lib/agent/tandem.js
+	(resolveRoles), lib/commands/view.js (cmdTandem): Take
+	PROVIDER/MODEL as /model does.
+	* lib/commands/model.js: Use pinContext.
+	* tests/test-tandem.js, doc/DESIGNATORS.md: The above.
+
 	* lib/project/file-refs.js (extractFileRefs): @/path and @~/path
 	attach a file outside the project root when it is under a directory
 	of the new attachRoots setting; an absolute path inside the root
