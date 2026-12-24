@@ -23,7 +23,8 @@ const view = (calls, more = {}) => ({ round: 0, maxRounds: 9, calls, tokens: 10,
 
 /* the checks that need no model */
 check('AMEND is a decision', parseDecision('AMEND: also fix b.js').action === 'amend');
-let w = makeWatch({ spec: { goal: 'g', files: ['a.js'], create: ['b.js'], tokenCap: 100 } });
+let w = makeWatch({ spec: { goal: 'g', files: ['a.js'], create: ['b.js'], tokenCap: 100 }, minCap: 0 });
+check('a cap too small for one request is raised', JSON.stringify(await makeWatch({ spec: { tokenCap: 1000 } }).round(view([], { tokens: 50000 }))) === '{}');
 check('a write in scope runs', w.guard({ name: 'write_file', args: { path: './a.js' } }) === null && w.guard({ name: 'write_file', args: { path: 'b.js' } }) === null);
 check('a write outside is refused', /outside this task/.test(w.guard({ name: 'edit_file', args: { path: 'c.js' } })));
 check('a read outside is not', w.guard({ name: 'read_file', args: { path: 'c.js' } }) === null);
@@ -41,6 +42,8 @@ check('asked every round', reviewer.asked.length === 7 && reviewer.asked[6].incl
 check('nudge after round four', got[4].steer === '[reviewer] read b.js');
 check('amend is recorded and repeated to the reviewer', /amended: keep the API/.test(got[5].steer) && w.amendments.length === 1 && reviewer.asked[6].includes('AMENDED: keep the API'));
 check('interrupt stops the run', got[6].stop === 'guessing' && w.stop === 'guessing');
+w = makeWatch({ reviewer: answers(['NUDGE: same', 'NUDGE: same']) });
+check('the same steer is not repeated', !!(await w.round(view([]))).steer && !(await w.round(view([]))).steer);
 check('the last steer is shown', watchPrompt({ lastSteer: 'read b.js' }).includes('YOUR LAST STEER: read b.js'));
 
 /* a hung reviewer does not hold the worker */

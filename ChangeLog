@@ -1,5 +1,12 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tandem-run.js (tandemRun): The harness runs the gate; a
+	live run had the right fix and no way to prove it.
+	* lib/agent/watch.js (makeWatch), tandem-loop.js (planPrompt): A token
+	cap below 100000 is raised, and a steer is not repeated.
+	* lib/agent/critique.js (gateResult): A declined gate did not pass.
+	* tests/test-watch.js, test-critique.js, doc/TANDEM-TRIAD.md: The above.
+
 	* lib/agent/tandem-run.js (tandemRun): Give the planner 300 s, not the
 	reviewer's 20 s that cut off a local model.
 	* lib/agent/supervisor-client.js (ask), tandem-loop.js (runTandem):

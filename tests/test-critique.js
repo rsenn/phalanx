@@ -63,3 +63,9 @@ check('turn row has promptId', tr.promptId === 'p1' && turnRow({ facts: createTu
   console.log(String(e.message ?? e));
   exit(1);
 });
+
+{
+  const { gateResult } = await import('../lib/agent/critique.js');
+  const ran = out => gateResult([{ role: 'assistant', toolCalls: [{ id: 'g', name: 'run_command', args: { command: 'make t' } }] }, { role: 'tool', toolCallId: 'g', content: out }], 0, 'make t');
+  if(ran('(declined by the user - nothing was run)') !== false || ran('(exit 0)') !== true || ran('(exit 2)') !== false) throw new Error('test-critique: a declined gate is not a pass');
+}
