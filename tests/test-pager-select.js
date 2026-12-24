@@ -37,9 +37,12 @@ check('invalid regex does not crash', pi.isOpen && Array.isArray(pi.visible));
 pi.close();
 /* a click on a column header focuses its filter */
 const pc = new Pager({ title: 'c', text: ['Name      Size', 'aaa       1', 'bbb       2'].join('\n'), out: std.out, select: { ids: ['a', 'b'], columns: ['Name', 'Size'], actions: {}, onAction: () => {} } }).open();
+/* drawn behind a 5-cell gutter: Name starts at column 6, Size at column 16 */
 pc.mouse('\x1b[<0;12;2M');
+check('click past the first title, before the second', pc.focus === 0);
+pc.mouse('\x1b[<0;16;2M');
 check('click on the second title', pc.focus === 1);
-pc.mouse('\x1b[<0;3;2M');
+pc.mouse('\x1b[<0;7;2M');
 check('click on the first', pc.focus === 0);
 pc.mouse('\x1b[<0;3;4M');
 check('a click on a row leaves the header', pc.focus === null && pc.cursor === 1);

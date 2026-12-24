@@ -22,4 +22,11 @@ check('a made-up file', got.length === 1 && got[0].includes('lib/helpers.js'), g
 got = unbacked({ report: 'See other/y.js.', messages: run('grep', { pattern: 'x' }, 'other/y.js:1: x'), spec: {}, exists });
 check('a file a call returned is backed', !got.length, got);
 
+got = unbacked({ report: 'Needs Node.js to run.', messages: edited, spec, exists });
+check('a product name is no file', !got.length, got);
+got = unbacked({ report: 'Fixed it.', messages: run('run_command', { command: "sed -i s/a/b/ lib/x.js" }, '(exit 0)'), spec, exists });
+check('a command may have written', !got.length, got);
+got = unbacked({ report: 'Fixed it.', messages: run('run_command', { command: 'make test' }, '(exit 0)'), spec: { ...spec, gate: 'make test' }, exists });
+check('the gate run is not a write', got.length === 1, got);
+
 console.log('test-hallucination: ok');

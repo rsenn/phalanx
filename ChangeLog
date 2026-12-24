@@ -1,5 +1,12 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/pager.js (#focusAt): A header click counts the gutter; it hit
+	the next column.
+	* lib/agent/hallucination.js (unbacked): Node.js is no file; a
+	command of the worker may have written.
+	* lib/agent/tandem-run.js (tandemRun): The role block clears when a run
+	throws too.
+
 	* lib/agent/hallucination.js (unbacked): New; checks a worker's report
 	against its round log.
 	* lib/agent/tandem-loop.js (runTandem): The findings go to the planner
