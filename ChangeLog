@@ -1,5 +1,10 @@
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/index.js (commands): /usage history [DAYS] prints the
+	sums of earlier sessions; /usage took the line before.
+	* tests/test-commands-registry.js: The above.
+	* BUGS: usage-history-unreachable is fixed, removed.
+
 	* lib/agent/control-socket.js, peer.js, ctl.js: drain handlers
 	return nothing; qjs-lws closed the connection on a result, and the
 	line queued after a large one was lost.

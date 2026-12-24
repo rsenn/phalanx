@@ -44,7 +44,27 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
-- [in progress] Survey: running in tmux session `survey` since 2026-12-24 13:25. See `HANDOFF.md`.
+- [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
+  2026-12-24 18:15). Needs the user: restart or drop it.
+
+Batch of 2026-12-24 (every task that needs no user, quota, eyes or other repository). One commit each, in this
+order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
+
+2. [ ] **In progress**: P9 history docs `doc/COMMANDS-PLAN.md`, `doc/MIGRATION-ROADMAP.md`.
+3. [ ] improve-48 `OpenAIError.partial`.
+4. [ ] I1 rest: absolute paths under an extra root.
+5. [ ] S2 rest: the shell AST visitor's `rm` guard.
+6. [ ] Designators: `/route`, `/tandem` roles on the parser; step 4 `provider/model` text.
+7. [ ] Y11 rest: emulated tool round test, `/model` modality filter, `/attach PATH`.
+8. [ ] Pager rest, session browser mouse/delete/rename, keyboard drift test, H1 net pane scrolling.
+9. [ ] I4, I6, J5 Gemini delegation, where the design is settled.
+10. [ ] Tandem steps 4 and 5 with fake clients.
+11. [ ] Split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
+12. [ ] Live checks drivable through tmux and `phalanx-ctl` with local Ollama: R1, Y10, Y14 `/queue list`.
+
+Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (user decisions); Y13, Y1, F probes,
+B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed
+time); K, I5, H7, W2, W3 (other repositories).
 
 ## Checks and install
 

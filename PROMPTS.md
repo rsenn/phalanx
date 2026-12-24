@@ -1862,3 +1862,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-24 18:00 - Roman Senn
 
 > yes, commit and push
+
+## 2026-12-24 18:10 - Roman Senn
+
+> do all the remaining tasks from TODO.md (those that dont require interactivity).. write a unittest, do smoke test, re-install, commit and push after every task

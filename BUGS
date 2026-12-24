@@ -2,10 +2,6 @@
 
     note: stalls of 1.4 to 1.8 s in phase idle with no timed section (real lag.jsonl, 2026-11-26, four of them in the last hour) are not explained; writeQuota rows of up to 1.2 s are mostly the disk (25 ms of work measured), only the re-read of quota.json is gone; restart a session, read /events lag or ~/.cache/phalanx/lag.jsonl, record perf (perf record -g -p PID) while one happens
 
-- usage-history-unreachable (lib/commands/index.js): `/usage history [DAYS]` never reaches cmdUsageHistory, the `usage` entry matches first and cmdUsage has no history case, so it prints the key quota view (or "no key data") instead of the sums of earlier sessions. test-commands-registry asserts this order.
-
-    qjsm repl.js --provider ollama   (then: /usage history)
-
 - stream-dropped-in-long-reasoning (../../lib/lws/protocols.js:528): a streamed qwen-3.8-27b request over cerebras ended with "error: dropped" (onClientHttpDropProtocol) after 18 s of reasoning, 347 KB, while the loop was blocked 400 ms per chunk (see the lag fix in rawcolor.js); whether the blocked loop (no lws service for hundreds of ms) or the server dropped the connection is not known, seen once in a screenshot of the cerebras session on 2026-11-26.
 
     note: send a prompt that makes the model reason for more than 15 s through --provider cerebras, watch /events lag and the end of the turn; compare with the colouring fix in place
