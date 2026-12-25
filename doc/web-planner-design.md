@@ -189,7 +189,7 @@ Built and uncommitted there, not checked here. Live sites as reported:
 |---|---|---|---|
 | deepseek, gemini | yes | yes | yes |
 | chatgpt, mistral | yes | yes | no |
-| qwen | yes | no | no (sidebar entries have no address) |
+| qwen | yes | yes | no (sidebar entries have no address) |
 | kimi, duck, deepai | untested | | |
 
 Pin is tested on the fake site only. **Before phalanx can use it**: the installed `/usr/local/bin/chat-bridge` is the
@@ -206,6 +206,15 @@ That API has no call to list conversations, so listing stays `/v1/chats`. The ca
 URL and the sidebar); a phalanx session saves the id and its own messages. Items (`/items`) come from turns the
 bridge typed or read. Pin is `metadata.pinned` `"true"`/`"false"`; POST refuses items. **[P]** delete drops the cached record only, not the chat on the site. Handed to `qjs-lws-2`,
 after the filter.
+
+**Hand-made chats** (added in chat-bridge 2026-12-25, uncommitted there, not checked here):
+
+- `GET /v1/conversations/{id}[/items]` takes `conv_…`, `cb-…` or the site's own chat id (unrecorded: add `?model=`)
+- `POST /v1/conversations` with `metadata.url` takes a chat on by its address
+- items are read from the page, hand-typed turns included, unless `after` is given; `x-chat-bridge-warning` if
+  incomplete or from the cache
+- to continue: send the items as messages plus the new turn, with `x-chat-bridge-chat`
+- reading is slow (200 s for 54 deepseek turns): phalanx needs a 300 s timeout for it
 
 ### Sidebar support per site [D need]
 
