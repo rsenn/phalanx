@@ -12,7 +12,7 @@ check('TAB after 3 cells reaches the stop', expandTabs('abc\tx') === 'abc     x'
 check('an escape sequence has no width', expandTabs('\x1b[32m+\tx') === '\x1b[32m+       x');
 check('two TABs', expandTabs('a\t\tb') === 'a               b');
 
-const row = '\x1b[32m+\trepl.js (main), doc/ARCHITECTURE.md: A plain start works in the directory it was launched from\x1b[0m';
+const row = '\x1b[32m+\trepl.js (main), doc/17_ARCHITECTURE.md: A plain start works in the directory it was launched from\x1b[0m';
 const out = clip(row, 49);
 check('no TAB is left', !out.includes('\t'));
 check('the clipped row fits its width', stringWidth(out.replace(/\x1b\[[0-9;]*m/g, '')) <= 49);

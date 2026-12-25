@@ -1,6 +1,6 @@
 #!/usr/bin/env qjsm
 /**
- * turn-stats: what turns.jsonl says per model (the ground truth of finished turns, doc/ARCHITECTURE.md "Turn outcomes").
+ * turn-stats: what turns.jsonl says per model (the ground truth of finished turns, doc/17_ARCHITECTURE.md "Turn outcomes").
  *
  *   qjsm tools/turn-stats.js [--days N] [--since DATE] [--agents] [--json]
  *

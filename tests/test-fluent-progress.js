@@ -20,8 +20,8 @@ ok(e.rate < 1000 && e.rate > 500, `learned ${e.rate}`);
 ok(e.fraction(1) === 0, 'idle after end');
 
 e.begin(2000, 0);
-const line = plain(barLine('brief: ./doc/ARCHITECTURE.md (6/19, 174333 chars -> ~8546)', e, 80, '#4ade80', 1000));
+const line = plain(barLine('brief: ./doc/17_ARCHITECTURE.md (6/19, 174333 chars -> ~8546)', e, 80, '#4ade80', 1000));
 ok(line.length <= 80 && /\d+%/.test(line) && /[█▏▎▍▌▋▊▉]|·/.test(line) && /left|still/.test(line), `line: ${line}`);
-ok(line.startsWith('brief: ./doc/ARCHITECTURE.md'), 'text kept when it fits');
+ok(line.startsWith('brief: ./doc/17_ARCHITECTURE.md'), 'text kept when it fits');
 
 console.log('test-fluent-progress: ok');

@@ -3,7 +3,7 @@
 Status 2026-12-17: recording since this date (`~/.cache/phalanx/turns.jsonl`, 90 days). Code: `lib/agent/turn-record.js`
 (the row), `lib/agent/tool-loop.js` (`runToolLoop` writes it), `lib/session/persist.js` (`appendTurn`, `readTurns`, `logTurn`),
 `lib/session/turn-stats.js` and `tools/turn-stats.js` (the per-model table). The short version of the design is in
-`ARCHITECTURE.md` "Turn outcomes"; this file is the full reference and the plan for using the data. Task: `TODO.md` F8.
+`17_ARCHITECTURE.md` "Turn outcomes"; this file is the full reference and the plan for using the data. Task: `TODO.md` F8.
 
 ## Why
 

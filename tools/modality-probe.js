@@ -1,5 +1,5 @@
 /* modality-probe: caches which gateway models take images and audio in
- * ~/.cache/phalanx/modalities.json (doc/MODALITIES.md). By default it
+ * ~/.cache/phalanx/modalities.json (doc/09_MODALITIES.md). By default it
  * reads the dashboard (needs FREELLMAPI_DASHBOARD_TOKEN); --probe also
  * asks multimodal-looking models with a real request (uses quota).
  *

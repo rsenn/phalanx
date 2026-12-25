@@ -1,14 +1,14 @@
 # phalanx: plan of the open work (2026-11-25)
 
-The pending tasks and unimplemented ideas of all markdown documents (`TODO.md`, `doc/HEALTH-EXPERIMENTS.md`,
-`doc/GATEWAY-PROPOSALS.md`, `doc/ARCHITECTURE.md`, `README.md`, `BUGS`), split
+The pending tasks and unimplemented ideas of all markdown documents (`TODO.md`, `doc/16_HEALTH-EXPERIMENTS.md`,
+`doc/10_GATEWAY-PROPOSALS.md`, `doc/17_ARCHITECTURE.md`, `README.md`, `BUGS`), split
 into coarse tasks. `TODO.md` stays the short list; this file is the working plan: per task the goal, the steps,
 where in the code, how to check it, what it depends on, and a size (S = under an hour, M = a session,
 L = several sessions). Owner: H = this harness, G = the freellmapi gateway, U = the user, Q = the qjs-modules session.
 
 How to check any change: `for t in tests/test-*.js; do qjsm $t >/dev/null 2>&1 || echo FAIL $t; done`,
 `node --expose-internals check-names.cjs repl.js $(find lib -name '*.js')`, and for health work
-`qjsm usage-baseline.js --days 1` against the baseline in `doc/HEALTH-EXPERIMENTS.md`.
+`qjsm usage-baseline.js --days 1` against the baseline in `doc/16_HEALTH-EXPERIMENTS.md`.
 Rules that apply to every task: record a design decision in a doc before building it; every fix has a test and
 removes its `BUGS` entry; update `TODO.md` and the affected docs in the same change; stage files by name;
 no commit trailers; every change gets an entry in `examples/phalanx/ChangeLog` (GNU style, see the repo `CLAUDE.md`).
@@ -37,12 +37,12 @@ Contents
 
 | # | Task | Owner | Size |
 |---|---|---|---|
-| A2 | **Who takes the gateway proposals** (D4 to D8 below, `doc/GATEWAY-PROPOSALS.md`)? Options: the user changes freellmapi, a patch is prepared here against `~/Sources/freellmapi`, or the harness keeps working around them. | U | S |
+| A2 | **Who takes the gateway proposals** (D4 to D8 below, `doc/10_GATEWAY-PROPOSALS.md`)? Options: the user changes freellmapi, a patch is prepared here against `~/Sources/freellmapi`, or the harness keeps working around them. | U | S |
 | A3 | **Delete the strace logs** (`strace.log`, `strace.log.copy.txt`, `strace.log.txt`, 110 MB, untracked or ignored). `harness.mp4` (14 MB) is also in the directory: keep or move out. | U | S |
 | A4 | **Restart the running sessions** (`auto`, `worker-freellm`, `qjs-modules`) so they use the code of Phases 1 to 3: attempt rows, probe budget, rating reliability, exploration order, Tor host. Without it the 4.2 "after" numbers stay the old code. `phalanx-ctl -s NAME restart` after `smoke.sh` passes. | U / H | S |
 | A5 | **Hop line in a terminal.** Look at a real automatic skip once (the line, the colours, a piped run) and say whether the wording is right (`lib/failover/hop-line.js`). | U | S |
 
-## B. Health plan, the rest (`doc/HEALTH-EXPERIMENTS.md`)
+## B. Health plan, the rest (`doc/16_HEALTH-EXPERIMENTS.md`)
 
 Phases 1 to 3 and 4.1/4.3 are built. Left:
 
@@ -62,7 +62,7 @@ success). Today `autoSkipHook` / `/model skip` already drops every model of a pr
 Steps: (1) from `usage.jsonl` list runs with `attempt` >= 2 and their errors; (2) decide per class (exhausted vs
 upstream vs timeout) whether the next model can be chosen without a request (availability says it is limited) or
 whether the pinned model should be dropped for the whole run after the first "All models exhausted";
-(3) write the rule into `ARCHITECTURE.md` section 10 first, then change `chatRound` (`repl.js`), keep
+(3) write the rule into `17_ARCHITECTURE.md` section 10 first, then change `chatRound` (`repl.js`), keep
 `AUTO_SKIPS`; (4) a test on `lib/gateway/skips.js` or a new pure helper (the choice must live in a `lib/` function: `repl.js`
 cannot be imported by a test). Success: failure run length and time to the next success in the baseline fall.
 
@@ -85,7 +85,7 @@ rule. Depends on B3 (shares the headroom definition).
 "584M/2.3G budgeted tokens" vs 876M in `/gateway usage`: find out which tokens `budget.totalUsed` counts (only
 budgeted platforms? only some models?). Steps: read `~/Sources/freellmapi/server/src/routes` for the budget
 endpoint; if kilo has no budget, say so in the bar ("budgeted platforms only") or count all; change `lib/gateway/freellm.js`
-`quotaText` accordingly, with a test; remove the question from `GATEWAY-PROPOSALS.md`.
+`quotaText` accordingly, with a test; remove the question from `10_GATEWAY-PROPOSALS.md`.
 
 **B6. 4.1 leftover: the base `nemotron-3.5-lightning` (S).** Repeat the 400/1500 rerun for the base model when its
 routes are usable (the three variants are done). Script: see the session history (a `buildProbe(12000)` loop with
@@ -95,7 +95,7 @@ routes are usable (the three variants are done). Script: see the session history
 ## C. Live verification (verification debts)
 
 One real session each; the unit tests only cover the helpers. Do these in a live session driven through
-`phalanx-ctl -s NAME` (see the safety rule in `doc/HEALTH-EXPERIMENTS.md`). Each item ends with a line in
+`phalanx-ctl -s NAME` (see the safety rule in `doc/16_HEALTH-EXPERIMENTS.md`). Each item ends with a line in
 `TODO.md` removed and, if it fails, a BUGS entry.
 
 | # | What to run and what to look at | Size |
@@ -267,7 +267,7 @@ Harness side (H) unless marked G.
   `output`, per agent) for a controller such as Claude Code. Depends on J1.
 - **J3. Non-blocking `spawn_agent`. Built 2026-12-09** (`background: true`, `lib/agent/background-agents.js`, `/agents`). Left: a TUI list
   (up/down + Enter opens one), per-agent phase line instead of the shared one.
-- **J4. Claude Code as a provider (L)**, now part of `CLAUDE-SESSIONS.md` (2026-12-25). **Spike done 2026-12-09** (claude 2.1.318, haiku, scratch cwd, ~0.008 USD). Findings:
+- **J4. Claude Code as a provider (L)**, now part of `20_CLAUDE-SESSIONS.md` (2026-12-25). **Spike done 2026-12-09** (claude 2.1.318, haiku, scratch cwd, ~0.008 USD). Findings:
   - One child `claude -p --input-format stream-json --output-format stream-json --verbose` keeps one conversation over several
     JSON user lines on stdin (same `session_id`, turn 2 remembered turn 1); each turn ends with a `{"type":"result"}` line.
   - `--session-id UUID` on the first process and `--resume UUID` on a new one with stream-json works (turn 2 recalled turn 1,
@@ -281,7 +281,7 @@ Harness side (H) unless marked G.
   Next, if wanted: a `ClaudeCodeClient` (pure-model: tools off, phalanx's tools described in the prompt, one long-lived child per
   session, `--session-id` stored in `session.json`). Decision open: pure model, or front-end over Claude's own loop.
 - **J5. Peers and delegation, rest.** N restarts leave N waiting `qjsm` processes (no `execve` in
-  QuickJS: documented in `doc/ARCHITECTURE.md`); a session started before the AF_UNIX fix holds the abstract socket name.
+  QuickJS: documented in `doc/17_ARCHITECTURE.md`); a session started before the AF_UNIX fix holds the abstract socket name.
   Built: cancel of a peer task, the notes check (`delegate-check.js`).
 - **J6. Skills, rest.** Plugin skills (`~/.claude/plugins`) and `allowed-tools` / `argument-hint` are ignored. Built: `load_skill`.
 - **J7. Delegation hygiene. Built 2026-12-09** (`delegate-locks.js`, the brief rule in `DELEGATE_NOTES`).

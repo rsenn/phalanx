@@ -1,6 +1,6 @@
 #!/usr/bin/env qjsm
 /**
- * ledger: what became of each task in turns.jsonl (doc/ARCHITECTURE.md
+ * ledger: what became of each task in turns.jsonl (doc/17_ARCHITECTURE.md
  * "Checked or not, tasks, /ledger").
  *
  *   qjsm tools/ledger.js [--days N] [--since DATE] [--session NAME]

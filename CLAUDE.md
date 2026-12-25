@@ -14,7 +14,7 @@ See `## repl.js size & structure`: new logic goes to `lib/`, `repl.js` stays thi
 `tools/move-function.js` for migrations; update `tools/dest-map.json` with reviewed destinations.
 
 phalanx keeps its own `ChangeLog`, `BUGS` and `TODO.md` in this directory (the root ones do not take its changes),
-and its design in `doc/ARCHITECTURE.md`, the plan in `doc/PLAN.md`.
+and its design in `doc/17_ARCHITECTURE.md`, the plan in `doc/18_PLAN.md`.
 
 ## Comments
 
@@ -88,7 +88,7 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
   with `; `. So the first sentence of a web entry is what the user reads on the phone: say what changed in plain
   words (`Monitor and Raw are one button.`), not file or function names. `web/version.json` keeps the ids of the
   entries already used (`seen`); `cmake/web-version.cmake` does it.
-- Developer primer: `doc/ARCHITECTURE.md` is it (overview, source map, wiring, gotchas, tests). Update it in the same
+- Developer primer: `doc/17_ARCHITECTURE.md` is it (overview, source map, wiring, gotchas, tests). Update it in the same
   task as a significant change: a new or moved file in the source map, a new layer rule or wiring pattern, a gotcha you
   hit, a change to how tests or the install run. Keep it in descending order of importance and short. The decision
   goes in before the code (root rule).
@@ -106,7 +106,7 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
   running session keeps the code it started with.
 - Keyboard table: a new or changed key goes in `lib/tui/keys-help.js` (`KEY_SECTIONS`); the README block is made from
   it (`UPDATE=1 qjsm tests/test-keys-help.js`). A new slash command also goes in `HELP_TEXT`, `HELP_SECTIONS` and the
-  README (`doc/ARCHITECTURE.md`, "how to add a command").
+  README (`doc/17_ARCHITECTURE.md`, "how to add a command").
 - Keep answers short. The language rule of the global `CLAUDE.md` stays (reply in the language of the prompt).
 - Prompts: append every prompt that carries a requirement or decision (not "continue" or one-word answers) to
   `PROMPTS.md` in this directory, newest last, at the start of the turn. Header `## YYYY-MM-DD HH:MM - <dev>`, then

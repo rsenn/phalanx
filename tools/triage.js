@@ -23,7 +23,7 @@
  * read-only rounds in a row without a change, or a tool/command output over 4 KB. Dirs named tmp.* are skipped.
  * Every shell a tool ran (run_command, grep, background shells) that exited non-zero or printed a diagnostic (command not
  * found, syntax error, permission, ...) is a row of <session>/shell.jsonl (lib/shell-record.js); the report lists them
- * under "Shell diagnostics". Method and findings: doc/TRIAGE.md.
+ * under "Shell diagnostics". Method and findings: doc/12_TRIAGE.md.
  */
 import * as std from "std";
 import * as os from "quickjs:os";
@@ -144,7 +144,7 @@ Clean against problematic turnarounds of the phalanx session caches, per model f
   --json              the incidents and the table as JSON (for /triage handoff)
   -h, --help          this text
 
-Method and findings: doc/TRIAGE.md
+Method and findings: doc/12_TRIAGE.md
 `);
   std.exit(msg ? 2 : 0);
 }

@@ -13,11 +13,11 @@
  *   slash commands   commands/index.js (registry), commands/*.js
  *   one prompt       agent/turn.js (shell and model turns)
  *   tool loop        agent/tool-loop.js, loop-control.js, loop-budget.js
- *   limits           agent/limits.js, commands/limits.js; doc/LIMITS.md
+ *   limits           agent/limits.js, commands/limits.js; doc/03_LIMITS.md
  *   turn recording   agent/turn-record.js, session/persist.js
- *                    (turns.jsonl), session/turn-stats.js; doc/TURN-DATA.md
+ *                    (turns.jsonl), session/turn-stats.js; doc/07_TURN-DATA.md
  *   tool modes       agent/tool-mode.js, tool-loop.js, commands/view.js
- *                    (/tools); doc/TOOL-MODES.md
+ *                    (/tools); doc/05_TOOL-MODES.md
  *   delegates        agent/delegates.js, spawn-agent.js
  *   models, routing  gateway/*.js (availability, rating, exploration,
  *                    quota-trend, headroom, freellm, key-events, skips)
@@ -46,7 +46,7 @@
  *   logs in ~/.cache/phalanx/logs/ (-x, --debug or DEBUG=1); native
  *   socket traffic with TRAFFIC=<path>.
  *
- * docs: doc/ARCHITECTURE.md, TODO.md; tests in
+ * docs: doc/17_ARCHITECTURE.md, TODO.md; tests in
  *   tests/test-*.js
  */
 

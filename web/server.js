@@ -4,7 +4,7 @@
  *
  * runs on qjsm or bun (Bun.connect for the sockets); without Bun.connect only
  * the mock "local" session works. Installed it is the runit service phalanxd
- * (README "Web console", doc/ARCHITECTURE.md "phalanxd service").
+ * (README "Web console", doc/17_ARCHITECTURE.md "phalanxd service").
  */
 import fs from "fs";
 import { loadHistory } from "./history.js";
@@ -273,7 +273,7 @@ async function attach(ws, id) {
 
   if(typeof Bun.connect != "function") return (tell(ws, id, { type: "output", data: "[Bun.connect is not available on this runtime]\n" }), tell(ws, id, { type: "load", pct: 100 }));
 
-  tell(ws, id, { type: "load", pct: 15 }); // the page locks the input until 100 (doc/ARCHITECTURE.md, "Web UI load bar")
+  tell(ws, id, { type: "load", pct: 15 }); // the page locks the input until 100 (doc/17_ARCHITECTURE.md, "Web UI load bar")
 
   const past = loadHistory(info);
 
@@ -617,7 +617,7 @@ function input(ws, id, data, files = []) {
   sock.write(`${data.replace(/\n+$/, "").replaceAll("\n", " ")}\n`);
 }
 
-/* ---- login (doc/ARCHITECTURE.md, "Web console login") ---- */
+/* ---- login (doc/17_ARCHITECTURE.md, "Web console login") ---- */
 
 /* reachable without the cookie: the login page and what a browser fetches without credentials */
 const PUBLIC = /^\/(login\.html|sw\.js|manifest\.webmanifest|icon[\w.-]*\.(svg|png))$/;

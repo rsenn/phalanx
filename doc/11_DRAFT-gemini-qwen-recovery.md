@@ -182,4 +182,4 @@ inferbase is limited by its free plan (8192 input tokens per request, ~8 h key p
 1. One bounded T2 probe each, no sweep: deepseek-v4-pro, deepseek-v4-flash, zai-glm-4.7:fp4, kimi-k3.1-pro.
    Pin with `--no-failover`; record the result row.
 2. Enable the response cache (own prompt; take it from the handoff summary).
-3. Gateway routing note: done, `doc/GATEWAY-PROPOSALS.md` 4.3 (no code).
+3. Gateway routing note: done, `doc/10_GATEWAY-PROPOSALS.md` 4.3 (no code).

@@ -1,7 +1,7 @@
 # UX rework: quota first, one way to ask (collecting, 2026-12-13)
 
 Status: collecting ideas and facts only; nothing is decided or built. Iterate here until there is a plan, then move
-the plan to `doc/PLAN.md`.
+the plan to `doc/18_PLAN.md`.
 
 ## 1. Spinner runs while waiting for the user (finding)
 

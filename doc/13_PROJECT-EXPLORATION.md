@@ -1,7 +1,7 @@
 # Project exploration: `/brief` modes, measurements, decisions
 
 How a local instruct model (`qwen3:4b-instruct` on Ollama) obtains a project brief, what it costs, and what to
-change. Design of the loop: `doc/ARCHITECTURE.md`, "Project exploration". Code: `lib/project/explore.js`,
+change. Design of the loop: `doc/17_ARCHITECTURE.md`, "Project exploration". Code: `lib/project/explore.js`,
 `lib/project/project-brief.js`. Re-run the numbers: `qjsm tools/brief-bench.js ROOT...`.
 
 ## Modes

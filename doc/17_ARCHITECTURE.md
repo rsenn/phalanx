@@ -6,8 +6,8 @@ claim names the source file and the function or class it lives in. Line numbers
 use `grep -n` when a line has moved.
 
 Companion documents: `README.md` (user manual, every command and option),
-`TODO.md` (open work only), `doc/PLAN.md` (the same work split into coarse tasks with steps and order), `BUGS` (open defects), `doc/HEALTH-EXPERIMENTS.md` (model health data, the fixes made from it and
-what is left), `doc/GATEWAY-PROPOSALS.md` (changes wanted in freellmapi),
+`TODO.md` (open work only), `doc/18_PLAN.md` (the same work split into coarse tasks with steps and order), `BUGS` (open defects), `doc/16_HEALTH-EXPERIMENTS.md` (model health data, the fixes made from it and
+what is left), `doc/10_GATEWAY-PROPOSALS.md` (changes wanted in freellmapi),
 `reference/`
 (QuickJS binding reference given to models that write bindings).
 
@@ -186,7 +186,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/clients/gemini-client.js` | `GeminiClient` | `generateContent`/`streamGenerateContent`. |
 | `lib/clients/trace-chat.js` | `traceChat` | Wraps a client's `chat` to watch a call it does not own (used by `NetActivity.wrap` for clients without `onPhase`). |
 | `lib/count-arg.js` | `parseCount`, `parseAmount`, `isCount`: every number typed as a command argument goes through them (`64k` = 65536, `M` = 1024 * 1024; decided 2026-12-24). |
-| `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/TOOL-MODES.md`. |
+| `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/05_TOOL-MODES.md`. |
 | `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall` | Tool calls a model wrote as text (`qwen2.5-coder` style) turned into structured ones. |
 
 ### Turn engine
@@ -209,7 +209,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/gateway/routing-health.js` | `routingHealth`: the one-line "gateway running dry" status. |
 | `lib/gateway/latency.js` | `recordLatency`, `isDegraded`, `latencyReport`. |
 | `lib/attach/attachments.js`, `lib/attach/clipboard.js` | attachments on a user message: labels, store, per-wire parts; clipboard/file reading (Ctrl-V, pasted path). |
-| `lib/gateway/modalities.js` | which models take images/audio: dashboard `supportsVision`, speech lists, probe; cache `modalities.json` (`doc/MODALITIES.md`). |
+| `lib/gateway/modalities.js` | which models take images/audio: dashboard `supportsVision`, speech lists, probe; cache `modalities.json` (`doc/09_MODALITIES.md`). |
 
 ### Model choice (gateway intelligence)
 
@@ -220,9 +220,9 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/lessons.js` | `lessonStore(model)`: the reviewer's lessons per worker model, `~/.cache/phalanx/lessons.json`. |
 | `lib/tui/role-block.js` | `roleLines`: the tandem roles and their state in the Status pane (`runtime.roleState`). |
 | `lib/agent/hallucination.js` | `unbacked`: what a worker report claims and its round log does not show. |
-| `lib/agent/watch.js` | `makeWatch`: the reviewer's control over one worker run, passed to `runToolLoop` as `opts.watch` (doc/TANDEM-TRIAD.md, "The tight loop"). |
-| `lib/agent/tandem.js`, `lib/agent/bounded-prompt.js` | `parseRoles`, `tandemShape` (one worker always; solo/supervisor/architect/triad); the architect's bounded-prompt JSON: `parseBoundedPrompt`, `validateBoundedPrompt`, `renderBoundedPrompt`. `/tandem`. Design: `doc/TANDEM-TRIAD.md`. |
-| `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/DESIGNATORS.md`. |
+| `lib/agent/watch.js` | `makeWatch`: the reviewer's control over one worker run, passed to `runToolLoop` as `opts.watch` (doc/19_TANDEM-TRIAD.md, "The tight loop"). |
+| `lib/agent/tandem.js`, `lib/agent/bounded-prompt.js` | `parseRoles`, `tandemShape` (one worker always; solo/supervisor/architect/triad); the architect's bounded-prompt JSON: `parseBoundedPrompt`, `validateBoundedPrompt`, `renderBoundedPrompt`. `/tandem`. Design: `doc/19_TANDEM-TRIAD.md`. |
+| `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/15_DESIGNATORS.md`. |
 | `lib/gateway/rating.js` | `Ratings` (state), `score`, `setRater`/`rateOf`, `setProviderRater`/`rateProvider`, `sortByRating`, `ratingCell`. §12. |
 | `lib/gateway/exploration.js` | `Exploration` (cache + worker), `probeUsable` (tier 0/1), `isTransientProbe`, `probeCells`, `probeBrief`, `deepText`. §12. |
 | `lib/gateway/probe-context.js` | `buildProbe`, `grade`, `deepBudget`, `plainQuestion`, `NEEDLES`: the synthetic compacted context of the deep probe. |
@@ -307,7 +307,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/project/context-files.js`, `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; unchanged copies still in the conversation are skipped; `File: path` blocks in a reply are written; diffs of what was exchanged. |
 | `lib/project/project-brief.js`, `lib/project/explore.js`, `brief-spec.js`, `brief-run.js`, `brief-recon.js`, `brief-container.js` (`/brief`), `lib/tui/fluent-progress.js` (`Estimator`, `barLine`: the bar on the running step's log line, see `stepLog` in `repl.js`), `lib/project/brief-from.js` (`/brief from FILE`: paths extracted by the harness, doc files only, depth 1), `lib/project/reference-files.js`, `lib/project/binding-context.js`, `lib/project/imports.js` | Project scan, reference docs for QuickJS projects. |
 | `lib/agent/skills.js` | `/skill`: instruction files loaded into the conversation; `skillNotes` (system-prompt list) and `loadSkillResult` (the `load_skill` tool). |
-| `lib/agent/agent.js` | `Agent`: the per-conversation state moved out of `main()` so far (J1 step 3, `doc/J1-STATE.md`); `main()` holds one `agent`. |
+| `lib/agent/agent.js` | `Agent`: the per-conversation state moved out of `main()` so far (J1 step 3, `doc/00_J1-STATE.md`); `main()` holds one `agent`. |
 | `lib/session/about-rows.js` | `aboutRows`: the rows of the banner and `/about`. |
 | `lib/agent/delegate-locks.js` | `DelegateLocks`: a sub-agent owns a file from its first write until it ends, another one's write is refused. Reading takes no lock; `run_command` writes are not seen. |
 | `lib/rel-path.js` | `relPaths(text)`: absolute paths under the session directory shown relative (display only; root set in `retargetHarness`). Used by tool lines, tool panels and the status pane; never on read_file content or raw views. |
@@ -634,7 +634,7 @@ Per wire: Gemini has roles `user`/`model` only (a result is a `user` turn with a
 to a `functionCall` part that must be echoed back or the API answers HTTP 400, so keep the `toolCalls` objects
 as returned); Ollama has a real `tool` role (`tool_name`, string content, `arguments` not `args`); OpenAI uses
 `tool_calls[].function.arguments` (a JSON string) and `tool_call_id`. Tool calls arrive whole, never token by
-token, so `onToken` fires for text only. Multimodal: a user message may carry `attachments: [{ kind, mime, data, label }]` (images, audio; `lib/attach/`, `doc/MODALITIES.md`), mapped per wire; not covered: PDFs.
+token, so `onToken` fires for text only. Multimodal: a user message may carry `attachments: [{ kind, mime, data, label }]` (images, audio; `lib/attach/`, `doc/09_MODALITIES.md`), mapped per wire; not covered: PDFs.
 
 **Cost estimate (`lib/clients/pricing.js`).** Endpoints that report no cost (Cerebras sends only
 rate-limit headers) get an estimate: a static table `PRICES[provider][model] = [input, output]`
@@ -1320,7 +1320,7 @@ Slow commands must not block: use `backgroundReport(prompt, async () => text)`
 (live panel) or a worker + `emit`. Output while a request streams goes straight to
 the transcript; do not open a panel that captures stdout in an instant command.
 
-### How to add a limit (`lib/agent/limits.js`, decided 2026-12-17, plan `doc/LIMITS.md`)
+### How to add a limit (`lib/agent/limits.js`, decided 2026-12-17, plan `doc/03_LIMITS.md`)
 
 1. Add the name to `LIMITS` (`value`, `group`, `text`; `off: true` when 0 switches a detector off, `min: 1` when 0 makes no sense).
 2. Read it with `limitsFor(opts, profileNow)('name')` (or `limitOf('name')` for a module default); a count against it goes
@@ -1369,7 +1369,7 @@ refresh the system prompt, as `on|off` do.
 `web/upload.js` + `POST /upload` in `web/server.js`: the page sends an image (raw body) and gets a path under
 `$XDG_RUNTIME_DIR/phalanx/uploads`; the `input` message then carries `files`, and the server forwards `submit` + `files`
 to the session socket (`submitOf`, `openControl`), the route `phalanx-ctl send --attach` uses. The page offers it only
-when the model in use has `img` in its `/model` row (`seesImages` in `web/app.js`). Design: `doc/MODALITIES.md`,
+when the model in use has `img` in its `/model` row (`seesImages` in `web/app.js`). Design: `doc/09_MODALITIES.md`,
 "Images from the web page". Gotcha: qjsm's `fs` default export has no `rmSync`; import it by name. Test: `tests/test-web-upload.js`.
 A turn that is dropped (interrupted, failed, `/model` while busy) gives its attachments back with `AttachStore.restore`,
 because the line runs again with the same `[Image #N]` labels and `take` would find nothing.
@@ -1496,7 +1496,7 @@ nothing about whether the model got the task done. `runToolLoop` therefore write
 (`lib/agent/turn-record.js`, `appendTurn`/`readTurns` in `lib/session/persist.js`, 90 days). The loop sets a few facts where
 it decides something (`createTurnFacts`); everything else is read from the messages and the usage records of the loop.
 `qjsm tools/turn-stats.js [--days N] [--since DATE] [--agents] [--json]` reads it per model (`lib/session/turn-stats.js`).
-The full field reference, what is not recorded, and how to use it to improve model use is `doc/TURN-DATA.md`.
+The full field reference, what is not recorded, and how to use it to improve model use is `doc/07_TURN-DATA.md`.
 
 | group | fields |
 |---|---|
@@ -2344,7 +2344,7 @@ before their phase): inside a closure, use `runtime.X`, not a copy taken at boot
 
 A gateway model is served by several providers and the reply `model` names the one that answered. One of them can drop
 an `input_audio` part and still answer 200 ("No audio content provided."). `max_tokens` does not choose the route. The
-probe stores `route`, `maxTokens` and `dropped`; read `doc/MODALITIES.md` "Audio and the route" before trusting a "no".
+probe stores `route`, `maxTokens` and `dropped`; read `doc/09_MODALITIES.md` "Audio and the route" before trusting a "no".
 
 ### Gotcha: std.err is the terminal (2026-12-09)
 
@@ -2384,7 +2384,7 @@ repeated identical calls (36), interrupts after long read-only loops, and tool r
 
 The tool descriptions, the "Failure recovery" rule of the base prompt, the stop gate, the output limits and the per-family profiles are
 driven by what sessions did, not by taste. The evidence, the method (`tools/triage.js` and the 3-task benchmark), the failure modes
-and the before/after numbers are in [`TRIAGE.md`](TRIAGE.md). Change a guard only with new numbers from the same tool.
+and the before/after numbers are in [`12_TRIAGE.md`](12_TRIAGE.md). Change a guard only with new numbers from the same tool.
 
 ### Interrupts, in order of force (2026-12-09)
 
@@ -2449,7 +2449,7 @@ made all of them share one file (`/brief show` printed another project's brief).
 
 ## Migrating an entry point (planner -> plan script -> executor)
 
-Full description: `doc/MIGRATION-TOOLS.md`.
+Full description: `doc/04_MIGRATION-TOOLS.md`.
 
 ```sh
 bun tools/extract-js.js --migrate-plan repl.js --out=plan.sh [--phase-lines=120] [--smoke=CMD] [--commit] [--comments] [--dry-run]

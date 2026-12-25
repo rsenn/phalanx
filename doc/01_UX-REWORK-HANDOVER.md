@@ -1,14 +1,14 @@
 # Handover: UX rework (quota first, one way to ask)
 
 You continue a rework that was started in a Claude Code session on 2026-12-13. The goal and every decision of the user
-are in `doc/UX-REWORK.md` (read all of it, sections 1-11). `TODO.md` has the entry at the top of "Uncommitted and open
+are in `doc/02_UX-REWORK.md` (read all of it, sections 1-11). `TODO.md` has the entry at the top of "Uncommitted and open
 right now". Rules of the project: `CLAUDE.md` in this directory (and the qjs-lws one it imports): ChangeLog entry for
 every change, tests for new behaviour, comment style, reinstall and `sv restart phalanxd` after a changeset, record a
-design decision in `doc/UX-REWORK.md` BEFORE implementing it.
+design decision in `doc/02_UX-REWORK.md` BEFORE implementing it.
 
 ## First: do not change anything yet
 
-1. Read `doc/UX-REWORK.md`, `TODO.md` (top), `doc/ARCHITECTURE.md` (source map and gotchas) and `ChangeLog` (the top
+1. Read `doc/02_UX-REWORK.md`, `TODO.md` (top), `doc/17_ARCHITECTURE.md` (source map and gotchas) and `ChangeLog` (the top
    2026-12-13 entries).
 2. Check what the last session built, in a running session (`/restart` first, the code is installed): the status bar
    quota segment, `(N% rpd)` in `/model health` and `/gateway models`, the quota pane, the new Status pane blocks, the

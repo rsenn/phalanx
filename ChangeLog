@@ -1,5 +1,9 @@
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/: The upper case documents carry a number, the recently worked
+	on the highest (00_J1-STATE.md to 20_CLAUDE-SESSIONS.md); references
+	in docs and comments follow.
+
 	* lib/clients/ollama-client.js (abort): Esc before the first token
 	ends the turn; the request was reported as a dropped connection and
 	failover retried it.

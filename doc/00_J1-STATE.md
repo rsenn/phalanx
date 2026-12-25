@@ -45,7 +45,7 @@ Terminal: `tui`, `control` (one socket per process: J2 tags its events with the 
 - `stats`: the gateway quota view is shared, the token counters are per agent.
 - `repl`/`ChatREPL`: one terminal, one input; the agent list (down on an empty input) chooses which agent the line goes to and
   which output is shown. Output of the others is buffered per agent and replayed on switch.
-- Approvals of a background agent: queued, shown in the status line (`PLAN.md` J1).
+- Approvals of a background agent: queued, shown in the status line (`18_PLAN.md` J1).
 
 ## Steps
 

@@ -31,7 +31,7 @@ driven in your own browser (`--provider bridge`).
   Attaching is limited, and the limits follow the model's context window (about 8% of it: 8 KB and 2 files at 16k,
   30 KB and 7 files at 128k, 64 KB and 12 files at the top): a glob that matches more files than that allows
   attaches nothing (it is named once, with its count), a bare wildcard (`*`, `**`, `./*`, `src/*`) is not a glob at all, literal paths are attached before a glob's matches and a
-  directory's picks, a glob inside double-quoted prose ("all *.js files are wrong") attaches nothing, and the rest is named with size and lines. `/attach PATH` sends an image or audio file with the next prompt; `/model list +img` (or `+aud`) lists the models that take one. `/noattach` turns the attaching off for the session (`/noattach off` resumes); a leading `!` stays the shell turn. See `doc/ARCHITECTURE.md`, "Attaching files named in a prompt".
+  directory's picks, a glob inside double-quoted prose ("all *.js files are wrong") attaches nothing, and the rest is named with size and lines. `/attach PATH` sends an image or audio file with the next prompt; `/model list +img` (or `+aud`) lists the models that take one. `/noattach` turns the attaching off for the session (`/noattach off` resumes); a leading `!` stays the shell turn. See `doc/17_ARCHITECTURE.md`, "Attaching files named in a prompt".
   Referencing one specific file also has its direct local imports/
   `#include`s extracted (`lib/project/imports.js`, a regex-based parser +
   `os.readdir()`-backed resolver) and named - not attached - in a note
@@ -123,7 +123,7 @@ driven in your own browser (`--provider bridge`).
   puts the defaults back and saves. The group `panels` has one row per panel type (thinking, tool, request, error, warn,
   info and the eight net pane cards): `m` cycles it between a box with a border on the terminal background, a borderless
   panel on a background, and both (a box on a background); each side keeps its own colour, and in the last mode `b` switches
-  the picker between the border colour and the background colour. Design in `doc/ARCHITECTURE.md`, "Theme editor" and "Theme editor: panel styles".
+  the picker between the border colour and the background colour. Design in `doc/17_ARCHITECTURE.md`, "Theme editor" and "Theme editor: panel styles".
 - **`/sessions` (session browser), `--sessions`.** In the TUI `/sessions` opens a full-screen browser: the saved
   sessions as a list that scrolls (the highlighted row has a background; `*` is this session, `●` one that runs in
   another process), and below it the details of the highlighted one (project, model, messages, size, last update,
@@ -182,7 +182,7 @@ driven in your own browser (`--provider bridge`).
 are all usable on their own from a `qjsm` REPL, independent of `repl.js`'s
 own chat loop - handy for poking at a model manually, or for driving real
 API-native tool/function calling, the way `repl.js`'s own tool loop uses it. See
-`doc/ARCHITECTURE.md` section 8 for the message format; short version:
+`doc/17_ARCHITECTURE.md` section 8 for the message format; short version:
 
 ```js
 import { OllamaClient } from './lib/clients/ollama-client.js';
@@ -199,10 +199,10 @@ console.log(content);
 toolCalls? }` - `toolCalls` (`[{ id, name, args }]`) is present whenever the
 model asks to call one. Feed the result back as a `{ role: 'tool', name,
 content }` message to continue the exchange - same message shapes work
-against any of the three clients. Section 8 of `doc/ARCHITECTURE.md` describes the call round trip.
+against any of the three clients. Section 8 of `doc/17_ARCHITECTURE.md` describes the call round trip.
 
 For how the program is built (module map, turn lifecycle, failover, model
-choice, TUI, persistence), see `doc/ARCHITECTURE.md`.
+choice, TUI, persistence), see `doc/17_ARCHITECTURE.md`.
 
 ## Requirements
 
@@ -346,7 +346,7 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/last [N]` | Everything about the last request, or request #N of `/requests`: requested model, served model, routed platform/model (`X-Routed-Via`), upstream provider, request id (`X-Request-ID` = `execution_id`), HTTP status, finish reason, prompt/completion/reasoning/cached tokens, cost, time to headers / first token / end, failed hops before it (`X-Fallback-Attempts`, `-Trail`, `-Detail`), compression, cache, rate limit left |
 | `/requests [N]` | The last N (10) requests of the session, one line each |
 | `/usage` | Session totals, then a table per routed model and per platform |
-| `/triage [here\|handoff [N]] [OPTIONS]` | Clean against failed turnarounds of the session cache, per model, with the incidents; `min-edits=N`, `max-edits=N`, `sort=edits\|-edits\|score` filter and order the sessions by their edits (`tools/triage.js`, [doc/TRIAGE.md](doc/TRIAGE.md)); `here` = this session only; `handoff` = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them |
+| `/triage [here\|handoff [N]] [OPTIONS]` | Clean against failed turnarounds of the session cache, per model, with the incidents; `min-edits=N`, `max-edits=N`, `sort=edits\|-edits\|score` filter and order the sessions by their edits (`tools/triage.js`, [doc/12_TRIAGE.md](doc/12_TRIAGE.md)); `here` = this session only; `handoff` = the N worst incidents per model, read by a local model, with reproductions, as a prompt to investigate them |
 | `/budget [N\|off]` | Tokens this run has spent against its budget (`--token-budget`); `N` sets the limit, `off` removes it |
 | `/task [run FILE check=CMD\|check]` | A job the harness judges: CMD runs after the turn, a failure goes back twice, FILE becomes FILE.done only when CMD exits 0; alone it shows the current task and its check state |
 | `/ledger [here] [DAYS]` | What became of the tasks of the last DAYS (7): checked, check failed, not checked, no change, answered. Also `qjsm tools/ledger.js` |
@@ -1211,7 +1211,7 @@ sv restart phalanxd                             # after a change under web/
   https), shared with the installed app. The token is `~/.config/phalanx/web-token`, made at the first start;
   `qjsm web/server.js --show-token` prints it. Delete the file and `sv restart phalanxd` to log every browser out.
   `--no-auth` turns the login off (development).
-- Design: `doc/ARCHITECTURE.md`, "phalanxd service", "Web console login".
+- Design: `doc/17_ARCHITECTURE.md`, "phalanxd service", "Web console login".
 
 ## REPL commands
 
@@ -1253,7 +1253,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/fallback [MODEL|off]` - show, set or clear the fallback model (`--fallback-model`) used when the current one fails.
 - `/provider [NAME]` - show the provider; with a name, restart into that provider (see `/restart`) with the conversation kept. `--model` is dropped, the new provider's default applies.
 - `/restart` - start a new process with the same command line and the current session (messages, model, mode, fallback model, skip list), in the same terminal.
-- `/tools [auto|on|off|emulated|probe]`, `/stream [on|off]` - list the model's tools and set how it gets them (native, as text, or chat only; `doc/TOOL-MODES.md`), show or toggle streaming
+- `/tools [auto|on|off|emulated|probe]`, `/stream [on|off]` - list the model's tools and set how it gets them (native, as text, or chat only; `doc/05_TOOL-MODES.md`), show or toggle streaming
 - `/mode [NAME]`, `/verbose [on|off]` - see [Terminal interface](#terminal-interface-tui)
 - `/usage`, `/last [N]`, `/requests [N]`, `/gateway [usage|status|providers|forecast|quota|models [FILTER]]` - where requests went and what they cost; `/gateway status` probes the gateway and shows which providers answer and how many of their models are not exhausted (also printed at startup), see [Free models through freellmapi](#free-models-through-freellmapi---provider-freellm)
 - `/system` - print the system prompt. It can also be changed mid-session

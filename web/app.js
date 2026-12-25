@@ -1194,7 +1194,7 @@ function select(id) {
   scroll();
 }
 
-/* ---- right pane: the inspector tabs, state per session (v.insp), see doc/ARCHITECTURE.md "Web inspector" ---- */
+/* ---- right pane: the inspector tabs, state per session (v.insp), see doc/17_ARCHITECTURE.md "Web inspector" ---- */
 
 const RTABS = ["diff", "git", "status", "net", "quota", "context", "ast"];
 let rtab = "status";
@@ -1852,7 +1852,7 @@ function connect() {
   };
 }
 
-/* the TUI theme's panel types as CSS variables (doc/ARCHITECTURE.md, "Web UI follows the TUI theme"):
+/* the TUI theme's panel types as CSS variables (doc/17_ARCHITECTURE.md, "Web UI follows the TUI theme"):
    --p-<type>-ink the border colour, --p-<type>-line the box line, --p-<type>-bg the fill; "." is "-" */
 /* the default tool colours of lib/palette.js, used until a session sends its own (an older session sends none) */
 const TOOL_DEFAULTS = {
@@ -2066,7 +2066,7 @@ $("cmdpop").onclick = e => {
   if(li) pickCmd(+li.dataset.i);
 };
 /* images for the next prompt: only when the model in use takes them (caps "img" of its /model row). Each file is
-   POSTed to /upload at once; the line then carries the saved paths and the session attaches them (doc/MODALITIES.md). */
+   POSTed to /upload at once; the line then carries the saved paths and the session attaches them (doc/09_MODALITIES.md). */
 const seesImages = v => {
   const m = v?.models;
 

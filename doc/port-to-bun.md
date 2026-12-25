@@ -216,7 +216,7 @@ Each step ends with the tests of that area green on both runtimes, and a ChangeL
 6. **Input loop** (B5): `lib/tui/input-loop.js` over `LineEditor`, `ChatREPL` stops extending `REPL`; the biggest change to
    existing code, so it goes last of the structural ones; first on qjsm (same loop, prove no regression: `/exit`, Esc, Ctrl-C x2/x3, `/stop`, queue), then on Bun.
 7. **TUI on Bun**: frame writes (B9), resize, mouse, `/split`, verbose. Check in tmux, as the resize work does.
-8. **Docs and packaging**: README "Running on Bun", `bin/phalanx-bun`, the `ARCHITECTURE.md` source map (layer rule: no `std`/`os`/`misc` import in phalanx, only node/Bun names and `terminal*`), ChangeLog.
+8. **Docs and packaging**: README "Running on Bun", `bin/phalanx-bun`, the `17_ARCHITECTURE.md` source map (layer rule: no `std`/`os`/`misc` import in phalanx, only node/Bun names and `terminal*`), ChangeLog.
 
 Rough weight: steps 1-3 small, 5 small, 4 and 6 large, 7 medium.
 

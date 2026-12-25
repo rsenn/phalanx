@@ -137,8 +137,8 @@ the match is weak). Re-run on a full day, and with a `--since` option (not built
   feeding failover and the automatic exit decision. They change the retry chain of `chatRound`
   and need a live gateway to measure; next step: the 4.2 baseline with `attempt` rows.
 - **3.10 quota bar:** "584M/2.3G budgeted tokens" vs 876M this month: which tokens `budget.totalUsed`
-  counts is not known; the text is not reworded on a guess (question in `GATEWAY-PROPOSALS.md`).
-- **3.6 to 3.9** are gateway changes, written up with their evidence in `GATEWAY-PROPOSALS.md`.
+  counts is not known; the text is not reworded on a guess (question in `10_GATEWAY-PROPOSALS.md`).
+- **3.6 to 3.9** are gateway changes, written up with their evidence in `10_GATEWAY-PROPOSALS.md`.
 
 ## Decisions still needed from the user
 
@@ -151,6 +151,6 @@ the match is weak). Re-run on a full day, and with a `--since` option (not built
    may simply have pinned another model). Since 2026-11-26 each row carries `proxied`, and
    `qjsm usage-baseline.js` shows `kilo` and `kilo +socks` as separate rows: decide from those after a day.
    DECIDED 2026-11-26: kilo goes direct; its keys use the proxy only while the provider's IP limit hits
-   (`ARCHITECTURE.md`, proxy policy).
+   (`17_ARCHITECTURE.md`, proxy policy).
 2. Who takes the gateway proposals 3.6 to 3.9? DECIDED 2026-12-04: nobody patches freellmapi; the harness
-   mitigates what it can (`GATEWAY-PROPOSALS.md`, policy).
+   mitigates what it can (`10_GATEWAY-PROPOSALS.md`, policy).

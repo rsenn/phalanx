@@ -1,8 +1,8 @@
 # Claude Code sessions in phalanx (plan, 2026-12-25)
 
 Goal: a Claude Code session is a phalanx session: listed, inspected, resumed, transferred, driven and watched from the
-TUI, `phalanx-ctl` and the web page. Status: **plan, nothing built**. It replaces way A/B/C of `TANDEM-TRIAD.md` and
-the open decision of J4 in `PLAN.md`. The shape and file table below are the **recommended** choice of the three open
+TUI, `phalanx-ctl` and the web page. Status: **plan, nothing built**. It replaces way A/B/C of `19_TANDEM-TRIAD.md` and
+the open decision of J4 in `18_PLAN.md`. The shape and file table below are the **recommended** choice of the three open
 decisions; `## Options` says what each other choice would change.
 
 ## Shape: a host process that speaks phalanx's socket protocol

@@ -23,7 +23,7 @@ the model or the route failed.
 
 10 turns of ~330 gemini/qwen rows ended in hold-then-nothing (ttfb >= 10 s,
 status 200, no usage). 100+ other rows crossed 15 s and finished fine, so
-the hold is mostly the right trade. See doc/DRAFT-gemini-qwen-recovery.md.
+the hold is mostly the right trade. See doc/11_DRAFT-gemini-qwen-recovery.md.
 
 ## Options
 

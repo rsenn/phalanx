@@ -1910,3 +1910,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-25 11:47 - Roman Senn
 
 > commit and push the Esc fix
+
+## 2026-12-25 12:08 - Roman Senn
+
+> can you prefix doc/[[:upper:]]*.md  with 00_  numbered in the order they were created or last modified..  (i want the recently worked on having the hightest number)
+
+## 2026-12-25 12:11 - Roman Senn
+
+> commit the renames and the Claude sessions plan separately

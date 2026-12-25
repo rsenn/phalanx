@@ -1,7 +1,7 @@
 # Gateway proposals (freellmapi)
 
 Changes the harness cannot make itself, found while measuring model health on
-2026-11-25 (see HEALTH-EXPERIMENTS.md). Each has its evidence and a
+2026-11-25 (see 16_HEALTH-EXPERIMENTS.md). Each has its evidence and a
 success check. Nobody has taken them yet; the harness works around each one.
 
 **Policy (decided 2026-12-04, A2):** the harness mitigates what it can on its own side; no patches are
@@ -24,7 +24,7 @@ diagnosis of 144 probes says so. The availability should reflect the provider
 status. Success: probes failing with rate-limited on a model the gateway listed
 usable drop.
 
-Harness mitigation (D5, 2026-12-04): see `ARCHITECTURE.md`, availability, "Provider blocks". A model
+Harness mitigation (D5, 2026-12-04): see `17_ARCHITECTURE.md`, availability, "Provider blocks". A model
 the gateway lists usable whose every provider is `rate_limited` in `/providers` is blocked in the harness
 until the provider's `resume_at`.
 
@@ -60,7 +60,7 @@ so it stops being counted as an attempted route.
 by `nvidia/...`, which drops it silently ("No audio content provided."). Both answer 200. The reply `model` is the
 only hint. Wish: a per-route capability (`input_audio`, `image_url`) in `/v1/models` or the dashboard, and routing a
 request that carries such a part only to routes that declare it; else a 4xx for a route that cannot take the part.
-Details and the probe: `doc/MODALITIES.md`.
+Details and the probe: `doc/09_MODALITIES.md`.
 
 ## 4.3 Platform choice for qwen3-7-max is gateway-side (2026-12-18)
 

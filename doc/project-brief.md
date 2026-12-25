@@ -3,7 +3,7 @@
 ## What it is
 The harness collects what a project says about itself — `CLAUDE.md`, `README`, `TODO`, `BUGS`, `ChangeLog`, `doc/`, the other text files, plus the file tree — and has a **local Ollama instruct model condense it** into a brief sized to fit the coding model's context window. That brief becomes the project context of the running session, so a small/cheap model can start working without the user pasting a giant dump. Nothing in `lib/project/` talks to the model that does the coding; the brief is the only hand-off.
 
-Code: `lib/project/project-brief.js` (condense), `lib/project/explore.js` (explore), `lib/project/brief-from.js` (from FILE). Design notes: `doc/PROJECT-EXPLORATION.md`.
+Code: `lib/project/project-brief.js` (condense), `lib/project/explore.js` (explore), `lib/project/brief-from.js` (from FILE). Design notes: `doc/13_PROJECT-EXPLORATION.md`.
 
 ---
 

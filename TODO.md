@@ -1,14 +1,14 @@
 # phalanx TODO (rewritten 2026-12-22)
 
 Open work only, in priority order. Every item has a tick box: `[ ]` open, `[✓]` done (then delete it). Done tasks
-are removed (git history, `ChangeLog`, `README.md`, `doc/ARCHITECTURE.md` have them). IDs stay where `doc/PLAN.md`, `BUGS` or the `ChangeLog` use them. Size: S under an hour, M a session, L
+are removed (git history, `ChangeLog`, `README.md`, `doc/17_ARCHITECTURE.md` have them). IDs stay where `doc/18_PLAN.md`, `BUGS` or the `ChangeLog` use them. Size: S under an hour, M a session, L
 several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q the qjs-modules session. Defects are in
-`BUGS`; facts behind the health work in `doc/HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/GATEWAY-PROPOSALS.md`
+`BUGS`; facts behind the health work in `doc/16_HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/10_GATEWAY-PROPOSALS.md`
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
 ## Task IDs: what each letter has in common
 
-An ID is a letter and a number; the letter says what kind of work it is. `doc/PLAN.md` has the long form of A-N
+An ID is a letter and a number; the letter says what kind of work it is. `doc/18_PLAN.md` has the long form of A-N
 (its sections have the same letters); R-Y come from later work and are described here. P1-P9 are the priority
 sections of this file, not task IDs (the pager items "P1 pager rest" and "P2/P3/P4" in P8 are a separate, older
 series).
@@ -20,7 +20,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | Letter | What the tasks share | Open | Size | Owner | Blocked by | Alone? |
 |---|---|---|---|---|---|---|
 | A | decisions and housekeeping that wait on the user (cleanup of big files) | 1 | S | U | the user's decision (A3: strace logs, `harness.mp4`) | no |
-| B | health plan: measured experiments on failover and quota use (`doc/HEALTH-EXPERIMENTS.md`), "after" columns to fill | 5 | S-M | H | B1 needs a full day of real use; B3-B5 wait on B1 and on the load-share decision | partly |
+| B | health plan: measured experiments on failover and quota use (`doc/16_HEALTH-EXPERIMENTS.md`), "after" columns to fill | 5 | S-M | H | B1 needs a full day of real use; B3-B5 wait on B1 and on the load-share decision | partly |
 | C | live verification debts: code that exists and passes fake tests but never ran against real providers, a proxy, a bridge or a terminal | 9 | S-M (C6 M) | H, U | real quota (429s), Tor or SOCKS, chat-bridge, a real terminal | no |
 | D | gateway and failover behaviour (what to ask of freellmapi, what the harness mitigates) | 1 | S-M | H | live check; gateway wishes are policy A2 (nobody patches freellmapi) | no |
 | E | proxy, Tor and the exit address | 2 | S-M | H | real address changes, a second model for `/proxy keyless fix` | no |
@@ -50,7 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
   2026-12-24 18:15). Needs the user: restart or drop it.
 
-Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/TANDEM-TRIAD.md`; tested with
+Planner, Worker, Reviewer loop (2026-12-24, user; ahead of the two batches below; `doc/19_TANDEM-TRIAD.md`; tested with
 fake clients; one commit each). A to D done.
 - [ ] Left: one live run with real gateway models (quota); per-role context for planner and reviewer.
 
@@ -66,7 +66,7 @@ Batch of 2026-12-24 (every task that needs no user, quota, eyes or other reposit
 order: unit test, full suite, `smoke.sh`, install, commit, push `origin`; sync `local` once at the end.
 
 9. [ ] I4 rest (abort an expensive request at a takeover: needs a rule for "expensive"), I6 (needs live runs): your call.
-11. [ ] **Your call**: split the `state.js` files and import cycles; J1 in the steps of `doc/J1-STATE.md`.
+11. [ ] **Your call**: split the `state.js` files and import cycles; J1 in the steps of `doc/00_J1-STATE.md`.
     Looked at 2026-12-24: 55 modules are one import cycle (agent, commands, gateway, failover, project, session,
     `tui/session-ui`), so splitting `state.js` alone cuts none of it; it needs a rule for which layer may import which.
     J1 asks for a real-session check after each step.
@@ -101,8 +101,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, overlap refusal, the no-write warning and
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
-- [ ] **Tandem build** (H, L; `doc/TANDEM-TRIAD.md`): steps 1-5 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
-- [ ] **Designators** (H, M; `doc/DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). `/route` and `/tandem` done. Step 4 open: `routedVia` in status and net panes is already `provider/model`; say which events and turn rows should change too.
+- [ ] **Tandem build** (H, L; `doc/19_TANDEM-TRIAD.md`): steps 1-5 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).
+- [ ] **Designators** (H, M; `doc/15_DESIGNATORS.md`): steps 1-2 done (`lib/gateway/designator.js`, `/gateway where MODEL`, `/gateway has PROVIDER[#KEY]`; try them live, they need the dashboard session). Step 3 `/model` pin done. `/model skip` and key scope are on it too (try live). `/route` and `/tandem` done. Step 4 open: `routedVia` in status and net panes is already `provider/model`; say which events and turn rows should change too.
 - [ ] **Y-supervisor / Z-triad** (H, M): both landed and default off; one live run each (`--supervisor MODEL`, `/triad watch`),
   record what they cost per turn.
 - [ ] **Landed 2026-12-22, one look in a real session each** (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7
@@ -122,7 +122,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **Y10 background shells** (U/H, S): the Down panel and the `/exit` prompt work (checked 2026-12-24).
   Open: output tee lost after "Move to background and exit" in harness mode; foreground jobs keep no log; no web jobs
   view; `/restart` kills the shells (carry them over the re-exec).
-- [ ] **Y13 model sweep batch 1** (U/H, M, INCOMPLETE; `doc/MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b measured. Start with
+- [ ] **Y13 model sweep batch 1** (U/H, M, INCOMPLETE; `doc/06_MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b measured. Start with
   `--no-failover` (or after P1.2): gemini-flash, agnes-2.5-flash, nemotron-3-ultra-550b-a55b, qwen3.8-flash,
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this
   edit"`, read each row's `models`, not `requested`; update the report. No limit/rating/breaker changes.
@@ -137,8 +137,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P4. Measured failover and rating work
 
-- [ ] **F8** (H, M) after a few weeks of `turns.jsonl` (`doc/TURN-DATA.md`): fit rating weights, quality term in `score()`.
-- [ ] **B3 rest / B4 / B5** (H, S-M) headroom for platforms without a month budget (needs a load-share term, your call; B1 is in `doc/HEALTH-EXPERIMENTS.md`);
+- [ ] **F8** (H, M) after a few weeks of `turns.jsonl` (`doc/07_TURN-DATA.md`): fit rating weights, quality term in `score()`.
+- [ ] **B3 rest / B4 / B5** (H, S-M) headroom for platforms without a month budget (needs a load-share term, your call; B1 is in `doc/16_HEALTH-EXPERIMENTS.md`);
   the req/day meter feeds rating and exit; which tokens `budget.totalUsed` counts (584M vs 876M), then the quota bar text.
 - [ ] **G2 rest** (H, S) feed the trend to B4 (waits for the B3/B4 headroom decision).
 - [ ] **E4 rest / E5** (H, S-M) `ipLimitedPlatforms`/`clearCooldowns` from real address changes; `/proxy keyless fix` second model.
@@ -156,7 +156,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **prompt-cost-of-long-turns** (BUGS, H, M) cached share is 88% now; target is your call.
 - [ ] **L4 / L6 / L7 / M1** (H, S-M, need a model) rename across files; piped input at `ask_user`; comment task on other
   providers; re-run the binding demo for the README.
-- [ ] **Y11 rest** (H, M) `/tools probe` was not run live; audio needs a gateway capability flag per route (`doc/GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
+- [ ] **Y11 rest** (H, M) `/tools probe` was not run live; audio needs a gateway capability flag per route (`doc/10_GATEWAY-PROPOSALS.md` 4.2). **Y1** audio probe
   (`qjsm tools/modality-probe.js --probe --kind audio`, uses quota).
 
 ## P6. Responsiveness and bugs in `BUGS`
@@ -168,9 +168,9 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P7. Agents and providers
 
-- [ ] **J1 / J2 / H3 rest** (H, L) the `Agent` class around per-agent state (`doc/J1-STATE.md`), several conversations in one
+- [ ] **J1 / J2 / H3 rest** (H, L) the `Agent` class around per-agent state (`doc/00_J1-STATE.md`), several conversations in one
   process, `phalanx-ctl -a NAME`; `main()` locals first.
-- [ ] **J4 / tandem Claude role** (H, L) Claude Code as a provider and as a tandem/triad role through headless `claude -p` stream-json (way A in `doc/TANDEM-TRIAD.md`); locate sessions with `claude agents --json`. Widened 2026-12-25 to full Claude Code sessions: plan and phases in `doc/CLAUDE-SESSIONS.md`, nothing built. Never read the subscription's OAuth token out of `~/.claude/`.
+- [ ] **J4 / tandem Claude role** (H, L) Claude Code as a provider and as a tandem/triad role through headless `claude -p` stream-json (way A in `doc/19_TANDEM-TRIAD.md`); locate sessions with `claude agents --json`. Widened 2026-12-25 to full Claude Code sessions: plan and phases in `doc/20_CLAUDE-SESSIONS.md`, nothing built. Never read the subscription's OAuth token out of `~/.claude/`.
 - [ ] **J5 rest / J6 rest / Y5** (H, S) N waiting `qjsm` processes after N restarts; does a small model
   load the right skill; re-judge the `docs` delegate record for qwen3 (20 ok / 5 fail).
 - [ ] **C7 / C8** (H, M) client metadata follow-ups; agent live checks (see P3).
@@ -183,7 +183,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1, H2 rest, H4/H5, H6, H7, H8, W2, W3** net pane scrolling, pinned exploration panels, kitty keyboard, verbose
   colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), async-ask queue.
-- [ ] **Y4** remote prompts in their own pane (ask before building); **UX rework** (`doc/UX-REWORK.md`): per-key breakdown and
+- [ ] **Y4** remote prompts in their own pane (ask before building); **UX rework** (`doc/02_UX-REWORK.md`): per-key breakdown and
   next likely model in the Status pane, token ledger, waste detection, quota calendar; the user answers section 5 first.
 - [ ] **A3 rest** keep or move `harness.mp4` (2.5 MB); decide on `qwen2.5-coder.json`.
 
@@ -202,5 +202,5 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   Skipped in the batch of 2026-12-24: the guard is `src/harness/harness_run.c` in the shish repository, and what
   else it blocks is your decision (`~`, `$HOME`, the project root, `/usr`, `/etc`?).
 - [ ] **K1-K4** (H) bridge work, only when chat-bridge resumes.
-- [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/ARCHITECTURE.md` true; a new slash command touches the six places of
+- [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/17_ARCHITECTURE.md` true; a new slash command touches the six places of
   section 16; update this file when a task closes.

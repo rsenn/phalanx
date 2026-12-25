@@ -58,7 +58,7 @@ role, so a strong model that must act (for example Claude) is simply given the w
    change to the prompt.
 3. The architect receives the critique with its next task and keeps a short **prompt lessons** list per model family
    (what a Qwen needs spelled out, what Gemini ignores). Lessons are data in `~/.cache/phalanx/`, not code.
-4. `turns.jsonl` (`doc/TURN-DATA.md`) is the outcome source; the supervisor's rows join it by prompt id.
+4. `turns.jsonl` (`doc/07_TURN-DATA.md`) is the outcome source; the supervisor's rows join it by prompt id.
 
 ## What exists today (older shape)
 
@@ -79,7 +79,7 @@ role, so a strong model that must act (for example Claude) is simply given the w
 
 ## Claude Code as a role (2026-12-22)
 
-Superseded by `CLAUDE-SESSIONS.md` (2026-12-25): ways A/B/C, "no per-call veto" (hooks give one) and `claude-peer`
+Superseded by `20_CLAUDE-SESSIONS.md` (2026-12-25): ways A/B/C, "no per-call veto" (hooks give one) and `claude-peer`
 (never built) below are the earlier state.
 
 Wish: phalanx finds a Claude session by name and uses it like another model of the harness, as architect, supervisor
@@ -92,7 +92,7 @@ or worker of a tandem or triad. Facts checked on this machine (claude 2.1.x):
   (`$XDG_RUNTIME_DIR/cc-socks/<pid>.sock`) and `.key` files are internal; phalanx does not use them.
 - **Headless child, documented:** `claude -p --input-format stream-json --output-format stream-json --verbose
   [--session-id UUID | --resume UUID] [--tools ""] [--permission-mode M]`: one long-lived conversation, one JSON event per
-  line (`assistant` blocks, `tool_use`, `result` with usage and cost). Spike in `doc/PLAN.md` J4.
+  line (`assistant` blocks, `tool_use`, `result` with usage and cost). Spike in `doc/18_PLAN.md` J4.
 
 Three ways to "use a Claude session", by what it can do:
 
