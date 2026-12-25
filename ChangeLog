@@ -1,5 +1,7 @@
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/session-analysis.md: Taken out of git; it stays a local file.
+
 	* web/commands.js: The command list has /task and /ledger.
 
 	* BUGS: New: Esc on a local Ollama turn starts failover retries.
