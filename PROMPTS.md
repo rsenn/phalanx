@@ -1890,3 +1890,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-25 01:00 - Roman Senn
 
 > commit the report....  what's in that stash? unstaged changes?   do the items 1, 2 & 3 from the plans and implement the /ledger command
+
+## 2026-12-25 11:29 - Roman Senn
+
+> fix the Esc bug on local Ollama turns
+
+## 2026-12-25 11:47 - Roman Senn
+
+> commit and push the Esc fix

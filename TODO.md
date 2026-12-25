@@ -45,7 +45,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Uncommitted and open right now
 
 - [ ] **M1-M5, L1, C1-C3, D1-D3 implemented 2026-12-25, not committed.** Open: a live check in daily use (the nudge
-  and the card with a gateway model; C3 only covered by unit test, see BUGS esc-on-local-ollama).
+  and the card with a gateway model; C3: Esc checked live on a local Ollama turn, the other sources not).
 
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
   2026-12-24 18:15). Needs the user: restart or drop it.
