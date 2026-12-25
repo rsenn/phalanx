@@ -146,10 +146,11 @@ successful resume **[P]** the planner is told which files changed since its last
 
 Also: a pinned site (never `auto`), a tab reserved per `x-session-id`.
 
-### Failures the bridge reports [D need, P shape]
+### Failures the bridge reports [D need, shape: qjs-lws-2 draft]
 
-OpenAI error body, with `error.code`, `error.phase` (`browser|login|find|verify|send|reply`), `error.prompt_sent`
-(true: never type it again, read the reply instead), `error.retry_after` where known and `error.chat` `{id, url}`.
+Draft names from `qjs-lws-2` (2026-12-25), final after its tests. OpenAI error body, with `error.code`, `error.phase` (`browser|login|find|verify|send|reply`), `error.prompt_sent`
+(true: send the same turn on the same chat again;
+the bridge reads the reply instead of typing it), `error.retry_after` where known and `error.chat` `{id, url}` or null.
 
 | code | status | means | phalanx does |
 |---|---|---|---|
@@ -158,15 +159,24 @@ OpenAI error body, with `error.code`, `error.phase` (`browser|login|find|verify|
 | `page_changed` | 502 | input or reply element not found | pause; the site entry is outdated |
 | `chat_not_found` | 404 | the bound chat is not at its URL or in the loaded sidebar | pause; offer start over |
 | `chat_mismatch` | 409 | found, but its last reply differs from the saved one | offer start over |
-| `chat_ahead` | 409 | found, with newer turns; they are in `error.turns` | read them in, guided asks, resend |
+| `chat_ahead` | 409 | found, with newer turns; `error.turns` has the assistant turns only | read them in, guided asks, resend |
 | `context_length_exceeded` (exists) | 400 | the chat is full | offer start over |
 | `rate_limit_exceeded` (exists) | 429 | quota | pause until the reset |
-| `reply_timeout`, `reply_truncated` | 504, 502 | no reply, or a cut off one | read again, never resend |
+| `reply_timeout`, `reply_truncated` | 504, 502 | no reply, or a cut off one (`truncated`: bound requests) | read again, never retype |
+| `invalid_chat` | 400 | unusable header value | bug: report it |
+| `bridge_error` | 502 | anything else in the bridge | pause and show the message |
 
 `prompt_not_accepted`, `paid_site_blocked` and `payment_page_reached` stay as they are. A failed rename or pin does
 not fail the request: it is reported as `x-chat-bridge-warning`. Nothing is swallowed. A request names its chat with
 `x-chat-bridge-chat: ID|URL|new`; the answer carries `x-chat-bridge-chat-id` and `-url`. A named chat never falls
 back to another one. Requests without the header behave as today, so other clients are unaffected.
+
+- a streamed reply also carries `chat_bridge: {chat: {id, url}, warning}` in its last data chunk: read the address
+  there, it may not exist yet when the headers go out
+- the new turn is all messages after the last assistant message of the request; verification is against that
+  message, not against a copy kept by the bridge
+- aborting a bound request does not stop the site
+- the header with model `auto` is refused
 
 ### Listing the recorded chats [D filter]
 
@@ -313,6 +323,27 @@ meanwhile; advice that arrives after the run ended counts for the lesson only.
 
 In manual mode `/report` puts the same text on the clipboard.
 
+## Observer [D need, P shape]
+
+By hand: screenshots of the running terminal go to the deepseek web chat, which reads trend, token use and
+rumination from them, often says STOP and gives a short correction.
+
+- **who**: the kept planner, in a second role that never executes. It works on any run, not only loop tasks
+- **input**: a snapshot of what you see: status bar, status pane, clock and elapsed time, the last lines of the
+  transcript. Text by default; an image only where the site takes attachments (`capabilities.vision`)
+- **trend**: the snapshots go into one chat, so the planner compares them with the earlier ones
+- **when**: every few minutes while the executor works, and only if something changed; also on your request.
+  This adds a timed send to the triggered reports: "not every round" still holds, but quota is spent without a
+  trigger, so the interval is a setting and it can be off
+- **answer**: the one line form of "Run and report". `INTERRUPT: x` shows the correction with **send now** or
+  **skip**, no editing. Send does what paste and `/queue flush` do. **[P]** the full auto gate sends it itself
+- **late advice**: the choice names the age of the snapshot; if the run ended meanwhile, it is not sent
+
+The observer may judge better than the executor's harness can because it does not run the task and gets little
+input. Why the web chat beats the same model over freellm or chat-bridge: most likely **harness overhead**
+(your assessment, not tested). So **[P]** the observer is sent with no tool definitions and a minimal system
+prompt, whatever the provider.
+
 ## Learning [D]
 
 - after each task the planner gives at most one lesson; `/task` outcome, rounds and failure class are recorded as now
@@ -352,13 +383,13 @@ States: `priming → recon → planned → running → judging → done`, plus `
 
 Each step is useful alone.
 
-1. `/export tools` and `/handoff for=planner` (manual loop, no agent, no bridge)
+1. `/export tools`, `/handoff for=planner` and the observer snapshot to clipboard (manual loop, no agent, no bridge)
 2. take a pasted or received reply: steps, heredoc check, task header, recon rules, `/plan-take`
 3. endpoint registry: several providers in a session, `ENDPOINT:MODEL`, bridge on demand
 4. kept agent, `local` backend with ollama/freellm: `idle` state, pane, `/agents open|send|close`, save and restore
 5. web planner: chat binding in the bridge (reopen, verify, continue or fail, saved history), reserved tab; find out
    why naming records nothing
-6. the loop: tasks to the primary, triggered reports, advice, lessons (extends `tandem-loop.js`)
+6. the loop: tasks to the primary, triggered reports, the timed observer, advice, lessons (extends `tandem-loop.js`)
 7. pin and bind-existing-chat; `peer:` backend
 8. gates to full auto
 
@@ -370,3 +401,5 @@ Each step is useful alone.
 | 2 | may the planner write design docs besides task files? | yes, `doc/*.md` only, shown before writing |
 | 3 | multi task plan in one file or one file per task? | accept both, split into files on arrival |
 | 4 | does the handoff prompt stay your file outside the repo? | yes, path in config; phalanx adds only the transport part and facts |
+| 5 | is harness overhead why the web chat judges better (likely, untested)? | give both the same snapshot, the phalanx one in a fresh chat with no tools and a minimal system prompt |
+| 6 | observer interval, and what happens to a STOP when you are away? | start with 3 minutes; only show it until full auto |

@@ -24,6 +24,18 @@ the flow
     how to steer it, what it can and cannot do
 - then repeat from 2
 
+observer
+
+- by hand today: i post deepseek screenshots of the terminal while the executor works
+- the planner sees the run as i see it: status bar, status side pane, the time spent
+- several snapshots over time so it sees where the run is going
+- it spots rumination and token waste, earlier than i do
+- it never executes anything
+- keep what it is sent small, harness overhead is most likely why the web chat judges better
+- when it says stop it gives a short correction
+  i send it at once or skip it, i never edit it
+  sending works like paste and /queue flush today
+
 control
 
 - flexible from granular control to full automation

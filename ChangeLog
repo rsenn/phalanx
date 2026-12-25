@@ -1,5 +1,14 @@
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/web-planner-design.md: the planner also watches the run and
+	offers a correction.
+	* doc/web-planner-requirements.txt: add the observer.
+
+	* doc/web-planner-ideas.txt: New: raw ideas for the web planner.
+
+	* doc/web-planner-design.md: draft header and error names from the
+	chat-bridge work.
+
 	* doc/web-planner-design.md: list recorded chats by model; the
 	Conversations API shape, handed to qjs-lws-2.
 	* TODO.md (web planner helper): note both.

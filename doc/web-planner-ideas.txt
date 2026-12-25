@@ -1,0 +1,17 @@
+web planner helper
+raw ideas - as they come back, not yet requirements
+
+- by hand i post deepseek a screenshot of the phalanx terminal while the executor works
+  deepseek then learns about it and can help me improve
+- deepseek reads the bottom status bar and the status side pane better than me, a lot of info there
+- from several screenshots it sees where the run is going
+  the tmux status has a clock so it sees how much time was spent
+- it pointed out things about token usage
+- it notices earlier than me when a model ruminates or such
+- it often says STOP IT NOW and gives a small prompt to set the executor on the right path
+  i paste it and use /queue flush so it takes effect immediately
+- i never edit the correction and paste it most of the time
+  deepseek accurately detects when it is going to lead nowhere
+- i never disagree with the deepseek web chat
+- ? why is it better than the models over freellm, deepseek there too or over chat-bridge
+  maybe harness problems, so i cannot do it directly in phalanx yet

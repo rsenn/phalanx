@@ -1976,3 +1976,31 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-25 14:01 - Roman Senn
 
 > yes, update the design, and yes, send all to the qjs-lws-2 session
+
+## 2026-12-25 14:06 - Roman Senn
+
+> well, one thing which is convenient on doing it manually is post deepseek a screenshot of the phalanx terminal while the executor does its thing ;-) deepseek then learns about it and can help me improve
+
+## 2026-12-25 14:08 - Roman Senn
+
+> well, deepseek is better at reading the status bar on the bottom and the status sidepane.. :-)  because there is a lot of info.. and from multiple  screenshots it can also see where it goes (inclusively the tmux status which has a clock so it sees how much time was spent)... basically from the screenshot it can infer alot and it pointed me out things on token usages... it detects it earlier than me when a model ruminates or such..
+
+## 2026-12-25 14:09 - Roman Senn
+
+> it often says "STOP IT NOW" and then gives me a small prompt to set it on the right path... (i paste this then and use /queue flush to put it in immediate effect)
+
+## 2026-12-25 14:11 - Roman Senn
+
+> i never edit the correction... and i choose to paste it most of the time, because deepseek always accurately detects when its gonna lead nowhere
+
+## 2026-12-25 14:13 - Roman Senn
+
+> when i don't paste it.. hmmm.. i don't know.. i never disagree with deepseek web chat..  because it often has better judgment than the models over freellmapi gateway (i still don't know why.. i mean i have deepseek there too, over freellm or chat-bridge... maybe there still are harness problems so i can't do it directly there)
+
+## 2026-12-25 14:14 - Roman Senn
+
+> add the observer idea to the requirements and design
+
+## 2026-12-25 14:15 - Roman Senn
+
+> yes, the cause is most likely "Harness overhead"
