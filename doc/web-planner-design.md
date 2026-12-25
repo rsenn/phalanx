@@ -146,11 +146,12 @@ successful resume **[P]** the planner is told which files changed since its last
 
 Also: a pinned site (never `auto`), a tab reserved per `x-session-id`.
 
-### Failures the bridge reports [D need, shape: qjs-lws-2 draft]
+### Failures the bridge reports [D need, shape: built in chat-bridge]
 
-Draft names from `qjs-lws-2` (2026-12-25), final after its tests. OpenAI error body, with `error.code`, `error.phase` (`browser|login|find|verify|send|reply`), `error.prompt_sent`
+Final names from `qjs-lws-2` (2026-12-25). OpenAI error body, with `error.code`, `error.phase` (`browser|login|find|verify|send|reply`), `error.prompt_sent`
 (true: send the same turn on the same chat again;
-the bridge reads the reply instead of typing it), `error.retry_after` where known and `error.chat` `{id, url}` or null.
+the bridge only reads. A refused prompt (not accepted, rate
+limit, login) is false and is typed again), `error.param`, `error.retry_after` where known and `error.chat` `{id, url}` or null.
 
 | code | status | means | phalanx does |
 |---|---|---|---|
@@ -159,7 +160,7 @@ the bridge reads the reply instead of typing it), `error.retry_after` where know
 | `page_changed` | 502 | input or reply element not found | pause; the site entry is outdated |
 | `chat_not_found` | 404 | the bound chat is not at its URL or in the loaded sidebar | pause; offer start over |
 | `chat_mismatch` | 409 | found, but its last reply differs from the saved one | offer start over |
-| `chat_ahead` | 409 | found, with newer turns; `error.turns` has the assistant turns; user turns for gemini and chatgpt only | read them in, guided asks, resend |
+| `chat_ahead` | 409 | found, with newer turns; `error.turns` is `[{role, content}]` | read them in, guided asks, resend |
 | `context_length_exceeded` (exists) | 400 | the chat is full | offer start over |
 | `rate_limit_exceeded` (exists) | 429 | quota | pause until the reset |
 | `reply_timeout`, `reply_truncated` | 504, 502 | no reply, or a cut off one (`truncated`: bound requests) | read again, never retype |
@@ -167,7 +168,7 @@ the bridge reads the reply instead of typing it), `error.retry_after` where know
 | `attachments_not_supported` (exists) | 400 | the site takes no attachments | send text only |
 | `bridge_error` | 502 | anything else in the bridge | pause and show the message |
 
-`prompt_not_accepted`, `paid_site_blocked` and `payment_page_reached` stay as they are. A failed rename or pin does
+`prompt_not_accepted` (502), `paid_site_blocked` and `payment_page_reached` (402) stay as they are. A failed rename or pin does
 not fail the request: it is reported as `x-chat-bridge-warning`. Nothing is swallowed. A request names its chat with
 `x-chat-bridge-chat: ID|URL|new`; the answer carries `x-chat-bridge-chat-id` and `-url`. A named chat never falls
 back to another one. Requests without the header behave as today, so other clients are unaffected.
@@ -180,20 +181,30 @@ back to another one. Requests without the header behave as today, so other clien
 - the header with model `auto` is refused
 - a `conv_` id is accepted as the header value
 
-State reported by `qjs-lws-2` (uncommitted there, not checked here): binding, errors, the model filter and
-`/v1/conversations` are built. Open: sidebar pin, gemini rename, user turns for deepseek, qwen, kimi, mistral,
-duck and deepai; the gemini and chatgpt selectors are unverified on the live sites.
+The header also takes a `cb-…` designator.
+
+Built and uncommitted there, not checked here. Live sites as reported:
+
+| Site | bind, continue | user turns read | rename |
+|---|---|---|---|
+| deepseek, gemini | yes | yes | yes |
+| chatgpt, mistral | yes | yes | no |
+| qwen | yes | no | no (sidebar entries have no address) |
+| kimi, duck, deepai | untested | | |
+
+Pin is tested on the fake site only. **Before phalanx can use it**: the installed `/usr/local/bin/chat-bridge` is the
+old one until reinstalled (or set `CHAT_BRIDGE` to the checkout). `CMakeLists.txt` there now installs `chats.js`.
 
 ### Listing the recorded chats [D filter]
 
 `GET /v1/chats?model=SITE` lists the recorded chats of one model (`id`, `model`, `title`, `url`, `created`,
-`session`); without the filter, all. It knows only what the bridge recorded, not later changes on the site.
+`session`, `conversation`, `renamed`); without the filter, or with `auto*`, all. It knows only what the bridge recorded, not later changes on the site.
 
 **Conversations API [D use, P shape].** The cached records can be served in OpenAI's shape: `conv_…` id,
 `metadata` with model, title and URL; create, retrieve, update (rename) and delete under `/v1/conversations`.
 That API has no call to list conversations, so listing stays `/v1/chats`. The cache is the bridge's (it owns the
 URL and the sidebar); a phalanx session saves the id and its own messages. Items (`/items`) come from turns the
-bridge caches. **[P]** delete drops the cached record only, not the chat on the site. Handed to `qjs-lws-2`,
+bridge typed or read. Pin is `metadata.pinned` `"true"`/`"false"`; POST refuses items. **[P]** delete drops the cached record only, not the chat on the site. Handed to `qjs-lws-2`,
 after the filter.
 
 ### Sidebar support per site [D need]

@@ -1,5 +1,8 @@
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/web-planner-design.md: final chat-bridge names and per site
+	support.
+
 	* doc/web-planner-design.md: chat-bridge names and state as reported
 	after its tests.
 
