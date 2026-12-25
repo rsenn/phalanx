@@ -6,6 +6,12 @@
 	* tests/test-ollama-abort.js: New.
 	* BUGS: Closed: esc-on-local-ollama-starts-failover-retries.
 
+	* doc/CLAUDE-SESSIONS.md: New: plan for Claude Code sessions in
+	phalanx, with the options for architecture, live sessions and
+	approvals and what each means for the build, and what a Pro login
+	allows.
+	* doc/PLAN.md, doc/TANDEM-TRIAD.md, TODO.md: Point to it.
+
 	* doc/session-analysis.md: Taken out of git; it stays a local file.
 
 	* web/commands.js: The command list has /task and /ledger.

@@ -79,6 +79,9 @@ role, so a strong model that must act (for example Claude) is simply given the w
 
 ## Claude Code as a role (2026-12-22)
 
+Superseded by `CLAUDE-SESSIONS.md` (2026-12-25): ways A/B/C, "no per-call veto" (hooks give one) and `claude-peer`
+(never built) below are the earlier state.
+
 Wish: phalanx finds a Claude session by name and uses it like another model of the harness, as architect, supervisor
 or worker of a tandem or triad. Facts checked on this machine (claude 2.1.x):
 

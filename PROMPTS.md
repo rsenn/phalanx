@@ -1891,9 +1891,21 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > commit the report....  what's in that stash? unstaged changes?   do the items 1, 2 & 3 from the plans and implement the /ledger command
 
+## 2026-12-25 11:16 - Roman Senn
+
+> plan for having full support for Claude Code sessions in phalanx as first-class citizen.. this means we want to be able to inspect claude sessions, resume/manage/transfer (context and history)  them.,.. remote-controlling existing sessions or running a session headless is supported and it should be transparently integrated into phalanx...  i wonder if we should make it a separate bridge module like ~/Sources/qjs-lws/examples/chat-bridge/ that provides an OpenAI compatible endpoint...
+
+## 2026-12-25 11:26 - Roman Senn
+
+> consider all options and line out what it would mean for the implementation.. update the plan with the info
+
 ## 2026-12-25 11:29 - Roman Senn
 
 > fix the Esc bug on local Ollama turns
+
+## 2026-12-25 11:31 - Roman Senn
+
+> can Agent SDK be used with a Claude Pro subscription? (this means i have no API key)
 
 ## 2026-12-25 11:47 - Roman Senn
 

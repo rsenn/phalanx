@@ -267,7 +267,7 @@ Harness side (H) unless marked G.
   `output`, per agent) for a controller such as Claude Code. Depends on J1.
 - **J3. Non-blocking `spawn_agent`. Built 2026-12-09** (`background: true`, `lib/agent/background-agents.js`, `/agents`). Left: a TUI list
   (up/down + Enter opens one), per-agent phase line instead of the shared one.
-- **J4. Claude Code as a provider (L). Spike done 2026-12-09** (claude 2.1.318, haiku, scratch cwd, ~0.008 USD). Findings:
+- **J4. Claude Code as a provider (L)**, now part of `CLAUDE-SESSIONS.md` (2026-12-25). **Spike done 2026-12-09** (claude 2.1.318, haiku, scratch cwd, ~0.008 USD). Findings:
   - One child `claude -p --input-format stream-json --output-format stream-json --verbose` keeps one conversation over several
     JSON user lines on stdin (same `session_id`, turn 2 remembered turn 1); each turn ends with a `{"type":"result"}` line.
   - `--session-id UUID` on the first process and `--resume UUID` on a new one with stream-json works (turn 2 recalled turn 1,

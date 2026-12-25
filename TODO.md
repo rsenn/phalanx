@@ -170,7 +170,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **J1 / J2 / H3 rest** (H, L) the `Agent` class around per-agent state (`doc/J1-STATE.md`), several conversations in one
   process, `phalanx-ctl -a NAME`; `main()` locals first.
-- [ ] **J4 / tandem Claude role** (H, L) Claude Code as a provider and as a tandem/triad role through headless `claude -p` stream-json (way A in `doc/TANDEM-TRIAD.md`); locate sessions with `claude agents --json`. Never read the subscription's OAuth token out of `~/.claude/`.
+- [ ] **J4 / tandem Claude role** (H, L) Claude Code as a provider and as a tandem/triad role through headless `claude -p` stream-json (way A in `doc/TANDEM-TRIAD.md`); locate sessions with `claude agents --json`. Widened 2026-12-25 to full Claude Code sessions: plan and phases in `doc/CLAUDE-SESSIONS.md`, nothing built. Never read the subscription's OAuth token out of `~/.claude/`.
 - [ ] **J5 rest / J6 rest / Y5** (H, S) N waiting `qjsm` processes after N restarts; does a small model
   load the right skill; re-judge the `docs` delegate record for qwen3 (20 ok / 5 fail).
 - [ ] **C7 / C8** (H, M) client metadata follow-ups; agent live checks (see P3).
