@@ -1918,3 +1918,61 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-25 12:11 - Roman Senn
 
 > commit the renames and the Claude sessions plan separately
+
+## 2026-12-25 12:28 - Roman Senn
+
+> i often do manual web chat session with gemini/deepseek/qwen in the browser, i give them this handoff prompt: ~/Desktop/txt/handoff-prompt.txt  then i let it recon a project and plan me bounded tasks which  i hand off to nemotron/agnes/qwen/deepseek in the phalanx harness then...  i would want a helper for that in phalanx through ~/Sources/qjs-lws/examples/chat-bridge/  ...     i'm currently writing a textfile with more brainstorm and requirements about it...
+
+## 2026-12-25 12:29 - Roman Senn
+
+> make me a preliminary minimal requirement list for the just stated plan.. create as .txt file doc/  ...  make it brief and look like handwritten (lowercase, not much punctuation/quotes/parenthesis) ... it will have some sections/headings and bullet-lists with dashes
+
+## 2026-12-25 12:59 - Roman Senn
+
+> keep that in mind... maybe chat-bridge handovers and chat-bridge handovers/recons will share functionality...  i wrote some amendments in doc/web-planner-amendments.txt  but i'm not finished yet..
+
+## 2026-12-25 13:08 - Roman Senn
+
+> more amendments are added... begin writing a doc/web-planner-design.md  ... consider thinking the whole thing through (and ask and design the things i might have missed)..
+
+## 2026-12-25 13:29 - Roman Senn
+
+> i would want the whole thing be plugged into the sub-agent infrastructure (not when the handoff/recon is done manually through files or clipboard)... so the planner would be shown in the "status" side-pane as an agent-N and that we can continuously (also manually) interact with it, until it is explicitly closed again... do you think this way would be a good design?    please merge doc/web-planner-*.txt into one doc/web-planner-requirements.txt  .. include the things i have only said in this session and which isn't in the file yet.... then wait for my answers to the 5 questions
+
+## 2026-12-25 13:29 - Roman Senn
+
+> 1. it should be able to run in the same phalanx session..... but also we want to be able to use another, manually started phalanx session over phalanx-ctl (maybe have a remote phalanx-session "impersonating" an agent-N within the session ....   but this would make something redundant, it is then unclear where the context of the planner would live)    2. read-only recons may run without asking me 3. the executor model is the primary model within phalanx.. 4. yes  5. acceptable  ... now revise web-planner-design.md
+
+## 2026-12-25 13:31 - Roman Senn
+
+> yes, save and clear before each task, ask me in guided mode.....   i have more requirements which follow, just answer with OK for now
+
+## 2026-12-25 13:36 - Roman Senn
+
+> the session owns and saves the conversation... we (and chat-bridge) must be able to locate the specific web-chat again when we resume planning....      second model endpoint:   yes, we need to be able to have multiple model endpoints ready in a session...  and also multiple providers...     /model explore bridge:deepseek or /model explore bridge:*   or  /standby bridge:deepseek (and also /delegate commands specifying a mode)  for example would start a chat-bridge (and maybe a browser) when not already started, and then would make  the model available  as standby, delegate, sub-agent or whatever...
+
+## 2026-12-25 13:40 - Roman Senn
+
+> you said "the web chat can't be continued" ... but we want specific support in chat-bridge that it finds a conversation again..  [Image #1] [Image #2]  these web-chats all have a "chats" list in the  sidepane which supports pinning and renaming.. chat-bridge must support this wherever possible (it should have preliminary support for this, but i found that it always creates new chats)
+
+(images: the deepseek and gemini sidebars with their chat lists, pinned chats on top)
+
+## 2026-12-25 13:46 - Roman Senn
+
+> i don't think we'll ever made a re-seed to a web-chat...   project state and anchors could be stale... when it can't build upon a chat that is re-found in the web-interface, then we have to explicitly start over
+
+## 2026-12-25 13:48 - Roman Senn
+
+> now add these to the requirements and revise web-planner-design.md
+
+## 2026-12-25 13:54 - Roman Senn
+
+> yes, read them in, ask me in guided mode.... now, for implementing the requirements in chat-bridge, please talk to the qjs-lws-2 session....  let it have clear failure modes that are reported back to phalanx ... e.g. CDP port 9222 not open, or login failure, or failure to find the chat it's supposed to work in
+
+## 2026-12-25 14:00 - Roman Senn
+
+> ah ok, but we could use OpenAI's Conversation API when we cache it locally (either in the chat-bridge or in the global cache of phalanx) ... yes add a model filter to the chat bride....
+
+## 2026-12-25 14:01 - Roman Senn
+
+> yes, update the design, and yes, send all to the qjs-lws-2 session

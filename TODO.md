@@ -44,6 +44,15 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [ ] **web planner helper** (designed, nothing built): a planner model, kept as sub-agent `agent-N` (web chat
+  through chat-bridge, ollama or freellm, or a peer session), recons and plans; the primary model executes.
+  `doc/web-planner-design.md`, requirements in `doc/web-planner-requirements.txt`. Includes keeping sub-agents alive
+  (`spawn_agent` drops the conversation today). Build order is in the doc; first: `/export tools` and
+  `/handoff for=planner`. Bridge work, handed to session `qjs-lws-2` on 2026-12-25 (spec: the design's "web chat is bound" and "Failures" sections), in the qjs-lws checkout (`examples/chat-bridge/`): reopen and verify a
+  recorded chat, never replay a bound one, wire `chats.js` into `serve`, pin, gemini rename, and find out why
+  `chats.json` records have no id or title (the user sees a new chat every time).
+  Also handed over: `GET /v1/chats?model=`, then `/v1/conversations` over the cached records.
+
 - [ ] **M1-M5, L1, C1-C3, D1-D3 implemented 2026-12-25, not committed.** Open: a live check in daily use (the nudge
   and the card with a gateway model; C3: Esc checked live on a local Ollama turn, the other sources not).
 

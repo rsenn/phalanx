@@ -1,5 +1,33 @@
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/web-planner-design.md: list recorded chats by model; the
+	Conversations API shape, handed to qjs-lws-2.
+	* TODO.md (web planner helper): note both.
+
+	* doc/web-planner-design.md: chat-bridge failure codes and chat
+	binding headers; unseen web turns are read in.
+	* doc/web-planner-requirements.txt: add both requirements.
+
+	* doc/web-planner-design.md: a web chat is bound and found again, never
+	re-seeded; sidebar support per site; several endpoints in one session.
+	* doc/web-planner-requirements.txt: add these requirements.
+
+	* doc/web-planner-design.md: the planner is a kept sub-agent (agent-N)
+	with a local or peer backend, the executor is the primary model, the
+	answered questions are recorded.
+	* doc/web-planner-requirements.txt: merged with the amendments and the
+	requirements stated since.
+	* doc/web-planner-amendments.txt: removed, merged.
+
+	* doc/web-planner-design.md: new; design of a planner model that
+	steers executor models (kept sessions, step transports, result
+	export, gates, reports, lessons, open questions). Nothing built.
+
+	* TODO.md: Add the web planner helper.
+
+	* doc/web-planner-requirements.txt: New: first requirements for a
+	helper that lets a web chat model plan tasks for phalanx.
+
 	* doc/: The upper case documents carry a number, the recently worked
 	on the highest (00_J1-STATE.md to 20_CLAUDE-SESSIONS.md); references
 	in docs and comments follow.

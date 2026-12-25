@@ -1,0 +1,127 @@
+web planner helper
+requirements - preliminary
+
+goal
+
+- a planner model plans, a phalanx model does the work
+- today by hand: web chat with gemini / deepseek / qwen, give it the handoff prompt,
+  let it recon and plan bounded tasks, hand them to nemotron / agnes / qwen / deepseek
+- the helper does that in phalanx through chat-bridge
+- also works with local ollama and freellm models as planner
+- no more copy and paste by hand
+
+the flow
+
+- prepare the first handoff which primes the planner for
+  1 initial recon
+  2 goals and requirements for a task
+  3 more recon and exploring
+  4 getting back one or more prompts
+    granular one file per task or a multi task plan
+  5 reporting how the executor does in flight or after completion
+    and getting advice if it should be interrupted then nudged or reprompted
+  6 the planner learns from the report and keeps per model knowledge
+    how to steer it, what it can and cannot do
+- then repeat from 2
+
+control
+
+- flexible from granular control to full automation
+
+agent in the session
+
+- plugged into the sub-agent infrastructure
+  not for the manual way through files or clipboard
+- the planner shows in the status side pane as an agent-n
+- keep talking to it, also by hand, until it is explicitly closed
+- any provider can be fired up and stays alive keeping its context
+  e.g. started with freellm, planner is something else
+- persisted: web chats keep the chat, local and freellm keep the session in the cache
+- runs in the same phalanx session
+- also possible: a manually started phalanx session over phalanx-ctl stands in as the agent-n
+  must be clear where the planner context lives
+- one handover and recon layer shared by sub-agents, chat-bridge sessions and /handoff
+
+transport
+
+- planner writes shell for recon and heredocs
+- or tool calls: list_directory, run_command, read_file, write_file
+- chat-bridge tool call emulation is used if it works with the planner model
+- output a group of tool call results to file or clipboard
+  as plain text or in the format sent to an openai endpoint
+  maybe an option of /export for the last n tool calls
+
+integration
+
+- use what is there already
+- /handoff gets a mode that does it, to clipboard or file
+
+session
+
+- start from a project dir and pick the planner
+- send the handoff prompt first, the file can be changed
+  ~/Desktop/txt/handoff-prompt.txt
+- one web chat per project, can be continued later
+- the session owns and saves the conversation
+- clear the primary conversation before each task, save it first, ask me in guided mode
+
+finding the web chat again
+
+- phalanx and chat-bridge must locate the specific web chat again when planning is resumed
+- the sites have a chats list in the side pane with pinning and renaming
+  chat-bridge supports that wherever possible
+- problem today: it always creates new chats
+- never re-seed a web chat, project state and anchors could be stale
+  if the chat cannot be found again and built upon then start over explicitly
+- turns in the web chat that phalanx has not seen are read in, ask me in guided mode
+- clear failure modes reported back to phalanx
+  e.g. cdp port 9222 not open, login failure, the chat to work in cannot be found
+
+models and providers
+
+- several model endpoints and providers ready in one session
+- /model explore bridge:deepseek or bridge:*
+  /standby bridge:deepseek
+  /delegate commands too
+- this starts chat-bridge and maybe a browser if not running
+  then the model is there as standby, delegate, sub-agent or whatever
+
+recon
+
+- take the recon command from the reply
+- read only recon may run without asking
+- everything else asks
+- bounded
+- send the output back, split or cut it if too big
+- repeat until the planner has enough
+
+tasks
+
+- take the task heredocs from the reply
+- phalanx writes the files itself, never pipes the reply into a shell
+- reject a cut off task, ask the planner to send it again
+- list the tasks and let me check them
+
+execution
+
+- the executor is the primary model in phalanx
+- run one task at a time with a check command
+- rename to .done only when the check passes
+- report a failed or missed anchor back to the planner
+- reports to the planner on problems or completion is fine, not every round
+
+safety
+
+- web replies are untrusted
+- no secrets in recon output
+- commit on a branch when the check passes
+- no push without my ok
+
+not now
+
+- parallel executors
+- planner reviewing every diff
+
+open
+
+- max paste size per site
