@@ -159,11 +159,12 @@ the bridge reads the reply instead of typing it), `error.retry_after` where know
 | `page_changed` | 502 | input or reply element not found | pause; the site entry is outdated |
 | `chat_not_found` | 404 | the bound chat is not at its URL or in the loaded sidebar | pause; offer start over |
 | `chat_mismatch` | 409 | found, but its last reply differs from the saved one | offer start over |
-| `chat_ahead` | 409 | found, with newer turns; `error.turns` has the assistant turns only | read them in, guided asks, resend |
+| `chat_ahead` | 409 | found, with newer turns; `error.turns` has the assistant turns; user turns for gemini and chatgpt only | read them in, guided asks, resend |
 | `context_length_exceeded` (exists) | 400 | the chat is full | offer start over |
 | `rate_limit_exceeded` (exists) | 429 | quota | pause until the reset |
 | `reply_timeout`, `reply_truncated` | 504, 502 | no reply, or a cut off one (`truncated`: bound requests) | read again, never retype |
-| `invalid_chat` | 400 | unusable header value | bug: report it |
+| `invalid_chat` | 400 | unusable header value, a foreign URL, or the header with `auto` | bug: report it |
+| `attachments_not_supported` (exists) | 400 | the site takes no attachments | send text only |
 | `bridge_error` | 502 | anything else in the bridge | pause and show the message |
 
 `prompt_not_accepted`, `paid_site_blocked` and `payment_page_reached` stay as they are. A failed rename or pin does
@@ -177,6 +178,11 @@ back to another one. Requests without the header behave as today, so other clien
   message, not against a copy kept by the bridge
 - aborting a bound request does not stop the site
 - the header with model `auto` is refused
+- a `conv_` id is accepted as the header value
+
+State reported by `qjs-lws-2` (uncommitted there, not checked here): binding, errors, the model filter and
+`/v1/conversations` are built. Open: sidebar pin, gemini rename, user turns for deepseek, qwen, kimi, mistral,
+duck and deepai; the gemini and chatgpt selectors are unverified on the live sites.
 
 ### Listing the recorded chats [D filter]
 
