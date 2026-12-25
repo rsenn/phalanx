@@ -69,4 +69,11 @@ check('fast empty stream is upstream, not hold', gatewayFault({ error: 'empty co
 
 /* the row is JSON and has no undefined holes that break a reader */
 check('serializes', JSON.parse(JSON.stringify(row)).tools.edit_file === 2);
+/* C3: the source of a cancel is kept, also when it surfaced as a plain error */
+const cut = (abort, error) => turnRow({ facts: { ...createTurnFacts(), abort }, messages: [], opts: {}, startAt: 0, endAt: 1, error }).abort;
+check('abort: the key', cut('Esc', new Error('interrupted')) === 'Esc');
+check('abort: reported as dropped', cut('Esc', new Error('connection failed: dropped')) === 'Esc');
+check('abort: nobody said', cut(null, new Error('interrupted')) === 'harness');
+check('abort: a plain error has none', cut(null, new Error('boom')) === undefined);
+
 console.log('ok test-turn-record');

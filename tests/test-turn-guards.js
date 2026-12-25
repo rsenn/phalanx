@@ -13,6 +13,11 @@ check('done marker suppresses it', unfinishedJob('read @task-7-g4.txt', 'I will 
 check('short text counts as a task', unfinishedJob('read @task-7-g4.txt', 'G4', () => false) === 'task-7-g4.txt');
 check('@ names a task file', taskFileOf('do @jobs/x.txt now') === 'jobs/x.txt');
 check('a task- name is one', taskFileOf('read task-28-doc.txt') === 'task-28-doc.txt');
+check('a list the job reads is data', taskFileOf('please discover all projects in @rust-projects.txt and summarize each') === '');
+check('processing a list leaves it data', taskFileOf('process @names.txt') === '');
+check('a file alone is the job', taskFileOf('@notes.txt') === 'notes.txt');
+check('execute names the job', taskFileOf('execute the task in @jobs/x.tmp') === 'jobs/x.tmp');
+check('an improve file is one', taskFileOf('look at @improve-3-x.tmp') === 'improve-3-x.tmp');
 check('a mentioned .txt is data', taskFileOf('.notes/missing-from-lists.txt has the 67 names') === '' && !isTaskFile('wc -l subtask-list.txt'));
 check('no task file returns empty', unfinishedJob('read src/main.js', 'I will now implement g4 and check the tests', () => false) === '');
 

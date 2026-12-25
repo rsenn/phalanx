@@ -76,6 +76,8 @@ const SLASH = [
   ["/tools", "/tools", "the tools the model can call"],
   ["/triad", "/triad [MODE]", "enable the three-role runtime (solo, watch, refine, off)"],
   ["/tandem", "/tandem worker=M [supervisor=M] [architect=M]", "roles by model; /tandem run GOAL plans and works task by task; /tandem off"],
+  ["/task", "/task [run FILE check=CMD|check]", "a job the harness judges: CMD runs after it, FILE becomes FILE.done only on exit 0", ["run", "check"]],
+  ["/ledger", "/ledger [here] [DAYS]", "what became of the tasks of the last days: checked, not checked, no change", ["here"]],
   ["/system", "/system [default|+TEXT|file PATH|off|TEXT]", "show or set the system prompt", ["default", "file", "off"]],
   ["/stream", "/stream [on|off]", "token streaming", ["on", "off"]],
   ["/redraw", "/redraw", "draw the screen again (TUI)"],

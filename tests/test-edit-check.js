@@ -13,6 +13,10 @@ check('single request', !repeatsChange('add a comment to slugify'));
 check('all without a change verb', !repeatsChange('list all functions'));
 check('comment-only task', isCommentOnly('Add a short comment above {item}'));
 check('rename is not comment-only', !isCommentOnly('document and rename foo'));
+check('document {item} is comment-only', isCommentOnly('document the function parse_args'));
+check('a report job is not', !isCommentOnly('Goal: document this project and mark it done in rust-projects.txt. Write rust-projects-cache/<name>.md'));
+check('documentation in a README is not', !isCommentOnly('write the documentation into README.md'));
+check('a comment job naming a file still is', isCommentOnly('add a comment above {item}, see notes.md'));
 check('comment lines', ['/* a */', ' * b', '// c', '# d', ''].every(isCommentLine) && !isCommentLine('int x;'));
 
 /* isBoundedSpec */

@@ -294,7 +294,11 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs that name the call, the line count and the first line, so the model does not repeat the search. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |
 | `repl.js`, `lib/boot/*.js`, `lib/<area>/state.js`, `lib/session/runtime.js` | `repl.js` (about 130 lines, 6 KB) is the entry: `parseArgs`, then the boot phases of `lib/boot/` in order (`bootSession`, `bootSessionState`, `bootModels`, `bootResume`, `bootStart`, `bootApprovals`, `bootRepl`), then `runtime.repl.run()`. Session state lives in `lib/agent/state.js`, `lib/gateway/state.js` and `lib/session/state.js`: a value nothing reassigns is exported there and imported by its readers; a reassigned one is a property of `runtime` (`lib/session/runtime.js`), assigned by its owner (a boot phase or a state module). `tests/test-commands-runtime.js` checks every `runtime.X` that `lib/` reads is assigned somewhere. |
 | `lib/commands/*.js`, `lib/commands/index.js` | The slash commands, one `export async function cmdX(prompt[, client])` each, grouped in `session`, `view`, `gateway`, `routing`, `project`, `proxy`, `model` (+ `model-explore`, `model-skip`, `model-key`, `model-list`), `limits`. `index.js` is the registry: `runSlashCommand(prompt, client)` tries the entries in order, first match wins (`tests/test-commands-registry.js` pins it); `lib/commands/run-line.js` calls it, then hands the line to `lib/agent/turn.js` (`runShellTurn`, `runPromptTurn`). **Layer rule:** commands import `lib/**` and never `repl.js`. `tools/command-comments.js` writes the command comments from the help text. Moving code out of `repl.js` is done by the planner/executor pair below. |
-| `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
+| `lib/agent/check-state.js` | `createCheckState`, `checkOf`, `shellWrites`, `checkLabel`, `CHECK_NUDGE`: what a check is and whether the task's code passed one |
+| `lib/session/task.js` | `beginTask`, `continuesTask`, `endTask`: the current task, kept in `state.json` |
+| `lib/session/ledger.js` | `ledgerTasks`, `ledgerText`: turn rows as tasks with an outcome (`/ledger`, `tools/ledger.js`) |
+| `lib/commands/task.js`, `ledger.js` | `/task`, `/ledger` |
+| `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash` (all but list/show), `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
 | `lib/agent/attach-files.js` | `namedFiles` (whole files), `namedSlices` (`path:A-B` ranges, numbered) put into the first request. Tests: `tests/test-attach-files.js`, `tests/test-at-file-refs.js`. |
 | `lib/failover/breaker.js` | `createBreaker`, `routeBreaker`: a model with over 20% 429/5xx or a median over 30 s in its last 20 requests is skipped for 10 min (`skipModel` in `repl.js`). Test: `tests/test-breaker.js`. |
 | `lib/session/replay.js` | `replayEntries`, `replayChunks`: the saved messages as transcript entries; a resumed session (and a restart) draws the newest screenful into the scrollback, the rest on scrolling up. Test: `tests/test-replay.js`. |
@@ -977,6 +981,35 @@ and `/api/fallback/routing` are already asked once a minute (`SLOW_TABLES`), whi
 other five tables (usage, limits, penalties, keys) carry the cooldowns the load exists to refresh, so they are asked
 every time. A timed load is therefore 5 requests; the cost that is left is N1's. Not done: a refresh during a
 request.
+
+### Checked or not, tasks, `/ledger` (decided 2026-12-25, `doc/session-analysis.md` M1-M5, L1, C1-C3, D1-D3)
+
+**One classifier, one state** (`lib/agent/check-state.js`): the tool loop feeds it every tool call and result; the
+nudge, the turn row, the status line, the end-of-task card and `/task` all read it, none of them guesses again.
+
+| Term | Rule |
+|---|---|
+| check | a command that RUNS a test or build (`make`, `ctest`, `qjsm tests/x.js`), not one that names such a file |
+| code edit | a write tool or a shell write whose target is not a `.md`/`.txt`/`.done` file, `ChangeLog`, `TODO`, `BUGS` |
+| `passed` | the last check after the last code edit exited 0 and that status was the script's |
+| `masked` | exit 0, but of a pipe's last command or of a command after the check |
+| `failed` / `unchecked` | it exited non-zero / no check ran since the last code edit |
+
+- `run_command` adds `set -o pipefail` to a piped check when the shell has it (shish does, dash does not), never to
+  other pipes: `grep x f | wc -l` must not start failing. Exit 141 (reader closed the pipe) is `masked`.
+- A reply that would end a turn with `unchecked` or `masked` code is sent back once (`limits.checkNudge`, 0 off).
+  Not in plan mode, sub-agents, the final round, or without `run_command`.
+- The turn row gains `taskId`, `abort` (who stopped it), `check`, `shellEdits`, `files`, `guards`. `verified` keeps
+  its old, looser meaning (any run that exited 0), rows stay comparable.
+- A **task** (`lib/session/task.js`) is a prompt and the `continue`s and corrections after it; its id is kept in
+  `state.json`. `/task run FILE check=CMD` makes the harness the judge: it runs CMD after the turn, sends a failure
+  back twice at most, and renames FILE to `FILE.done` only on exit 0. Without `check=` nothing is marked.
+- A **job file** (nudged until `.done`) is `task*`/`improve*`, or a file the prompt says to execute; a `.txt` the
+  job merely reads is data.
+- `/ledger` (`lib/session/ledger.js`, `tools/ledger.js`) groups turn rows by task. `/task run`'s verdict is its
+  own row (`type: 'gate'`), written after the turns, and wins over what a turn's own check said.
+- Limit: `passed` means some test or build passed, also one the model wrote itself. Only `check=` is independent. Rows from before `check` say
+  `not recorded`, never `unchecked`.
 
 ### Edit checks (`lib/agent/edit-check.js`, decided 2026-12-04, L1 and L2)
 

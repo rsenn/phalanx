@@ -1,3 +1,45 @@
+2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/commands.js: The command list has /task and /ledger.
+
+	* BUGS: New: Esc on a local Ollama turn starts failover retries.
+
+	* lib/agent/check-state.js: New: which command is a check, and whether
+	the code a task changed has passed one.
+	* lib/agent/tool-loop.js (runToolLoop): A turn that would end with
+	unchecked code is sent back once; prints a card with the check, files,
+	requests and tokens; turn rows gain taskId, abort, check, shellEdits,
+	files and guards.
+	* lib/agent/turn-record.js (turnRow): Likewise.  (turnCard): New.
+	* lib/agent/limits.js (checkNudge): New, 0 switches the nudge off.
+	* lib/run-command.js (runCommand): New option pipefail.
+	* lib/agent/tool-requests.js (executeTool): A piped check keeps its
+	exit code where the shell is shish; exit 141 is explained; git stash
+	rules also apply to shell_execute_harness.
+	* lib/agent/loop-control.js (taskFileOf): Only a task*/improve* file or
+	one the prompt says to execute is a job; a list it reads is data.
+	* lib/agent/git-guard.js: Refuses git stash in every form but list and
+	show; the refusal no longer suggests stash -u.
+	* lib/agent/edit-check.js (isCommentOnly): A job writing a report keeps
+	its write tools.
+	* lib/session/task.js, lib/commands/task.js: New: a task is a prompt
+	and its continues; /task run FILE check=CMD marks FILE.done only when
+	CMD exits 0.
+	* lib/session/ledger.js, lib/commands/ledger.js, tools/ledger.js: New:
+	/ledger, what became of each task.
+	* lib/agent/turn.js, lib/session/persist.js, lib/commands/session.js:
+	The task is kept in state.json; /clear and /reset end it.
+	* lib/agent/shell-events.js: A check run in the background counts.
+	* lib/tui/session-ui.js: Check state on the status line and Status tab.
+	* lib/tui/chat-repl.js: Remembers what cancelled a request.
+	* lib/agent/bounded-prompt.js (gateFault): New, shared with /task.
+	* lib/commands/index.js, help-text.js, help-detail.js, run-line.js,
+	lib/tui/complete-args.js, README.md, doc/ARCHITECTURE.md: The two
+	commands and the design.
+	* tests/test-check-state.js, test-check-loop.js, test-ledger.js: New.
+	* tests/test-git-guard.js, test-edit-check.js, test-turn-guards.js,
+	test-limits.js, test-commands-registry.js: Updated.
+
 2026-12-24  Roman Senn  <roman.l.senn@gmail.com>
 
 	* BUGS, TODO.md, doc/HEALTH-EXPERIMENTS.md: Corrected: the shish options

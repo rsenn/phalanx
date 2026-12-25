@@ -44,6 +44,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [ ] **M1-M5, L1, C1-C3, D1-D3 implemented 2026-12-25, not committed.** Open: a live check in daily use (the nudge
+  and the card with a gateway model; C3 only covered by unit test, see BUGS esc-on-local-ollama).
+
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
   2026-12-24 18:15). Needs the user: restart or drop it.
 
@@ -72,19 +75,12 @@ Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (
 B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed
 time); K, I5, H7, W2, W3 (other repositories).
 
-## Session analysis (2026-12-24; `doc/session-analysis.md`, plans only, nothing started)
+## Session analysis (2026-12-24; `doc/session-analysis.md`)
 
 Findings, metrics and the full tables are in the document; the ids below are its ids.
 
-- [ ] **M1, M2, M3** (H, S each, P0, do first): task-file nudge only for job files (a data list was renamed `.done`);
-  refuse `git stash` / `stash pop` in `run_command` (`stash@{0}` of 12-15 is still in this repository); "comment-only"
-  must not take the write tools from documentation jobs.
-- [ ] **M4, M5, L1, C3** (H, M, P1): make "checked or not" true and recorded: a check nudge, exit codes kept through
-  pipes, turn rows with task id, abort source, check command, shell edits and guard notices.
-- [ ] **D1, D2, then C1, C2** (H, M, P1): check state on the status line, end-of-task card, task as an object,
-  `/task run FILE --check CMD` where the harness marks it done.
-- [ ] **M6, M7, M8, C4, C5, D3** (H, S-M, P1): `for_each` redirect, edit recovery, finished task files, task budget,
-  auto continue, `/ledger`.
+- [ ] **M6, M7, M8, C4, C5** (H, S-M, P1): `for_each` redirect, edit recovery, finished task files, task budget,
+  auto continue (`/ledger`, D3, is done).
 - [ ] **M9, M10, C6, C7, C8, D4-D6, L2, L3** (P2): see the document.
 
 ## Checks and install

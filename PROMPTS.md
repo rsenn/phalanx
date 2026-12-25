@@ -1886,3 +1886,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > Planner, Worker, Reviewer... ..
 >
 > i want this (tandem, triad) ...and they should run in a tight, self-improving loop ... the reviewer/supervisor does not only review a finished pass, he continuously controls mainly the worker and he can intervene and steer the worker and he can control/adapt the prompts the Planner crafts
+
+## 2026-12-25 01:00 - Roman Senn
+
+> commit the report....  what's in that stash? unstaged changes?   do the items 1, 2 & 3 from the plans and implement the /ledger command
