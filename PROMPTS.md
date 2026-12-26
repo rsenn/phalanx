@@ -1935,6 +1935,10 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > more amendments are added... begin writing a doc/web-planner-design.md  ... consider thinking the whole thing through (and ask and design the things i might have missed)..
 
+## 2026-12-25 13:12 - Roman Senn
+
+> [Image #1]  model discrepancy here.. i don't know why its 'nemotron-3-ultra' , it should be agnes-2.5-flash currently.. but also i can't change it by clicking on "auto" or such in the left sidepane
+
 ## 2026-12-25 13:29 - Roman Senn
 
 > i would want the whole thing be plugged into the sub-agent infrastructure (not when the handoff/recon is done manually through files or clipboard)... so the planner would be shown in the "status" side-pane as an agent-N and that we can continuously (also manually) interact with it, until it is explicitly closed again... do you think this way would be a good design?    please merge doc/web-planner-*.txt into one doc/web-planner-requirements.txt  .. include the things i have only said in this session and which isn't in the file yet.... then wait for my answers to the 5 questions
@@ -2008,3 +2012,122 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-25 14:30 - Roman Senn
 
 > [Image #4] it should adopt the foreign edits and then take ownership over chat-bridge.. can you tell it?
+
+## 2026-12-26 00:34 - Roman Senn
+
+> commit and install the serve() fix in qjs-lws (the qjs-lws-2 session should do it)
+
+## 2026-12-26 02:25 - Roman Senn
+
+> we spec a TUI and WebUI workflow where we have an ages-2.5-flash or qwen3.8-27b model running in the harness and a deepseek or gemini chat through chat-bridge will be the planner and do an exploration round-tripped  by chat-bridge between browser and harness... we'll go step by step through the whole UX and make it end-to-end deterministically testable
+
+## 2026-12-26 04:31 - Roman Senn
+
+> Resume the chat automatically when it only had a few turnarounds yet...
+> As soon as it has been used for over 10 turnaround or when we can assume the token usage gets too big for the context vs. Giving it a new handoff and start recon over then we offer to start a new chat, either deleting the old and make a new one with the same name/id or by creating a new named one...
+>
+> opening should send a combination of generic handoff (project agnostic) with: turn specification, either tool emulation (in a way that covers most web chats.. could be <xml> formatted..  or fallback to the (set -x ) |xclip -in recon and heredoc shell script output),
+> and an index on which the recon can be based on (source files)..
+> And we can tell the webchat model that it can make /brief and /handoff and /spawn_agent tool calls and serve it the heads of .md files and imports, achnors etc.
+
+## 2026-12-26 04:41 - Roman Senn
+
+> Yeah /spawn_agent is absolutely not needed for a planner model, but we give it the full control over the harness main model , and the local exploration and compaction passes, about setting the stop conditions.. it is free to set a turn spec on the main model and it can  use a set of harness commands to get condensed output back, compaction, handoffs, briefs..... compaction must be untied from only compacting the main models context, the web chat model must he able to use it to condense textfiles/markdowns/comments in sources and send them to the web chat..
+
+## 2026-12-26 04:47 - Roman Senn
+
+> Yeah typing in the browser for now... somehow later we could either make a tabbed log pane in the TUI, or we interleave the planner chat with the main model... and make it toggleable like the verbose messages..
+
+## 2026-12-26 04:59 - Roman Senn
+
+> We have manual or auto mode but auto mode needs also to ensure we don't exceed the maximal chat message length but also no underused turn...
+> We must qualitatively detect and quantitatively estimate in the harness the recon request... we ad-hoc narrow a grep expression and its context when it would overflow or broaden those which gave too little results .. 
+> we try to establish that the planner can get a complete picture for a surgical strike in 2-3 turns
+
+## 2026-12-26 05:13 - Roman Senn
+
+> somehow we need a very flexible /command system in which arbitrary role agents over any --provider can be can be started, be prompted,  or let prompt or monitor another agent or the main model..
+> /agent bridge:deepseek and some options, for upfront feeding of a brief or let it do recon or let it do tool calls (thus request a brief/handoff/compaction or export the last few turns of the context)..
+> we could make this into a TUI interactive agent configuration dialog
+
+## 2026-12-26 05:15 - Roman Senn
+
+> i have thought of standby too! previously /standby was more of like thought of "a model that stays ready in the tracks when the current one runs out".. i meant a dormant one..
+>
+> but  basically the planner is also a bystander, ehrm. standy by... it helps us making prompts and evaluates our turns..
+
+## 2026-12-26 05:25 - Roman Senn
+
+> i figured it could be done in 2 ways:
+> /model bridge:deepseek 
+> /delegate add freellm:agnes-2.5-flash
+> /system <some prompt for clipboard-recon or tool emulation and handoff for writing bounded tasks and  monitor the worker>
+>
+> but it should also work the way with /model freellm:agnes-2.5-flash and
+> /agent bridge:deepseek tools=emulated|recon <more options you need to suggest>
+
+## 2026-12-26 05:29 - Roman Senn
+
+> yes, and in the Web UI we already got this neat completion where we see a command synopsis and can click them to insert subcommands ... extend this to options, so in the WebUI a configuration dialog pops up when on a /model or /agent options argument (after the model name)... 
+> the configuration dialog should also indicate what the models is capable of and what not and what the recommened defaults are and it should remember user settings
+
+## 2026-12-26 05:37 - Roman Senn
+
+> ah of course.. the planner will produce bounded tasks it will give anchors to file:line or file:qualifier+function+signature.. handoffs may be tightly anchored, or looser, there must also be a configuration dialog for this (e.g. enable that it should write tests, build, install, run testsuite, commit and push and such)..
+
+## 2026-12-26 05:39 - Roman Senn
+
+> yes, cool
+
+## 2026-12-26 05:42 - Roman Senn
+
+> i figured the planner could also use the worker to let it explore something and give a compiled brief back, its then in the web chat and the worker is clear and hasn't to keep it in the context
+
+## 2026-12-26 05:46 - Roman Senn
+
+> the "raised by probing" sliding window for the chat message length is a good idea... we also need to have this for the quota and throttling that may be present on the web chats
+
+## 2026-12-26 05:48 - Roman Senn
+
+> okay, there is work to do on the chat-bridge with the new requirements i think.. please handoff those to qjs-lws-2..
+> and then you start implementing all the new features?
+
+## 2026-12-26 05:51 - Roman Senn
+
+> are there other /commands where it would be convenient to have to have a configuration dialog pop up? we could make one for /config and /brief and /handoff
+
+## 2026-12-26 05:59 - Roman Senn
+
+> i would not want to let chat-bridge use a browser that is already occupied otherwise (has unrelated tabs open which are http*:// and not extensions or internal browser tabs).. there may be a main browser with open CDP port at 9222, if its a brave, then try to start a chrome (and the other way 'round) on the next available port 9223 and use that one
+
+## 2026-12-26 06:00 - Roman Senn
+
+> ah well, "browser brand" is a bit a vague and unclean strategy.. earlier chat bridge just made another chrome with an extra profile dir for the chat bridge (not using the locals users profile) which is a cleaner way
+
+## 2026-12-26 06:07 - Roman Senn
+
+> Closing a planner doesn't delete chat.. patch, probe, ask_planner are very good ideas! lets do them... 4. agents onl watch or drive main... 5. yes, mixed as the current sub-agent thing...  show it in the status side-pane above the sub-agents and also in the context side-pane there will be info with how many turns it has been loaded and such... also a /context command should be able to output the context of the agent and not the main model
+
+## 2026-12-26 06:11 - Roman Senn
+
+> 1. yes , 2. how do you mean exactly? 3. no idea about the other session, was it 'phalanx-y' or 'phalanx'?
+
+## 2026-12-26 06:16 - Roman Senn
+
+> can i let you work and bring you to implement and thoroughly experiment and test end-to-end so we have running solution that already did the use-case workflow and that i can try out after i slept?
+
+## 2026-12-26 06:16 - Roman Senn
+
+> yes, we need chat-bridge clean-slate chrome start on port 9223 and i need to authenticate my google there so you can have gemini and deepseek at your disposal
+
+## 2026-12-26 06:20 - Roman Senn
+
+> yes, there may be already such a profile dir in which i authenticated
+
+## 2026-12-26 06:45 - Roman Senn
+
+> lately i "system-prompted" the deepseek/gemini webchats with ~/Desktop/txt/handoff-prompt.txt
+
+## 2026-12-26 07:13 - Roman Senn
+
+> commit the web planner

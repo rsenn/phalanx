@@ -1,0 +1,43 @@
+{
+  "planner": [
+    "Sure, I will look around first.",
+    { "status": 429, "message": "too_fast" },
+    { "calls": [{ "tool": "grep", "pattern": "greet" }, { "tool": "file", "path": "private/notes.txt" }] },
+    { "tasks": [{ "goal": "greet() takes a name", "files": ["greet.js"], "anchors": ["greet.js:99 | no such line"], "check": "qjsm test.js" }] },
+    { "redo": { "goal": "greet() takes a name", "files": ["greet.js"], "check": "git push origin main && qjsm test.js" } },
+    { "tasks": [
+      { "goal": "add bye.js", "files": ["bye.js"], "create": ["bye.js"], "check": "false" },
+      { "goal": "never run", "files": ["README.md"] }
+    ] },
+    { "patch": [{ "path": "greet.js", "old": "greet() {\n  return 'hello';", "new": "greet(name) {\n  return 'hello ' + name;" }], "check": "qjsm test.js" },
+    { "probe": { "goal": "run the tests and report", "files": ["greet.js"] } },
+    { "explore": { "question": "where is greet used?" } },
+    "Look only at test.js.",
+    { "tasks": [{ "goal": "say more in README.md", "files": ["README.md"] }] },
+    "```\nINTERRUPT: STOP IT NOW, only README.md needs a line\n```",
+    { "redo": { "goal": "say more in README.md", "files": ["README.md"], "notes": "add the line 'It takes a name.'", "check": "grep -q 'takes a name' README.md" } },
+    { "done": "all asked was done" }
+  ],
+  "worker": [
+    [{ "name": "write_file", "args": { "path": "bye.js", "content": "export const bye = () => 'bye';\n" } }],
+    [
+      [{ "name": "run_command", "args": { "command": "rm greet.js" } }],
+      "the tests pass"
+    ],
+    "ASK_PLANNER: which files matter?",
+    "test.js:3: greet('world')",
+    [
+      [{ "name": "write_file", "args": { "path": "private/notes.txt", "content": "leak" } }],
+      [{ "name": "read_file", "args": { "path": "greet.js" } }],
+      [{ "name": "read_file", "args": { "path": "test.js" } }],
+      [{ "name": "read_file", "args": { "path": "README.md" } }],
+      [{ "name": "grep", "args": { "pattern": "greet" } }],
+      [{ "name": "list_directory", "args": { "path": "." } }],
+      "never reached"
+    ],
+    [
+      [{ "name": "edit_file", "args": { "path": "README.md", "old_string": "A greeting function.", "new_string": "A greeting function.\nIt takes a name." } }],
+      "added the line"
+    ]
+  ]
+}

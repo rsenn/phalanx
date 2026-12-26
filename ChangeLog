@@ -1,3 +1,43 @@
+2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
+
+	* doc/web-planner-ux.md: New: UX walkthrough of the web planner,
+	steps 1 to 5, explore and brief, web chat limits, option dialog and a
+	general /agent command.
+	* TODO.md: add the walkthrough.
+
+	* web/commands.js: The /planner and /agent commands are in the
+	command list.
+	* lib/planner/command.js (cmdPlanner, cmdAgent), run.js
+	(openPlanner): New: a second model plans, the session's model edits.
+	* lib/planner/protocol.js (parseReply, primingText, toSpec): New: the
+	opening message and the JSON replies; a worker is told not to guess.
+	* lib/planner/session.js (createPlanSession): New: recon, tasks,
+	patch, probe, explore, check, report, redo, watching the worker.
+	* lib/planner/outbound.js (makeOutbound): New: what may leave the
+	machine; secrets, home paths and .phalanx-never-send are withheld.
+	* lib/commands/index.js, run-line.js, help-text.js, help-detail.js,
+	lib/tui/complete-args.js: /planner and /agent.
+	* tests/test-planner-session.js, test-web-planner-e2e.js, tests/e2e/:
+	New: scripted planner and worker against the real harness.
+	* tests/test-commands-registry.js: two more commands.
+	* README.md: describe /planner and /agent.
+	* lib/planner/agent-options.js (parseAgent, resolveOptions,
+	completeOption, agentSynopsis): New: the /agent options.
+	* lib/planner/anchors.js (parseAnchors, checkAnchor): New.
+	* lib/planner/fit-reply.js (fitReply): New: one message of bounded
+	size for all calls of a planner turn.
+	* lib/planner/recon.js (createRecon, projectRecon, isSecret): New:
+	file, grep, outline, imports, heads and list, behind one path gate.
+	* lib/planner/agent-options.js, anchors.js: keep the text of say,
+	refuse a missing model or open quote, resolve one target.
+	* tests/test-planner.js: New.
+	* doc/web-planner-ux.md: add dialogs for other commands, and which
+	browser the bridge uses, where agents are shown, patch, probe,
+	ask_planner, the report after a task.
+	* lib/planner/agent-options.js (OPTIONS): only main is a target.
+	* doc/17_ARCHITECTURE.md: add lib/planner/ to the source map.
+	* TODO.md: add the build order.
+
 2026-12-25  Roman Senn  <roman.l.senn@gmail.com>
 
 	* doc/web-planner-design.md: chat-bridge reads hand-made chats and
@@ -1670,7 +1710,7 @@
 	  refuse a dirty tracked tree, copy the plan spec into the state
 	  dir, and roll back newest first.
 	* tools/extract-js.js: --allow-dirty, --smoke-every, --smoke-timeout.
-	* tests/test-script-gen.js: new; tests/test-planner-e2e.js: result
+	* tests/test-script-gen.js: new; tests/test-web-planner-e2e.js: result
 	  line and spec copy.
 	* doc/COMMANDS-PLAN.md: "Tool improvements needed" (T1-T12), kept
 	  up to date during the migration.
@@ -1816,7 +1856,7 @@
 	* smoke.sh: the pty tests (session-browser, tui-overlay, menu-open) hang
 	when smoke.sh runs from an interactive terminal, because `script`
 	passes that terminal on as stdin; they now read </dev/null.
-	* tests/test-planner-e2e.js: a state file of another plan is refused.
+	* tests/test-web-planner-e2e.js: a state file of another plan is refused.
 	* smoke.sh: every timeout is `timeout --foreground`; a plain timeout
 	puts its child in a background process group, so in a terminal the pty
 	tests (session-browser, tui-overlay, menu-open) stopped on SIGTTOU and
@@ -1908,7 +1948,7 @@
 
 	* tools/extract-js.js (buildPlanModel, runPlanSpec, buildScriptFromSteps,
 	  planner in runTui), tools/lib/migration-plan.js,
-	  tests/test-planner-e2e.js, tests/test-extract-tui.js: --plan-spec=FILE
+	  tests/test-web-planner-e2e.js, tests/test-extract-tui.js: --plan-spec=FILE
 	  turns a JSON plan (ordered steps, one fate per top-level declaration,
 	  closure choices) into the mover script, with errors for a function
 	  whose dependency is not migrated first; --model-out writes what the

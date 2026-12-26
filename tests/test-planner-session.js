@@ -1,0 +1,201 @@
+/* test-planner-session.js: the planner loop with a scripted planner and worker. */
+import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
+import { parseReply, toSpec } from '../lib/planner/protocol.js';
+import { createRecon } from '../lib/planner/recon.js';
+import { createPlanSession, forbidden } from '../lib/planner/session.js';
+import { exit } from 'std';
+
+let failed = 0;
+const eq = (name, got, want) => {
+  if(JSON.stringify(got) === JSON.stringify(want)) return;
+  failed++;
+  console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+const has = (name, text, part) => eq(`${name}: has ${JSON.stringify(part)}`, String(text).includes(part) || String(text).slice(0, 600), true);
+const lacks = (name, text, part) => eq(`${name}: lacks ${JSON.stringify(part)}`, String(text).includes(part), false);
+
+const json = v => '```json\n' + JSON.stringify(v) + '\n```';
+
+/* outbound */
+const out = makeOutbound({ root: '/home/u/proj', home: '/home/u', neverSend: neverSendLines('# x\nprivate/\n*.csv\n=Acme GmbH\n') });
+eq('hidden', ['private/a', 'a/b.csv', 'src/a.js', '.phalanx-never-send'].map(out.hidden), [true, true, false, true]);
+eq('paths and names', out.clean('/home/u/proj/a.js /home/u/x Acme GmbH me@host.org'), './a.js ~/x [redacted] [email]');
+has('key', out.clean('k = "sk-abcdefghijklmnopqrstuvwxyz"'), '[redacted]');
+has('assigned', out.clean(`password: 'hunter2hunter2'`), '[redacted]');
+has('url login', out.clean('postgres://bob:pw@db/x'), 'postgres://[redacted]@db/x');
+has('quoted line of a hidden file', out.clean('private/a.txt:3: secret sauce'), 'not sent');
+eq('code stays', out.clean('const token = next();'), 'const token = next();');
+
+/* protocol */
+eq('last block wins', parseReply('```js\nx\n```\n' + json({ accept: true })).kind, 'accept');
+eq('bare object', parseReply('sure {"done": "x"}').kind, 'done');
+eq('two kinds', parseReply(json({ done: 'x', accept: true })).kind, null);
+eq('tasks not a list', parseReply(json({ tasks: {} })).kind, null);
+eq('spec', toSpec({ goal: 'g', files: 'a.js', check: 'true', anchors: ['a.js:1 | x'] }, 't1').anchors, [{ path: 'a.js', line: 1, text: 'x' }]);
+eq('forbidden', [forbidden('git push', {}), forbidden('git -C x commit -m y', {}), forbidden('cmake --install b', {}), forbidden('make test', {})], ['push is not permitted', 'commit is not permitted', 'install is not permitted', '']);
+
+/* a session over an in-memory project */
+function setup(replies, { worker, checks = [], files, ...more } = {}) {
+  const fs = { 'greet.js': "export const greet = () => 'hello';\n", 'private/key.txt': 'PRIVATE-WORDS\n', ...files };
+  const outbound = makeOutbound({ neverSend: ['private/'] });
+  const recon = createRecon({ root: '/p', files: Object.keys(fs).filter(f => !outbound.hidden(f)), read: p => fs[p] ?? null, realpath: p => p });
+  const sent = [],
+    runs = [],
+    commands = [];
+  const session = createPlanSession({
+    transport: async messages => {
+      sent.push(messages.at(-1).content);
+      const r = replies.shift();
+      if(r instanceof Error) throw r;
+      return r ?? 'nothing more';
+    },
+    recon,
+    outbound,
+    worker: async (spec, watch) => {
+      runs.push({ spec, watch });
+      return (await worker?.(spec, watch, fs)) ?? 'did it';
+    },
+    check: async command => {
+      commands.push(command);
+      return checks.shift() ?? { ok: true, output: 'ok' };
+    },
+    diff: async paths => paths.map(p => `--- ${p}\n${fs[p]}`).join(''),
+    read: p => fs[p] ?? null,
+    write: (p, text) => (fs[p] = text),
+    ...more,
+  });
+
+  return { session, sent, runs, commands, fs };
+}
+
+const edit = (spec, watch, fs) => {
+  const call = { name: 'edit_file', args: { path: 'greet.js' } };
+  if(watch.guard(call)) return watch.guard(call);
+  fs['greet.js'] = "export const greet = name => 'hello ' + name;\n";
+  return watch.round({ calls: [{ ...call, result: 'ok' }], tokens: 10, round: 1 }).then(() => 'edited greet.js');
+};
+const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node test.js', anchors: ["greet.js:1 | export const greet = () => 'hello';"] };
+
+{
+  const s = setup([json({ calls: [{ tool: 'file', path: 'greet.js' }, { tool: 'file', path: 'private/key.txt' }] }), json({ tasks: [task] }), json({ accept: true }), json({ done: 'greet takes a name now' })], { worker: edit });
+  const end = await s.session.run('make greet take a name', { index: 'greet.js' });
+
+  eq('happy: end', [end.ok, end.summary, end.turns], [true, 'greet takes a name now', 4]);
+  has('priming', s.sent[0], 'make greet take a name');
+  has('recon', s.sent[1], '1: export const greet');
+  lacks('recon hides', s.sent[1], 'PRIVATE-WORDS');
+  has('worker told where', s.runs[0].spec.notes, 'greet.js:1:');
+  has('report', s.sent[2], 'check: `node test.js` -> passed');
+  has('report diff', s.sent[2], "'hello ' + name");
+  eq('check ran', s.commands, ['node test.js']);
+  eq('done list', end.done.map(d => d.id), ['t1']);
+}
+{
+  /* red check, then a redo that passes; the second task is dropped */
+  const s = setup([json({ tasks: [task, { ...task, goal: 'second' }] }), json({ redo: { ...task, anchors: [] } }), json({ accept: true }), json({ done: 'x' })], {
+    worker: edit,
+    checks: [{ ok: false, output: 'AssertionError: no name' }],
+  });
+  const end = await s.session.run('g');
+
+  has('red: report', s.sent[1], 'FAILED');
+  has('red: output', s.sent[1], 'AssertionError');
+  has('red: rest dropped', s.sent[1], '1 tasks after it were dropped');
+  eq('red: then ok', [end.ok, s.runs.length, s.runs[1].spec.id], [true, 2, 't1']);
+}
+{
+  /* a red task left red ends not ok; redos are capped */
+  const red = { ok: false, output: 'no' };
+  const a = setup([json({ tasks: [task] }), json({ done: 'gave up' })], { checks: [red] });
+  eq('left red', (await a.session.run('g')).ok, false);
+  const redo = json({ redo: { ...task, anchors: [] } });
+  const b = setup([json({ tasks: [task] }), redo, redo, redo], { checks: [red, red, red] });
+  has('redo cap', (await b.session.run('g')).summary, 'still fails after 2');
+  eq('redo cap: runs', b.runs.length, 3);
+}
+{
+  /* stale anchor, hidden file, forbidden check: nothing runs */
+  const s = setup([json({ tasks: [{ ...task, files: ['private/key.txt'], check: 'git push', anchors: ['greet.js:1 | gone'] }] }), json({ done: 'x' })]);
+  await s.session.run('g');
+  eq('refused: no run', [s.runs.length, s.commands.length], [0, 0]);
+  has('refused: anchor', s.sent[1], 'anchor greet.js');
+  has('refused: file', s.sent[1], 'private/key.txt may not be touched');
+  has('refused: push', s.sent[1], 'push is not permitted');
+}
+{
+  /* garbage, then busy, then a transport that stays broken */
+  const busy = new Error('HTTP 429 too_fast');
+  const waits = [];
+  const s = setup(['no json here', busy, json({ done: 'x' })], { sleep: async n => waits.push(n) });
+  eq('garbage and 429', [(await s.session.run('g')).ok, waits.length], [true, 1]);
+  has('garbage retried', s.sent[1], 'not usable');
+  const t = setup(['a', 'b', 'c', 'd', 'e']);
+  eq('garbage cap', (await t.session.run('g')).turns, 4);
+  const u = setup([new Error('login_required')]);
+  eq('broken', (await u.session.run('g')).summary, 'planner: login_required');
+}
+{
+  /* a correction: the planner stops the worker mid-run */
+  const s = setup([json({ tasks: [task] }), 'INTERRUPT: STOP IT NOW, wrong function', json({ done: 'x' })], {
+    watchEvery: 1,
+    worker: async (spec, watch) => (await watch.round({ calls: [], tokens: 1, round: 1 })).stop ?? 'ran on',
+  });
+  await s.session.run('g');
+  has('stop: asked', s.sent[1], 'INTERRUPT');
+  has('stop: report', s.sent[2], 'the worker was stopped: STOP IT NOW');
+  eq('stop: check not run', s.commands.length, 0);
+}
+{
+  /* a web chat's code-block chrome around the one-line verdict */
+  for(const [reply, want] of [['json\nCopy\nDownload\n```\nINTERRUPT: wrong file\n```', 'wrong file'], ['**STOP** IT NOW, wrong function', 'IT NOW, wrong function']]) {
+    const s = setup([json({ tasks: [task] }), reply, json({ done: 'x' })], { watchEvery: 1, worker: async (spec, watch) => (await watch.round({ calls: [], tokens: 1, round: 1 })).stop ?? 'ran on' });
+    await s.session.run('g');
+    has('verdict chrome', s.sent[2], `the worker was stopped: ${want}`);
+  }
+}
+{
+  /* a new file is a task file; a red task stays in the summary past a later green one */
+  const s = setup([json({ tasks: [{ goal: 'add', create: ['bye.js'], check: 'false' }] }), json({ tasks: [task] }), json({ done: 'all good' })], { checks: [{ ok: false, output: 'no' }] });
+  const end = await s.session.run('g');
+  eq('create is a file', s.runs[0]?.spec.files, ['bye.js']);
+  eq('red stays', end.ok, false);
+  has('red named', end.summary, 'did not pass its check: t1');
+}
+{
+  /* patch, probe, explore, ask_planner */
+  const briefs = [];
+  let asked = 0;
+  const s = setup(
+    [
+      json({ patch: [{ path: 'greet.js', old: "'hello'", new: "'hi'" }], check: 'true' }),
+      json({ patch: [{ path: 'greet.js', old: 'nowhere', new: '' }] }),
+      json({ probe: { goal: 'run it' } }),
+      json({ explore: { question: 'who calls greet?' } }),
+      'call it greet2',
+      json({ done: 'x' }),
+    ],
+    {
+      saveBrief: (id, text) => briefs.push([id, text]),
+      worker: (spec, watch) => {
+        if(spec.id.startsWith('p')) return [watch.guard({ name: 'edit_file', args: { path: 'greet.js' } }), watch.guard({ name: 'run_command', args: { command: 'rm -r x' } }), watch.guard({ name: 'run_command', args: { command: 'node a.js' } })].map(v => (v ? 'no' : 'yes')).join(' ');
+        return asked++ ? 'greet is called by nobody' : 'ASK_PLANNER: which name?';
+      },
+    },
+  );
+  await s.session.run('g');
+  eq('patched', s.fs['greet.js'], "export const greet = () => 'hi';\n");
+  has('patch report', s.sent[1], 'REPORT p1');
+  has('patch refused', s.sent[2], 'exactly once');
+  has('probe is read only', s.sent[3], 'no no yes');
+  has('question', s.sent[4], 'which name?');
+  has('brief sent', s.sent[5], 'BRIEF e');
+  eq('brief kept', briefs.length, 1);
+}
+{
+  /* manual mode: a refused send ends it, nothing leaves */
+  const s = setup([], { confirm: async () => false });
+  eq('refused send', [(await s.session.run('g')).summary, s.sent.length], ['not sent, by your choice', 0]);
+}
+
+console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
+exit(failed ? 1 : 0);

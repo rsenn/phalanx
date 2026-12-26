@@ -1218,6 +1218,15 @@ sv restart phalanxd                             # after a change under web/
 A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: `/brief explore max-chars=64k`,
 `/budget 200k`, `/limits set readBytes 128k`.
 
+- `/planner MODEL [name=value ...] GOAL` - a second model plans, the session's model edits: the planner reads the
+  project only through the harness, sends bounded tasks (files, `file:line` anchors, a check command), and gets the
+  check result and the diff back to accept or redo. `bridge:deepseek` / `bridge:gemini` is a web chat through
+  chat-bridge, in its own Chrome on port 9223 (sign in there once). `mode=manual` (default) asks before every
+  message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner stop the worker. `may=write_tests,build,testsuite`
+  by default; `install`, `commit`, `push` only when named. Files named in `.phalanx-never-send` (globs, `=text`
+  lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`.
+- `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
+  planner; after `/planner` it stays open too, so a second goal goes on in the same chat.
 - `/undo` - restore every file the model changed while handling the last prompt
 - `/diff` - `git diff` of the project
 - `/each <cmd> :: <task>` - run `<task>` once per output line of `<cmd>` (`{}` = the item), each in a fresh conversation

@@ -1,0 +1,13 @@
+{
+  "planner": [
+    { "calls": [{ "tool": "grep", "pattern": "greet" }, { "tool": "file", "path": "greet.js" }, { "tool": "file", "path": "private/notes.txt" }] },
+    { "tasks": [{ "goal": "greet() takes a name", "files": ["greet.js"], "anchors": ["greet.js:1 | export function greet()"], "check": "qjsm test.js", "notes": "greet(name) returns 'hello ' + name" }] },
+    { "redo": { "goal": "greet() takes a name", "files": ["greet.js"], "check": "qjsm test.js", "notes": "there has to be a space after hello" } },
+    { "accept": true },
+    { "done": "greet() takes a name and the test passes" }
+  ],
+  "worker": [
+    [{ "name": "edit_file", "args": { "path": "greet.js", "old_string": "greet() {\n  return 'hello';", "new_string": "greet(name) {\n  return 'hello' + name;" } }],
+    [{ "name": "edit_file", "args": { "path": "greet.js", "old_string": "'hello' + name", "new_string": "'hello ' + name" } }]
+  ]
+}

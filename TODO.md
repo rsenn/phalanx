@@ -44,6 +44,36 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [ ] **web planner build** (in progress, spec `doc/web-planner-ux.md`), in slices, each with its test:
+  1. done 2026-12-26: `lib/planner/` pure parts (`/agent` options and parser, anchor check, reply fitting)
+  2. done 2026-12-26: `lib/planner/recon.js` (file, grep, outline, imports, heads, list, path gate); `condense`
+     needs a model and comes with slice 3
+     - reuse: `lib/project/project-brief.js` `listFiles`, `lib/agent/bounded-prompt.js`, `tandem-loop.js`,
+       `lib/agent/watch.js` `makeWatch`
+  3. done 2026-12-26: headless loop (open, recon, task, check, report, redo), tested with scripted stubs
+  4. done 2026-12-26: `/planner`, `/agent`, help, completion, README; tested in the TUI and over the control socket
+  5. done 2026-12-26: explore, probe, patch, reviewer corrections, several tasks, worker permissions; live runs with
+     DeepSeek and Gemini web chats and an agnes-2.5-flash worker (`HANDOFF-web-planner.md`)
+     - not built: status and context panes, `/context agent-1`, watch and goal typed in the browser, resume of a web
+       chat after a restart, `condense`
+  6. real chat-bridge: contract agreed 2026-12-26 (`~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`),
+     `qjs-lws-2` is building it: watch, delete, `/v1/limits`, errors, fake page. phalanx side: send
+     `model=SITE`, never fail over on 429, store the watch cursor after handling (watch with `keepAlive:false`)
+     - browser choice (only its own Chrome profile, next free port) handed to `qjs-lws-2`; check whether
+       `lib/gateway/bridge-process.js` passes a CDP port
+  7. WebUI and TUI option dialogs: `/model`, `/agent`, `/config`, `/brief`, `/handoff` (proposed: `/limits`,
+     `/delegate`, `/tandem`); make the `OPTIONS` table shape of `agent-options.js` general per command
+  - `web/app.js`, `web/server.js` hold another session's uncommitted work: keep them out of planner commits
+  - decided 2026-12-26: `patch`, `probe`, `ask_planner` are in; agents drive or watch only main; mixed log, status
+    pane above sub-agents, context pane with turns loaded, `/context` for an agent; close never deletes a chat
+  - committed 2026-12-26, not pushed; the user has not tried it yet
+  - decided: the report after a task is sent by itself in auto mode, answered `ACCEPT` or `REDO`
+  - open: rest of step 6 (lessons, resume, after a crash), a per-project never-send file list
+
+- [ ] **web planner UX walkthrough** (in progress, `doc/web-planner-ux.md`): step by step, testable end to end.
+  Done: 1 open and prime, 2 goal, 3 exploration round. 4 task and permissions, 5 run and observer. Open: 6 report, close, resume. Also written: the general `/agent` command, options and dialog.
+  Also open: maximum message size per site; chat-bridge needs a chat watch and a site delete. Nothing built.
+
 - [ ] **web planner helper** (designed, nothing built): a planner model, kept as sub-agent `agent-N` (web chat
   through chat-bridge, ollama or freellm, or a peer session), recons and plans; the primary model executes.
   `doc/web-planner-design.md`, requirements in `doc/web-planner-requirements.txt`. Includes keeping sub-agents alive
