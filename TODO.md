@@ -44,9 +44,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] USB-MIDI bridge through the planner (bridge:deepseek planner, qwen3.8-27b executor): waiting for the DeepSeek
-  human check in the planner's Chrome window; tasks and rules at the top of `~/Sources/USB-Stack/TODO.md`.
-  `/restart` + `/model pin` in that session before starting the planner again (the pin does not reach a running one)
+- [ ] (in progress) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model` + `/model pin`, read the
+  model in the worker's first turn row). Planner: gemini is out until 2026-12-28, qwen did not send, now
+  bridge:deepseek. Rules and tasks at the top of `~/Sources/USB-Stack/TODO.md`; skill `phalanx-drive`
+- [ ] chat-bridge: switch between the 2 Google logins for gemini (asked 2026-12-27). Source in
+  `~/Sources/qjs-lws/examples/chat-bridge/` (its `TODO.md`, `ChangeLog`). Gemini picks the login by URL:
+  `https://gemini.google.com/u/N/app`; on a 429 "Limit reached" try the other one. A session is editing
+  chat-bridge: agree who does it first
 - [ ] configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
   - rule: the command line is the only state; typing updates the form, the form rewrites the line in place
     (words the form does not show stay as they are); partial input shows a fault, the text is not touched

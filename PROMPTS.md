@@ -2362,3 +2362,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 21:45 - roman
 
 > make alt+left/right adjust the sidepane width ..
+
+## 2026-12-27 22:05 - roman
+
+> we have 2 google logins and chat-bridge should be able to switch between them...  [Image: Gemini account menu showing the two logins]
