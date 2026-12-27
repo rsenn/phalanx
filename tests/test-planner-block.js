@@ -1,9 +1,9 @@
-/* test-planner-block.js: planner input and output stand on the agent's colour, also after a width change */
+/* test-planner-block.js: planner input and output stand in a box of the agent's colour, also after a width change */
 import { open, loadFile, exit } from 'std';
 import { stringWidth } from 'terminal';
 import { agentColor, colorAgents } from '../lib/agent-colors.js';
 import { bgSgr } from '../lib/ansi.js';
-import { plannerBlock } from '../lib/planner/block.js';
+import { plannerBlock, blockBack } from '../lib/planner/block.js';
 import { printed } from '../lib/planner/run.js';
 import { ADD_BACK, DEL_BACK } from '../lib/planner/block-ink.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -16,13 +16,16 @@ const check = (name, ok) => {
   console.log('FAIL', name);
 };
 const strip = s => s.replace(/\x1b\[[\d;]*m/g, '');
-const on = bgSgr(agentColor(2));
+const on = bgSgr(blockBack(2));
+const edge = `\x1b[38;2;${bgSgr(agentColor(2)).slice(7)}`;
 
 const lines = plannerBlock('agent-2', 'agent-2 ← planner', `\x1b[34mblue\x1b[0m and\ta tab\n\n${'x'.repeat(50)}`, 30).split('\n');
 
-check('every row on the agent colour', lines.every(l => l.startsWith(on) && l.endsWith('\x1b[0m')));
+check('every row on the dark shade', lines.every(l => l.startsWith(on) && l.endsWith('\x1b[0m')));
+check('a border in the agent colour', lines[0].includes(`${edge}╭─`) && lines[1].includes(`${edge}│`) && lines.at(-1).includes(`${edge}╰`));
+check('the shade is darker than the colour', parseInt(blockBack(2).slice(1, 3), 16) < parseInt(agentColor(2).slice(1, 3), 16) / 2);
 check('every row the full width less one', lines.every(l => stringWidth(strip(l)) === 29));
-check('own colours and tabs are gone', strip(lines[1]).trim() === 'blue and  a tab' && !lines[1].includes('[34m'));
+check('own colours and tabs are gone', /^│ blue and  a tab +│$/.test(strip(lines[1])) && !lines[1].includes('[34m'));
 check('a long line is wrapped', lines.filter(l => l.includes('xxx')).length === 2);
 check('width 0: not padded', strip(plannerBlock('agent-2', 'h', 'b', 0)) === ' h \n b ');
 
@@ -32,9 +35,9 @@ const hl = plannerBlock('agent-2', 'h', body, 60).split('\n');
 const at = t => hl.find(l => strip(l).includes(t));
 const code = hex => bgSgr(hex).slice(2);
 
-check('the text is unchanged', hl.slice(1).map(l => strip(l).slice(1).trimEnd()).join('\n') === body);
-check('markdown: inline code coloured', at('run ').includes('\x1b[38;2;92;50;0m`git diff`'));
-check('JSON only after REPLY FORMAT', !at('early').includes('38;2;8;36;107') && at('calls').includes('\x1b[38;2;8;36;107m"calls"'));
+check('the text is unchanged', hl.slice(1, -1).map(l => strip(l).slice(2, -2).trimEnd()).join('\n') === body);
+check('markdown: inline code coloured', at('run ').includes('\x1b[38;2;255;207;138m`git diff`'));
+check('JSON only after REPLY FORMAT', !at('early').includes('38;2;158;203;255') && at('calls').includes('\x1b[38;2;158;203;255m"calls"'));
 check('diff lines have their own background', at('-old').includes(code(DEL_BACK)) && at('+new').includes(code(ADD_BACK)));
 check('after END_FILE no diff', !at('-not a diff').includes(code(DEL_BACK)));
 check('no reset inside a row', hl.every(l => l.indexOf('\x1b[0m') === l.length - 4));
@@ -53,7 +56,6 @@ const row = () => tui.transcript.find(l => l.includes('the goal'));
 check('it is in the transcript, on the colour', row()?.includes(on));
 const wide = stringWidth(strip(row()));
 tui.setPane(() => ['pane']);
-check('its name row keeps one colour', !tui.transcript.find(l => l.includes('→ planner')).includes('\x1b[38;2;' + on.slice(7)));
 check('drawn again at the narrower width', stringWidth(strip(row())) === tui.width - 1 && tui.width - 1 < wide);
 
 /* the call path of a planner run */

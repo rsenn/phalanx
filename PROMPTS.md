@@ -2394,3 +2394,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 23:45 - Roman Senn
 
 > [Image #23] output like this should also be highlighted: from line 2 "ⓘ → planner" on there should be markdown highlighting, after "REPLY FORMAT" line there should be JSON highlighting,  after PATCH_FILE line there should be diff highlighting
+
+## 2026-12-28 00:07 - Roman Senn
+
+> [Image #24] make the agent-1 input and output panes with a border of the rainbow-pastel agent color, and the background of the pane darker, but the same hue....
