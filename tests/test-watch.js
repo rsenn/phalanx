@@ -2,7 +2,7 @@
 import './own-cache.js';
 import { setTimeout } from 'quickjs:os';
 import { ownCache } from './own-cache.js';
-import { makeWatch } from '../lib/agent/watch.js';
+import { freshTokens, makeWatch } from '../lib/agent/watch.js';
 import { makeSupervisor } from '../lib/agent/supervisor-client.js';
 import { parseDecision, watchPrompt } from '../lib/agent/supervisor.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -28,6 +28,7 @@ check('a cap too small for one request is raised', JSON.stringify(await makeWatc
 check('a write in scope runs', w.guard({ name: 'write_file', args: { path: './a.js' } }) === null && w.guard({ name: 'write_file', args: { path: 'b.js' } }) === null);
 check('a write outside is refused', /outside this task/.test(w.guard({ name: 'edit_file', args: { path: 'c.js' } })));
 check('a read outside is not', w.guard({ name: 'read_file', args: { path: 'c.js' } }) === null);
+check('a cached prompt does not count', freshTokens({ total: 13000, cached: 12000 }) === 1000 && freshTokens({ total: 105 }) === 105 && freshTokens() === 0);
 check('the token cap stops', /token cap/.test((await w.round(view([], { tokens: 101 }))).stop));
 w = makeWatch();
 for(let i = 0; i < 2; i++) await w.round(view([call('grep', { pattern: 'x' })]));

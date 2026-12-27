@@ -1,3 +1,12 @@
+2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/watch.js (freshTokens): New: a cached prompt no longer
+	counts against a task's token cap.
+	* lib/agent/tool-loop.js (runToolLoop): same.
+	* lib/planner/session.js (createPlanSession): the planner cannot
+	accept a task whose check failed.
+	* tests/test-watch.js, test-planner-session.js: same.
+
 2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/project/project-brief.js (lastBrief, storeBrief, buildBrief),

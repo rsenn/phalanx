@@ -207,5 +207,22 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('taken over: then accepted', [r.ok, r.summary], [true, 'seen']);
 }
 
+/* a red check cannot be accepted away */
+{
+  const red = () => setup([json({ tasks: [task] }), json({ accept: true }), json({ redo: { ...task, anchors: [] } }), json({ accept: true }), json({ done: 'x' })], { worker: edit, checks: [{ ok: false, output: 'no' }] });
+  const { session, sent } = red();
+  const r = await session.run('g');
+
+  has('failed: report offers no accept', sent[1], 'It cannot be accepted');
+  has('failed: accept is refused', sent[2], 'Task t1 FAILED, it is not accepted');
+  has('failed: the redo is accepted', sent[4], 'Accepted.');
+  eq('failed: then done', r.ok, true);
+
+  const s = setup([json({ tasks: [task] }), ...Array(9).fill(json({ accept: true }))], { worker: edit, checks: [{ ok: false, output: 'no' }] });
+  const end = await s.session.run('g');
+
+  eq('failed: accepting on and on ends it', [end.ok, /only accepted/.test(end.summary), s.sent.length < 9], [false, true, true]);
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);
