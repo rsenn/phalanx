@@ -2398,3 +2398,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 00:07 - Roman Senn
 
 > [Image #24] make the agent-1 input and output panes with a border of the rainbow-pastel agent color, and the background of the pane darker, but the same hue....
+
+## 2026-12-28 00:14 - Roman Senn
+
+> [Image #25] pane will have agent color as border and as background of the " agent-1 → planner " title, but the background of the pane is black...
+
+## 2026-12-28 00:15 - Roman Senn
+
+> [Image #26] pane title should be like this, with black text ,and agent color as background color

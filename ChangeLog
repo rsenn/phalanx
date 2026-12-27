@@ -1,7 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/planner/block.js, lib/planner/block-ink.js: The block is a box
-	bordered in the agent's colour on a dark shade of it, with light text.
+	bordered in the agent's colour, its title on that colour, black inside
+	with light text.
 	* tests/test-planner-block.js: Check the box.
 
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>

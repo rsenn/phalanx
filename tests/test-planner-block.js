@@ -3,7 +3,7 @@ import { open, loadFile, exit } from 'std';
 import { stringWidth } from 'terminal';
 import { agentColor, colorAgents } from '../lib/agent-colors.js';
 import { bgSgr } from '../lib/ansi.js';
-import { plannerBlock, blockBack } from '../lib/planner/block.js';
+import { plannerBlock } from '../lib/planner/block.js';
 import { printed } from '../lib/planner/run.js';
 import { ADD_BACK, DEL_BACK } from '../lib/planner/block-ink.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -16,18 +16,19 @@ const check = (name, ok) => {
   console.log('FAIL', name);
 };
 const strip = s => s.replace(/\x1b\[[\d;]*m/g, '');
-const on = bgSgr(blockBack(2));
+const on = bgSgr('#000000');
 const edge = `\x1b[38;2;${bgSgr(agentColor(2)).slice(7)}`;
 
 const lines = plannerBlock('agent-2', 'agent-2 ← planner', `\x1b[34mblue\x1b[0m and\ta tab\n\n${'x'.repeat(50)}`, 30).split('\n');
 
-check('every row on the dark shade', lines.every(l => l.startsWith(on) && l.endsWith('\x1b[0m')));
+check('every row on black', lines.every(l => l.startsWith(on) && l.endsWith('\x1b[0m')));
 check('a border in the agent colour', lines[0].includes(`${edge}╭─`) && lines[1].includes(`${edge}│`) && lines.at(-1).includes(`${edge}╰`));
-check('the shade is darker than the colour', parseInt(blockBack(2).slice(1, 3), 16) < parseInt(agentColor(2).slice(1, 3), 16) / 2);
+check('the title on the agent colour', lines[0].includes(`${bgSgr(agentColor(2))}`) && strip(lines[0]).startsWith('╭─ agent-2 ← planner ─'));
+check('the body is not', !lines[1].includes(bgSgr(agentColor(2))));
 check('every row the full width less one', lines.every(l => stringWidth(strip(l)) === 29));
 check('own colours and tabs are gone', /^│ blue and  a tab +│$/.test(strip(lines[1])) && !lines[1].includes('[34m'));
 check('a long line is wrapped', lines.filter(l => l.includes('xxx')).length === 2);
-check('width 0: not padded', strip(plannerBlock('agent-2', 'h', 'b', 0)) === ' h \n b ');
+check('width 0: not padded', strip(plannerBlock('agent-2', 'h', 'b', 0)) === '  h  \n b ');
 
 /* markdown, then JSON after REPLY FORMAT, then diff after PATCH_FILE */
 const body = '» Goal: x\nrun `git diff`\n{"early": 1}\nREPLY FORMAT: one block\n{"calls": 10}\nPATCH_FILE: `a.js`\n@@\n-old\n+new\nEND_FILE\n-not a diff';
