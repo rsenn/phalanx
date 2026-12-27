@@ -2140,6 +2140,22 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > and you go back to the chat-ts and the command dialogs?
 
+## 2026-12-26 09:24 - Roman Senn
+
+> (pasted bug report) Bug: `/brief save <file>` reports "no brief yet: /brief builds one" immediately after a
+> completed brief (seen after `/brief explore preload=0 max-chars=65536` and after `/brief refresh`; the refresh
+> also reported "7 rounds" after "round 6/6"). Task: inspect the `/brief` handler, find the root cause of both,
+> fix with a minimal patch so `/brief save <path>` writes the exact brief that `/brief show` holds, verify
+> `/brief explore ...` -> `/brief save BRIEF.md` and `/brief refresh` -> `/brief save BRIEF.md`.
+
 ## 2026-12-27 15:52 - Roman Senn
 
 > yes, rerun handoff for qwen3 and nemotron
+
+## 2026-12-27 16:03 - Roman Senn
+
+> sort out the uncommitted phalanx changes
+
+## 2026-12-27 16:03 - Roman Senn
+
+> yes, make those three commits, no push

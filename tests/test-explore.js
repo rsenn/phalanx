@@ -38,6 +38,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
   const c = fake([read('README.md'), read('CLAUDE.md'), read('TODO.md'), { content: 'final answer' }]);
   const r = await exploreProject(root, { size: 4000, client: c, preload: 0 });
   check('enough reads: answer taken at once', r && r.brief.endsWith('final answer') && r.reads === MIN_READS && c.seen.length === 4);
+  check('rounds are the model calls, not the harness listing', r.rounds === 4);
   check('a read result is a tool message with content', c.seen[1].last.role === 'tool' && c.seen[1].last.content.length > 0);
 }
 
@@ -76,6 +77,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
   const c = fake([{ content: 'pre answer' }]);
   const r = await exploreProject(root, { size: 4000, client: c, preload: 3 });
   check('preload 3: counted as reads, no nudge', r?.brief.endsWith('pre answer') && r.reads === 3 && c.seen.length === 1);
+  check('preload is no round', r.rounds === 1);
 }
 
 if(getenv('LIVE') === '1') {

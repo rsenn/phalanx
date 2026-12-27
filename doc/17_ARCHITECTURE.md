@@ -2442,9 +2442,10 @@ The client is injected (`o.client`) so both are tested with scripted fakes (`tes
 run, and `tests/test-brief-spec.js`). Tab offers file names only where `completeArgs` returns null.
 Detailed help texts: `lib/commands/help-detail.js`, colored by `help-color.js`. Argument completion: `lib/tui/complete-args.js` (what), `match-args.js` (matching); a new command needs an entry there (`test-help-complete.js`).
 
-The brief cache (`brief-<hash>.json` in the config dir) is keyed by the resolved absolute root (`realpath`), never by the
+The brief cache (`brief.json` in the root's session dir under the cache dir, `briefFile(root)`) is keyed by the resolved absolute root (`realpath`), never by the
 string the user gave: the default root is `.`, which is a different project in every working directory, so a relative key
-made all of them share one file (`/brief show` printed another project's brief).
+made all of them share one file (`/brief show` printed another project's brief). Only `lastBrief`, `storeBrief` and
+`buildBrief` (`project-brief.js`) touch it, and `/rename` leaves it in place.
 
 ## Delegation gotchas
 

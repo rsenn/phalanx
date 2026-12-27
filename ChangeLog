@@ -1,5 +1,15 @@
 2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/project-brief.js (lastBrief, storeBrief, buildBrief),
+	lib/commands/project.js (cmdBrief): /brief show and save find the
+	brief that /brief just put in place; they read another file.
+	* lib/project/explore.js (exploreProject): rounds counts the model
+	calls, not the harness's own listing and preload.
+	* lib/commands/session.js (cmdRename): the brief stays with the root.
+	* tests/test-brief-save.js, test-brief-rename.js: New.
+	* tests/test-brief-cache.js, test-explore.js, doc/17_ARCHITECTURE.md:
+	same.
+
 	* lib/planner/session.js, protocol.js, run.js (createPlanSession,
 	primingText): a taken over chat is told the project may differ from
 	what it remembers, and a "done" before any look is sent back once.

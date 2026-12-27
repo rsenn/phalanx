@@ -4,7 +4,7 @@ import { chdir, getcwd, mkdir } from 'quickjs:os';
 import { lastBrief, storeBrief } from '../lib/project/project-brief.js';
 
 const base = `${getenv('TMPDIR') || '/tmp'}/test-brief-cache-${Date.now()}`;
-setenv('XDG_CONFIG_HOME', `${base}/cfg`);
+setenv('XDG_CACHE_HOME', `${base}/cfg`);
 mkdir(base, 0o755);
 for(const d of ['cfg', 'a', 'b']) mkdir(`${base}/${d}`, 0o755);
 
