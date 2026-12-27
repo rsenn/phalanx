@@ -48,14 +48,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the
   last run was stopped by a restart of all sessions at 22:33, before its first reply. Rules and tasks at the top
   of `~/Sources/USB-Stack/TODO.md`; skill `phalanx-drive`. Next: a new run, then verify both builds (MIDI and CDC)
-  and the 101-byte descriptor in the hex, then the hardware test (user). `SKILL.md` still lacks `cap=` and
-  `max-chars=`
+  and the 101-byte descriptor in the hex, then the hardware test (user)
 - [ ] deepseek through chat-bridge: the site answers "Send failed. Try again later.", the bridge reports a 504
   (queued in the qjs-lws-2 session)
 - [ ] keep lfm3 warm with ollama `keep_alive` "30m": offered 2026-12-27, not decided
 - [ ] chat-bridge, in the qjs-lws-2 session (it takes both, after its upload work): reuse an open unused tab
   before creating one and close the other unused ones (keep 1 per provider); then switch between the 2 Google
-  logins for gemini (`https://gemini.google.com/u/N/app`). Also reported: qwen code blocks carry line numbers
+  logins for gemini (`https://gemini.google.com/u/N/app`). Also reported: qwen code blocks carry line numbers.
+  At 22:50 qjs-lws has committed upload notes (`db9b393`), neither of these two yet
 - [ ] configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
   - rule: the command line is the only state; typing updates the form, the form rewrites the line in place
     (words the form does not show stay as they are); partial input shows a fault, the text is not touched

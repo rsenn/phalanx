@@ -50,3 +50,12 @@
 - alt-pgup-tmux-form-typed-as-text (../qjs-modules/lib/repl.js:handleChar, lib/tui/chat-repl.js): the ESC ESC [5~ and ESC ESC [6~ bindings never fire from the terminal; the parser hands ESC ESC to handleKey and [5~ lands in the input line. confirmed by feeding the bytes to handleByte
 
     repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
+
+- model-pin-keeps-quotes (lib/commands/model-pin.js:modelPin): the quotes of a quoted mask are part of the mask, so /model pin "qwen3.8-27b" answers no usable model matches ""qwen3.8-27b"", seen 2026-12-27 through ctl send; the same mask without quotes pins.
+
+    /model pin "qwen3.8-27b"
+
+- restart-reads-as-stopped-by-user (lib/planner/session.js): a planner agent whose run ended while all sessions were restarted printed "stopped after 0 replies: stopped by the user" although nobody had refused a prompt, seen once 2026-12-27 at about 22:33; that the restart caused it is inferred from the new pids and start times, not reproduced.
+
+    start /planner, approve the opening message, /restart the session before the reply
+
