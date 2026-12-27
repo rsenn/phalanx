@@ -1,8 +1,8 @@
 /* form-line: command lines read as form values and written back */
-import { readForm, writeForm } from '../lib/commands/form-line.js';
+import { joinList, keptLine, readForm, typeForm, writeForm } from '../lib/commands/form-line.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
-import { exit } from 'std';
+import { exit, loadFile } from 'std';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -56,6 +56,24 @@ eq('brief parses', parseBrief(line.slice(7)).error, undefined);
 line = '/agent';
 for(const [n, v] of [['mode', 'auto'], ['model', 'bridge:gemini'], ['may', 'build,commit']]) line = writeForm(line, n, v);
 eq('agent parses', parseAgent(line.slice(7)).values, { mode: 'auto', may: 'build,commit' });
+
+eq('typed letter is refused', [typeForm('/brief 900', 'size', '900x'), typeForm('/brief 900', 'size', '9000')], ['/brief 900', '/brief 9000']);
+const MAY = ['build', 'commit', 'none'];
+eq('none stands alone', [joinList(['build', 'none'], ['build'], MAY), joinList(['build', 'none'], ['none'], MAY)], ['none', 'build']);
+eq('nothing ticked grants nothing', writeForm('/agent bridge:x', 'may', joinList([], ['build'], MAY)), '/agent bridge:x may=none');
+eq('no sections clears the option', writeForm('/brief only=arch', 'only', joinList([], ['arch'], ['desc', 'arch'])), '/brief');
+eq('one-time words are not kept', [keptLine('/handoff local=on replace=on keep it'), keptLine('/brief 900')], ['/handoff local=on', '/brief 900']);
+
+/* options without a field (role=, feed=) and unknown ones */
+eq('an option without a field', readForm('/agent bridge:deepseek role=planner feed=brief').faults, {});
+eq('its bad value is a general fault', Object.keys(readForm('/agent bridge:deepseek role=zz').faults), ['']);
+eq('an unknown option too', Object.keys(readForm('/agent x foo=1').faults), ['']);
+
+/* the web page loads these four: they may import each other, nothing else */
+const PAGE = ['commands/form-line.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js'];
+const lib = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '') + '../lib/';
+const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?from '([^']+)';|import\('([^']+)'\)/gm)].map(m => (m[1] ?? m[2]).replace(/^.*\//, '')));
+eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
 exit(failed ? 1 : 0);

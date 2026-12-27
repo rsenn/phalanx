@@ -50,9 +50,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - two views of one form: modal (bare command, Run executes) and docked under the live prompt (focus key)
   - qjs-modules `terminal/form` (stateless `form`/`formKey`, plain JSON fields): asked session `qjs-modules`
   - done: `lib/commands/form-line.js` (`readForm`/`writeForm` over one field table), `tests/test-form-line.js`
-  - next, once `qjs-modules` reports the widget (not installed there yet): modal view, then docked view
-  - do not install a phalanx importing `terminal/form` before the installed qjsm resolves it
-  - postponed: web form from the same spec (web keeps the step-by-step menus until then)
+  - done: modal and docked TUI views (`lib/tui/form-view.js`), web view (`web/command-form.js`)
+  - the TUI shows the forms where `terminal/form` resolves: a session using the qjs-modules checkout does (seen
+    2026-12-27, crash since fixed); the installed `qjsm` does not have it yet
+  - open: the user tries both
+- [ ] **in progress**: chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
+  - `WRITE_FILE:` and `PATCH_FILE:` code blocks become `write_file` / `edit_file` calls; its README, "File blocks"
+  - done: parser, preamble, unit tests; open: fake-site suite result, live check in a throwaway DeepSeek chat
+  - open: install (a full qjs-lws install would take other sessions' uncommitted work along), commit there
 - [ ] PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
   - goal: find out whether the pair can do PIC firmware; DeepSeek plus agnes-2.5-flash: not shown yet
   - next run, local executor: qwen3.5:9b, nemotron-3.5-bolt:e4b or gemma4:e4b (8 GB GPU, needs 16k+ context)

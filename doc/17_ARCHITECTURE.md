@@ -1340,7 +1340,8 @@ the transcript; do not open a panel that captures stdout in an instant command.
 |---|---|---|
 | line <-> values | `lib/commands/form-line.js` | `readForm(line)`, `writeForm(line, name, value)`; no tty |
 | widget | qjs-modules `terminal/form` | stateless `form()`/`formKey()`; knows nothing about commands |
-| views | `ChatREPL` | modal (bare command, Run executes), docked under the live prompt |
+| views | `ChatREPL` + `lib/tui/form-view.js` | modal (bare command, Run executes), docked under the live prompt |
+| views | `web/command-form.js` | native controls above the composer; needs no `terminal/form` |
 
 - one table in `form-line.js` declares each command's fields, in word order, with how each is written (`as`: word, flag,
   key, rest, tail); one reader and writer serve all commands. Faults still come from the real parsers
@@ -1348,7 +1349,10 @@ the transcript; do not open a panel that captures stdout in an instant command.
 - a value equal to the default removes its word; a new word goes where the grammar wants it
 - typing re-reads the form and never rewrites the line; a form key rewrites the line, then re-reads it
 - partial input (`mode=au`) is a fault on that field, not a rewrite
-- the field specs are plain JSON (no functions), so the web page can draw the same form later
+- the field specs are plain JSON (no functions), so both views draw the same table
+- the web page imports `form-line.js` itself: the server maps `lib/...` to the source or installed copy of the four
+  pure files, so their relative imports resolve in the browser. They must stay free of qjsm modules
+- on the web a bare command opens the form instead of being sent; Send again runs it
 
 ## 17. Control socket, peers, delegation
 
@@ -1405,7 +1409,8 @@ Test: `tests/test-report-busy.js`.
 ### Web slash popup (2026-12-11)
 
 `web/commands.js` (`SLASH`: name, synopsis, description, argument words) feeds the popup that opens above the web input
-when the line starts with `/` (`cmdMatches`, `paintCmds` in `web/app.js`). A new command goes in `HELP_TEXT` and in this
+when the line starts with `/` (`cmdMatches`, `paintCmds` in `web/app.js`; the command forms take its place for
+`/brief`, `/handoff`, `/agent`). A new command goes in `HELP_TEXT` and in this
 table; `tests/test-web-commands.js` fails when a `HELP_TEXT` command is missing from it.
 
 ### Web UI follows the TUI theme (2026-12-09)

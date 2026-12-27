@@ -82,6 +82,11 @@ if(showToken) {
 const log = (...a) => dev && console.log(new Date().toISOString().slice(11, 23), ...a);
 const dir = import.meta.dirname ?? import.meta.url.replace(/^file:\/\//, "").replace(/\/[^/]*$/, "");
 const types = { html: "text/html", js: "text/javascript", css: "text/css", webmanifest: "application/manifest+json", json: "application/json", svg: "image/svg+xml", png: "image/png" };
+
+/* the command forms run in the page too; these keep their places so that
+   their relative imports resolve */
+const shared = new Set(["lib/commands/form-line.js", "lib/project/brief-spec.js", "lib/planner/agent-options.js", "lib/count-arg.js"]);
+
 const binary = new Set(["png"]);
 /* a socket of a session can close after its browser left; qjsm throws on a closed ws, bun does not */
 const send = (ws, msg) => {
@@ -716,14 +721,15 @@ const server = Bun.serve({
 
     const name = path == "/" ? "console.html" : path.slice(1);
 
-    if(!/^[\w.-]+\.(html|js|css|webmanifest|json|svg|png)$/.test(name)) {
+    if(!shared.has(name) && !/^[\w.-]+\.(html|js|css|webmanifest|json|svg|png)$/.test(name)) {
       log("  404 (rejected name)", name);
       return new Response("not found", { status: 404 });
     }
 
     try {
       /* quips.js is shared with the TUI: in the source tree it lives in lib/tui, an install puts a copy next to the page */
-      const file = name == "quips.js" && !fs.existsSync(`${dir}/${name}`) ? `${dir}/../lib/tui/quips.js` : `${dir}/${name}`;
+      let file = name == "quips.js" && !fs.existsSync(`${dir}/${name}`) ? `${dir}/../lib/tui/quips.js` : `${dir}/${name}`;
+      if(shared.has(name) && !fs.existsSync(file)) file = `${dir}/../${name}`;
       const ext = name.split(".").pop();
       const body = fs.readFileSync(file, binary.has(ext) ? undefined : "utf8");
       log("  200", file, body.length, binary.has(ext) ? "bytes" : "chars");

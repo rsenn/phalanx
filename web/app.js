@@ -1971,6 +1971,7 @@ $("inputbar").onsubmit = e => {
   const pics = (v?.pics ?? []).filter(p => p.path);
 
   if((!lines.length && !pics.length) || !v) return;
+  if(lines.length == 1 && opensForm(lines[0])) return;
   if(v.pics?.some(p => !p.path && !p.error)) return; // an upload is still running: Send again in a moment
   const files = seesImages(v) ? pics.map(p => p.path) : [];
   const shots = seesImages(v) ? pics.map(p => p.url) : [];
@@ -1989,6 +1990,7 @@ $("inputbar").onsubmit = e => {
       continue;
     }
 
+    formMod?.remember(text);
     inHistAdd(text);
     term(v, `> ${text}\n`);
     /* the images go with the first line that is not a command */
@@ -2011,6 +2013,42 @@ $("input").oninput = () => {
   paintSend(views.get(shown));
   paintCmds();
 };
+
+/* the form of /brief, /handoff and /agent (web/command-form.js): open once
+   a blank follows the command, or when the bare command is sent */
+let formMod = null, // null until loaded: commands are then sent as typed
+  formFor = ""; // the bare command the form was opened for
+
+import("./command-form.js").then(m => (formMod = m), e => console.warn("command forms:", e));
+
+function paintCmdForm() {
+  const text = $("input").value;
+  const bare = text.trim() == formFor && formFor != "";
+
+  if(!bare && !text.startsWith(`${formFor} `)) formFor = "";
+
+  const want = bare || formFor || /^\/(brief|handoff|agent) [^\n]*$/.test(text);
+  const open = !!want && !!formMod?.paintForm($("cmdform"), text, line => {
+    $("input").value = line;
+    /* stays open when the line is back to the bare command */
+    formFor = line.split(/\s/)[0];
+    paintSend(views.get(shown));
+    paintCmds();
+  });
+
+  $("cmdform").hidden = !open;
+  return open;
+}
+
+/* true when a bare command opened its form and is not to be sent yet */
+function opensForm(text) {
+  if(!formMod || formFor == text || !/^\/(brief|handoff|agent)$/.test(text)) return false;
+
+  formFor = text;
+  $("input").value = formMod.recall(text);
+  paintCmds();
+  return !$("cmdform").hidden;
+}
 
 /* slash popup above the input: "/" as first character lists the commands, "/mode " their arguments.
  *
@@ -2056,7 +2094,8 @@ function paintCmds() {
   const text = $("input").value;
   const c = SLASH.find(c => text.toLowerCase().startsWith(`${c[0]} `));
 
-  cmdItems = cmdMatches(text);
+  /* the form covers the completions */
+  cmdItems = paintCmdForm() ? [] : cmdMatches(text);
   cmdSel = Math.min(cmdSel, Math.max(0, cmdItems.length - 1));
   pop.hidden = !cmdItems.length;
   if(!cmdItems.length) return;
@@ -2293,7 +2332,7 @@ setInterval(() => sendMsg({ type: "list" }), 5000); // sessions started later sh
 
 /* ---- self update: web/version.json {build, notes}, written by cmake --install ---- */
 
-const SHELL_FILES = ["./", "app.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const SHELL_FILES = ["./", "app.js", "command-form.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const BUILD_KEY = "phalanx.build";
 let runningBuild = 0;
 let updating = false;

@@ -962,6 +962,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
+| `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it: ↑↓ field, ←→ and space change, Enter run, Esc back to the line (the bare command opens the same form as a dialog) |
 | `Ctrl-X y` | copy all model replies, reasoning and tool calls currently visible in the scrollback to the clipboard (tool results are not copied) |
 
 #### Questions (approvals, /model next ...)
@@ -1212,6 +1213,15 @@ sv restart phalanxd                             # after a change under web/
   `qjsm web/server.js --show-token` prints it. Delete the file and `sv restart phalanxd` to log every browser out.
   `--no-auth` turns the login off (development).
 - Design: `doc/17_ARCHITECTURE.md`, "phalanxd service", "Web console login".
+
+### Command forms
+
+`/brief`, `/handoff` and `/agent` have a form in the terminal and on the web page; both write the command line, and
+typing in the line updates the form.
+
+- web: type the command and a blank, or send it bare; `Send` runs the line shown
+- terminal: a bare command opens the form (Enter runs, Esc cancels); under a typed line, `Ctrl-X f` edits it. Needs a
+  qjsm with `terminal/form`; without it the old dialogs stay
 
 ## REPL commands
 

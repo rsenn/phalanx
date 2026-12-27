@@ -1,5 +1,35 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/form-line.js (faultsOf): phalanx no longer exits when
+	an /agent line has an option without a field, such as role=. Its fault
+	is a general one.
+
+	* tests/test-form-line.js: those lines.
+
+	* web/command-form.js, web/app.js (paintCmdForm, opensForm),
+	web/console.html, web/style.css, web/sw.js, web/server.js,
+	CMakeLists.txt: /brief, /handoff and /agent now have a form. Type the
+	command and a blank, or send it bare; Send runs the line, and the
+	form keeps the last values. cmake/web-version.cmake counts the shared
+	files in the build. The server
+	and the install also carry the four lib/ files the page shares with
+	the terminal.
+
+	* lib/tui/form-view.js: new; the same forms in the terminal, when
+	qjsm has terminal/form.
+	* lib/tui/chat-repl.js (openForm): a bare command opens its form;
+	Ctrl-X f edits a typed line.
+	* lib/tui/tui.js (drawEditor): rows under the typed line.
+	* lib/commands/dialogs.js (runForm), project.js (cmdBrief), session.js
+	(cmdHandoff), ../planner/command.js (cmdAgent): use the form; the last
+	values are kept.
+	* lib/commands/form-line.js (joinList, typeForm): new, shared by both
+	views; a typed trailing blank stays.
+	* lib/tui/keys-help.js, README.md, doc/17_ARCHITECTURE.md, TODO.md:
+	same.
+	* tests/test-form-view.js: new.  tests/test-form-line.js: the shared
+	helpers, and that the page's files import no qjsm module.
+
 	* lib/commands/form-line.js (readForm, writeForm), tests/test-form-line.js:
 	new; a command line of /brief, /handoff or /agent read as form values and
 	written back, from one table of fields. Not used by a command yet.

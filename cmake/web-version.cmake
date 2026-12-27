@@ -7,6 +7,8 @@
 # and was not there at the previous build ("seen" holds the ids of the entries already used); an unchanged build keeps
 # its notes. Nothing to maintain by hand.
 file(GLOB _files "${DEST}/*.html" "${DEST}/*.js" "${DEST}/*.css" "${DEST}/*.webmanifest" "${DEST}/*.svg" "${DEST}/*.png")
+file(GLOB_RECURSE _shared "${DEST}/lib/*.js")
+list(APPEND _files ${_shared})
 list(SORT _files)
 
 set(_all "")

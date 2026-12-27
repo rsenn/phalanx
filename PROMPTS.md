@@ -2230,3 +2230,27 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 16:48 - Roman Senn
 
 > yes, make lfm3 the default for /handoff
+
+## 2026-12-27 16:53 - Roman Senn
+
+> yeah build forms for all 3 commands and on TUI and WebUI
+
+## 2026-12-27 17:00 - Roman Senn
+
+> when we do a planning/coding agent through chat-bridge, could we also let it generate file as downloadable files (those frames who have clipboard copy button and download button) .... then the chat-bridge could translate that into a write_file tool-call.... this way we could see the sources better in the web chat
+
+## 2026-12-27 17:02 - Roman Senn
+
+> yes, build it, starting with DeepSeek
+
+## 2026-12-27 17:03 - Roman Senn
+
+> ah, and patches it makes we should show as highlighted diff files too? implement this
+
+## 2026-12-27 17:08 - Roman Senn
+
+> [screenshot: phalanx exited in form-line.js faultsOf] phalanx just exited becusae of this, please fix
+
+## 2026-12-27 17:11 - Roman Senn
+
+> commit the phalanx changes
