@@ -1,9 +1,11 @@
 /* test-option-dialog.js: the dialog with scripted choose() and ask(), and the lines it writes. */
 import { optionDialog } from '../lib/tui/option-dialog.js';
-import { agentFields, agentLine, briefLine, handoffLine } from '../lib/commands/dialogs.js';
+import { agentFields, agentLine, briefLine, configDialog, handoffLine } from '../lib/commands/dialogs.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
-import { exit } from 'std';
+import { exit, getenv, setenv } from 'std';
+import { exec, getpid } from 'os';
+import { globalSettings, setSetting } from '../lib/config.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -52,6 +54,22 @@ eq('and said', bad.said.length, 1);
 eq('brief', [briefLine({}), briefLine({ source: 'recon', size: '4000', state: 'off' }), briefLine({ source: 'from', file: 'a b.txt', size: '900' })], ['/brief', '/brief recon 4000 state=off', '/brief from a b.txt 900']);
 eq('brief line parses', parseBrief('recon 4000 state=off refresh').error, undefined);
 eq('handoff', handoffLine({ local: 'on', size: '900', text: 'keep the plan' }), '/handoff local=on size=900 keep the plan');
+
+/* /config writes into a config directory of its own */
+const tmp = `${getenv('TMPDIR') || '/tmp'}/phalanx-dialog-${getpid()}`;
+setenv('XDG_CONFIG_HOME', tmp);
+setSetting('model', 'old');
+
+await configDialog(io(['Cancel']));
+eq('config cancel saves nothing', globalSettings(), { model: 'old' });
+
+await configDialog(io(['stream', 'false', 'compactAt', 'unset', 'model', 'unset', 'save']));
+eq('config saves and unsets', globalSettings(), { stream: false });
+
+const worded = io(['compactAt', 'type a value…', 'save'], ['lots']);
+await configDialog(worded);
+eq('config keeps a number setting numeric', globalSettings(), { stream: false });
+exec(['rm', '-rf', tmp]);
 
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);

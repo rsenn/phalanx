@@ -2328,3 +2328,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 20:05 - roman
 
 > record this in CLAUDE.md: Always full build and install.. install doesn't require sudo... on permission problems do: sudo chown `id -u`:staff /usr/local/ -R
+
+## 2026-12-27 20:33 - roman
+
+> Restart the harness and try again to get them to complete the firmware task.. planner communication should be in human readable mode
+
+## 2026-12-27 20:36 - roman
+
+> Finish those that already have been started

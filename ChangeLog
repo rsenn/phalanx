@@ -1,5 +1,8 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-option-dialog.js: configDialog saves, unsets and cancels,
+	in a config directory of its own.
+
 	* tests/test-model-pin.js, test-skips.js, test-empty-reply.js: take over
 	the cases of test-failover-mask.js, test-skip-unlisted.js,
 	test-empty-reply-ask.js and test-ollama-empty.js, which are removed.
