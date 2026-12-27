@@ -2,7 +2,9 @@
 
     qjsm tests/test-unix-socket.js
 
-    note: the test imports lib/agent only, no change there; suspect the new qjsm or qjs-lws install
+    note: cause, 2026-12-27: not data loss, too slow. /usr/local/bin/qjsm links the Debug libquickjs of qjs-modules/build; lineReader on the 2 MB line in 4 KB chunks takes 12 s there (bun 0.3 s; times from qjs-lws-2), the test waits 10 s
+
+    note: passes with the Release lib: LD_LIBRARY_PATH=/home/roman/Sources/quickjs/build/x86_64-linux-gnu qjsm tests/test-unix-socket.js
 
 - loadavailability-stalls-the-loop (lib/clients/openai-client.js:fetchJSON): what is left of the stall of one availability load: JSON.parse of the biggest dashboard tables (about 140 ms for /api/fallback/penalty-inspector in the fake of the live size: 699 models, 1500 rows, 83 keys) and the decoding and chunk handling of 7 responses (about 12 MB in the fake) still run in one block each; the compute part (220-270 ms) gives the loop a turn every 20 ms (lib/gateway/availability.js, slicer in lib/lag.js); the real response sizes are not known, lag.jsonl (lib/lag.js) says which section ran how long.
 
