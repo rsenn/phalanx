@@ -92,8 +92,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
     - one file per task, the text to change and a compile check; back to DeepSeek after 1-2 failed builds
     - exact edits go through the planner's `patch`, so they do not count for the model
   - done, installed, not committed: token cap counts fresh tokens, no accept of a failed task, planner pane
-  - run 2026-12-27 (USB-Stack, agent-2, 28 replies) read; found, none fixed yet:
-    - a `redo` of a task whose check passed counts as a correction and ended the run (`planner/session.js:424`)
+  - run 2026-12-27 (USB-Stack, agent-2, 28 replies) read; open findings:
     - checks were grep/test only; `usb_app.c` does not compile (3 conflicting types, XC8 2.46), the device
       descriptor is a `uint16_t` array, AC header / OUT jack / IN endpoint association are wrong, OUT is never
       re-armed, `configurations.xml` still lists the CDC files, no `main.c`, `Makefile.picstick`, ChangeLog

@@ -244,6 +244,15 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('failed: accepting on and on ends it', [end.ok, /only accepted/.test(end.summary), s.sent.length < 9], [false, true, true]);
 }
 
+/* redoing a task whose check passed is new work, not a correction: no cap */
+{
+  const redo = json({ redo: { ...task, anchors: [] } });
+  const s = setup([json({ tasks: [task] }), redo, redo, redo, json({ accept: true }), json({ done: 'x' })], { worker: edit, checks: Array(4).fill({ ok: true, output: '' }) });
+  const r = await s.session.run('g');
+
+  eq('passed redo: not capped', [r.ok, s.runs.length], [true, 4]);
+}
+
 /* style=readable: headlines for the person who reads the web chat; terse sends none */
 {
   const replies = () => ['I look first.\n' + json({ calls: [{ tool: 'file', path: 'greet.js' }] }), json({ done: 'ok' })];
