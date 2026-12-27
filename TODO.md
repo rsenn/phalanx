@@ -44,6 +44,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [ ] takeover (`chat=URL|TITLE`) and option dialogs: built and installed 2026-12-26, not committed. Open:
+  - `/config ?`, `/brief ?`, `/handoff ?` not tried in a terminal; `configDialog` has no test
+  - no dialog tried in the web page
+  - live takeover not proven: DeepSeek said "done" from memory (fixed, not retried, signed out); the Gemini
+    retry passed but printed no "taking over" note, check which chat it used
+  - postponed: `chat=resume` across restarts, listing a site's sidebar by title (needs `chat-bridge`, qjs-lws-2)
+
 - [ ] **web planner build** (in progress, spec `doc/web-planner-ux.md`), in slices, each with its test:
   1. done 2026-12-26: `lib/planner/` pure parts (`/agent` options and parser, anchor check, reply fitting)
   2. done 2026-12-26: `lib/planner/recon.js` (file, grep, outline, imports, heads, list, path gate); `condense`

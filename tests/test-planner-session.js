@@ -197,5 +197,15 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('refused send', [(await s.session.run('g')).summary, s.sent.length], ['not sent, by your choice', 0]);
 }
 
+/* a taken over chat that says done from memory is told to look first */
+{
+  const { session, sent } = setup([json({ done: 'from memory' }), json({ done: 'seen' })], { takenOver: true });
+  const r = await session.run('g', { index: '' });
+
+  has('taken over: opening says so', sent[0], 'older than this session');
+  has('taken over: done is doubted once', sent[1], 'have not seen the project');
+  eq('taken over: then accepted', [r.ok, r.summary], [true, 'seen']);
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

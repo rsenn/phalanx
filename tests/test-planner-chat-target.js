@@ -1,0 +1,67 @@
+/* test-planner-chat-target.js: chat= values, lookup by title, taking over a chat with replies. */
+import { chatKind, chatTarget, chatTransport, findChat, lastReplyOf } from '../lib/planner/chat-target.js';
+import { exit } from 'std';
+
+let failed = 0;
+const eq = (name, got, want) => {
+  if(JSON.stringify(got) === JSON.stringify(want)) return;
+  failed++;
+  console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+const thrown = async f => {
+  try {
+    await f();
+    return null;
+  } catch(e) {
+    return e.message;
+  }
+};
+
+eq(
+  'kinds',
+  [undefined, 'resume', 'new', 'https://chat.deepseek.com/a/chat/s/1f', 'cb-0a1b2c', 'conv_9', 'f08646a0-8292', 'Phalanx harness', 'refactoring'].map(chatKind),
+  ['none', 'none', 'none', 'ref', 'ref', 'ref', 'ref', 'title', 'title'],
+);
+
+const A = 'https://chat.deepseek.com/a/chat/s/aaa1',
+  B = 'https://chat.deepseek.com/a/chat/s/bbb2';
+const sources = (recorded, tabs) => async url => (url.includes('/v1/chats') ? { data: recorded } : tabs);
+const where = get => ({ site: 'deepseek', bridgeUrl: 'http://b/v1', cdpUrl: 'http://c', get });
+const tab = (url, title) => ({ type: 'page', url, title });
+
+eq('open tab, site suffix', await findChat('phalanx  Harness', where(sources([], [tab(A, 'Phalanx harness - DeepSeek')]))), A);
+eq('record and tab of one chat', await findChat('x', where(sources([{ url: A, title: 'x' }], [tab(A, 'x')]))), A);
+eq('another site is not it', (await thrown(() => findChat('x', where(sources([], [tab('https://gemini.google.com/app/1', 'x')]))))).startsWith('no chat titled'), true);
+eq('two chats', (await thrown(() => findChat('x', where(sources([{ url: A, title: 'x' }], [tab(B, 'x')]))))).startsWith('2 chats are titled'), true);
+eq('a ref is not looked up', await chatTarget(B, where(() => eq('looked up', true, false))), { header: B });
+
+const ahead = { code: 'chat_ahead', body: JSON.stringify({ error: { turns: [{ role: 'assistant', content: 'old' }, { role: 'user', content: 'later' }] } }) };
+eq('last reply', [lastReplyOf(ahead), lastReplyOf({ code: 'chat_mismatch' })], ['old', null]);
+
+const fake = () => {
+  const sent = [];
+  return {
+    sent,
+    async chat(messages) {
+      sent.push(messages.map(m => m.content));
+      if(messages.length === 1) throw Object.assign(new Error('ahead'), ahead);
+      return { content: 'ok' };
+    },
+  };
+};
+const user = content => ({ role: 'user', content });
+
+let c = fake(),
+  send = chatTransport(c, { existing: true });
+await send([user('one')]);
+await send([user('one'), { role: 'assistant', content: 'ok' }, user('two')]);
+eq('the seed stays ahead of the history', c.sent, [['one'], ['old', 'one'], ['old', 'one', 'ok', 'two']]);
+
+c = fake();
+eq('a chat of its own is not taken over', await thrown(() => chatTransport(c)([user('one')])), 'ahead');
+
+c = { chat: async () => Promise.reject(Object.assign(new Error('typed into'), ahead)) };
+eq('a later chat_ahead stops', await thrown(() => chatTransport(c, { existing: true })([user('one'), user('two'), user('three')])), 'typed into');
+
+console.log(failed ? `${failed} failed` : 'ok');
+exit(failed ? 1 : 0);

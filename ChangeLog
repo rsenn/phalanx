@@ -1,5 +1,20 @@
 2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js, protocol.js, run.js (createPlanSession,
+	primingText): a taken over chat is told the project may differ from
+	what it remembers, and a "done" before any look is sent back once.
+	* lib/planner/chat-target.js: New: chat="TITLE" finds a web chat,
+	and a chat that already has replies is taken over after its last one.
+	* lib/planner/run.js (openPlanner), agent-options.js: use it; a title
+	may hold spaces, chat=new and resume send no header.
+	* lib/tui/option-dialog.js, lib/commands/dialogs.js: New: option
+	dialogs: bare /agent, /config ?, /brief ? and /handoff ?.
+	* lib/planner/command.js, lib/commands/project.js, session.js,
+	help-text.js: open them.
+	* tests/test-planner-chat-target.js, test-option-dialog.js,
+	tests/e2e/planner-takeover.sh, takeover.js: New.
+	* README.md, doc/17_ARCHITECTURE.md, TODO.md, PROMPTS.md: same.
+
 	* doc/web-planner-ux.md: New: UX walkthrough of the web planner,
 	steps 1 to 5, explore and brief, web chat limits, option dialog and a
 	general /agent command.

@@ -1,0 +1,57 @@
+/* test-option-dialog.js: the dialog with scripted choose() and ask(), and the lines it writes. */
+import { optionDialog } from '../lib/tui/option-dialog.js';
+import { agentFields, agentLine, briefLine, handoffLine } from '../lib/commands/dialogs.js';
+import { parseAgent } from '../lib/planner/agent-options.js';
+import { parseBrief } from '../lib/project/brief-spec.js';
+import { exit } from 'std';
+
+let failed = 0;
+const eq = (name, got, want) => {
+  if(JSON.stringify(got) === JSON.stringify(want)) return;
+  failed++;
+  console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+
+/* answers are picked by the option's first words, -1 is Cancel/back (the last) */
+function io(choices, texts = []) {
+  const said = [];
+  return {
+    said,
+    say: t => said.push(t),
+    ask: async () => texts.shift(),
+    async choose(question, options) {
+      const want = choices.shift(),
+        text = options.map(o => (Array.isArray(o) ? o.join(' ') : o));
+
+      if(want === -1) return options.length - 1;
+      const k = text.findIndex(o => o === want || o.startsWith(`${want} `) || o.endsWith(`] ${want}`));
+      if(k < 0) throw new Error(`no option ${want} in ${JSON.stringify(text)}`);
+      return k;
+    },
+  };
+}
+
+const spec = () => ({ title: '/agent', run: 'write the command', fields: agentFields('bridge:deepseek') });
+
+eq('fields of a bridge', spec().fields.map(f => f.name), ['chat', 'mode', 'may', 'turns', 'max-chars']);
+eq('fields of a model', agentFields('qwen').map(f => f.name), ['mode', 'may', 'turns']);
+eq('cancel', await optionDialog(spec(), io([-1])), null);
+eq('nothing changed', await optionDialog(spec(), io(['write the command'])), {});
+
+const changed = await optionDialog(spec(), io(['mode', 'auto', 'chat', 'type a value…', 'may', 'commit', 'build', 'done', 'write the command'], ['Phalanx harness']));
+eq('changed', changed, { chat: 'Phalanx harness', mode: 'auto', may: 'write_tests,testsuite,commit' });
+
+const line = agentLine('bridge:deepseek', changed);
+eq('line', line, '/agent bridge:deepseek chat="Phalanx harness" mode=auto may=write_tests,testsuite,commit');
+eq('the line parses to the same', parseAgent(line.slice('/agent '.length)).values, changed);
+
+const bad = io(['turns', 'write the command'], ['many']);
+eq('a bad value is not taken', await optionDialog(spec(), bad), {});
+eq('and said', bad.said.length, 1);
+
+eq('brief', [briefLine({}), briefLine({ source: 'recon', size: '4000', state: 'off' }), briefLine({ source: 'from', file: 'a b.txt', size: '900' })], ['/brief', '/brief recon 4000 state=off', '/brief from a b.txt 900']);
+eq('brief line parses', parseBrief('recon 4000 state=off refresh').error, undefined);
+eq('handoff', handoffLine({ local: 'on', size: '900', text: 'keep the plan' }), '/handoff local=on size=900 keep the plan');
+
+console.log(failed ? `${failed} failed` : 'ok');
+exit(failed ? 1 : 0);
