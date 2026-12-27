@@ -2366,3 +2366,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 22:05 - roman
 
 > we have 2 google logins and chat-bridge should be able to switch between them...  [Image: Gemini account menu showing the two logins]
+
+## 2026-12-27 22:00 - Roman Senn
+
+> chat-bridge should do housekeeping before creating a new tab... it looks first if it can satisfy the creation request by an open and unused tab (those in the screenshot are such) which it overtakes... and the rest of open and unused tabs will be closed (except 1 per provider will be kept open)
+
+## 2026-12-27 22:05 - Roman Senn
+
+> talk to the qjs-lws-2 session to implement this
