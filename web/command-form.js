@@ -181,7 +181,7 @@ function spinner(f, input, change) {
     step(e.key === 'ArrowUp' ? 1 : -1);
   };
 
-  return make('span', { className: 'fspin' }, press(-1, '\u2212', 'less'), input, press(1, '+', 'more'));
+  return make('span', { className: 'fspin' }, input, make('div', { className: 'fspin-btns' }, press(1, '+', 'more'), press(-1, '\u2212', 'less')));
 }
 
 /* the control of one field; set(value) shows what the line says */
