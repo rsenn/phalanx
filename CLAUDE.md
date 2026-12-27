@@ -81,8 +81,8 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
 
 - ChangeLog: every change of the harness (`repl.js`, `ctl.js`, `smoke.sh`, `usage-baseline.js`, `lib/`, `tests/`, `doc/`,
   `README.md`, `BUGS`, `TODO.md`) goes in `ChangeLog` here, in the same task, newest entry first, GNU format as in the
-  root `CLAUDE.md` (a header per day and author, a TAB before each `* file (function):`, 75 columns). Leave committing
-  to the user unless asked. Changes to `chat-bridge` (in the qjs-lws checkout, `examples/chat-bridge/`) are not logged here.
+  root `CLAUDE.md` (a header per day and author, a TAB before each `* file (function):`, 75 columns).
+  Changes to `chat-bridge` (in the qjs-lws checkout, `examples/chat-bridge/`) are not logged here.
 - Update popup text: automatic, nothing to edit. `cmake --install` makes the notes of a new web build from the
   `ChangeLog` entries that name a `web/` file and are new since the last build: the first sentence of each, joined
   with `; `. So the first sentence of a web entry is what the user reads on the phone: say what changed in plain
@@ -95,6 +95,10 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
 - Tests: `qjsm tests/test-NAME.js`; a test that needs a terminal says so and is run as
   `script -qec "qjsm tests/test-NAME.js" /dev/null`. A change is not done until the tests that touch it pass; a new
   behaviour gets a test.
+- Finish every task or fix before starting the next one, without asking: write a test for it, run it (with the tests
+  that touch the change), reinstall (below), commit and push. Stage files by name; no commit while a test fails. Push
+  `main` to both remotes, `origin` and `local`. A change with nothing to test or install (notes, docs) is still
+  committed and pushed.
 - Build directory: always `build/<host-triplet>/` (today `build/x86_64-linux-gnu`), never plain `build/`. Every
   `cmake -S . -B ...` and `cmake --install ...` below uses `build/$(gcc -dumpmachine)`; a bare `-B build` litters
   `build/` with a second tree.

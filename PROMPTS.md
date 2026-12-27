@@ -2316,3 +2316,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > Can we have 2 modes for the interaction with the planner?
 > One is non-human readable and one makes it mostly human readable, so the user can get clue and overview from the web chat history
+
+## 2026-12-27 19:56 - roman
+
+> Write+run test, re-install and commit and push after every task/fix .. note this to CLAUDE.md
