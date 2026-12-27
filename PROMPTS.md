@@ -2386,3 +2386,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 23:20 - Roman Senn
 
 > [Image #21] make form inputs which expect a number/size a spinbox ... and instead <select> drop-downs  within forms (on the WebUI) use the same custom drop-down like in the session chooser
+
+## 2026-12-27 23:42 - Roman Senn
+
+> [Image #22] the output and input from a planner agent should be in a pane that has the background color of the agent...

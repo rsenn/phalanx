@@ -1,5 +1,14 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/block.js (plannerBlock): New.
+	* lib/planner/run.js (printed): In the TUI, what goes to a planner and
+	what it answers are a block on the agent's colour, black text, drawn
+	again when the width changes.
+	* lib/agent-colors.js (colorAgents): Leave a name alone on a background,
+	where its own colour could not be read.
+	* lib/look.js (mirror): Export it for that block.
+	* tests/test-planner-block.js: New.
+
 	* web/app.js (keydown): Typing y or n in a form or search box no longer
 	answers a pending approval.
 	* lib/commands/form-line.js (stepValue): a step past the maximum ends on
