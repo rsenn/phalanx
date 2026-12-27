@@ -1332,6 +1332,24 @@ the transcript; do not open a panel that captures stdout in an instant command.
    and the default; a `/limits set` value beats the profile.
 4. A test in `tests/test-limits.js` pins the default; `/limits` and the completion pick the name up by themselves.
 
+### Command forms (`/brief`, `/handoff`, `/agent`; decided 2026-12-27)
+
+**The command line is the only state.** A form is read from the line and writes back to it; it holds only focus and cursor.
+
+| Layer | Where | Rule |
+|---|---|---|
+| line <-> values | `lib/commands/form-line.js` | `readForm(line)`, `writeForm(line, name, value)`; no tty |
+| widget | qjs-modules `terminal/form` | stateless `form()`/`formKey()`; knows nothing about commands |
+| views | `ChatREPL` | modal (bare command, Run executes), docked under the live prompt |
+
+- one table in `form-line.js` declares each command's fields, in word order, with how each is written (`as`: word, flag,
+  key, rest, tail); one reader and writer serve all commands. Faults still come from the real parsers
+- `writeForm` edits only that option's words: what the form does not show stays as typed
+- a value equal to the default removes its word; a new word goes where the grammar wants it
+- typing re-reads the form and never rewrites the line; a form key rewrites the line, then re-reads it
+- partial input (`mode=au`) is a fault on that field, not a rewrite
+- the field specs are plain JSON (no functions), so the web page can draw the same form later
+
 ## 17. Control socket, peers, delegation
 
 `lib/agent/control-socket.js` `ControlSocket`: a Unix socket `$XDG_RUNTIME_DIR/phalanx/o<pid>.s`

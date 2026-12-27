@@ -1,5 +1,11 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/form-line.js (readForm, writeForm), tests/test-form-line.js:
+	new; a command line of /brief, /handoff or /agent read as form values and
+	written back, from one table of fields. Not used by a command yet.
+
+	* doc/17_ARCHITECTURE.md, TODO.md: design and state of the command forms.
+
 	* TODO.md: the PIC experiment with a local executor, its open
 	fixes and the small-model comparison.
 

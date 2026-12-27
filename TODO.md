@@ -44,9 +44,15 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
-- [ ] configuration dialogs when typing `/brief`, `/handoff`, `/agent` and the like (asked 2026-12-27)
-  - today: `/agent` alone opens one; `/brief ?`, `/handoff ?`, `/config ?` only with `?` (lib/commands/dialogs.js)
-  - to decide: does the bare command open the dialog, and what "sophisticated" needs beyond the option list
+- [ ] **in progress**: configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
+  - rule: the command line is the only state; typing updates the form, the form rewrites the line in place
+    (words the form does not show stay as they are); partial input shows a fault, the text is not touched
+  - two views of one form: modal (bare command, Run executes) and docked under the live prompt (focus key)
+  - qjs-modules `terminal/form` (stateless `form`/`formKey`, plain JSON fields): asked session `qjs-modules`
+  - done: `lib/commands/form-line.js` (`readForm`/`writeForm` over one field table), `tests/test-form-line.js`
+  - next, once `qjs-modules` reports the widget (not installed there yet): modal view, then docked view
+  - do not install a phalanx importing `terminal/form` before the installed qjsm resolves it
+  - postponed: web form from the same spec (web keeps the step-by-step menus until then)
 - [ ] PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
   - goal: find out whether the pair can do PIC firmware; DeepSeek plus agnes-2.5-flash: not shown yet
   - next run, local executor: qwen3.5:9b, nemotron-3.5-bolt:e4b or gemma4:e4b (8 GB GPU, needs 16k+ context)

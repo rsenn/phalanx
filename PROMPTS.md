@@ -2206,3 +2206,19 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 16:31 - Roman Senn
 
 > i want sophisticated configuration dialogs that appear when typing /brief, /handoff, /agent  etc.
+
+## 2026-12-27 16:37 - Roman Senn
+
+> yes, design and build the dialogs that way
+
+## 2026-12-27 16:37 - Roman Senn
+
+> do we make the dialog and controls generic enough so we can have it in qjs-modules/lib/terminal or do we make dialog and controls that are portable between web and TUI?
+
+## 2026-12-27 16:37 - Roman Senn
+
+> build form support into qjs-modules , talk with the 'qjs-modules' session... ah maybe we want a stateless form, so we could implement the dialog not only modal like you are doing now, but we want to have the option that the dialog writes the prompt, and that writing the prompt updates the dialog.. got it?
+
+## 2026-12-27 16:43 - Roman Senn
+
+> yes, rewrite it around the table
