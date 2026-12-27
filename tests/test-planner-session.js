@@ -291,5 +291,12 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   lacks('terse: no plain sentences', t.sent[0], 'A person follows');
 }
 
+/* cap= reaches the worker's spec */
+{
+  const s = setup([json({ tasks: [task] }), json({ accept: true }), json({ done: 'x' })], { worker: edit, tokenCap: 400000 });
+  await s.session.run('g');
+  eq('cap: worker spec', s.runs[0].spec.tokenCap, 400000);
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

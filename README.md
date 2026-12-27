@@ -1233,7 +1233,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   check result and the diff back to accept or redo. For a file too long to read whole it can ask to `condense` it, which the session's model does. `bridge:deepseek` / `bridge:gemini` is a web chat through
   chat-bridge, in its own Chrome on port 9223 (sign in there once). `mode=manual` (default) asks before every
   message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner stop the worker. `may=write_tests,build,testsuite`
-  by default; `install`, `commit`, `push` only when named. Files named in `.phalanx-never-send` (globs, `=text`
+  by default; `install`, `commit`, `push` only when named. `cap=N` is the tokens one worker run may use (default
+  100000, at most 1000000; a worker whose requests are 20k gets five with the default). Files named in `.phalanx-never-send` (globs, `=text`
   lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`. `style=readable` (default) keeps the web
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.

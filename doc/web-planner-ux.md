@@ -237,6 +237,7 @@ the `/system` text of A and is what `role=` loads in B. In A the worker is drive
 | `mode=` | manual, auto | manual |
 | `chat=` | resume, new, ID, URL (bridge only) | resume (step 1 rules) |
 | `max-chars=` | size of one message | the site's setting |
+| `cap=` | tokens one worker run may use | 100000 |
 | `rounds=` | recon rounds before it asks you | 3 |
 | `name=` | how it is listed and addressed | agent-N |
 

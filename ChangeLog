@@ -1,5 +1,12 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js, session.js, run.js: cap= sets the tokens
+	one worker run may use; it was fixed at 100000, five requests of a local
+	model.
+	* lib/agent/bounded-prompt.js (MAX_TOKEN_CAP): 1000000.
+	* tests/test-planner-session.js, README.md, doc/web-planner-ux.md: its
+	test and description.
+
 	* BUGS: unix-socket-large-message is the Debug libquickjs being slow.
 
 	* lib/session/state.js (SPINNER_FRAMES): the spinner is a sextant running

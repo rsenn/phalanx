@@ -2340,3 +2340,13 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 21:05 - roman
 
 > Can you use unicode sextants for the spinner?
+
+## 2026-12-27 21:30 - roman
+
+> I would like to have a skill to drive the harness and trying to get it to so task end-to-end.. the skill should be self-learning/modifying ... put it into ~/Sources/rsenn/skills/   let it use the triage.js and the other tools that come with phalanx ... let it be aware.of chat-bridge  .. begin populating the skills with learnings from the current USB-Stack task
+
+> If i start the skill with /skill phalanx-drive <session-name> GOAL in claude it should try to get the goal done with bridge:* model as the planner and qwen3.8-27b as the main model per default...  and drive the session through phalanx-ctl and monitor it.. it can also use triage
+
+> /phalanx-drive USB-Stack Implement the USB-MIDI section at the top of TODO.md
+
+> xc8-cc is available on the machine!
