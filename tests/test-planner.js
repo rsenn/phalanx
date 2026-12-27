@@ -1,5 +1,5 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
-import { parseAgent, resolveOptions, completeOption, agentSynopsis } from '../lib/planner/agent-options.js';
+import { parseAgent, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon } from '../lib/planner/recon.js';
@@ -22,6 +22,9 @@ eq('close needs an id', parseAgent('close').ok, false);
 eq('unknown, bad value, not name=value', parseAgent('m x=1 mode=slow word').errors.length, 3);
 eq('only main is a target', parseAgent('m watches=agent-1').ok, false);
 eq('drives excludes watches', parseAgent('m drives=main watches=main').ok, false);
+eq('expand braced model', expandModel('bridge:{gemini,deepseek,qwen}'), ['bridge:gemini', 'bridge:deepseek', 'bridge:qwen']);
+eq('plain model unchanged', expandModel('bridge:gemini'), ['bridge:gemini']);
+eq('braced parses as start', parseAgent('bridge:{a,b} turns=60').action, 'start');
 eq('chat= needs a bridge', parseAgent('ollama/qwen chat=new').ok, false);
 eq('recommended', resolveOptions({}).mode, { value: 'manual', from: 'recommended' });
 eq('typed beats remembered', resolveOptions({ mode: 'manual' }, { mode: 'auto' }).mode.from, 'typed');
