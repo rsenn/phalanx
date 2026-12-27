@@ -1,5 +1,10 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/protocol.js (parseReply, dropGutter): read a planner
+	reply whose code block carries its line numbers as text, as qwen's
+	comes through chat-bridge.
+	* tests/test-planner-session.js: its test.
+
 	* lib/tui/chat-repl.js (ChatREPL), lib/tui/tui.js (Tui.widenPane): New.
 	Alt-Left and Alt-Right make the side pane 2 columns wider or narrower.
 	* lib/tui/keys-help.js (KEY_SECTIONS), README.md: list the two keys.
