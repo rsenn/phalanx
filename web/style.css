@@ -194,7 +194,9 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
   #viewtabs #spbtn { max-width:none; min-height:44px; font-size:15px; padding:0 8px; }
   #splist li, .flist li { padding:12px; font-size:15px; }
   #spq, .fpop input { font-size:16px; }
-  #cmdform .fspin button { min-width:44px; min-height:40px; }
+  #cmdform .fspin input { padding-right:46px; }
+  #cmdform .fspin .fspin-btns { width:44px; }
+  #cmdform .fspin button { min-width:44px; min-height:40px; font-size:16px; }
   #viewtabs button { flex:1; min-height:44px; padding:0 6px; font-size:14px; }
   table { table-layout:fixed; }
   #tabs { display:flex; position:fixed; left:0; right:0; bottom:0; height:calc(56px + env(safe-area-inset-bottom)); z-index:5;
