@@ -1,5 +1,7 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: remove what is done and the stale "not committed" notes.
+
 	* lib/planner/session.js (run): only the redo of a failed task counts as a
 	correction; redoing one that passed no longer ends the run.
 	* tests/test-planner-session.js, TODO.md: its test, and the finding closed.

@@ -42,39 +42,30 @@ decision or data first (partly), or a live session, model, terminal or another r
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
-## Uncommitted and open right now
+## Open right now
 
-- [x] (not committed) `/config session noFailover on|off` and `/model pin [MASK]` / `unpin` (2026-12-27)
 - [ ] USB-MIDI bridge through the planner (bridge:deepseek planner, qwen3.8-27b executor): waiting for the DeepSeek
   human check in the planner's Chrome window; tasks and rules at the top of `~/Sources/USB-Stack/TODO.md`.
   `/restart` + `/model pin` in that session before starting the planner again (the pin does not reach a running one)
-- [x] `/handoff` prints `no model matches "agnes-2.5-flash"`: fixed (2026-12-27, not committed)
-- [x] (not committed) empty replies: never drop one; show and act on done_reason, thinking, tokens (both clients, brief, handoff,
-  explore, tool loop); reproduced with lfm3 (`think:false` spends the cap, returns nothing), a prefill rescues it
-  (verified with `once()`'s options: 1569 chars instead of 0, still cut at the cap)
-- [x] gateway "empty completion" (reproduced with max_tokens 64/400; open: freellmapi should report
-  finish reason and token counts and keep the reasoning; not changed there) (agnes-2.5-flash, 11 logged): denominator, cause, reproduction
-- [x] report on the USB-MIDI planner run (USB-Stack session, 2026-12-27): problems, task state, proposals; no change
-  to USB-Stack
-
-- [ ] **in progress**: configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
+- [ ] configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
   - rule: the command line is the only state; typing updates the form, the form rewrites the line in place
     (words the form does not show stay as they are); partial input shows a fault, the text is not touched
   - two views of one form: modal (bare command, Run executes) and docked under the live prompt (focus key)
   - qjs-modules `terminal/form` (stateless `form`/`formKey`, plain JSON fields): asked session `qjs-modules`
   - done: `lib/commands/form-line.js` (`readForm`/`writeForm` over one field table), `tests/test-form-line.js`
   - done: modal and docked TUI views (`lib/tui/form-view.js`), web view (`web/command-form.js`)
-  - the TUI shows the forms where `terminal/form` resolves: a session using the qjs-modules checkout does (seen
-    2026-12-27, crash since fixed); the installed `qjsm` does not have it yet
-  - open: the user tries both
+  - tried 2026-12-27 in a TUI with the installed `qjsm`: the three option dialogs and the `/brief`, `/handoff`,
+    `/agent` forms open
+  - open: the user's own look, in the terminal and the web console
 - [ ] chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
   - `WRITE_FILE:` and `PATCH_FILE:` code blocks become `write_file` / `edit_file` calls; its README, "File blocks"
   - done: parser, preamble, tests, fake-site suite, live DeepSeek check (321 lines identical, two hunks applied),
     streaming with tools (no block text leaks)
   - done, phalanx planner (sends no `tools`, reads the blocks itself: `lib/planner/file-blocks.js`), checked
     live with DeepSeek
-  - open, both need the user's OK: install (a full qjs-lws install would take other sessions' uncommitted work
-    along; meanwhile `CHAT_BRIDGE=<checkout>/examples/chat-bridge/chat-bridge.js`), commit in qjs-lws
+  - committed in qjs-lws (`bee1cd4`)
+  - open, needs the user's OK: install (a full qjs-lws install would take other sessions' uncommitted work
+    along; meanwhile `CHAT_BRIDGE=<checkout>/examples/chat-bridge/chat-bridge.js`)
 - [ ] PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
   - goal: find out whether the pair can do PIC firmware; DeepSeek plus agnes-2.5-flash: not shown yet
   - next run, local executor: qwen3.5:9b, nemotron-3.5-bolt:e4b or gemma4:e4b (8 GB GPU, needs 16k+ context)
@@ -91,14 +82,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
     - a fixed set of 3-4 small tasks on each model; count first-try compiles
     - one file per task, the text to change and a compile check; back to DeepSeek after 1-2 failed builds
     - exact edits go through the planner's `patch`, so they do not count for the model
-  - done, installed, not committed: token cap counts fresh tokens, no accept of a failed task, planner pane
+  - done: token cap counts fresh tokens, no accept of a failed task, planner pane
   - run 2026-12-27 (USB-Stack, agent-2, 28 replies) read; open findings:
     - checks were grep/test only; `usb_app.c` does not compile (3 conflicting types, XC8 2.46), the device
       descriptor is a `uint16_t` array, AC header / OUT jack / IN endpoint association are wrong, OUT is never
       re-armed, `configurations.xml` still lists the CDC files, no `main.c`, `Makefile.picstick`, ChangeLog
     - about 15 exploration rounds against the "2 or 3" rule
-- [ ] takeover (`chat=URL|TITLE`) and option dialogs: built and installed 2026-12-26, not committed. Open:
-  - `/config ?`, `/brief ?`, `/handoff ?` not tried in a terminal; `configDialog` has no test
+- [ ] takeover (`chat=URL|TITLE`) and option dialogs: built and installed 2026-12-26. Open:
   - no dialog tried in the web page
   - live takeover not proven: DeepSeek said "done" from memory (fixed, not retried, signed out); the Gemini
     retry passed but printed no "taking over" note, check which chat it used
@@ -123,10 +113,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
        `lib/gateway/bridge-process.js` passes a CDP port
   7. WebUI and TUI option dialogs: `/model`, `/agent`, `/config`, `/brief`, `/handoff` (proposed: `/limits`,
      `/delegate`, `/tandem`); make the `OPTIONS` table shape of `agent-options.js` general per command
-  - `web/app.js`, `web/server.js` hold another session's uncommitted work: keep them out of planner commits
   - decided 2026-12-26: `patch`, `probe`, `ask_planner` are in; agents drive or watch only main; mixed log, status
     pane above sub-agents, context pane with turns loaded, `/context` for an agent; close never deletes a chat
-  - committed 2026-12-26, not pushed; the user has not tried it yet
+  - the user has not tried it yet
   - decided: the report after a task is sent by itself in auto mode, answered `ACCEPT` or `REDO`
   - open: rest of step 6 (lessons, resume, after a crash), a per-project never-send file list
 
@@ -143,7 +132,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   `chats.json` records have no id or title (the user sees a new chat every time).
   Also handed over: `GET /v1/chats?model=`, then `/v1/conversations` over the cached records.
 
-- [ ] **M1-M5, L1, C1-C3, D1-D3 implemented 2026-12-25, not committed.** Open: a live check in daily use (the nudge
+- [ ] **M1-M5, L1, C1-C3, D1-D3 implemented 2026-12-25.** Open: a live check in daily use (the nudge
   and the card with a gateway model; C3: Esc checked live on a local Ollama turn, the other sources not).
 
 - [ ] Survey (see `HANDOFF.md`): the `physical-modelling` session is idle and none of the 67 names is filed (checked
