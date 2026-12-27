@@ -1,5 +1,9 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/run.js (projectList): the planner sees new files that are
+	not committed yet, ignored ones still left out.
+	* tests/test-planner.js: its test.
+
 	* lib/planner/agent-options.js, session.js, run.js: cap= sets the tokens
 	one worker run may use; it was fixed at 100000, five requests of a local
 	model.

@@ -3,7 +3,9 @@ import { parseAgent, resolveOptions, completeOption, agentSynopsis } from '../li
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon } from '../lib/planner/recon.js';
+import { projectList } from '../lib/planner/run.js';
 import { exit } from 'std';
+import { exec } from 'os';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -91,6 +93,14 @@ eq('bad regexp is literal', answer('grep', { pattern: 'f(' }).includes('src/a.js
 eq('imports both ways', answer('imports', { path: 'src/a.js' }).includes('imported by: src/b.js, tests/test-a.js'), true);
 eq('heads', answer('heads').includes('## part'), true);
 eq('unknown call', answer('constructor').includes('no such call'), true);
+
+/* a new file is listed before its commit, an ignored one is not */
+{
+  const dir = `/tmp/phalanx-test-list-${Date.now()}`;
+  exec(['sh', '-c', `git init -q ${dir} && cd ${dir} && echo '*.o' >.gitignore && touch new.c skip.o`]);
+  eq('project list', (await projectList(dir)).sort(), ['.gitignore', 'new.c']);
+  exec(['rm', '-rf', dir]);
+}
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');
 exit(failed ? 1 : 0);
