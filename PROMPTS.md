@@ -2320,3 +2320,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 19:56 - roman
 
 > Write+run test, re-install and commit and push after every task/fix .. note this to CLAUDE.md
+
+## 2026-12-27 19:58 - roman
+
+> If a testsuite (tests file) for the same facility already exist, then add the test there.. otherwise create a new file.. add that to CLAUDE.md too

@@ -95,8 +95,8 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
 - Tests: `qjsm tests/test-NAME.js`; a test that needs a terminal says so and is run as
   `script -qec "qjsm tests/test-NAME.js" /dev/null`. A change is not done until the tests that touch it pass; a new
   behaviour gets a test.
-- Finish every task or fix before starting the next one, without asking: write a test for it, run it (with the tests
-  that touch the change), reinstall (below), commit and push. Stage files by name; no commit while a test fails. Push
+- Finish every task or fix before starting the next one, without asking: write a test for it (added to the existing
+  `tests/test-*.js` of that facility, a new file only if none covers it), run it (with the tests that touch the change), reinstall (below), commit and push. Stage files by name; no commit while a test fails. Push
   `main` to both remotes, `origin` and `local`. A change with nothing to test or install (notes, docs) is still
   committed and pushed.
 - Build directory: always `build/<host-triplet>/` (today `build/x86_64-linux-gnu`), never plain `build/`. Every
