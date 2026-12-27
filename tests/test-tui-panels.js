@@ -47,5 +47,38 @@ check('pane narrows the transcript', t2.width < w0 || t2.cols < 80);
 check('panel redrawn at the new width', t2.transcript.map(plain).some(l => l === `w=${t2.width}`));
 t2.close();
 
+/* a panel that grows and a backfill must not leave the history arrays slow: the trim of a full transcript then
+   costs about 20 times as much per row (doc/21_TUI-PERF.md) */
+const timeRows = t => {
+  const start = Date.now();
+  for(let i = 0; i < 1000; i++) t.write(`row ${i}\n`);
+  return Date.now() - start;
+};
+const full = () => {
+  const t = new Tui({ status: () => 'status', out, mouse: false });
+  t.start();
+  for(let i = 0; i < 10100; i++) t.write(`line ${i}\n`);
+  return t;
+};
+
+const t3 = full();
+const fast = timeRows(t3);
+const p3 = t3.openPanel('one');
+for(let i = 0; i < 100; i++) t3.write('after\n');
+t3.updatePanel(p3, 'x\n'.repeat(20));
+const grown = timeRows(t3);
+check(`trim stays fast after a panel grew (${fast} ms, then ${grown} ms)`, grown < 3 * fast + 100);
+t3.close();
+
+const t4 = new Tui({ status: () => 'status', out, mouse: false });
+t4.start();
+for(let i = 0; i < 5000; i++) t4.write(`line ${i}\n`);
+t4.prependHistory([{ kind: 0, text: 'older\n'.repeat(20) }]);
+check('backfill goes above the rest', plain(t4.transcript[0]) === 'older' && plain(t4.transcript[21]) === 'line 0');
+for(let i = 0; i < 5100; i++) t4.write(`line ${i}\n`);
+const back = timeRows(t4);
+check(`trim stays fast after a backfill (${fast} ms, then ${back} ms)`, back < 3 * fast + 100);
+t4.close();
+
 tui.close();
 console.log('test-tui-panels: ok');

@@ -1380,6 +1380,8 @@ the transcript; do not open a panel that captures stdout in an instant command.
 - typing re-reads the form and never rewrites the line; a form key rewrites the line, then re-reads it
 - partial input (`mode=au`) is a fault on that field, not a rewrite
 - the field specs are plain JSON (no functions), so both views draw the same table
+- web only: a field with `spin` (a count) is a spinbox, a text box with -/+ and Up/Down, never `type=number`, which
+  cannot hold `6k`; a choice is the session chooser's drop-down (button, search box, list), never a `<select>`
 - the web page imports `form-line.js` itself: the server maps `lib/...` to the source or installed copy of the four
   pure files, so their relative imports resolve in the browser. They must stay free of qjsm modules
 - on the web a bare command opens the form instead of being sent; Send again runs it
@@ -2121,6 +2123,10 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
 
 ## 22. Gotchas that have bitten before
 
+- **Never grow a long array in place** with `splice` or `unshift` (QuickJS
+  leaves it slow: push plus `splice(0, 1)` on 10000 elements goes from 22 to
+  450 us, for good). The history arrays of `Tui` are replaced by `slice` +
+  `concat` (`doc/21_TUI-PERF.md`).
 - **A websocket frame over 2 MiB is lost, silently, with every later one**
   (qjsm `serve`; `send` in `web/server.js` swallows errors). The history frame
   of a long session was 2.9 MB, so the page stayed at "loading... 15%".

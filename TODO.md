@@ -259,6 +259,13 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P6. Responsiveness and bugs in `BUGS`
 
+- [ ] **TUI performance** (H, S each; numbers and method in `doc/21_TUI-PERF.md`, 2026-12-27; the user picks
+  which of the rest to fix):
+  - [ ] lws share with the pane open (`lwsjs_log_user_line`, `cclosure_call`)
+  - [ ] `gradientRule` once per width
+  - [ ] `scrollBy`: do not filter the whole history per event
+  - [ ] resize: cap panel text before rendering; why two redraws per resize
+  - [ ] pane: redraw per scrolled line (1 MB for a 10 kB reply)
 - [ ] **loadavailability-stalls-the-loop**, **ui-stalls-in-pane-and-model-lists** (X8, N1 rest), **stream-dropped-in-long-reasoning**
   (H, M each): 24 h on 2026-12-23: 145 stalls, 143 with no timed section and CPU-bound; next is `perf record -g -p PID`
   on a session that has been used for hours (a fresh one has no stalls, 2026-12-23); fetch `/api/models` with an ETag (gateway wish, 160 ms parse).

@@ -1,5 +1,22 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/command-form.js (spinner, dropdown), web/style.css: Number fields
+	in the command forms have -/+ buttons, and their choices open the same
+	drop-down as the session chooser. Up/Down step a number; a k or M value
+	steps by one unit.
+	* lib/commands/form-line.js (stepValue, FIELDS): counts carry their
+	step and range.
+	* doc/17_ARCHITECTURE.md: the rule. tests/test-form-line.js: its test.
+
+	* lib/tui/tui.js (updatePanel, prependHistory): build new history
+	arrays instead of a splice that grows them or an unshift, which left
+	them slow: with a full transcript, output took 2 to 3 times the CPU.
+	* tests/test-tui-panels.js: its test.
+	* doc/21_TUI-PERF.md, doc/21_tui-perf/: TUI bottlenecks from the TUI
+	through lib/terminal to the C modules, and the harness used.
+	* doc/17_ARCHITECTURE.md (gotchas), TODO.md (P6): say so.
+	* BUGS: shells-pane-tail-stops.
+
 	* BUGS: model-pin-keeps-quotes and restart-reads-as-stopped-by-user.
 	* TODO.md: where chat-bridge stands.
 

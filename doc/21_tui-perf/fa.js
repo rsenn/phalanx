@@ -1,0 +1,10 @@
+const mk = () => { const a = []; for(let i = 0; i < 10000; i++) a.push('x' + i); return a; };
+const bench = (a, label) => { const t = performance.now(); for(let i = 0; i < 200; i++) { a.push('y'); a.splice(0, 1); } console.log(label.padEnd(34), ((performance.now() - t) / 200 * 1000).toFixed(0), 'us/trim'); };
+const lines = n => Array.from({ length: n }, (_, i) => 'n' + i);
+let a = mk(); bench(a, 'fresh');
+a.splice(9000, 1, ...lines(1)); bench(a, 'after 1-for-1 splice');
+a = mk(); a.splice(9000, 1, ...lines(20)); bench(a, 'after growing mid splice (1->20)');
+a = mk(); a.splice(9999, 1, ...lines(20)); bench(a, 'after growing tail splice');
+a = mk(); a.splice(9000, 20, ...lines(1)); bench(a, 'after shrinking mid splice');
+a = mk(); a.splice(9000, 1, ...lines(20)); a = a.slice(); bench(a, 'growing splice, then slice()');
+a = mk(); a.unshift(...lines(20)); a.length = 10000; bench(a, 'after unshift(20)');
