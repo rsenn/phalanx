@@ -1,5 +1,9 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-model-pin.js, test-skips.js, test-empty-reply.js: take over
+	the cases of test-failover-mask.js, test-skip-unlisted.js,
+	test-empty-reply-ask.js and test-ollama-empty.js, which are removed.
+
 	* lib/planner/agent-options.js, protocol.js, session.js, run.js:
 	style=readable|terse for /planner and /agent; readable (default) puts
 	plain sentences and headlines in the web chat.
@@ -21,7 +25,7 @@
 	* lib/tui/session-ui.js, complete-args.js, lib/commands/help-text.js,
 	help-detail.js, README.md, doc/17_ARCHITECTURE.md: status, completion
 	and help for it.
-	* tests/test-failover-mask.js (new): matching, the bridge path, the
+	* tests/test-model-pin.js: matching, the bridge path, the
 	saved settings.
 
 	* web/app.js (panelBlock): The web now shows the text of /brief show,
@@ -56,7 +60,7 @@
 	* tests/test-loop-stop-halt.js: Empty replies.
 	* lib/session/usage-stats.js (emptyReplyNote): Do not claim thinking when
 	none came back.
-	* tests/test-empty-reply-ask.js, tests/test-ollama-empty.js: New.
+	* tests/test-empty-reply.js: Asking again, and the Ollama client.
 	* doc/17_ARCHITECTURE.md: Empty replies.
 	* web/command-form.js, web/style.css: The command forms are colored
 	panels, one color each for /brief, /handoff and /agent.
@@ -77,7 +81,7 @@
 	when the gateway's model list cannot be fetched, instead of "no model
 	matches"; without a list the session stays on its model and does not
 	switch to a local Ollama name.
-	* tests/test-skip-unlisted.js: new.
+	* tests/test-skips.js: the unlisted model list.
 	* TODO.md: entry for the triage of the planner run and empty replies.
 
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>

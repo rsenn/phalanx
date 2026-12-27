@@ -1,5 +1,12 @@
 /* test-model-pin.js: a model chosen by name is asked again on the next turn after failover moved the last one (lib/failover/pin.js). */
+import './own-cache.js';
 import { pinModel, noteDisplaced, pinRestore } from '../lib/failover/pin.js';
+import { chatRound } from '../lib/agent/chat-round.js';
+import { Failover } from '../lib/failover/failover.js';
+import { baseName, matchesMask, failoverAllowed, mayFailover } from '../lib/failover/failover-mask.js';
+import { pickSettings, applySettings } from '../lib/session/session-cache.js';
+import { runtime } from '../lib/session/runtime.js';
+import { modelPin } from '../lib/commands/model-pin.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-model-pin: ${what}`);
@@ -28,4 +35,61 @@ check('unrelated hop does not restore', pinRestore(o) === null);
 
 noteDisplaced(o, 'a', 'a');
 check('no move, no note', pinRestore(o) === null);
+/* /model pin: which models an automatic switch may pick, and that the switch paths ask */
+check('base name', baseName('kilo/qwen/Qwen3.8-27b:free') === 'qwen3.8-27b');
+check('ollama tag stays', baseName('qwen3:8b') === 'qwen3:8b');
+check('same name elsewhere', matchesMask('qwen3.8-27b', 'qwen/qwen3.8-27b:free'));
+check('not a longer name', !matchesMask('qwen3', 'qwen3.8-27b'));
+check('glob', matchesMask('qwen*', 'openai/qwen3.8-27b') && !matchesMask('qwen*', 'openai/gpt-oss-20b'));
+check('no mask', mayFailover({}, 'x') && failoverAllowed({}));
+check('off', !failoverAllowed({ noFailover: true }));
+check('mask beats off', failoverAllowed({ noFailover: true, failoverMask: 'a' }));
+check('auto never matches', !mayFailover({ failoverMask: '*' }, 'auto:smart') && !mayFailover({ failoverMask: '*' }, 'fusion'));
+
+/* the bridge failover path, with the real Failover picking */
+const run = async (opts, models) => {
+  const switched = [];
+  runtime.failoverHook = {
+    failover: new Failover({ listModels: async () => models.map(name => ({ name, available: true })) }),
+    onSwitch: to => (switched.push(to), (client.model = to)),
+  };
+  const client = {
+    model: 'a/m1',
+    abort() {},
+    chat: async () => {
+      if(client.model === 'a/m1') throw Object.assign(new Error('upstream down'), { status: 503, code: 'upstream_error' });
+      return { content: 'ok' };
+    },
+  };
+  let thrown = false;
+  try {
+    await chatRound(client, [{ role: 'user', content: 'hi' }], { quiet: true, stream: false, noHandoff: true, ...opts }, { current: null }, {});
+  } catch(e) {
+    thrown = true;
+  }
+  return { switched: switched.join(), thrown };
+};
+
+let r = await run({ failoverMask: 'm1' }, ['other', 'b/m1']);
+check(`pinned picks the same name (${r.switched})`, r.switched === 'b/m1' && !r.thrown);
+r = await run({ failoverMask: 'm1', noFailover: true }, ['other', 'b/m1']);
+check(`pinned picks with --no-failover (${r.switched})`, r.switched === 'b/m1');
+r = await run({ failoverMask: 'm1' }, ['other']);
+check(`nothing matches: no switch, the error ends the round (${r.switched})`, r.switched === '' && r.thrown);
+
+/* /model pin right after a failover means the model the user chose, not the replacement */
+runtime.opts = { model: 'b/repl', pin: { model: 'a/m1', displacedTo: 'b/repl' } };
+runtime.saveSession = () => {};
+runtime.tui = null;
+await modelPin('pin', {});
+check(`displaced pin (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'm1');
+check('the choice stays to be restored', pinRestore(runtime.opts) === 'a/m1');
+
+/* saved with the session; an unpin leaves nothing behind */
+const saved = pickSettings({ noFailover: false, failoverMask: 'qwen*' });
+const opts = {};
+applySettings(opts, saved);
+check('round trip', opts.failoverMask === 'qwen*' && opts.noFailover === false);
+check('unpinned', !('failoverMask' in pickSettings({ failoverMask: undefined })));
+
 console.log('test-model-pin: ok');

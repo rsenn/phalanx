@@ -279,7 +279,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/look.js` | `note`, `card`, `banner`, `quotaCell`, `pctCell`, `toolLine`, `toolResult`, `highlight`, ...; `panel`, `meter`, `gradientRule`, `sideBySide`, `shortPath` are thin wrappers over `terminal/widgets` that pass the palette. |
 | `lib/tui/context-view.js` | `/context` and `/log` helpers: `messageText`, `messageSelection`, `summarizeMessages`, `summarizeToolCalls`, `parseContextArgs`. |
 | `lib/gateway/key-events.js` | `reportKeys`: a key that went unhealthy or healthy again, from any look at the key list (availability load, `/gateway keys`), said once. |
-| `lib/failover/failover-mask.js` | `failoverAllowed`, `mayFailover`, `matchesMask`, `baseName`: which models an automatic switch may pick (§10). Test: `tests/test-failover-mask.js`. |
+| `lib/failover/failover-mask.js` | `failoverAllowed`, `mayFailover`, `matchesMask`, `baseName`: which models an automatic switch may pick (§10). Test: `tests/test-model-pin.js`. |
 | `lib/commands/model-pin.js` | `modelPin` (`/model pin`, `unpin`), `enforcePin` at the start of a session. |
 | `lib/failover/hop-line.js` | `hopLine`: the one transcript line of an automatic model switch (§10). |
 | `lib/agent/background-shells.js` | `BackgroundShells`: the registry of shell jobs (`bg` and `fg`), log file plus bounded memory tail, exit events, `wait`, `stop`. Not `background-agents.js`. |

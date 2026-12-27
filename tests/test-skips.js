@@ -1,5 +1,8 @@
 /* test-skips.js: skips end early when the gateway says the model is usable again */
 import { releaseRecovered } from '../lib/gateway/skips.js';
+import { modelSkip } from '../lib/commands/model-skip.js';
+import { runtime } from '../lib/session/runtime.js';
+import { skippedModels } from '../lib/gateway/state.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-skips: ${what}`);
@@ -27,4 +30,24 @@ check('gone model stays', s.has('e'));
 check('expired skip dropped, not reported', !s.has('f') && !out.includes('f'));
 check('unknown to the gateway stays', s.has('g'));
 check('no availability: only expiry', releaseRecovered(new Map([['x', skip('rate limited')]]), null, now).length === 0);
+/* the automatic /model skip skips the model in use when the model list cannot be fetched, and keeps a
+ * gateway session off local Ollama models */
+const printed = [];
+const log = console.log;
+console.log = (...a) => printed.push(a.join(' '));
+
+const client = { model: 'agnes-2.5-flash', listModels: () => Promise.reject(new Error('timed out')) };
+runtime.opts = { provider: 'openai', model: 'agnes-2.5-flash' };
+runtime.gateway = { enabled: true, hasLimits: false };
+runtime.skipError = 'no response after 90s (no first token)';
+runtime.repl = { setPromptName() {}, choose: async () => 0 };
+
+await modelSkip('skip', client, { known: null, remote: null });
+console.log = log;
+
+check(`no "no model matches": ${printed.join('|')}`, !printed.some(l => l.includes('no model matches')));
+check('the model in use is skipped', skippedModels.has('agnes-2.5-flash'));
+check(`no switch without a list: ${client.model}`, client.model === 'agnes-2.5-flash');
+check('it says why it stays', printed.some(l => l.includes('model list')));
+
 console.log('test-skips: ok');
