@@ -44,6 +44,26 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [ ] configuration dialogs when typing `/brief`, `/handoff`, `/agent` and the like (asked 2026-12-27)
+  - today: `/agent` alone opens one; `/brief ?`, `/handoff ?`, `/config ?` only with `?` (lib/commands/dialogs.js)
+  - to decide: does the bare command open the dialog, and what "sophisticated" needs beyond the option list
+- [ ] PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
+  - goal: find out whether the pair can do PIC firmware; DeepSeek plus agnes-2.5-flash: not shown yet
+  - next run, local executor: qwen3.5:9b, nemotron-3.5-bolt:e4b or gemma4:e4b (8 GB GPU, needs 16k+ context)
+  - before it, proposed and not approved yet:
+    - the check is a real build (`make` to a .hex), required by the planner protocol
+    - empty completion goes to another model (pins kept); abort runaway reasoning
+    - harness copies files itself; refuse contradictory or oversized tasks
+    - planner gets the USB-MIDI descriptor facts from a file, not from memory
+    - recon returns lines of a range instead of "outline only"; make the re-read hint followable
+    - small: `.-<ts>.md` transcript name, "Copy/Download" text in replies, "idle" while the planner runs
+  - proof: flash the picstick, `lsusb -v` and `amidi -l`
+  - small-model comparison (under 4 GB, untested): qwen3:4b-instruct (2.5 GB, first try), lfm3 (1.1 GB),
+    lfm3-omni (2.0 GB); all list tool support
+    - a fixed set of 3-4 small tasks on each model; count first-try compiles
+    - one file per task, the text to change and a compile check; back to DeepSeek after 1-2 failed builds
+    - exact edits go through the planner's `patch`, so they do not count for the model
+  - done, installed, not committed: token cap counts fresh tokens, no accept of a failed task, planner pane
 - [ ] takeover (`chat=URL|TITLE`) and option dialogs: built and installed 2026-12-26, not committed. Open:
   - `/config ?`, `/brief ?`, `/handoff ?` not tried in a terminal; `configDialog` has no test
   - no dialog tried in the web page

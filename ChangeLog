@@ -1,5 +1,8 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: the PIC experiment with a local executor, its open
+	fixes and the small-model comparison.
+
 	* lib/agent/watch.js (freshTokens): New: a cached prompt no longer
 	counts against a task's token cap.
 	* lib/agent/tool-loop.js (runToolLoop): same.

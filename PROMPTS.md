@@ -2148,6 +2148,21 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > fix with a minimal patch so `/brief save <path>` writes the exact brief that `/brief show` holds, verify
 > `/brief explore ...` -> `/brief save BRIEF.md` and `/brief refresh` -> `/brief save BRIEF.md`.
 
+## 2026-12-27 06:28 - Roman Senn
+
+> [screenshot of `/brief refresh` in USB-Stack: "warning: file not found: USB_Stack/USB/usb_app.c" and two more]
+> still some files not found, can we improve that?
+
+## 2026-12-27 06:37 - Roman Senn
+
+> [screenshot of `ollama list`] i also have many other models for brief/handoff/compact   i want to test and compare
+> them against each other.... interesting ones are: qwen2.5-coder, codegeex4, mimo-v2.6, nemotron-3.5-bolt,
+> qwen3:4b-instruct
+
+## 2026-12-27 08:27 - Roman Senn
+
+> work only with the models that fit the VRAM... try to prevent them running on CPU / GPU split
+
 ## 2026-12-27 15:52 - Roman Senn
 
 > yes, rerun handoff for qwen3 and nemotron
@@ -2159,3 +2174,35 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 16:03 - Roman Senn
 
 > yes, make those three commits, no push
+
+## 2026-12-27 16:08 - Roman Senn
+
+> yes, make nemotron the default for /handoff
+
+## 2026-12-27 16:17 - Roman Senn
+
+> the agent should appear then in the status sidepane... with pastel-rainbow background on the name agent-2
+
+## 2026-12-27 16:19 - Roman Senn
+
+> yes, make both fixes
+
+## 2026-12-27 16:22 - Roman Senn
+
+> monitor the USB-Stack session and analyze its session cache, then propose improvements/fixes that need to be made
+
+## 2026-12-27 16:24 - Roman Senn
+
+> i want to find out if a deepseek and agnes together are capable of doing PIC embedded engineering
+
+## 2026-12-27 16:25 - Roman Senn
+
+> this is exactly the wanted split: deepseek should do the hard engineering decisions... we want later then try with a local model (qwen3.5:9b or nemotron-3.5-bolt:e4b or gemma4:e4b) as the executing model and deepseek over chat-bridge for the engineering..
+
+## 2026-12-27 16:30 - Roman Senn
+
+> commit the phalanx changes
+
+## 2026-12-27 16:31 - Roman Senn
+
+> i want sophisticated configuration dialogs that appear when typing /brief, /handoff, /agent  etc.
