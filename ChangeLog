@@ -1,5 +1,8 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: unix-socket-large-message is gone; its test passes with the
+	installed qjsm now linking a Release libquickjs.
+
 	* lib/planner/run.js (projectList): the planner sees new files that are
 	not committed yet, ignored ones still left out.
 	* tests/test-planner.js: its test.
