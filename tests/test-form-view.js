@@ -3,6 +3,9 @@
  */
 import { FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
 import { stringWidth } from 'terminal';
+import { open, getenv } from 'std';
+import { ChatREPL } from '../lib/tui/chat-repl.js';
+import { Tui } from '../lib/tui/tui.js';
 import { exit } from 'std';
 
 await loadWidget();
@@ -50,6 +53,52 @@ eq('a letter is dropped', text('/brief 90', 'x'), '/brief 90');
 eq('raw keys edit the size', new FormView().keys('/brief', '\x1b[B900', size).line, '/brief 900');
 eq('raw arrow cycles', new FormView().keys('/brief', '\x1b[C', size).line, '/brief explore');
 eq('raw enter stops there', new FormView().keys('/brief', '\r\x1b[C', size), { line: '/brief', action: 'submit' });
+
+/* ChatREPL: field keys on a typed line go into the docked form */
+const path = `${getenv('TMPDIR') ?? '/tmp'}/phalanx-test-form-${Date.now()}`;
+let cycled = 0,
+  repl;
+const tui = new Tui({ status: () => 'status', out: open(path, 'w'), mouse: false });
+tui.start();
+
+/* a fresh prompt each time: the form keeps its focused field */
+const typed = (line, ...keys) => {
+  repl = new ChatREPL('m', async () => {}, '/tmp', () => false, `${path}.hist`);
+  repl.tui = tui;
+  repl.onCycleMode = () => cycled++;
+  repl.cmd = line;
+  repl.cursorPos = line.length;
+  for(const k of keys) repl.handleKey(k);
+  return repl.cmd.trimEnd();
+};
+eq('down goes to size', typed('/brief ', '\x1b[B', '9'), '/brief 9');
+eq('tab is next', typed('/brief ', '\t', '9'), '/brief 9');
+eq('shift-tab is previous', typed('/brief ', '\t', '\t', '\x1b[Z', '9'), '/brief 9');
+eq('mode not cycled', [typed('/brief ', '\x1b[Z'), cycled], ['/brief', 0]);
+
+typed('/brief ', '\x18', '\t');
+repl.handleKey('9');
+eq('Ctrl-X Tab is not the form', repl.cmd, '/brief 9');
+
+/* two lines: Up moves the cursor to line one, so z lands there */
+typed('/handoff a\nb', '\x1b[A', 'z');
+eq('up stays in a multi-line line', [repl.cmd.indexOf('z') < repl.cmd.indexOf('\n'), repl.cmd.replace('z', '')], [true, '/handoff a\nb']);
+
+typed('/brief ', '\x12');
+repl.cmd = '/brief ';
+repl.handleKey('\t');
+repl.handleKey('9');
+/* the readline takes Tab and ends the search; the form would write the size */
+eq('not during a history search', repl.cmd, '9');
+
+repl.handleKey('\x03');
+repl.historyAdd('one');
+repl.historyAdd('/brief recon');
+repl.cmd = '';
+repl.handleKey('\x1b[A');
+eq('a recalled line', repl.cmd, '/brief recon');
+repl.handleKey('\x1b[A');
+eq('keeps up for the history', repl.cmd, 'one');
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
 exit(failed ? 1 : 0);

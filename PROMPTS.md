@@ -2374,3 +2374,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 22:05 - Roman Senn
 
 > talk to the qjs-lws-2 session to implement this
+
+## 2026-12-27 22:35 - Roman Senn
+
+> while editing a  /brief or other commandline with a form , ensure up/down keys or shift-tab/tab are previous/next item within the form

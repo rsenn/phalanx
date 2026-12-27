@@ -1,5 +1,12 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (ChatREPL): Up, Down, Tab and Shift-Tab on a
+	typed command line with a form move between its fields; a recalled,
+	unedited history line keeps Up and Down.
+	* lib/tui/keys-help.js (KEY_SECTIONS), README.md,
+	doc/17_ARCHITECTURE.md: say so.
+	* tests/test-form-view.js: its test.
+
 	* lib/planner/protocol.js (parseReply, dropGutter): read a planner
 	reply whose code block carries its line numbers as text and
 	non-breaking spaces, as qwen's comes through chat-bridge.
