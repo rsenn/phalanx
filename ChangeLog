@@ -1,8 +1,10 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/planner/block.js (plannerBlock): New.
+	* lib/planner/block-ink.js (blockPainter): New. Markdown, JSON and diff
+	highlighting in that block.
 	* lib/planner/run.js (printed): In the TUI, what goes to a planner and
-	what it answers are a block on the agent's colour, black text, drawn
+	what it answers, and the preview to approve, are a block on the agent's colour, black text, drawn
 	again when the width changes.
 	* lib/agent-colors.js (colorAgents): Leave a name alone on a background,
 	where its own colour could not be read.

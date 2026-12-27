@@ -2390,3 +2390,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 23:42 - Roman Senn
 
 > [Image #22] the output and input from a planner agent should be in a pane that has the background color of the agent...
+
+## 2026-12-27 23:45 - Roman Senn
+
+> [Image #23] output like this should also be highlighted: from line 2 "ⓘ → planner" on there should be markdown highlighting, after "REPLY FORMAT" line there should be JSON highlighting,  after PATCH_FILE line there should be diff highlighting

@@ -4,6 +4,9 @@ import { stringWidth } from 'terminal';
 import { agentColor, colorAgents } from '../lib/agent-colors.js';
 import { bgSgr } from '../lib/ansi.js';
 import { plannerBlock } from '../lib/planner/block.js';
+import { printed } from '../lib/planner/run.js';
+import { ADD_BACK, DEL_BACK } from '../lib/planner/block-ink.js';
+import { runtime } from '../lib/session/runtime.js';
 import { Tui } from '../lib/tui/tui.js';
 
 let failed = 0;
@@ -22,6 +25,19 @@ check('every row the full width less one', lines.every(l => stringWidth(strip(l)
 check('own colours and tabs are gone', strip(lines[1]).trim() === 'blue and  a tab' && !lines[1].includes('[34m'));
 check('a long line is wrapped', lines.filter(l => l.includes('xxx')).length === 2);
 check('width 0: not padded', strip(plannerBlock('agent-2', 'h', 'b', 0)) === ' h \n b ');
+
+/* markdown, then JSON after REPLY FORMAT, then diff after PATCH_FILE */
+const body = '» Goal: x\nrun `git diff`\n{"early": 1}\nREPLY FORMAT: one block\n{"calls": 10}\nPATCH_FILE: `a.js`\n@@\n-old\n+new\nEND_FILE\n-not a diff';
+const hl = plannerBlock('agent-2', 'h', body, 60).split('\n');
+const at = t => hl.find(l => strip(l).includes(t));
+const code = hex => bgSgr(hex).slice(2);
+
+check('the text is unchanged', hl.slice(1).map(l => strip(l).slice(1).trimEnd()).join('\n') === body);
+check('markdown: inline code coloured', at('run ').includes('\x1b[38;2;92;50;0m`git diff`'));
+check('JSON only after REPLY FORMAT', !at('early').includes('38;2;8;36;107') && at('calls').includes('\x1b[38;2;8;36;107m"calls"'));
+check('diff lines have their own background', at('-old').includes(code(DEL_BACK)) && at('+new').includes(code(ADD_BACK)));
+check('after END_FILE no diff', !at('-not a diff').includes(code(DEL_BACK)));
+check('no reset inside a row', hl.every(l => l.indexOf('\x1b[0m') === l.length - 4));
 check('the own name is not painted over the background', colorAgents(lines[0], '') === lines[0]);
 check('outside it still is', colorAgents('agent-2', '') !== 'agent-2');
 
@@ -39,6 +55,17 @@ const wide = stringWidth(strip(row()));
 tui.setPane(() => ['pane']);
 check('its name row keeps one colour', !tui.transcript.find(l => l.includes('→ planner')).includes('\x1b[38;2;' + on.slice(7)));
 check('drawn again at the narrower width', stringWidth(strip(row())) === tui.width - 1 && tui.width - 1 < wide);
+
+/* the call path of a planner run */
+runtime.tui = tui;
+for(const [kind, label] of [['harness', '→ planner'], ['planner', '← planner'], ['preview', 'to go out']]) {
+  printed(kind, `text of ${kind}`, 'agent-2');
+  const at = tui.transcript.findLastIndex(l => l.includes(`agent-2 ${label}`));
+
+  check(`${kind} is printed as a block`, tui.transcript[at]?.startsWith(on) && tui.transcript[at + 1]?.startsWith(on) && tui.transcript[at + 1].includes(`text of ${kind}`));
+}
+printed('note', 'busy', 'agent-2');
+check('a status note is no block', !tui.transcript.some(l => l.includes('busy') && l.includes(on)));
 tui.close();
 
 console.log(failed ? `${failed} failed` : 'ok');
