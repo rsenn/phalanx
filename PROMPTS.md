@@ -2378,3 +2378,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 22:35 - Roman Senn
 
 > while editing a  /brief or other commandline with a form , ensure up/down keys or shift-tab/tab are previous/next item within the form
+
+## 2026-12-27 22:50 - Roman Senn
+
+> oh, on these form lines, tab should still complete words... and shift-tab should still cycle mode.. only wire the up/down keys...  form lines are never a multi-line input .. (as soon as the form is opened, detect if its a multi-line input in the buffer, and in this case collapse it to a 1-line input)

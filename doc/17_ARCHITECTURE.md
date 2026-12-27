@@ -1383,8 +1383,9 @@ the transcript; do not open a panel that captures stdout in an instant command.
 - the web page imports `form-line.js` itself: the server maps `lib/...` to the source or installed copy of the four
   pure files, so their relative imports resolve in the browser. They must stay free of qjsm modules
 - on the web a bare command opens the form instead of being sent; Send again runs it
-- under a typed line with a form, Up, Down, Tab and Shift-Tab enter the docked form and move between fields, so
-  completion and the mode cycle are off there. A recalled, unedited history entry keeps Up/Down for the history
+- under a typed line with a form, only Up and Down are the form's: Tab still completes and Shift-Tab still cycles
+  the mode. A recalled, unedited history entry keeps Up/Down for the history
+- a command line with a form is never multi-line: the buffer is collapsed to one line when the form shows
 
 ## 17. Control socket, peers, delegation
 

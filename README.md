@@ -927,7 +927,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Down` | on an empty prompt while a shell job runs, open the shell jobs panel (`/bg`): ↑/↓ select, Enter details, ← back, `x` stops, Esc/Space close |
 | `Esc Esc` | on an empty line, quit |
 | `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request; on an empty line it sends the whole queue |
-| `Shift-Tab`, `Alt-Tab` | cycle the mode: plan, auto, manual, edits (on a command line with a form: into the form instead) |
+| `Shift-Tab`, `Alt-Tab` | cycle the mode: plan, auto, manual, edits |
 | `Ctrl-O` | show or hide everything the model gets and says (verbose) |
 
 #### Screen
@@ -963,7 +963,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
-| `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓, Tab, Shift-Tab enter it too): ↑↓ or Tab/Shift-Tab field, ←→ and space change, Enter run, Esc back to the line (the bare command opens the same form as a dialog) |
+| `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓ enter it too): ↑↓ field, ←→ and space change, Enter run, Esc back to the line (the bare command opens the same form as a dialog) |
 | `Ctrl-X y` | copy all model replies, reasoning and tool calls currently visible in the scrollback to the clipboard (tool results are not copied) |
 
 #### Questions (approvals, /model next ...)
@@ -1221,9 +1221,9 @@ sv restart phalanxd                             # after a change under web/
 typing in the line updates the form.
 
 - web: type the command and a blank, or send it bare; `Send` runs the line shown
-- terminal: a bare command opens the form (Enter runs, Esc cancels); under a typed line, `↑` `↓` `Tab` `Shift-Tab`
-  or `Ctrl-X f` move into it (a recalled, unedited history line keeps `↑` `↓`). Needs a qjsm with `terminal/form`;
-  without it the old dialogs stay
+- terminal: a bare command opens the form (Enter runs, Esc cancels); under a typed line, `↑` `↓` or `Ctrl-X f`
+  move into it (a recalled, unedited history line keeps `↑` `↓`); a multi-line buffer collapses to one line. Needs a
+  qjsm with `terminal/form`; without it the old dialogs stay
 
 ## REPL commands
 

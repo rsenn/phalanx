@@ -72,17 +72,16 @@ const typed = (line, ...keys) => {
   return repl.cmd.trimEnd();
 };
 eq('down goes to size', typed('/brief ', '\x1b[B', '9'), '/brief 9');
-eq('tab is next', typed('/brief ', '\t', '9'), '/brief 9');
-eq('shift-tab is previous', typed('/brief ', '\t', '\t', '\x1b[Z', '9'), '/brief 9');
-eq('mode not cycled', [typed('/brief ', '\x1b[Z'), cycled], ['/brief', 0]);
-
+eq('tab is not the form', typed('/brief ', '\t', '9'), '/brief 9');
+eq('shift-tab cycles the mode', [typed('/brief ', '\x1b[Z', '9'), cycled], ['/brief 9', 1]);
+eq('also from inside the form', [typed('/brief ', '\x1b[B', '\x1b[Z', '9'), cycled], ['/brief 9', 2]);
 typed('/brief ', '\x18', '\t');
 repl.handleKey('9');
 eq('Ctrl-X Tab is not the form', repl.cmd, '/brief 9');
 
-/* two lines: Up moves the cursor to line one, so z lands there */
-typed('/handoff a\nb', '\x1b[A', 'z');
-eq('up stays in a multi-line line', [repl.cmd.indexOf('z') < repl.cmd.indexOf('\n'), repl.cmd.replace('z', '')], [true, '/handoff a\nb']);
+typed('/handoff keep\n  the plan');
+repl.render();
+eq('a multi-line buffer is one line', [repl.cmd, repl.cursorPos <= repl.cmd.length], ['/handoff keep the plan', true]);
 
 typed('/brief ', '\x12');
 repl.cmd = '/brief ';

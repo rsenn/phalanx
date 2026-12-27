@@ -1,5 +1,11 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (ChatREPL): on a command line with a form only Up
+	and Down go to the fields; Tab completes and Shift-Tab cycles the mode
+	again. A multi-line buffer is collapsed to one line when the form shows.
+	* lib/tui/keys-help.js, README.md, doc/17_ARCHITECTURE.md: say so.
+	* tests/test-form-view.js: its test.
+
 	* doc/17_ARCHITECTURE.md (gotchas): scraped planner replies, the
 	uncommitted files the planner sees, the restored model.
 	* TODO.md: the USB-MIDI run's next steps and two follow-ups.
