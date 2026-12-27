@@ -2215,6 +2215,17 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   command is killed beyond that). A pipe also deadlocked past its 64 KB buffer.
 - **Restart safety**: anything the restart check imports must load without a
   network and without `~/.cache` state; keep `lib/**/*.js` import-clean.
+- **A scraped web reply is not the model's text** (2026-12-27, qwen through
+  chat-bridge). A code block arrives as `json`, the line numbers 1..N as text
+  lines and non-breaking spaces as indentation, which `JSON.parse` rejects.
+  `dropGutter` in `lib/planner/protocol.js` handles that shape; test a saved
+  reply with `parseReply` when "I could not read your last reply" shows up.
+- **The planner's file list includes uncommitted files** (`projectList`,
+  `lib/planner/run.js`: `git ls-files --cached --others --exclude-standard`), so
+  their contents can be sent to the web chat. Ignore a file to keep it out.
+- **A restored model must reach the client too** (`bootResume`): setting
+  `opts.model` alone left the requests on the configured default, while the
+  session list showed the restored one. Check the model in the turn row.
 
 ## 23. Glossary
 

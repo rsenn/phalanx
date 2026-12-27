@@ -1,5 +1,9 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md (gotchas): scraped planner replies, the
+	uncommitted files the planner sees, the restored model.
+	* TODO.md: the USB-MIDI run's next steps and two follow-ups.
+
 	* lib/tui/chat-repl.js (ChatREPL): Up, Down, Tab and Shift-Tab on a
 	typed command line with a form move between its fields; a recalled,
 	unedited history line keeps Up and Down.
