@@ -10,7 +10,8 @@
  *
  * Each task calls the function /brief, /compact or /handoff calls, with the
  * context size that function sets. A model is unloaded before the next.
- * A task whose model does not fit the VRAM at that size is skipped.
+ * A task whose model is not wholly in VRAM at that size is skipped: by
+ * `ollama ps`, and by `nvidia-smi` against the model's file size.
  *
  * Columns: seconds (the first task includes no model load), characters,
  * `paths` = real/named (of the project, or of the session), `kept` = files
@@ -24,7 +25,7 @@ import { parseBrief, toolSupport } from '../lib/project/brief-spec.js';
 import { listFiles } from '../lib/project/project-brief.js';
 import { buildHandoff, buildKnowledge, writtenFiles } from '../lib/failover/handoff.js';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
-import { scorePaths, pathsIn, recall, placement } from '../lib/project/model-score.js';
+import { scorePaths, pathsIn, recall, placement, fileMiB } from '../lib/project/model-score.js';
 import { runCommand } from '../lib/run-command.js';
 
 const args = scriptArgs.slice(1);
@@ -68,7 +69,20 @@ const save = (path, text) => {
   f.close();
 };
 
+/* MiB of the card, `used` or `free`; null without nvidia-smi */
+const vram = async what => {
+  const n = parseInt((await runCommand(`nvidia-smi --query-gpu=memory.${what} --format=csv,noheader,nounits`)).output, 10);
+  return Number.isNaN(n) ? null : n;
+};
+const unload = model => runCommand(`ollama stop '${model}'; sleep 3`, { cwd: '.' });
+const listed = (await runCommand('ollama list')).output;
+
 for(const model of models) {
+  /* from an unloaded model, so that loading it shows as growth */
+  await unload(model);
+  const fileSize = fileMiB(listed, model);
+  const used = await vram('used');
+  const free = await vram('free');
   const probe = new OllamaClient({ model, think: false, numCtx: 8192 });
   const tools = await toolSupport(probe);
 
@@ -78,6 +92,15 @@ for(const model of models) {
       continue;
     }
     console.log(`== ${model} ${task}`);
+    const skip = why => {
+      rows.push([model, task, '-', why, '-', '-']);
+      save(`${opt.out}/results.md`, table());
+      console.log(rows.at(-1).join('  '));
+    };
+    if(free !== null && fileSize > free) {
+      skip(`${fileSize} MiB, ${free} free`);
+      continue;
+    }
     /* load it outside the timing, at the window the task uses: another size would reload it */
     const warm = new OllamaClient({ model, think: false, numCtx: task === 'recon' || task === 'explore' ? 16384 : 8192 });
     await warm.chat([{ role: 'user', content: 'hi' }], { numPredict: 1 }).catch(e => console.log(`load: ${e.message}`));
@@ -85,9 +108,12 @@ for(const model of models) {
     /* only models wholly in VRAM are compared: a split one runs many times slower */
     const on = placement((await runCommand('ollama ps')).output, model);
     if(on !== '100% GPU') {
-      rows.push([model, task, '-', on ?? 'not loaded', '-', '-']);
-      save(`${opt.out}/results.md`, table());
-      console.log(rows.at(-1).join('  '));
+      skip(on ?? 'not loaded');
+      continue;
+    }
+    const grew = used === null ? null : (await vram('used')) - used;
+    if(grew !== null && grew < fileSize) {
+      skip(`${fileSize - grew} of ${fileSize} MiB off the GPU`);
       continue;
     }
 
@@ -108,7 +134,7 @@ for(const model of models) {
   }
 
   probe.destroy();
-  await runCommand(`ollama stop '${model}'`, { cwd: '.' });
+  await unload(model);
 }
 
 console.log(`\n${table()}`);

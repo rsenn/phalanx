@@ -23,14 +23,14 @@
 	* tests/test-planner-pane.js: New.
 
 	* lib/failover/handoff.js (knowledgeModel): the local notes of
-	/handoff use nemotron-3.5-bolt:e4b when it is installed and no model
-	is chosen.
+	/handoff use lfm3 when it is installed and no model is chosen.
 	* lib/commands/session.js, lib/cli/parse-args.js, README.md,
 	doc/17_ARCHITECTURE.md, tests/test-handoff.js: same.
 
 	* tools/model-compare.js, lib/project/model-score.js,
 	tests/test-model-score.js: New: run the brief, compact and handoff
-	jobs with several local models and compare them.
+	jobs with several local models and compare them; a model not wholly in
+	VRAM is skipped, judged also by nvidia-smi against its file size.
 	* doc/17_ARCHITECTURE.md: same.
 
 	* lib/project/explore.js (exploreProject): a read_file with a

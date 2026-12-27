@@ -2222,3 +2222,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 16:43 - Roman Senn
 
 > yes, rewrite it around the table
+
+## 2026-12-27 16:44 - Roman Senn
+
+> undo the nemotron default and fix the VRAM check
+
+## 2026-12-27 16:48 - Roman Senn
+
+> yes, make lfm3 the default for /handoff

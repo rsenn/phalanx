@@ -24,6 +24,6 @@ const h = await buildHandoff(msgs, 1, { reason: 'failover' });
 check('failover clips', h && h.cut === 0 && h.messages.filter(m => m.role === 'tool').every(m => m.content.length < 700));
 
 /* the model for /handoff's notes */
-check('a chosen model wins', knowledgeModel('lfm3', [KNOWLEDGE_MODEL]) === 'lfm3');
-check('nemotron when installed', knowledgeModel(undefined, [KNOWLEDGE_MODEL]) === KNOWLEDGE_MODEL);
-check('else the small default', knowledgeModel(undefined, ['lfm3:latest']) === HANDOFF_MODEL);
+check('a chosen model wins', knowledgeModel('x', [KNOWLEDGE_MODEL]) === 'x');
+check('the notes model when installed', knowledgeModel(undefined, [KNOWLEDGE_MODEL]) === KNOWLEDGE_MODEL);
+check('else the small default', knowledgeModel(undefined, []) === HANDOFF_MODEL);

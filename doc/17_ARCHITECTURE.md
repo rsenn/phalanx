@@ -855,7 +855,7 @@ installed model), which has no rating, no routing score and no availability entr
 needs no place in the order. `/handoff-model` is not a failover target at all: it names the local model that
 *writes the summaries* (`/handoff`, `/compact`, `/brief`, the failover handoff;
 without a chosen name `/handoff`'s local notes use `KNOWLEDGE_MODEL` when installed, `knowledgeModel()`,
-the rest `HANDOFF_MODEL`: the notes are many calls and nemotron was 3x or more faster in `tools/model-compare.js`), and it never answers the user's
+the rest `HANDOFF_MODEL`: in `tools/model-compare.js` lfm3 was faster, invented fewer paths and fits the card), and it never answers the user's
 turn. The two options may name the same model by default but are set independently (`--local-model` against
 `--handoff-model`). Rule: a model that can answer the user's turn joins `pickNext` (it needs a rating); a stop-gap
 on another endpoint stays in `ProviderFallback`; a model that only summarizes stays in `handoffModel`.
@@ -2449,6 +2449,10 @@ for a plain read-and-summarize of known files. The Ollama client's request timeo
 Which model to give `/brief`, `/compact` and `/handoff` is measured by calling the same functions those commands call,
 one model after another, on a chosen project and saved session. The scores (`lib/project/model-score.js`) only count
 paths: real vs invented, and written files still named. Whether a text is right is judged by reading the saved outputs.
+
+Only models wholly on the card are compared. `ollama ps` is not proof: it said `100% GPU` for a model with 3.5 GiB of
+weights left in system RAM. So a model is skipped when its file is larger than the free VRAM, or when loading it grew
+the used VRAM (`nvidia-smi`) by less than its file size.
 
 ### Project brief (`/brief`, `lib/project/brief-run.js`)
 
