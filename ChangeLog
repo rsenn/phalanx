@@ -1,5 +1,7 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: the docked form and a form run tried.
+
 	* lib/planner/session.js (run): a refused condense ends the calls.
 	* lib/gateway/bridge-process.js (bridgeCommand): look for the qjs-lws
 	checkout where it is now, ../qjs-lws.
