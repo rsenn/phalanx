@@ -414,7 +414,7 @@ Tips for getting started: ...
   ⎿ 2 lines, 4 chars
 freellm> The content of a.txt is:
 • bye
-── ▘ Consulting the Librarian (ook)… · waiting for the model 3s ── (gradient)
+── 🬀 Consulting the Librarian (ook)… · waiting for the model 3s ── (gradient)
 auto> _
 ────────────────────────────────────────────────────────── (gradient)
  edits  ~/src/x        dots-3-note-preview:free via AtlasCloud     ctx ██······ 21% 44k/205k

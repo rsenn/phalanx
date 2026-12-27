@@ -1,5 +1,9 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/state.js (SPINNER_FRAMES): the spinner is a sextant running
+	clockwise.
+	* tests/test-shared-spinner.js, README.md: its test and example.
+
 	* TODO.md: the docked form and a form run tried.
 
 	* lib/planner/session.js (run): a refused condense ends the calls.

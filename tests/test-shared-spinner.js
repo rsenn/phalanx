@@ -1,5 +1,7 @@
 /* test-shared-spinner.js: concurrent requests share one spinner */
 import { shareSpinner } from '../lib/tui/shared-spinner.js';
+import { SPINNER_FRAMES } from '../lib/session/state.js';
+import { stringWidth } from 'terminal';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-shared-spinner: ${what}`);
@@ -41,5 +43,12 @@ const y = s2('two');
 check('first label wins', labels.join() === 'one');
 x();
 y();
+
+/* six different sextants, each one column, so the line does not jitter */
+check('six frames', new Set(SPINNER_FRAMES).size === 6);
+check(
+  'sextants of one column',
+  SPINNER_FRAMES.every(f => f.codePointAt(0) >= 0x1fb00 && f.codePointAt(0) <= 0x1fb3b && stringWidth(f) === 1),
+);
 
 console.log('test-shared-spinner: ok');

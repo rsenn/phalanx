@@ -2336,3 +2336,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 20:36 - roman
 
 > Finish those that already have been started
+
+## 2026-12-27 21:05 - roman
+
+> Can you use unicode sextants for the spinner?
