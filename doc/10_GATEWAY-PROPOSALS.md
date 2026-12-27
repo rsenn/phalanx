@@ -68,3 +68,8 @@ The route table offers only `blaze/free/qwen3.7-max` (503) for this name; inferb
 `qwen3-7-max` on another catalog entry. A key-scope widening did not change the pick. phalanx
 `inKeyScope` filters model ids only and cannot steer the platform. Wish: when a route answers 5xx,
 try the next route of the same logical model, and merge the catalog entries that share a display name.
+
+## 4.4 Empty completions carry no reason (2026-12-27)
+
+With a small `max_tokens` (64, 400) a reasoning model answers "empty completion": agnes-2.5-flash, 11
+logged. Wish: report `finish_reason` and token counts, and keep the reasoning.
