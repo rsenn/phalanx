@@ -7,6 +7,12 @@
 	accept a task whose check failed.
 	* tests/test-watch.js, test-planner-session.js: same.
 
+	* lib/planner/pane.js (plannerLines): New: the side pane lists the
+	open planners, the name on its pastel colour, with what each is doing.
+	* lib/planner/run.js (openPlanner), command.js (open, cmdAgent),
+	lib/tui/session-ui.js (statusPane): same.
+	* tests/test-planner-pane.js: New.
+
 2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/project/project-brief.js (lastBrief, storeBrief, buildBrief),
