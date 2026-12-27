@@ -1,5 +1,10 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (ChatREPL), lib/tui/tui.js (Tui.widenPane): New.
+	Alt-Left and Alt-Right make the side pane 2 columns wider or narrower.
+	* lib/tui/keys-help.js (KEY_SECTIONS), README.md: list the two keys.
+	* tests/test-pane-drag.js: their test.
+
 	* lib/boot/resume.js (bootResume): after /restart the requests go to the
 	restored model again, not to the configured default.
 	* tests/test-think-per-model.js: its test.

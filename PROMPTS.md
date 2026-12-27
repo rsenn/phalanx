@@ -2354,3 +2354,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 21:37 - gniltag
 
 > message qjs-lws-2 it should implement photo/audio/file upload in chat-bridge
+
+## 2026-12-27 22:15 - roman
+
+> yes, restart and run it with qwen3.8-27b
+
+## 2026-12-27 21:45 - roman
+
+> make alt+left/right adjust the sidepane width ..

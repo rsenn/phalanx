@@ -47,3 +47,6 @@
 
     note: 2026-12-24: last 7 days 225M prompt tokens in 7187 requests at 88 % cached (71 % on 2026-12-15)
 
+- alt-pgup-tmux-form-typed-as-text (../qjs-modules/lib/repl.js:handleChar, lib/tui/chat-repl.js): the ESC ESC [5~ and ESC ESC [6~ bindings never fire from the terminal; the parser hands ESC ESC to handleKey and [5~ lands in the input line. confirmed by feeding the bytes to handleByte
+
+    repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
