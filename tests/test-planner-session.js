@@ -253,6 +253,19 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('passed redo: not capped', [r.ok, s.runs.length], [true, 4]);
 }
 
+/* condense: a worker reads the file and the planner gets its short form */
+{
+  const s = setup([json({ calls: [{ tool: 'condense', path: 'greet.js', size: 200, about: 'exports' }, { tool: 'condense', path: 'private/key.txt' }] }), json({ done: 'x' })], {
+    worker: async () => 'greet.js:1 exports greet()',
+  });
+  await s.session.run('g');
+
+  has('condense: answer', s.sent[1], 'greet.js:1 exports greet()');
+  has('condense: goal', s.runs.length ? s.runs[0].spec.goal : '', 'at most 200 characters, about: exports');
+  has('condense: hidden file', s.sent[1], 'not a file that can be read');
+  eq('condense: one run', s.runs.length, 1);
+}
+
 /* style=readable: headlines for the person who reads the web chat; terse sends none */
 {
   const replies = () => ['I look first.\n' + json({ calls: [{ tool: 'file', path: 'greet.js' }] }), json({ done: 'ok' })];

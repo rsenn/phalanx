@@ -96,8 +96,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 - [ ] **web planner build** (in progress, spec `doc/web-planner-ux.md`), in slices, each with its test:
   1. done 2026-12-26: `lib/planner/` pure parts (`/agent` options and parser, anchor check, reply fitting)
-  2. done 2026-12-26: `lib/planner/recon.js` (file, grep, outline, imports, heads, list, path gate); `condense`
-     needs a model and comes with slice 3
+  2. done: `lib/planner/recon.js` (file, grep, outline, imports, heads, list, path gate); `condense` runs on the
+     worker (`session.js`)
      - reuse: `lib/project/project-brief.js` `listFiles`, `lib/agent/bounded-prompt.js`, `tandem-loop.js`,
        `lib/agent/watch.js` `makeWatch`
   3. done 2026-12-26: headless loop (open, recon, task, check, report, redo), tested with scripted stubs
@@ -105,7 +105,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   5. done 2026-12-26: explore, probe, patch, reviewer corrections, several tasks, worker permissions; live runs with
      DeepSeek and Gemini web chats and an agnes-2.5-flash worker (`HANDOFF-web-planner.md`)
      - not built: status and context panes, `/context agent-1`, watch and goal typed in the browser, resume of a web
-       chat after a restart, `condense`
+       chat after a restart
   6. real chat-bridge: contract agreed 2026-12-26 (`~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`),
      `qjs-lws-2` is building it: watch, delete, `/v1/limits`, errors, fake page. phalanx side: send
      `model=SITE`, never fail over on 429, store the watch cursor after handling (watch with `keepAlive:false`)

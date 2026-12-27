@@ -1,5 +1,11 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: unix-socket-large-message.
+
+	* lib/planner/session.js (condense), protocol.js (primingText): the
+	condense call, a worker reads the file and sends its short form.
+	* tests/test-planner-session.js, TODO.md, README.md: its test and state.
+
 	* TODO.md: remove what is done and the stale "not committed" notes.
 
 	* lib/planner/session.js (run): only the redo of a failed task counts as a
