@@ -380,7 +380,7 @@ async function quotaJson() {
 
 const LLM_URL = `${process.env.FREELLMAPI_URL || "http://localhost:3001/v1"}/chat/completions`;
 const LLM_KEY = process.env.FREELLMAPI_KEY;
-const LLM_MODEL = "nemotron-3-ultra";
+const LLM_MODEL = "auto";
 const LLM_SYSTEM = "You are a coding agent. To run something, reply with fenced ```sh blocks. " + "One command per line, no heredocs, no interactive programs; write files with printf or echo.";
 
 /* shell words and operators of one line: "a | b 'c d'" -> [{w:'a'},{op:'|'},{w:'b'},{w:'c d'}] */
@@ -600,14 +600,14 @@ function input(ws, id, data, files = []) {
 
   if(id == "local" && st.mock && st.confirming) return mockInput(ws, data); // mock's own confirm
   if(st.pending.has(id) && /^[yn]$/i.test(line)) return answer(ws, id, /^y/i.test(line)); // our review
-  /* prompt -> gateway, only without a session socket: an attached phalanx gets the line itself, so its TUI shows it */
-  if(line && !line.startsWith("/") && !/^[yn]$/i.test(line) && !st.socks.get(id)) return ask(ws, id, line);
+  /* prompt -> gateway, only for the mock: a session's line goes to the session itself or nowhere */
+  if(id == "local" && line && !line.startsWith("/") && !/^[yn]$/i.test(line)) return ask(ws, id, line);
 
   if(id == "local" && st.mock) return mockInput(ws, data);
 
   const sock = st.socks.get(id);
 
-  if(!sock) return tell(ws, id, { type: "output", data: "[not attached: pick the session again]\n" });
+  if(!sock) return tell(ws, id, { type: "output", data: "[not attached, line not sent: reload the page]\n", llm: true }); // llm: shown in Monitor
 
   /* images: the session reads the saved files and puts [Image #N] labels in the line (same as phalanx-ctl send --attach) */
   const own = (Array.isArray(files) ? files : []).filter(f => isUpload(uploadDir(), f)).slice(0, 8);

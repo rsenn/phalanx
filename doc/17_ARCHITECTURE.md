@@ -1408,6 +1408,13 @@ name and sends `{type:'session_moved', session_id: old, to: new, list}`; `web/ap
 which drops the old view and selects the new id (attach, history replay). A session that really ended still shows
 `[session NAME closed]`, after the 10 s.
 
+### Web UI re-attaches after a reconnect (2026-12-25)
+
+Decision: the server holds the session sockets per WebSocket, so a new connection has none. `web/app.js` remembers on
+`onclose` which views were attached and, on the next `sessions_list`, drops and attaches each anew (history replay).
+`web/server.js` sends a prompt to the gateway (`ask`, model `auto`) only for the `local` mock session; a line for a
+real session without a socket is refused with a message, never answered by a model that lacks the session.
+
 ### Web UI load bar (2026-12-11)
 
 Decision: opening a session in the web console that takes more than a moment (reading the saved conversation,

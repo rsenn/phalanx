@@ -92,6 +92,18 @@
 	requirements stated since.
 	* doc/web-planner-amendments.txt: removed, merged.
 
+	* web/app.js (reattach, dropView): Prompts and model picks reach
+	the session again after the connection to the server was lost.
+	The attached views are attached anew on the next session list.
+
+	* web/server.js (input): A prompt for a session is never answered
+	by another model. Only the local mock asks the gateway, with model
+	auto instead of a disabled one; a refused line shows in Monitor.
+
+	* tests/test-web-attach.js: New: a line without attach is refused.
+
+	* doc/17_ARCHITECTURE.md: Web UI re-attaches after a reconnect.
+
 	* doc/web-planner-design.md: new; design of a planner model that
 	steers executor models (kept sessions, step transports, result
 	export, gates, reports, lessons, open questions). Nothing built.

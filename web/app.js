@@ -64,6 +64,7 @@ function formatAnsi(text) {
 
 let ws = null;
 let reconnectTimer = null;
+let stale = []; // ids to attach anew: attached on a WebSocket that closed
 let sessions = []; // last sessions_list
 let shown = null; // id of the displayed session
 /* the page's own verbose switch (Ctrl-O in the TUI is the session's, the two are independent); kept in this browser */
@@ -121,11 +122,18 @@ function moveView(from, to) {
 
   const wasShown = shown == from;
 
+  dropView(from);
+  if(wasShown) select(to);
+}
+
+/* removes the view of `id` and its panes */
+function dropView(id) {
+  const v = views.get(id);
+
   clearTimeout(v.loadTimer);
   v.raw.remove();
   v.transcript.remove();
-  views.delete(from);
-  if(wasShown) select(to);
+  views.delete(id);
 }
 
 /* `was` is the previous session list: an attached view whose id is gone moves to the new id of the same name */
@@ -137,6 +145,24 @@ function followRestarts(was) {
     const next = name && sessions.find(s => s.name == name && !views.get(s.id)?.attached);
 
     if(next) moveView(id, next.id);
+  }
+}
+
+/* the server's session sockets end with the WebSocket: attaches the views
+ * of `ids` anew, dropping each first as attach replays the history.
+ */
+function reattach(ids) {
+  for(const id of ids) {
+    if(!views.has(id) || !sessions.some(s => s.id == id)) continue;
+
+    dropView(id);
+
+    if(id == shown) {
+      select(id);
+    } else {
+      view(id).attached = true;
+      sendMsg({ type: "attach", session_id: id });
+    }
   }
 }
 
@@ -1767,6 +1793,7 @@ function connect() {
   sock.onclose = () => {
     if(ws !== sock) return;
     ws = null;
+    stale = [...views].filter(([, v]) => v.attached).map(([id]) => id);
     $("wsstate").textContent = "closed";
     staleAsks();
     reconnectTimer = setTimeout(connect, 2000);
@@ -1788,6 +1815,7 @@ function connect() {
         const was = sessions;
         sessions = m.data;
         followRestarts(was);
+        reattach(stale.splice(0));
         renderSessions();
         if(first && sessions.length) select(sessions.find(s => s.id == savedSession())?.id ?? sessions[0].id);
         break;
