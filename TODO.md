@@ -44,6 +44,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [x] `/handoff` prints `no model matches "agnes-2.5-flash"`: fixed (2026-12-27, not committed)
+- [ ] (in progress) empty replies: never drop one; show and act on done_reason, thinking, tokens (both clients, brief, handoff,
+  explore, tool loop); reproduced with lfm3 (`think:false` spends the cap, returns nothing), a prefill rescues it
+  (rerun with `once()`'s exact options first)
+- [ ] gateway "empty completion" (agnes-2.5-flash, 11 logged): denominator, cause, reproduction
+- [ ] report on the USB-MIDI planner run (USB-Stack session, 2026-12-27): problems, task state, proposals; no change
+  to USB-Stack
+
 - [ ] **in progress**: configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
   - rule: the command line is the only state; typing updates the form, the form rewrites the line in place
     (words the form does not show stay as they are); partial input shows a fault, the text is not touched
@@ -54,10 +62,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - the TUI shows the forms where `terminal/form` resolves: a session using the qjs-modules checkout does (seen
     2026-12-27, crash since fixed); the installed `qjsm` does not have it yet
   - open: the user tries both
-- [ ] **in progress**: chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
+- [ ] chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
   - `WRITE_FILE:` and `PATCH_FILE:` code blocks become `write_file` / `edit_file` calls; its README, "File blocks"
-  - done: parser, preamble, unit tests; open: fake-site suite result, live check in a throwaway DeepSeek chat
-  - open: install (a full qjs-lws install would take other sessions' uncommitted work along), commit there
+  - done: parser, preamble, tests, fake-site suite, live DeepSeek check (321 lines identical, two hunks applied),
+    streaming with tools (no block text leaks)
+  - done, phalanx planner (sends no `tools`, reads the blocks itself: `lib/planner/file-blocks.js`), checked
+    live with DeepSeek
+  - open, both need the user's OK: install (a full qjs-lws install would take other sessions' uncommitted work
+    along; meanwhile `CHAT_BRIDGE=<checkout>/examples/chat-bridge/chat-bridge.js`), commit in qjs-lws
 - [ ] PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
   - goal: find out whether the pair can do PIC firmware; DeepSeek plus agnes-2.5-flash: not shown yet
   - next run, local executor: qwen3.5:9b, nemotron-3.5-bolt:e4b or gemma4:e4b (8 GB GPU, needs 16k+ context)

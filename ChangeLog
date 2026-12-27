@@ -1,5 +1,19 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/file-blocks.js (fileBlocks): New; read WRITE_FILE: and
+	PATCH_FILE: code blocks from a planner reply.
+	* lib/planner/protocol.js (parseReply, primingText): Accept the blocks as
+	a "patch", ask the planner to write them, so the chat shows highlighted
+	diffs and files.
+	* lib/planner/session.js (runPatch): Write new files; report a failed
+	write instead of ending the session.
+	* tests/test-planner-session.js: Block patch, new file, cut block.
+	* TODO.md: entry for the triage of the planner run and empty replies.
+
+2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
+
+	* TODO.md: chat-bridge file blocks, what is done and open.
+
 	* lib/commands/form-line.js (faultsOf): phalanx no longer exits when
 	an /agent line has an option without a field, such as role=. Its fault
 	is a general one.

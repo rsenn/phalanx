@@ -2254,3 +2254,23 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 17:11 - Roman Senn
 
 > commit the phalanx changes
+
+## 2026-12-27 17:13 - Roman Senn
+
+> read the protocol of the USB-Stack session which did the first planning agent through bridge:deepseek and agnes-2.5-flash as the executor model.... find problems and the current state of the tasks it was doing... propose improvements
+
+## 2026-12-27 17:16 - Roman Senn
+
+> and in addition also triage all the "model sent an empty reply" errors... try to find out causes and reproduce them
+
+## 2026-12-27 17:30 - Roman Senn
+
+> if they have no content they mustn't be dropped, but all other properties like done_reason and thinking must be read out, displayed and acted upon
+
+## 2026-12-27 17:45 - Roman Senn
+
+> [screenshot: /handoff with agnes-2.5-flash prints "error: no model matches"] this "no model matches" error must be fixed too
+
+## 2026-12-27 - Roman Senn
+
+> commit the phalanx and qjs-lws changes

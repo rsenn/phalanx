@@ -192,6 +192,26 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('brief kept', briefs.length, 1);
 }
 {
+  /* a patch and a new file written as blocks, as the chat page shows them */
+  const F = '```';
+  const patch = `Here it is.\n\nPATCH_FILE: greet.js\n\ndiff\nCopy\nDownload\n${F}diff\n@@\n-export const greet = () => 'hello';\n+export const greet = () => 'hi';\n${F}\n\nEND_FILE\nWRITE_FILE: \`bye.js\`\n${F}js\nconst x = '{"done":"no"}';\n${F}\nEND_FILE\nCHECK: true`;
+  const s = setup([patch, `WRITE_FILE: cut.js\n${F}\nx\n${F}`, `WRITE_FILE: greet.js\n${F}\nx\n${F}\nEND_FILE`, json({ done: 'x' })]);
+  await s.session.run('g');
+  eq('block patch', s.fs['greet.js'], "export const greet = () => 'hi';\n");
+  eq('block new file', s.fs['bye.js'], 'const x = \'{"done":"no"}\';\n');
+  has('block report', s.sent[1], 'REPORT p1');
+  eq('a cut block writes nothing', s.fs['cut.js'], undefined);
+  has('and is told', s.sent[2], 'no END_FILE');
+  has('an existing file is not written over', s.sent[3], 'patch it');
+}
+{
+  /* the check of a block patch may be a JSON block after it */
+  const F = '```';
+  const s = setup([`WRITE_FILE: n.js\n${F}\n1\n${F}\nEND_FILE\n${json({ check: 'node n.js' })}`, json({ done: 'x' })]);
+  await s.session.run('g');
+  eq('JSON check of a block patch', s.commands, ['node n.js']);
+}
+{
   /* manual mode: a refused send ends it, nothing leaves */
   const s = setup([], { confirm: async () => false });
   eq('refused send', [(await s.session.run('g')).summary, s.sent.length], ['not sent, by your choice', 0]);
