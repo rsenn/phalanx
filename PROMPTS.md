@@ -2382,3 +2382,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 22:50 - Roman Senn
 
 > oh, on these form lines, tab should still complete words... and shift-tab should still cycle mode.. only wire the up/down keys...  form lines are never a multi-line input .. (as soon as the form is opened, detect if its a multi-line input in the buffer, and in this case collapse it to a 1-line input)
+
+## 2026-12-27 23:20 - Roman Senn
+
+> [Image #21] make form inputs which expect a number/size a spinbox ... and instead <select> drop-downs  within forms (on the WebUI) use the same custom drop-down like in the session chooser

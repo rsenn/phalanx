@@ -7,7 +7,7 @@
  *
  * the typed line is the state: a control writes its words, typing redraws
  */
-import { FORM_COLORS, joinList, keptLine, readForm, typeForm } from './lib/commands/form-line.js';
+import { FORM_COLORS, joinList, keptLine, readForm, stepValue, typeForm } from './lib/commands/form-line.js';
 
 /* is the field shown for these values */
 function shown({ when }, values, fields) {
@@ -24,6 +24,165 @@ const make = (tag, props = {}, ...children) => {
   e.append(...children);
   return e;
 };
+
+/* the drop-down that is open, one at a time */
+let openDrop = null;
+
+/* the list hangs under its button, over it when there is more room there */
+function place() {
+  if(!openDrop) return;
+
+  const { button, pop } = openDrop,
+    r = button.getBoundingClientRect(),
+    height = window.visualViewport?.height ?? innerHeight,
+    below = height - r.bottom - 8,
+    up = below < 220 && r.top > below;
+
+  Object.assign(pop.style, {
+    left: `${r.left}px`,
+    minWidth: `${r.width}px`,
+    top: up ? 'auto' : `${r.bottom + 2}px`,
+    bottom: up ? `${innerHeight - r.top + 2}px` : 'auto',
+    maxHeight: `${Math.min(up ? r.top - 8 : below, height * 0.6)}px`,
+  });
+}
+
+const closeDrop = () => openDrop?.close();
+
+/* what closes or moves an open list, wired with the first one */
+let wired = false;
+
+function wire() {
+  if(wired) return;
+  wired = true;
+  document.addEventListener('pointerdown', e => openDrop && !openDrop.wrap.contains(e.target) && closeDrop(), true);
+  /* the phone keyboard of the search box resizes the view: move, not close */
+  addEventListener('resize', place);
+  window.visualViewport?.addEventListener('resize', place);
+  document.addEventListener('scroll', place, true);
+}
+
+/* the session chooser's drop-down as a form control: button, search, list */
+function dropdown(values, change) {
+  const button = make('button', { type: 'button', className: 'fdrop' });
+  const search = make('input', { type: 'search', placeholder: 'search', autocomplete: 'off' });
+  const list = make('ul', { className: 'flist' });
+  const pop = make('div', { className: 'fpop', hidden: true }, search, list);
+  const wrap = make('span', {}, button, pop);
+  const label = value => value || 'usual';
+  let current = '',
+    found = [],
+    at = 0;
+
+  button.setAttribute('aria-haspopup', 'listbox');
+  list.setAttribute('role', 'listbox');
+
+  const close = () => {
+    pop.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if(openDrop?.wrap === wrap) openDrop = null;
+  };
+
+  const pick = value => {
+    close();
+    button.focus();
+    if(value !== current) change(value);
+  };
+
+  const paint = () => {
+    list.textContent = '';
+    list.append(
+      ...found.map((value, i) => {
+        const li = make('li', { className: `${value === current ? 'on' : ''}${i === at ? ' at' : ''}`, textContent: label(value) });
+
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', String(value === current));
+        li.onclick = () => pick(value);
+        return li;
+      }),
+    );
+    if(!found.length) list.append(make('li', { className: 'none', textContent: 'no match' }));
+    list.children[at]?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const filter = () => {
+    const q = search.value.trim().toLowerCase();
+
+    found = values.filter(v => label(v).toLowerCase().includes(q));
+    at = Math.max(0, q ? 0 : found.indexOf(current));
+    paint();
+  };
+
+  const open = () => {
+    closeDrop();
+    wire();
+    openDrop = { wrap, button, pop, close };
+    pop.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    search.value = '';
+    place();
+    filter();
+    search.focus();
+  };
+
+  button.onclick = () => (pop.hidden ? open() : close());
+  button.onkeydown = e => {
+    if(e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    open();
+  };
+  search.oninput = filter;
+  search.onkeydown = e => {
+    if(e.key === 'Tab') return void close();
+    if(!['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if(e.key === 'Escape') return void (close(), button.focus());
+    if(e.key === 'Enter') return void (found.length && pick(found[at]));
+    if(found.length) at = (at + (e.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length;
+    paint();
+  };
+  /* a press in the list must not take the focus from the search box */
+  list.onmousedown = e => e.preventDefault();
+
+  return {
+    element: wrap,
+    set(value) {
+      current = value;
+      button.textContent = `${label(value)} \u25be`;
+    },
+    close,
+  };
+}
+
+/* a count: the text box of a field between a -/+ pair, Up/Down step too */
+function spinner(f, input, change) {
+  const step = dir => {
+    const next = stepValue(f, input.value, dir);
+
+    input.value = next;
+    change(next);
+  };
+  const press = (dir, textContent, label) => {
+    const b = make('button', { type: 'button', textContent, tabIndex: -1 });
+
+    b.setAttribute('aria-label', `${label} ${f.name}`);
+    /* focus stays where it is, a phone shows no keyboard */
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => step(dir);
+    return b;
+  };
+
+  input.inputMode = 'numeric';
+  input.setAttribute('role', 'spinbutton');
+  input.onkeydown = e => {
+    if(e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    step(e.key === 'ArrowUp' ? 1 : -1);
+  };
+
+  return make('span', { className: 'fspin' }, press(-1, '\u2212', 'less'), input, press(1, '+', 'more'));
+}
 
 /* the control of one field; set(value) shows what the line says */
 function control(f, change) {
@@ -46,14 +205,13 @@ function control(f, change) {
   if(f.type === 'choice' && !f.free) {
     /* a choice the line may leave unset has an entry for that */
     const values = f.default === '' ? ['', ...f.values] : f.values;
-    const select = make('select', {}, ...values.map(value => make('option', { value, textContent: value || 'usual' })));
+    const drop = dropdown(values, change);
 
-    select.onchange = () => change(select.value);
-    return { element: select, set: value => (select.value = value || f.default) };
+    return { ...drop, set: value => drop.set(value || f.default) };
   }
 
   const input = make('input', { type: 'text', placeholder: f.default, spellcheck: false, autocapitalize: 'off' });
-  const element = make('span', {}, input);
+  const element = f.spin ? spinner(f, input, change) : make('span', {}, input);
 
   if(f.values) {
     input.setAttribute('list', `fl-${f.name}`);
@@ -72,6 +230,7 @@ function control(f, change) {
 }
 
 function build(box, fields, write) {
+  closeDrop();
   box.textContent = '';
   box.append(make('div', { className: 'ftitle' }));
   box.rows = fields.map(f => {
@@ -121,6 +280,7 @@ export function paintForm(box, line, onLine) {
   const form = readForm(line);
 
   if(!form) {
+    closeDrop();
     box.hidden = true;
     return false;
   }
@@ -146,6 +306,7 @@ export function paintForm(box, line, onLine) {
 
   for(const { f, c, row, fault } of box.rows) {
     row.hidden = !shown(f, values, fields);
+    if(row.hidden) c.close?.();
     c.set(values[f.name]);
     fault.textContent = faults[f.name] ?? '';
   }

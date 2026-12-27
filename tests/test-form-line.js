@@ -1,5 +1,5 @@
 /* form-line: command lines read as form values and written back */
-import { joinList, keptLine, readForm, typeForm, writeForm } from '../lib/commands/form-line.js';
+import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/commands/form-line.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { exit, loadFile } from 'std';
@@ -76,4 +76,21 @@ const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?
 eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
+/* the spinboxes of the page */
+const field = (line, name) => readForm(line).fields.find(f => f.name === name);
+const counts = line => readForm(line).fields.filter(f => f.spin).map(f => f.name);
+
+eq('spin fields', ['/brief', '/handoff', '/agent'].map(counts), [['size', 'preload', 'ctx'], ['size'], ['turns', 'max-chars']]);
+
+const size = field('/handoff', 'size'),
+  brief = field('/brief', 'size'),
+  ctx = field('/brief', 'ctx');
+
+eq('step from the default', [stepValue(size, '', 1), stepValue(size, '', -1)], ['25000', '23000']);
+eq('step keeps a unit', [stepValue(brief, '6k', 1), stepValue(brief, '6K', -1)], ['7k', '5K']);
+eq('step from unset', stepValue(brief, '', -1), '6000');
+eq('step stops at the range', [stepValue(ctx, '0', -1), stepValue(brief, '500', -1), stepValue(field('/agent', 'turns'), '999', 1)], ['0', '500', '999']);
+eq('step leaves a non count', stepValue(brief, 'abc', 1), 'abc');
+eq('step onto the default drops the word', typeForm('/handoff size=25000', 'size', stepValue(size, '25000', -1)), '/handoff');
+
 exit(failed ? 1 : 0);
