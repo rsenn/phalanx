@@ -54,8 +54,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - qjs-modules `terminal/form` (stateless `form`/`formKey`, plain JSON fields): asked session `qjs-modules`
   - done: `lib/commands/form-line.js` (`readForm`/`writeForm` over one field table), `tests/test-form-line.js`
   - done: modal and docked TUI views (`lib/tui/form-view.js`), web view (`web/command-form.js`)
-  - tried 2026-12-27 in a TUI with the installed `qjsm`: the three option dialogs and the `/brief`, `/handoff`,
-    `/agent` forms open
+  - tried 2026-12-27 in a TUI with the installed `qjsm`: the `/config ?` dialog saves; the `/brief`, `/handoff`,
+    `/agent` forms open (not run, the docked view not tried)
   - open: the user's own look, in the terminal and the web console
 - [ ] chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
   - `WRITE_FILE:` and `PATCH_FILE:` code blocks become `write_file` / `edit_file` calls; its README, "File blocks"

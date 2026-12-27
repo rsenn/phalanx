@@ -1,11 +1,11 @@
 # CLAUDE.md (phalanx)
 
-The rules of `/home/roman/Sources/quickjs/qjs-lws/CLAUDE.md` apply here: the four behavioural guidelines, the BUGS
+The rules of `/home/roman/Sources/qjs-lws/CLAUDE.md` apply here: the four behavioural guidelines, the BUGS
 format, running scripts with qjsm, option-object casing, the ChangeLog format, "Record design decisions BEFORE
 implementing them", and the git rules (no `Co-Authored-By` or `Claude-Session` trailers, stage files by name). Claude
 Code does not load it from here (this repository moved out of `qjs-lws/examples/` on 2026-12-08), so it is imported:
 
-@/home/roman/Sources/quickjs/qjs-lws/CLAUDE.md
+@/home/roman/Sources/qjs-lws/CLAUDE.md
 
 What follows is what is added for phalanx; where the two differ, this file wins. The qjs-lws parts of that file
 (Response, GitHub Pages, its own ChangeLog) do not concern this repository.
@@ -75,7 +75,7 @@ Goal: `repl.js` stays a thin entry/harness around `lib/`: target about 1000 line
 ## Track detours in TODO.md
 
 The global rule "Track detours" applies. Here the task list is `TODO.md` in this directory: put the entries at the top
-of "Uncommitted and open right now", mark the one in progress, and say what is postponed. Update them as they close.
+of "Open right now", mark the one in progress, and say what is postponed. Update them as they close.
 
 ## Conventions
 

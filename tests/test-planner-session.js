@@ -266,6 +266,16 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('condense: one run', s.runs.length, 1);
 }
 
+/* a refused condense ends the run before the next one */
+{
+  let asked = 0;
+  const two = { calls: [{ tool: 'condense', path: 'greet.js' }, { tool: 'condense', path: 'greet.js' }] };
+  const s = setup([json(two)], { confirm: async kind => kind !== 'task' || (asked++, false) });
+  const r = await s.session.run('g');
+
+  eq('condense refused: asked once, no run', [asked, s.runs.length, r.ok], [1, 0, false]);
+}
+
 /* style=readable: headlines for the person who reads the web chat; terse sends none */
 {
   const replies = () => ['I look first.\n' + json({ calls: [{ tool: 'file', path: 'greet.js' }] }), json({ done: 'ok' })];
