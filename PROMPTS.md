@@ -2324,3 +2324,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 19:58 - roman
 
 > If a testsuite (tests file) for the same facility already exist, then add the test there.. otherwise create a new file.. add that to CLAUDE.md too
+
+## 2026-12-27 20:05 - roman
+
+> record this in CLAUDE.md: Always full build and install.. install doesn't require sudo... on permission problems do: sudo chown `id -u`:staff /usr/local/ -R

@@ -102,9 +102,10 @@ of "Uncommitted and open right now", mark the one in progress, and say what is p
 - Build directory: always `build/<host-triplet>/` (today `build/x86_64-linux-gnu`), never plain `build/`. Every
   `cmake -S . -B ...` and `cmake --install ...` below uses `build/$(gcc -dumpmachine)`; a bare `-B build` litters
   `build/` with a second tree.
-- Every changeset (any file listed under ChangeLog above, `web/` included) ends with a reinstall and a restart of the
-  web server, without asking: `cmake -S . -B build/$(gcc -dumpmachine) && sudo -n cmake --install build/$(gcc -dumpmachine) && sudo -n sv restart phalanxd`
-  (the install tree is root-owned; passwordless sudo). Then say that running TUI sessions still need `/restart`.
+- Every changeset (any file listed under ChangeLog above, `web/` included) ends with a full build and install, and a
+  restart of the web server, without asking: `cmake -S . -B build/$(gcc -dumpmachine) && cmake --install build/$(gcc -dumpmachine) && sudo -n sv restart phalanxd`
+  (the install does not require sudo; on permission problems do: `sudo chown $(id -u):staff /usr/local/ -R`).
+  Then say that running TUI sessions still need `/restart`.
 - After a change under `lib/` or `repl.js` that a running session should get: run `cmake -S . -B build/$(gcc -dumpmachine) && cmake --install build/$(gcc -dumpmachine)`
   here (`CMakeLists.txt`: installs `repl.js`, `ctl.js` and `lib/` with the qjs-lws import prefix stripped; finds qjs-lws, else clones and builds it, `BUILD_QJS_LWS`), then `/restart` the session. A
   running session keeps the code it started with.
