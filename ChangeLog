@@ -1,8 +1,8 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/planner/protocol.js (parseReply, dropGutter): read a planner
-	reply whose code block carries its line numbers as text, as qwen's
-	comes through chat-bridge.
+	reply whose code block carries its line numbers as text and
+	non-breaking spaces, as qwen's comes through chat-bridge.
 	* tests/test-planner-session.js: its test.
 
 	* lib/tui/chat-repl.js (ChatREPL), lib/tui/tui.js (Tui.widenPane): New.

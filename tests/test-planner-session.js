@@ -28,7 +28,7 @@ eq('code stays', out.clean('const token = next();'), 'const token = next();');
 
 /* protocol */
 eq('last block wins', parseReply('```js\nx\n```\n' + json({ accept: true })).kind, 'accept');
-eq('line-number gutter', parseReply('```\njson\n1\n2\n3\n' + JSON.stringify({ accept: true }, null, 1) + '\n```').kind, 'accept');
+eq('line-number gutter', parseReply('```\njson\n1\n2\n3\n' + JSON.stringify({ accept: true }, null, 2).replace(/ /g, '\u00a0') + '\n```').kind, 'accept');
 eq('bare object', parseReply('sure {"done": "x"}').kind, 'done');
 eq('two kinds', parseReply(json({ done: 'x', accept: true })).kind, null);
 eq('tasks not a list', parseReply(json({ tasks: {} })).kind, null);
