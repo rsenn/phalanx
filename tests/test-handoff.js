@@ -1,5 +1,5 @@
 /* test-handoff.js: buildHandoff() with one long turn (no older turn to summarize) */
-import { buildHandoff } from '../lib/failover/handoff.js';
+import { buildHandoff, knowledgeModel, HANDOFF_MODEL, KNOWLEDGE_MODEL } from '../lib/failover/handoff.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-handoff: ${what}`);
@@ -22,3 +22,8 @@ check(
 /* failover to a smaller window still clips */
 const h = await buildHandoff(msgs, 1, { reason: 'failover' });
 check('failover clips', h && h.cut === 0 && h.messages.filter(m => m.role === 'tool').every(m => m.content.length < 700));
+
+/* the model for /handoff's notes */
+check('a chosen model wins', knowledgeModel('lfm3', [KNOWLEDGE_MODEL]) === 'lfm3');
+check('nemotron when installed', knowledgeModel(undefined, [KNOWLEDGE_MODEL]) === KNOWLEDGE_MODEL);
+check('else the small default', knowledgeModel(undefined, ['lfm3:latest']) === HANDOFF_MODEL);

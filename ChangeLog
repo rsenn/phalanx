@@ -13,6 +13,23 @@
 	lib/tui/session-ui.js (statusPane): same.
 	* tests/test-planner-pane.js: New.
 
+	* lib/failover/handoff.js (knowledgeModel): the local notes of
+	/handoff use nemotron-3.5-bolt:e4b when it is installed and no model
+	is chosen.
+	* lib/commands/session.js, lib/cli/parse-args.js, README.md,
+	doc/17_ARCHITECTURE.md, tests/test-handoff.js: same.
+
+	* tools/model-compare.js, lib/project/model-score.js,
+	tests/test-model-score.js: New: run the brief, compact and handoff
+	jobs with several local models and compare them.
+	* doc/17_ARCHITECTURE.md: same.
+
+	* lib/project/explore.js (exploreProject): a read_file with a
+	guessed directory reads the file of that name and says so.
+	* lib/agent/tool-requests.js (readFile): one "did you mean" list, not
+	two, when a file of that name exists elsewhere; (inSubdirs): sorted.
+	* tests/test-explore.js: same.
+
 2026-12-26  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/project/project-brief.js (lastBrief, storeBrief, buildBrief),

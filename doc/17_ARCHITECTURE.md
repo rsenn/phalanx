@@ -853,7 +853,9 @@ list is the local Ollama model only (`localCandidate`, chosen from `--local-mode
 installed model), which has no rating, no routing score and no availability entry to rank by. Folding it in would give
 `pickNext` a candidate it cannot score. It is the last resort, tried only when no gateway model can answer, so it
 needs no place in the order. `/handoff-model` is not a failover target at all: it names the local model that
-*writes the summaries* (`/handoff`, `/compact`, `/brief`, the failover handoff), and it never answers the user's
+*writes the summaries* (`/handoff`, `/compact`, `/brief`, the failover handoff;
+without a chosen name `/handoff`'s local notes use `KNOWLEDGE_MODEL` when installed, `knowledgeModel()`,
+the rest `HANDOFF_MODEL`: the notes are many calls and nemotron was 3x or more faster in `tools/model-compare.js`), and it never answers the user's
 turn. The two options may name the same model by default but are set independently (`--local-model` against
 `--handoff-model`). Rule: a model that can answer the user's turn joins `pickNext` (it needs a rating); a stop-gap
 on another endpoint stays in `ProviderFallback`; a model that only summarizes stays in `handoffModel`.
@@ -2423,6 +2425,12 @@ for sub-agents). The docs brief and DELEGATE_NOTES tell it to use targeted paths
 model as one plain request without tools (`lib/agent/ingest.js`, `ingestRun`): up to 60 files, one from each path in turn (a
 survey of fifty directories reads each), a file over 12 KB as head 8 KB and tail 4 KB, answers folded to `path: notes` lines. Use it
 for a plain read-and-summarize of known files. The Ollama client's request timeout is 15 minutes (cold start, large context).
+
+### Comparing local models (`tools/model-compare.js`)
+
+Which model to give `/brief`, `/compact` and `/handoff` is measured by calling the same functions those commands call,
+one model after another, on a chosen project and saved session. The scores (`lib/project/model-score.js`) only count
+paths: real vs invented, and written files still named. Whether a text is right is judged by reading the saved outputs.
 
 ### Project brief (`/brief`, `lib/project/brief-run.js`)
 

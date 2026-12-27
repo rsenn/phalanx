@@ -1,5 +1,6 @@
 /* test-explore.js: the exploration loop with a scripted client; LIVE=1 also runs qwen3:4b-instruct on this project */
-import { getenv } from 'std';
+import { getenv, open } from 'std';
+import { mkdir } from 'quickjs:os';
 import { exploreProject, MIN_READS } from '../lib/project/explore.js';
 
 const check = (what, ok) => {
@@ -78,6 +79,20 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
   const r = await exploreProject(root, { size: 4000, client: c, preload: 3 });
   check('preload 3: counted as reads, no nudge', r?.brief.endsWith('pre answer') && r.reads === 3 && c.seen.length === 1);
   check('preload is no round', r.rounds === 1);
+}
+
+/* 7. a guessed directory: the file of that name is read, and the model is told */
+{
+  const dir = `${getenv('TMPDIR') || '/tmp'}/test-explore-${Date.now()}`;
+  for(const d of [dir, `${dir}/ex`]) mkdir(d, 0o755);
+  const f = open(`${dir}/ex/app.c`, 'w');
+  f.puts('int app;\n');
+  f.close();
+  const c = fake([read('usb/app.c'), { content: 'done' }, { content: 'done' }, { content: 'done' }]);
+  const r = await exploreProject(dir, { size: 4000, client: c, preload: 0 });
+  check('the redirected read counts', r.reads === 1);
+  const got = c.seen[1].last.content;
+  check('a guessed path reads the real file', /^\(usb\/app\.c does not exist; this is ex\/app\.c\)/.test(got) && got.includes('int app;'));
 }
 
 if(getenv('LIVE') === '1') {
