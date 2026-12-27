@@ -1,5 +1,9 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/resume.js (bootResume): after /restart the requests go to the
+	restored model again, not to the configured default.
+	* tests/test-think-per-model.js: its test.
+
 	* BUGS: unix-socket-large-message is gone; its test passes with the
 	installed qjsm now linking a Release libquickjs.
 

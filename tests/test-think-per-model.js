@@ -6,6 +6,7 @@ import { loadSessionState, saveSessionState, thinkForModel } from '../lib/sessio
 import { loadThinkByModel } from '../lib/config.js';
 import { cmdThink } from '../lib/commands/view.js';
 import { chatRound } from '../lib/agent/chat-round.js';
+import { bootResume } from '../lib/boot/resume.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-think-per-model: ${what}`);
@@ -59,6 +60,17 @@ const main = async () => {
     opts.think = thinkForModel(by, 'b', opts.think);
     await chatRound(client, [{ role: 'user', content: 'hi' }], opts, { current: null }, {});
     check('a then b forwarded', (seen[0] === 'off' || seen[0] === false) && seen[1] === 'high');
+
+    /* (g) resume after /restart: requests name the restored model, not the configured default */
+    const resume = `${tmp}/resume.json`,
+      f = std.open(resume, 'w');
+    f.puts(JSON.stringify({ messages: [], model: 'picked' }));
+    f.close();
+    runtime.agent = { messages: [], resetFiles() {} };
+    runtime.client = { model: 'default' };
+    runtime.opts = { resume, provider: 'openai', model: 'default', root: tmp };
+    await bootResume();
+    check('client names the restored model', runtime.opts.model === 'picked' && runtime.client.model === 'picked');
   } finally {
     console.log = log;
     os.exec?.(['rm', '-rf', tmp]);
