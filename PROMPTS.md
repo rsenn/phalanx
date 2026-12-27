@@ -2350,3 +2350,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > /phalanx-drive USB-Stack Implement the USB-MIDI section at the top of TODO.md
 
 > xc8-cc is available on the machine!
+
+## 2026-12-27 21:37 - gniltag
+
+> message qjs-lws-2 it should implement photo/audio/file upload in chat-bridge
