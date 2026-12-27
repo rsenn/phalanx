@@ -28,7 +28,7 @@ const make = (tag, props = {}, ...children) => {
 /* the drop-down that is open, one at a time */
 let openDrop = null;
 
-/* the list hangs under its button, over it when there is more room there */
+/* the list opens on the side of its button that has more room */
 function place() {
   if(!openDrop) return;
 
@@ -36,7 +36,7 @@ function place() {
     r = button.getBoundingClientRect(),
     height = window.visualViewport?.height ?? innerHeight,
     below = height - r.bottom - 8,
-    up = below < 220 && r.top > below;
+    up = r.top > below;
 
   Object.assign(pop.style, {
     left: `${r.left}px`,

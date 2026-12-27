@@ -1,5 +1,13 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (keydown): Typing y or n in a form or search box no longer
+	answers a pending approval.
+	* lib/commands/form-line.js (stepValue): a step past the maximum ends on
+	it. tests/test-form-line.js: its test.
+	* web/command-form.js (place): a form's drop-down opens to the side with
+	more room, clear of the phone's bottom tabs.
+	* BUGS: form-covers-session-chooser.
+
 	* web/command-form.js (spinner, dropdown), web/style.css: Number fields
 	in the command forms have -/+ buttons, and their choices open the same
 	drop-down as the session chooser. Up/Down step a number; a k or M value

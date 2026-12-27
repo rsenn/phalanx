@@ -2338,7 +2338,8 @@ $("input").onkeydown = e => {
 $("yes").onclick = () => decide(true);
 $("no").onclick = () => decide(false);
 addEventListener("keydown", e => {
-  if($("modal").hidden || e.target == $("input")) return;
+  /* y and n typed into any text box are text, not an answer */
+  if($("modal").hidden || e.target.closest?.("input, textarea")) return;
   if(/^y$/i.test(e.key)) decide(true);
   if(/^n$/i.test(e.key)) decide(false);
 });

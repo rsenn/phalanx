@@ -90,6 +90,7 @@ eq('step from the default', [stepValue(size, '', 1), stepValue(size, '', -1)], [
 eq('step keeps a unit', [stepValue(brief, '6k', 1), stepValue(brief, '6K', -1)], ['7k', '5K']);
 eq('step from unset', stepValue(brief, '', -1), '6000');
 eq('step stops at the range', [stepValue(ctx, '0', -1), stepValue(brief, '500', -1), stepValue(field('/agent', 'turns'), '999', 1)], ['0', '500', '999']);
+eq('step ends on the maximum', stepValue(field('/agent', 'turns'), '995', 1), '999');
 eq('step leaves a non count', stepValue(brief, 'abc', 1), 'abc');
 eq('step onto the default drops the word', typeForm('/handoff size=25000', 'size', stepValue(size, '25000', -1)), '/handoff');
 
