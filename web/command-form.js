@@ -7,7 +7,7 @@
  *
  * the typed line is the state: a control writes its words, typing redraws
  */
-import { joinList, keptLine, readForm, typeForm } from './lib/commands/form-line.js';
+import { FORM_COLORS, joinList, keptLine, readForm, typeForm } from './lib/commands/form-line.js';
 
 /* is the field shown for these values */
 function shown({ when }, values, fields) {
@@ -73,6 +73,7 @@ function control(f, change) {
 
 function build(box, fields, write) {
   box.textContent = '';
+  box.append(make('div', { className: 'ftitle' }));
   box.rows = fields.map(f => {
     const c = control(f, value => write(f.name, value));
     const fault = make('div', { className: 'ffault' });
@@ -138,6 +139,9 @@ export function paintForm(box, line, onLine) {
       onLine(next);
     });
     box.command = command;
+    box.querySelector('.ftitle').textContent = command;
+    box.style.setProperty('--fline', FORM_COLORS[command].line);
+    box.style.setProperty('--fback', FORM_COLORS[command].back);
   }
 
   for(const { f, c, row, fault } of box.rows) {

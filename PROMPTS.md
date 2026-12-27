@@ -2274,3 +2274,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 - Roman Senn
 
 > commit the phalanx and qjs-lws changes
+
+## 2026-12-27 - Roman Senn
+
+> can we make the forms inside a colored panel (every command has other colors, background and the border) ?
+
+## 2026-12-27 - Roman Senn
+
+> commit the phalanx changes

@@ -2,6 +2,7 @@
  *   script -qec "~/Sources/qjs-modules/build/x86_64-linux-gnu/qjsm tests/test-form-view.js" /dev/null
  */
 import { FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
+import { stringWidth } from 'terminal';
 import { exit } from 'std';
 
 await loadWidget();
@@ -26,6 +27,10 @@ const text = (line, s) => [...s].reduce((l, c) => view.key(l, { name: c === ' ' 
 
 eq('no form', view.lines('hello', size), null);
 eq('fields drawn', view.lines('/brief', size).join('\n').includes('source'), true);
+const drawn = view.lines('/handoff', size, 'foot');
+eq('every row of the panel is as wide as asked', drawn.filter(r => stringWidth(r) !== 80), []);
+eq('its title and foot', [drawn[0].includes('/handoff'), drawn.at(-2).includes('foot')], [true, true]);
+eq('each command its color', view.lines('/agent', size)[0].split('╭')[0] !== drawn[0].split('╭')[0], true);
 eq('a choice writes the line', press('/brief', 'right'), '/brief explore');
 eq('and back to the default', press('/brief explore', 'left'), '/brief');
 eq('enter', view.key('/brief', { name: 'return' }, size).action, 'submit');

@@ -1,5 +1,12 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/command-form.js, web/style.css: The command forms are colored
+	panels, one color each for /brief, /handoff and /agent.
+	* lib/commands/form-line.js (FORM_COLORS): New.
+	* lib/tui/form-view.js (panel): New; draw the form in a border on its
+	command's background.
+	* lib/tui/chat-repl.js: The key hint is inside the panel.
+	* tests/test-form-view.js: Panel width, title and colors.
 	* lib/planner/file-blocks.js (fileBlocks): New; read WRITE_FILE: and
 	PATCH_FILE: code blocks from a planner reply.
 	* lib/planner/protocol.js (parseReply, primingText): Accept the blocks as
