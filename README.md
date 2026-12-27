@@ -1234,7 +1234,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   chat-bridge, in its own Chrome on port 9223 (sign in there once). `mode=manual` (default) asks before every
   message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner stop the worker. `may=write_tests,build,testsuite`
   by default; `install`, `commit`, `push` only when named. Files named in `.phalanx-never-send` (globs, `=text`
-  lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`.
+  lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`. `style=readable` (default) keeps the web
+  chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
+  both out.
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
   planner; after `/planner` it stays open too, so a second goal goes on in the same chat.
   `chat="TITLE"` or `chat=URL` takes over a web chat you made (by title it has to be open in the bridge's Chrome).
@@ -1258,6 +1260,10 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   requests - see above)
 - `/status` - model/connection/session info
 - `/model [NAME|list]` - show the model in use; `NAME` switches to another installed model (`ollama list`; never pulls one) and keeps the conversation, the prompt and `phalanx-ctl list` follow; `list` shows the installed ones. Also works over `--listen`.
+- `/model pin [MASK]` - automatic switches (skip, standby, takeover, failover) go only to matching models, even
+  with `--no-failover`: without `MASK` the model in use under any provider, else a name or a glob (`qwen*`); a
+  model that does not match is switched away from. Saved with the session; `/model unpin` lifts it.
+- `/config session noFailover on|off` - stop or allow all automatic switching in this session, at once.
   - `/model list` - table of the available models: number, name (coloured by strength tier, violet strongest to green weakest or unknown; on a gateway the strength column is the gateway's intelligence score in percent, else guessed from the name), provider, strength label, advertised token limits and status. Models on cooldown are left out until it ends.
   - `/model skip [PATTERN]` / `/model unskip [PATTERN]` - put the model in use (or the one the gateway last routed to, or every model matching `PATTERN`; `kilo/qwen*` takes a provider, and skips only models no other provider serves) on a 10 minute cooldown and switch to the next best model that is not skipped; `unskip` lifts it. Skipped models are left out of automatic selection. When a gateway answers "All models exhausted" (429 routing_exhausted) or that every route failed upstream (502 upstream_failed, empty completions), the round does this by itself and asks again (up to four skips a round).
   - `/model GLOB` (a pattern with `*`, e.g. `qwen*`) - switch to the first matching model; repeating the same pattern cycles through the matches.

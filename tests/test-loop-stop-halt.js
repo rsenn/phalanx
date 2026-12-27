@@ -65,6 +65,17 @@ await run('list things', { ...opts, maxRounds: 2, withdrawTools: true });
 check(`round limit: withdrawTools ends at the limit (${requests})`, requests === 2);
 check(`round limit: row stop (${row2.stop})`, /round-limit/.test(row2.stop));
 
+/* empty replies: two nudges, then the turn stops; none of them joins the conversation */
+const nothing = { content: '', toolCalls: [] };
+replies = [nothing, nothing, nothing, prose];
+requests = 0;
+const empties = msgs('list things');
+await runToolLoop(client, empties, opts, log, async () => true, async () => 'answer', abortRef, null);
+check(`empty: 3 requests (${requests})`, requests === 3);
+check('empty: no empty assistant message', !empties.some(m => m.role === 'assistant' && !m.content && !m.toolCalls));
+check('empty: nudged twice', empties.filter(m => m.content.startsWith('(your last reply was empty')).length === 2);
+check(`empty: row stop (${readTurns({}).at(-1).stop})`, readTurns({}).at(-1).stop === 'empty');
+
 /* 3. an interrupt ends the turn and is recorded; nothing else is asked */
 replies = [];
 requests = 0;

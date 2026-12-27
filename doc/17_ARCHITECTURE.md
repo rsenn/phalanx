@@ -189,6 +189,20 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/05_TOOL-MODES.md`. |
 | `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall` | Tool calls a model wrote as text (`qwen2.5-coder` style) turned into structured ones. |
 
+**A reply with no text is a reply** (decided 2026-12-27). A client returns it
+with `meta.finish`, `meta.usage` and `reasoning`; it does not throw or drop
+them. `lib/clients/empty-reply.js` says why in one line, and each caller acts:
+
+| Caller | On an empty reply |
+|---|---|
+| turn loop (`tool-loop.js`) | not added to the conversation; nudged twice, then the turn stops with the reason |
+| one-shot calls (`/brief`, `/handoff`, explore) | asked once more (Ollama: with the answer begun, if it thought, hit the cap or spent tokens), then `EmptyReplyError` |
+| `/brief` condense step | after that, the text is cut to size instead (not cached) |
+| planner, takeover, supervisor | the reason is in the error or the decline line |
+
+Thinking is shown, never used as the answer. An Ollama reply cut off by a full
+window still throws; the error carries thinking and token counts.
+
 ### Turn engine
 
 | File | Exports / role |
@@ -223,6 +237,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/agent/watch.js` | `makeWatch`: the reviewer's control over one worker run, passed to `runToolLoop` as `opts.watch` (doc/19_TANDEM-TRIAD.md, "The tight loop"). |
 | `lib/agent/tandem.js`, `lib/agent/bounded-prompt.js` | `parseRoles`, `tandemShape` (one worker always; solo/supervisor/architect/triad); the architect's bounded-prompt JSON: `parseBoundedPrompt`, `validateBoundedPrompt`, `renderBoundedPrompt`. `/tandem`. Design: `doc/19_TANDEM-TRIAD.md`. |
 | `lib/planner/` | web planner (`doc/web-planner-ux.md`): `command` (`/planner`, `/agent`), `run` (wires client, worker, approvals), `session` (the loop), `protocol` (opening message, replies), `file-blocks` (WRITE_FILE:/PATCH_FILE: code blocks in a reply; same shapes as chat-bridge's `fileBlocks` in its `tool-calls.js`), `recon` and `outbound` (the only way text reaches the planner), `agent-options`, `anchors`, `fit-reply`, `pane` (the planner block of the status pane), `chat-target` (`chat=URL|TITLE`, taking over a chat; `tests/e2e/planner-takeover.sh` runs it against the real bridge). Option dialogs: `lib/tui/option-dialog.js` (over `choose()`/`ask()`, so the web page shows them too) and `lib/commands/dialogs.js`; tests `test-planner.js`, `test-planner-session.js`, `test-web-planner-e2e.js`, scripted stubs in `tests/e2e/` |
+| planner `style=` | decided 2026-12-27: a person follows the web chat. `readable` (default) asks the planner for 1-3 plain sentences before its block and puts a `» headline` on each harness message; `terse` sends neither. The parser reads the block only, so both parse the same. |
 | `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/15_DESIGNATORS.md`. |
 | `lib/gateway/rating.js` | `Ratings` (state), `score`, `setRater`/`rateOf`, `setProviderRater`/`rateProvider`, `sortByRating`, `ratingCell`. §12. |
 | `lib/gateway/exploration.js` | `Exploration` (cache + worker), `probeUsable` (tier 0/1), `isTransientProbe`, `probeCells`, `probeBrief`, `deepText`. §12. |
@@ -264,6 +279,8 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/look.js` | `note`, `card`, `banner`, `quotaCell`, `pctCell`, `toolLine`, `toolResult`, `highlight`, ...; `panel`, `meter`, `gradientRule`, `sideBySide`, `shortPath` are thin wrappers over `terminal/widgets` that pass the palette. |
 | `lib/tui/context-view.js` | `/context` and `/log` helpers: `messageText`, `messageSelection`, `summarizeMessages`, `summarizeToolCalls`, `parseContextArgs`. |
 | `lib/gateway/key-events.js` | `reportKeys`: a key that went unhealthy or healthy again, from any look at the key list (availability load, `/gateway keys`), said once. |
+| `lib/failover/failover-mask.js` | `failoverAllowed`, `mayFailover`, `matchesMask`, `baseName`: which models an automatic switch may pick (§10). Test: `tests/test-failover-mask.js`. |
+| `lib/commands/model-pin.js` | `modelPin` (`/model pin`, `unpin`), `enforcePin` at the start of a session. |
 | `lib/failover/hop-line.js` | `hopLine`: the one transcript line of an automatic model switch (§10). |
 | `lib/agent/background-shells.js` | `BackgroundShells`: the registry of shell jobs (`bg` and `fg`), log file plus bounded memory tail, exit events, `wait`, `stop`. Not `background-agents.js`. |
 | `lib/agent/shell-events.js` | `formatShellEvents` (the user message), `deliverShellEvents`, `formatWait`, `shellsStatus`. |
@@ -793,6 +810,19 @@ implemented in shish instead of being rediscovered (127 `grep -r` failures alone
 - The `grep` tool itself runs `grep -rnE`, so a shish without `grep -r` breaks the tool: that is the first gap to close.
 
 ## 10. Failover: what happens when a request fails
+
+**Which models a switch may pick** (`lib/failover/failover-mask.js`, decided 2026-12-27): two session settings,
+both saved in `state.json` `settings`.
+
+| setting | set by | effect on an automatic switch |
+|---|---|---|
+| `noFailover` | `--no-failover`, `/config session noFailover on` (acts at once, drops the mask) | none at all |
+| `failoverMask` | `/model pin [MASK]`, `/model unpin` | only to matching models, even with `noFailover` |
+
+`MASK` is a glob or a model name, matched against the id and its base name (after the last `/`, without `:free`); bare `/model pin`
+stores the current base name, so "the same model elsewhere" is just a mask. While a mask is set `auto*` and
+`fusion` never match. Every automatic switch path asks `failoverAllowed(opts)` and `mayFailover(opts, id)`; a new
+path must too. An explicit `/model NAME` or `/route` outside the mask is refused.
 
 All inside `chatRound` (`repl.js` ≈1028), in this order, each step either
 `continue`s the loop with another model/route or falls through:

@@ -266,21 +266,39 @@ import("./quips.js").then( m => { quips = m;
   () => {},
 );
 
-/* one 120 ms ticker draws the shown session's spinner: frame, a quip that holds for 4 s per phase, elapsed seconds */
-function spin() {
-  const v = views.get(shown);
-  const el = $("spinner");
+/* what the shown session does now, as [state, text] for the line above the
+ * input: run, wait, idle or gone
+ */
+function runState(v) {
+  if(ws?.readyState != 1) return ["gone", "\u2715 no connection to the web server, reconnecting\u2026"];
+  if(v.gone) return ["gone", "\u2715 session closed"];
+  if(v.waiting) return ["wait", "\u2016 waiting for you at the terminal"];
 
   /* a turn, else a request of local-model work (/brief, exploration) from the network pane's records */
-  const job = v?.busy && v.t0 ? null : v?.netReq?.find(r => !r.done);
+  const job = v.busy && v.t0 ? null : v.netReq?.find(r => !r.done);
 
-  el.hidden = !job && (!v?.busy || !v.t0);
-  if(el.hidden) return;
+  if(!job && !v.busy) return ["idle", "\u25a0 stopped \u00b7 idle"];
 
-  const elapsed = Date.now() - (job ? job.t0 : v.t0);
+  const elapsed = Math.max(0, Date.now() - (job ? job.t0 : (v.t0 ?? Date.now())));
+  const phase = job ? (JOB_PHASE[job.phase] ?? job.phase) : SPIN_PHASE[v.phase];
+
   v.nextQuip ??= quips?.slotQuip();
 
-  el.textContent = `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.((job ? (JOB_PHASE[job.phase] ?? job.phase) : SPIN_PHASE[v.phase]) ?? "thinking", elapsed) ?? "working"}\u2026${job ? ` ${job.label}` : ""} ${(elapsed / 1000).toFixed(0)}s`;
+  return ["run", `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.(phase ?? "thinking", elapsed) ?? "working"}\u2026${job ? ` ${job.label}` : ""} ${(elapsed / 1000).toFixed(0)}s`];
+}
+
+/* one 120 ms ticker draws that line; the quip holds for 4 s per phase */
+function spin() {
+  const v = views.get(shown);
+  const el = $("runstate");
+
+  el.hidden = !v;
+  if(!v) return;
+
+  const [state, text] = runState(v);
+
+  if(el.dataset.state !== state) el.dataset.state = state;
+  if(el.textContent !== text) el.textContent = text;
 }
 
 setInterval(spin, 120);
@@ -604,7 +622,7 @@ function panelBlock(v, ev) {
     .split("\n");
   const body = lines.slice(0, 400).join("\n") + (lines.length > 400 ? `\n\u2026 ${lines.length - 400} more lines` : "");
   const plainTitle = String(ev.title ?? "").replace(/\x1b\[[0-9;]*m/g, "");
-  const plain = /^\s*\/(model|restart|route)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3); // /model, or a short local result such as /route: coloured wrapped text, no box
+  const plain = /^\s*\/(model|restart|route|brief show)\b/.test(plainTitle) || (/^\s*\//.test(plainTitle) && !/^\s*\/gateway\b/.test(plainTitle) && lines.length <= 3); // /model, the brief, or a short local result such as /route: wrapped text, no box
   const think = /^\W*reasoning/i.test(plainTitle);
   const html = `<span class="label">${ansiHtml(ev.title ?? "")}</span><div class="hs${plain ? " wrap" : /^\W*reasoning/i.test(plainTitle) ? " rwrap" : ""}">${plain ? (/\x1b\[/.test(body) ? ansiHtml(body) : hl(body)) : panelBody(body)}</div>`;
   let el = ev.id && v.panels.get(ev.id);
@@ -737,6 +755,7 @@ function activity(v, ev) {
   }
 
   v.busy = phase != "idle";
+  v.waiting = false;
   v.phase = phase;
   if(isShown(v)) paintSend(v);
   if(v.busy && !v.t0) {
@@ -923,6 +942,12 @@ function sessionEvent(v, ev) {
   switch (ev.type) {
     case "hello":
       v.caps = ev.caps ?? [];
+      /* attached in the middle of a turn: no activity event may follow for a long while */
+      v.gone = v.waiting = false;
+      v.busy = !!ev.busy;
+      v.t0 = v.busy ? (v.t0 ?? Date.now()) : null;
+      if(isShown(v)) paintSend(v);
+      renderSessions();
       askModels(v);
       break;
     case "ask_open":
@@ -941,6 +966,7 @@ function sessionEvent(v, ev) {
       activity(v, ev);
       break;
     case "waiting":
+      v.waiting = true;
       v.attn = !isShown(v);
       mon(v, "waiting", `waiting for you at the terminal (${esc(ev.kind)}): ${esc(ev.text)}`);
       renderSessions();
@@ -951,6 +977,13 @@ function sessionEvent(v, ev) {
       mon(v, `tnote${ev.always ? "" : " vonly"}`, `<span style="${col ? `color:${col}` : "opacity:.7"}">${esc(ev.kind)}  ${esc(ev.text)}</span>`);
       break;
     }
+    case "closed":
+      v.gone = true;
+      v.busy = v.waiting = false;
+      v.t0 = null;
+      if(isShown(v)) paintSend(v);
+      renderSessions();
+      break;
     case "ready":
       v.cur = null;
       v.busy = false;

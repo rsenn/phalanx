@@ -244,5 +244,20 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('failed: accepting on and on ends it', [end.ok, /only accepted/.test(end.summary), s.sent.length < 9], [false, true, true]);
 }
 
+/* style=readable: headlines for the person who reads the web chat; terse sends none */
+{
+  const replies = () => ['I look first.\n' + json({ calls: [{ tool: 'file', path: 'greet.js' }] }), json({ done: 'ok' })];
+  const r = setup(replies(), { readable: true });
+  await r.session.run('greet by name');
+  has('readable: goal on top', r.sent[0].split('\n')[0], '» Goal: greet by name');
+  has('readable: plain sentences asked', r.sent[0], 'A person follows this chat');
+  has('readable: what was asked', r.sent[1].split('\n')[0], '» Here is what you asked to see: file greet.js');
+
+  const t = setup(replies(), {});
+  await t.session.run('greet by name');
+  lacks('terse: no headline', t.sent.join(), '»');
+  lacks('terse: no plain sentences', t.sent[0], 'A person follows');
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

@@ -44,12 +44,17 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Uncommitted and open right now
 
+- [x] (not committed) `/config session noFailover on|off` and `/model pin [MASK]` / `unpin` (2026-12-27)
+- [ ] USB-MIDI bridge through the planner (bridge:deepseek planner, qwen3.8-27b executor): waiting for the DeepSeek
+  human check in the planner's Chrome window; tasks and rules at the top of `~/Sources/USB-Stack/TODO.md`.
+  `/restart` + `/model pin` in that session before starting the planner again (the pin does not reach a running one)
 - [x] `/handoff` prints `no model matches "agnes-2.5-flash"`: fixed (2026-12-27, not committed)
-- [ ] (in progress) empty replies: never drop one; show and act on done_reason, thinking, tokens (both clients, brief, handoff,
+- [x] (not committed) empty replies: never drop one; show and act on done_reason, thinking, tokens (both clients, brief, handoff,
   explore, tool loop); reproduced with lfm3 (`think:false` spends the cap, returns nothing), a prefill rescues it
-  (rerun with `once()`'s exact options first)
-- [ ] gateway "empty completion" (agnes-2.5-flash, 11 logged): denominator, cause, reproduction
-- [ ] report on the USB-MIDI planner run (USB-Stack session, 2026-12-27): problems, task state, proposals; no change
+  (verified with `once()`'s options: 1569 chars instead of 0, still cut at the cap)
+- [x] gateway "empty completion" (reproduced with max_tokens 64/400; open: freellmapi should report
+  finish reason and token counts and keep the reasoning; not changed there) (agnes-2.5-flash, 11 logged): denominator, cause, reproduction
+- [x] report on the USB-MIDI planner run (USB-Stack session, 2026-12-27): problems, task state, proposals; no change
   to USB-Stack
 
 - [ ] **in progress**: configuration forms for `/brief`, `/handoff`, `/agent` (approved 2026-12-27)
@@ -87,6 +92,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
     - one file per task, the text to change and a compile check; back to DeepSeek after 1-2 failed builds
     - exact edits go through the planner's `patch`, so they do not count for the model
   - done, installed, not committed: token cap counts fresh tokens, no accept of a failed task, planner pane
+  - run 2026-12-27 (USB-Stack, agent-2, 28 replies) read; found, none fixed yet:
+    - a `redo` of a task whose check passed counts as a correction and ended the run (`planner/session.js:424`)
+    - checks were grep/test only; `usb_app.c` does not compile (3 conflicting types, XC8 2.46), the device
+      descriptor is a `uint16_t` array, AC header / OUT jack / IN endpoint association are wrong, OUT is never
+      re-armed, `configurations.xml` still lists the CDC files, no `main.c`, `Makefile.picstick`, ChangeLog
+    - about 15 exploration rounds against the "2 or 3" rule
 - [ ] takeover (`chat=URL|TITLE`) and option dialogs: built and installed 2026-12-26, not committed. Open:
   - `/config ?`, `/brief ?`, `/handoff ?` not tried in a terminal; `configDialog` has no test
   - no dialog tried in the web page

@@ -2282,3 +2282,37 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-27 - Roman Senn
 
 > commit the phalanx changes
+
+## 2026-12-27 17:49 - Roman Senn
+
+> ← lfm3:latest (brief) · 10.8s · failed
+> unexpected Ollama response: {"model":"lfm3:latest","created_at":"2026-12-27T16:48:27.628702433Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":10680842670,"load_duration":2993899,"prompt_eval_count":14416,"prompt_eval_cached_count":0,"prompt_eval_duration":1957111000,"eval_count":1085,"eval_duration":8596678000}
+
+## 2026-12-27 18:55 - roman
+
+> Can we resume the MIDI work and get it done correctly? I have picstick 18f25k50 on which we can test it then
+
+## 2026-12-27 18:57 - roman
+
+> No don't, i want to get it done with the deepseek planner and a qwen3.8-27b executing model
+
+## 2026-12-27 18:55 - Roman Senn
+
+> [screenshot of the WebUI, USB-Stack session] We have no spinner in WebUI and no indicator if its running or stopped
+
+## 2026-12-27 19:23 - Roman Senn
+
+> The Web UI should also show the brief
+
+## 2026-12-27 19:20 - roman
+
+> No failover also should be a per-session /config option and /model pin <mask> should enable no-failover mode (resp. only failover to models with the same name, resp. Matching the mask)
+
+## 2026-12-27 19:45 - roman
+
+> Restart USB-Stack session got me, then pin a model and start the planner
+
+## 2026-12-27 19:55 - roman
+
+> Can we have 2 modes for the interaction with the planner?
+> One is non-human readable and one makes it mostly human readable, so the user can get clue and overview from the web chat history

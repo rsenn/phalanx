@@ -30,4 +30,10 @@ const placed = runtime.agent.messages[0]?.content.replace('(project brief, compi
 check('a brief is in place', /one/.test(placed ?? ''));
 check('save writes it', loadFile(out) === `${placed}\n`);
 
+/* the web gets what show prints */
+const sent = [];
+runtime.control = { activity: (phase, ev) => sent.push({ phase, ...ev }) };
+await cmdBrief('/brief show');
+check('show reaches the web', sent.some(e => e.phase === 'panel' && e.title === '/brief show' && e.text.includes(placed)));
+
 console.log('test-brief-save: ok');

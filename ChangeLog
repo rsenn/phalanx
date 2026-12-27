@@ -1,5 +1,63 @@
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js, protocol.js, session.js, run.js:
+	style=readable|terse for /planner and /agent; readable (default) puts
+	plain sentences and headlines in the web chat.
+	* tests/test-planner-session.js, README.md, doc/17_ARCHITECTURE.md:
+	its test and description.
+
+	* lib/commands/model-pin.js, lib/failover/failover-mask.js (new): /model
+	pin [MASK] keeps automatic model switches to matching models, even
+	with --no-failover; bare pin means the same model under any provider.
+	/model unpin lifts it.
+	* lib/commands/project.js (cmdConfig): /config session noFailover
+	on|off stops or allows failover in this session at once.
+	* lib/agent/chat-round.js, lib/commands/model-skip.js,
+	lib/failover/standby.js, takeover.js, failover.js, lib/boot/state.js,
+	models.js, repl.js, lib/commands/model.js, routing.js, model-key.js:
+	every switch path asks the pin.
+	* lib/session/session-cache.js, restart.js, lib/boot/resume.js: both
+	settings are saved with the session.
+	* lib/tui/session-ui.js, complete-args.js, lib/commands/help-text.js,
+	help-detail.js, README.md, doc/17_ARCHITECTURE.md: status, completion
+	and help for it.
+	* tests/test-failover-mask.js (new): matching, the bridge path, the
+	saved settings.
+
+	* web/app.js (panelBlock): The web now shows the text of /brief show,
+	wrapped to the screen.
+	* lib/commands/project.js (cmdBrief): Send it to the web as a panel.
+	* tests/test-brief-save.js: The panel.
+	* web/app.js (runState, spin): A line above the input always says
+	whether the session runs, is stopped, waits for you or is closed.  A
+	page that attaches during a turn takes the busy state of the hello.
+	* web/console.html, web/style.css: The line replaces the spinner that
+	sat at the end of the transcript.
+	* web/server.js (attach): Send a "closed" event with the closed note.
+	* lib/clients/empty-reply.js: New; a reply with no text is described by
+	its finish reason, tokens and thinking, and asked once more.
+	* lib/clients/ollama-client.js (chat, chatStream): Return an empty reply
+	with its thinking and metadata instead of throwing or dropping them; a
+	full-window error says what came back.
+	* lib/clients/openai-client.js (chatStream): Keep the streamed reasoning.
+	* lib/agent/tool-loop.js: Nudge twice after an empty reply, then stop with
+	the reason.
+	* lib/project/project-brief.js, lib/project/brief-from.js,
+	lib/project/brief-recon.js, lib/project/explore.js,
+	lib/failover/handoff.js, lib/failover/takeover.js,
+	lib/planner/chat-target.js, lib/agent/supervisor-client.js: Say why a
+	reply was empty and act on it.
+	* lib/failover/handoff.js (ask, summarize): Cap the replies, so one that
+	is empty at the cap is asked again; a part that stays empty no longer
+	loses the whole summary.
+	* lib/clients/ollama-client.js (chatStream): The full-window error has the
+	thinking of all chunks.
+	* lib/agent/turn-record.js: Stop reason "empty".
+	* tests/test-loop-stop-halt.js: Empty replies.
+	* lib/session/usage-stats.js (emptyReplyNote): Do not claim thinking when
+	none came back.
+	* tests/test-empty-reply-ask.js, tests/test-ollama-empty.js: New.
+	* doc/17_ARCHITECTURE.md: Empty replies.
 	* web/command-form.js, web/style.css: The command forms are colored
 	panels, one color each for /brief, /handoff and /agent.
 	* lib/commands/form-line.js (FORM_COLORS): New.
@@ -15,6 +73,11 @@
 	* lib/planner/session.js (runPatch): Write new files; report a failed
 	write instead of ending the session.
 	* tests/test-planner-session.js: Block patch, new file, cut block.
+	* lib/commands/model-skip.js (modelSkip): the model in use is skipped even
+	when the gateway's model list cannot be fetched, instead of "no model
+	matches"; without a list the session stays on its model and does not
+	switch to a local Ollama name.
+	* tests/test-skip-unlisted.js: new.
 	* TODO.md: entry for the triage of the planner run and empty replies.
 
 2026-12-27  Roman Senn  <roman.l.senn@gmail.com>

@@ -33,7 +33,6 @@
   <main id="middle" class="pane active" data-view="raw">
     <h2><span id="viewtabs"><span id="sessionpick"><button id="spbtn" type="button" title="session shown"></button><div id="sppop" hidden><input id="spq" type="search" placeholder="search sessions" autocomplete="off"><ul id="splist"></ul></div></span><span id="loadbar" hidden role="progressbar" aria-label="loading session"><i></i><span></span></span><button id="verbose" title="same as Ctrl-O in the TUI">Verbose</button><button id="viewbtn" title="Monitor (lit) or Raw (unlit)">Raw</button></span></h2>
     <div id="transcript" class="transcript-flow"></div>
-    <div id="spinner" hidden></div>
     <pre id="term"></pre>
     <section id="modal" hidden>
       <div class="banner">AST INTERCEPT &mdash; execution paused</div>
@@ -49,6 +48,7 @@
       <div id="cmdpop" hidden></div>
       <div id="cmdform" hidden></div>
       <div id="pics" hidden></div>
+      <div id="runstate" role="status" hidden></div>
       <button type="button" id="attach" hidden title="Attach an image (or paste / drop one)">&#128206;</button>
       <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
       <textarea id="input" rows="1" placeholder="message or command"></textarea>

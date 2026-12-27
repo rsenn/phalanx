@@ -313,6 +313,7 @@ async function attach(ws, id) {
         close() {
           st.socks.delete(id);
           log("session closed", info.name);
+          tell(ws, id, { type: "event", data: { type: "closed" } }); // at once: follow() takes up to 10 s
           follow(ws, id, info.name).then(moved => moved || tell(ws, id, { type: "output", data: `\n[session ${info.name} closed]\n` }));
         },
         error(_s, e) {

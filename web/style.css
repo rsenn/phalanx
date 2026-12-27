@@ -127,7 +127,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 
 /* tab nav exists only on mobile */
 #tabs { display:none; }
-#inputbar { display:flex; gap:8px; margin-top:16px; position:relative; }
+#inputbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; position:relative; }
 /* slash command popup: opens upward from the input */
 #cmdpop { position:absolute; left:0; right:0; bottom:100%; margin-bottom:6px; z-index:40; max-height:45vh; display:flex; flex-direction:column; background:#14141a; border:1px solid var(--line); border-radius:6px; box-shadow:0 -6px 18px rgba(0,0,0,.6); font-size:13px; }
 #cmdpop[hidden] { display:none; }
@@ -401,7 +401,12 @@ button:disabled { opacity:.4; }
   #rtabs button { flex:1 1 22%; min-height:48px; padding:0 4px; font-size:15px; border-bottom:1px solid var(--line); border-radius:6px 6px 0 0; }
 }
 
-#spinner { color:var(--mute); font-size:12px; padding:4px 0; }
+/* running, stopped or gone; a full row of the input bar, so it never scrolls away */
+#runstate { flex:0 0 100%; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#runstate[hidden] { display:none; }
+#runstate[data-state=run] { color:var(--amber); font-weight:bold; }
+#runstate[data-state=wait] { color:#60a5fa; font-weight:bold; }
+#runstate[data-state=gone] { color:var(--red); }
 
 /* every kind of the TUI (net.<kind>), the same colours; a chip of the legend wears them too */
 #pane-network .k-model { --k:var(--p-net-model-line, #444); --kf:var(--p-net-model-bg, #2a2a2a); }
