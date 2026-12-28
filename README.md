@@ -1259,7 +1259,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   paths refused; `off` lets `read_file` return whole files, `auto` follows the model profile
 - `/redraw` - clear the screen and draw the transcript, panes and input again
 - `/clear` - wipe the conversation history completely, including the
-  initial project scan
+  initial project scan; the changes pane (Alt-1) is emptied too
 - `/stop` - the whole-loop stop at once (like Ctrl-C ×2 or Esc ×3): the running request, the queue and the sub-agents end, and the line says what was stopped; it is never queued. `nothing to stop` when idle
 - `/exit` / `/quit` - quit (Ctrl-D also works)
 - `/help` - list commands; `/help COMMAND [SUBCOMMAND]` explains one in depth (`/help brief recon`). Tab offers file names only where a command takes one

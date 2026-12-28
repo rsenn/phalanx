@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdClear): The changes pane (Alt-1) is
+	emptied too.
+	* tests/test-clear-watermark.js, README.md: Test and note.
+
 	* lib/agent/tool-loop.js (runToolLoop), lib/clients/empty-reply.js: A
 	call written as text that cannot be read no longer ends the turn, the
 	model is asked for it again, twice at most.

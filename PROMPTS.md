@@ -2484,3 +2484,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:05 - Roman Senn
 
 > fix the smoke test failure in qjs-modules pty.js
+
+## 2026-12-28 07:20 - Roman Senn
+
+> a /clear command should also clear the "changes" sidepane (alt+1)
