@@ -99,5 +99,16 @@ eq('a recalled line', repl.cmd, '/brief recon');
 repl.handleKey('\x1b[A');
 eq('keeps up for the history', repl.cmd, 'one');
 
+/* Esc closes the form and clears the line, focused or not */
+eq('esc clears a typed form line', typed('/brief ', '\x1b'), '');
+eq('esc clears from inside the form', typed('/brief ', '\x1b[B', '\x1b'), '');
+eq('esc leaves other lines', typed('hello', '\x1b\x1b') !== '/brief', true);
+eq('Ctrl-X goes back to the line', typed('/brief ', '\x1b[B', '9', '\x18'), '/brief 9');
+
+typed('');
+const chosen = repl.openForm('/brief');
+repl.handleKey('\x1b');
+eq('esc cancels the modal form', [await chosen, repl.cmd], [null, '']);
+
 console.log(failed ? `${failed} FAILED` : 'all ok');
 exit(failed ? 1 : 0);

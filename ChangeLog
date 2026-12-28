@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (handleKey, termReadHandler, #formKeys): Esc
+	closes a command form and clears the typed line. That holds for the
+	dialog and for the form under the line, focused or not; Ctrl-X still
+	goes from the form back to the line.
+	* lib/tui/keys-help.js, doc/22_MANUAL.md: say so.
+	* tests/test-form-view.js: Esc on both forms.
+
 	* lib/tui/net-pane.js (selection, selectCard, stepCard): New; Alt-Up and
 	Alt-Down pick a connection card, framed with heavy lines, and the pane
 	scrolls only to show it whole.
