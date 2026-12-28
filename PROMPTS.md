@@ -2838,3 +2838,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 20:32 - Roman Senn
 
 > "/config set dialogs false"  will turn of dialogs for /agent, /brief and other commands
+
+## 2026-12-28 20:33 - Roman Senn
+
+> instead of a dialog you will see a pane with the help-text of the command and you will have tab completion for every positional and every option argument

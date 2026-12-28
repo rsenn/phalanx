@@ -1250,8 +1250,10 @@ sv restart phalanxd                             # after a change under web/
 typing in the line updates the form.
 A form starts from the values last used in the same session.
 
-`/config set dialogs false` turns them off, at once: a bare `/brief` or `/handoff` runs, a bare `/agent` or `/review`
-prints its usage. `/config ?`, `/brief ?` and `/handoff ?` still open a dialog, since they ask for one.
+`/config set dialogs false` turns them off, at once. In place of the form, the command's help shows in a pane under the
+typed line (`/agent`, `/planner`, `/review`, `/brief`, `/handoff`, `/config`; Esc closes it), and `?` prints it. Tab
+completes their arguments and option values. A bare `/brief` or `/handoff` runs, a bare `/agent` or `/review` prints
+its usage.
 
 - web: type the command and a blank, or send it bare; `Send` runs the line shown
 - terminal: a bare command opens the form (Enter runs, Esc cancels); under a typed line, `↑` `↓` or `Ctrl-X f`

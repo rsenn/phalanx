@@ -24,7 +24,7 @@ for(const n of names) {
   if(n === 'help') continue;
   for(const w of completeArgs(`/${n}`, [], '') ?? []) {
     if(n === 'triage' && w === 'help') continue;
-    if(/[=:/]|^-/.test(w) || ['model', 'route', 'standby', 'skill', 'supervisor', 'fallback', 'bg', 'agents', 'provider', 'mode', 'config', 'keys', 'shortcuts', 'events', 'listen', 'remote-control', 'limits', 'handoff-model'].includes(n) && !subcommandsOf(n).includes(w)) continue;
+    if(/[=:/]|^-|^\d+$/.test(w) || ['model', 'route', 'standby', 'skill', 'supervisor', 'fallback', 'bg', 'agents', 'provider', 'mode', 'config', 'keys', 'shortcuts', 'events', 'listen', 'remote-control', 'limits', 'handoff-model'].includes(n) && !subcommandsOf(n).includes(w)) continue;
     check(`/${n} offers ${w} without help`, subcommandsOf(n).includes(w));
   }
 }

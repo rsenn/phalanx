@@ -1,11 +1,14 @@
 /* test-option-dialog.js: the dialog with scripted choose() and ask(), and the lines it writes. */
 import { optionDialog } from '../lib/tui/option-dialog.js';
-import { agentFields, agentLine, briefLine, configDialog, handoffLine, runForm } from '../lib/commands/dialogs.js';
+import { agentFields, agentLine, briefDialog, briefLine, configDialog, handoffLine, runForm } from '../lib/commands/dialogs.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { exit, getenv, setenv } from 'std';
 import { exec, getpid } from 'os';
 import { globalSettings, setSetting } from '../lib/config.js';
+import { helpRows } from '../lib/tui/help-pane.js';
+import { completeArgs } from '../lib/tui/complete-args.js';
+import { runtime } from '../lib/session/runtime.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -75,6 +78,29 @@ const form = { openForm: async c => `${c} formed` };
 eq('a form by default', await runForm('/brief', form), '/brief formed');
 setSetting('dialogs', 'false');
 eq('dialogs off: no form', await runForm('/brief', form), undefined);
+
+const quiet = io([]);
+await briefDialog(quiet); /* would throw on a choose() */
+
+const pane = helpRows('/brief ', { width: 60, rows: 8 });
+eq('help pane', [pane.length, pane[0], pane.every(l => l.startsWith('\x1b') || l.length <= 60)], [8, 'Usage', true]);
+eq('no pane for another command', helpRows('/mode ', { width: 60, rows: 8 }), []);
+
+const tab = line => {
+  const words = line.split(' ').slice(1),
+    word = words.pop();
+  return completeArgs(line.split(' ')[0], words, word);
+};
+runtime.planners = new Map([['agent-1', {}]]);
+eq('planner ids', tab('/agent say '), ['agent-1']);
+eq('a free number', tab('/agent bridge:qwen turns=')[1], 'turns=40');
+eq('review values', tab('/review agent-1 files='), ['files=session', 'files=all']);
+eq('review list values', tab('/review agent-1 include=calls,')[0], 'include=calls,prompts');
+eq('review file', tab('/review agent-1 lib/'), null);
+eq('handoff values', tab('/handoff local='), ['local=on', 'local=off']);
+eq('handoff once', tab('/handoff local=on '), ['size=', 'replace=']);
+eq('brief size', tab('/brief recon ')[0], '4000');
+eq('brief values', tab('/brief ctx='), ['ctx=0', 'ctx=2', 'ctx=5']);
 exec(['rm', '-rf', tmp]);
 
 console.log(failed ? `${failed} failed` : 'ok');
