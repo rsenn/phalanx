@@ -2698,3 +2698,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 16:10 - roman
 
 > /brief save must never be queued.. when a brief is present it should just save it to the file...  /brief copy  should copy it to clipboard
+
+## 2026-12-28 16:29 - roman
+
+> create the indexes doc/INDEX.md, reference/INDEX.md, runit/INDEX.md, scripts/INDEX.md, tools/INDEX.md  and reference them in README.md

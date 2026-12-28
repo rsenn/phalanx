@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/INDEX.md, reference/INDEX.md, runit/INDEX.md, scripts/INDEX.md,
+	tools/INDEX.md: New, one line per file.
+	* README.md: Link the indexes.
+
 	* lib/tui/instant-commands.js: /brief save runs at once, also while a
 	brief is being written; it is never queued.
 	* lib/commands/project.js (cmdBrief), lib/project/brief-spec.js,

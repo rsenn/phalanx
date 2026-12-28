@@ -204,6 +204,16 @@ against any of the three clients. Section 8 of `doc/17_ARCHITECTURE.md` describe
 For how the program is built (module map, turn lifecycle, failover, model
 choice, TUI, persistence), see `doc/17_ARCHITECTURE.md`.
 
+## Indexes of the other directories
+
+| Index | What |
+|---|---|
+| [doc/INDEX.md](doc/INDEX.md) | design, plans, measurements and reference documents |
+| [reference/INDEX.md](reference/INDEX.md) | cheat sheets about outside code |
+| [runit/INDEX.md](runit/INDEX.md) | the `phalanxd` service files |
+| [scripts/INDEX.md](scripts/INDEX.md) | shell scripts run by hand |
+| [tools/INDEX.md](tools/INDEX.md) | developer tools: sessions, models, briefs, migration |
+
 ## Requirements
 
 - `--provider freellm` (the default): a freellmapi gateway at
