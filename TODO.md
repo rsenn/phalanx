@@ -45,9 +45,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] (in progress) BUGS batch 2026-12-28, one commit each, in this order:
-  1. `shells-pane-tail-stops` (lib/tui/shells-pane.js, lib/agent/background-shells.js)
+  1. done: `shells-pane-tail-stops` (83cfda5)
   2. `ui-stalls-in-pane-and-model-lists`: profile first (lag.jsonl, perf), fix only what is measured
-  3. `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): reproduce first
+  3. `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): not reproduced over TLS/h2, no code change, waits for a real drop
 - [ ] why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the

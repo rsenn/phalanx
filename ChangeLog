@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS, TODO.md: The cut stream did not show over TLS and h2.
+
 	* lib/tui/shells-pane.js (ShellsPanel): The output of a shell keeps
 	updating after it passes the size of the kept tail.
 	* tests/test-shells-pane.js: Test it.
