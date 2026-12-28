@@ -36,3 +36,13 @@ if(isatty(1)) {
   }
   console.log('ok test-status-pane: reply line colour');
 } else console.log('test-status-pane: SKIP reply line colour, stdout is not a tty');
+
+/* the headers line is kept as an empty one, so the content below it does not move */
+phase.name = 'headers';
+phase.meta = { requested: 'big', bytesOut: 1, bytesIn: 0 };
+const before = statusPane(60);
+phase.meta = { ...phase.meta, ttfbMs: 9300 };
+const after = statusPane(60);
+const at = after.findIndex(l => l.includes('headers'));
+if(before.length !== after.length || at < 0 || before[at] !== '') throw new Error('test-status-pane: the headers line moves the content below');
+console.log('ok test-status-pane headers line');

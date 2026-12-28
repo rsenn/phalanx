@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (statusPane): The headers line of the request
+	is an empty line until the headers are in, so the content below does
+	not jump.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/agent/chat-round.js (cogitated), lib/gateway/state.js
 	(routePainter), lib/session/usage-stats.js (routeLine): The model
 	names in the closing line of a reply have their strength colour.
