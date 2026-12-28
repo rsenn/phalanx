@@ -2760,3 +2760,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:20 - roman
 
 > make help documentation and tab completion for /agent montior
+
+## 2026-12-28 18:20 - roman
+
+> a /say to an agent should never be queued, it is directly sent

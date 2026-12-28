@@ -1376,7 +1376,9 @@ A slash command touches up to six places:
    running request or for a stalled connection (what it needs from the network is asked asynchronously). Instant
    because of that: `/theme` (the full-screen editor holds the streamed output and replays it on close),
    `/sessions`, `/env`, `/model skip|unskip|health|list`. Every form of `/config` is instant
-   (decided 2026-12-28). Still queued: `/clear /reset /undo /compact /handoff
+   (decided 2026-12-28). `/say` and `/agent say` are never queued either, though they send to a model
+   (decided 2026-12-28): to a planner that waits for a reply the text replaces the awaited message; during its
+   worker or check it goes on top of the next one. Still queued: `/clear /reset /undo /compact /handoff
    /brief NAME /each /js /skill NAME /restart /exit` (they change the conversation or the process), `/model explore`
    and `/model sweep` (they load the gateway with probes while a request runs).
 5. **`completeArgs(cmd, args, word)`** (Tab completion), plus the `case '/x':` list.

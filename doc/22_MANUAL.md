@@ -1262,6 +1262,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   answer is shown in a panel and does not reach the main model; Esc ends the wait
 - `/agent monitor agent-1 [on|off]` - switch that on an open planner; without `on` or `off` the other way round.
   `monitor-replies=` and `monitor-tools=` can be changed the same way
+- `/say` is never queued. A planner waiting for a reply gets the text at once, in place of that reply; one that runs
+  a task gets it with its next message
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
   arrived; press Esc first if the planner is still waiting

@@ -3,7 +3,8 @@ import { goalFiles } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
-import { stopReason } from '../lib/planner/run.js';
+import { isInstant } from '../lib/tui/instant-commands.js';
+import { stopReason, withAbort } from '../lib/planner/run.js';
 import { createPlanSession, forbidden } from '../lib/planner/session.js';
 import { exit } from 'std';
 
@@ -369,6 +370,43 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   const s = setup([json({ tasks: [task] }), json({ accept: true }), json({ done: 'x' })], { worker: edit, tokenCap: 400000 });
   await s.session.run('g');
   eq('cap: worker spec', s.runs[0].spec.tokenCap, 400000);
+}
+
+/* a /say during the wait replaces the message, the old reply is dropped */
+{
+  let s;
+  const replies = [json({ done: 'stale' }), json({ done: 'fresh' })];
+  s = setup([], {
+    transport: async messages => {
+      s.sent.push(messages.at(-1).content);
+      if(s.sent.length === 1) eq('say: waiting', s.session.interject('hello again'), true);
+      return replies.shift();
+    },
+  });
+  const r = await s.session.run('g');
+
+  eq('say: sent at once, its reply counts', [s.sent[1], r.summary, s.session.takeInterjection()], ['hello again', 'fresh', null]);
+}
+
+/* one made while no reply is awaited goes on top of the next message */
+{
+  const s = setup([json({ done: 'ok' })]);
+  eq('say: idle', s.session.interject('and this'), false);
+  await s.session.run('g');
+  has('say: on top', s.sent[0].split('\n')[0], 'and this');
+}
+
+/* /say does not wait in the queue */
+eq('say: instant', ['/say agent-2 17', '/agent say agent-1 fix x', '/agent close agent-1'].map(isInstant), [true, true, false]);
+
+/* Esc reaches the planner and what ran before it */
+{
+  const hit = [],
+    ref = { current: () => hit.push('main') > 0 };
+  const outer = ref.current;
+  await withAbort(ref, () => (hit.push('planner'), true), async () => ref.current());
+
+  eq('abort chain', [hit, ref.current === outer], [['planner', 'main'], true]);
 }
 
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');

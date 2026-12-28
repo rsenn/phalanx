@@ -1,5 +1,15 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/instant-commands.js (INSTANT): /say and /agent say are never
+	queued.
+	* lib/planner/session.js (interject, send), run.js (interject),
+	command.js (run): To a planner at work the text goes out now, in place
+	of the awaited reply, or else with its next message.
+	* lib/planner/run.js (withAbort): New; Esc reaches the planner and the
+	request running beside it.
+	* lib/commands/help-text.js, help-detail.js, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md, tests/test-planner-session.js: The same.
+
 	* lib/wire/wire-log.js: New; records HTTP headers and bodies of the
 	model clients, secrets redacted.
 	* lib/tui/tui.js (setRaw, rawChanged), chat-repl.js, keys-help.js,
