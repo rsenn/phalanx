@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/help-text.js, lib/commands/help-detail.js, README.md:
+	/model likely probes up to 6 models a run.
+
 	* web/commands.js: The command list has /model likely.
 	* lib/commands/model-key.js (likelyCommand): New, /model likely [N]
 	draws the likely routes pane again.
