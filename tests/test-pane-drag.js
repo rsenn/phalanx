@@ -54,4 +54,23 @@ check('a small share is bounded', tui.paneWidth === 30);
 e(0, tui.width + 1);
 repl.handleKey('x');
 check('a key gives the drag up', tui.overlay === null);
+/* the pane's scrollbar, in the last column */
+const lines = Array.from({ length: 200 }, (_, i) => `line ${i}`);
+tui.setPane(() => lines);
+const bottom = tui.top - 1;
+const at = (b, y, f = 'M') => repl.handleMouse(`\x1b[<${b};${cols};${y}${f}`);
+
+at(0, 1);
+check('press on the thumb: nothing moves', tui.paneOff === 0);
+at(32, bottom);
+check('dragged to the bottom: the last lines', tui.paneOff === tui.paneMax);
+at(32, 1);
+check('dragged back to the top', tui.paneOff === 0);
+at(0, 1, 'm');
+at(32, bottom);
+check('released: motion does not scroll', tui.paneOff === 0);
+at(0, bottom);
+check('press on the track: the thumb jumps there', tui.paneOff === tui.paneMax);
+at(0, bottom, 'm');
+check('no divider drag from the scrollbar', tui.overlay === null);
 console.log('test-pane-drag: ok');

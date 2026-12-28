@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (grabScrollbar, dragScrollbar), lib/tui/chat-repl.js
+	(handleMouse): The side pane's scrollbar can be dragged with the mouse.
+	* tests/test-pane-drag.js: Test it.
+
 	* lib/tui/tui.js (#paneFrame): A side pane with more lines than rows
 	has a scrollbar at the right.
 	* tests/test-pane-scroll.js: Test it.

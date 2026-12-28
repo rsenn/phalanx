@@ -2576,3 +2576,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:13 - gniltag
 
 > the sidepane in the TUI should have a scrollbar on the right if its content is more lines than its height
+
+## 2026-12-28 09:14 - gniltag
+
+> the sidepane scrollbar should be draggable with the mouse
