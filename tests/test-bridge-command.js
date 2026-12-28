@@ -1,5 +1,6 @@
 /* test-bridge-command.js: which chat-bridge a repl starts, and its restarts. */
 import { bridgeCommand, startBridge } from '../lib/gateway/bridge-process.js';
+import { setSink } from '../lib/events.js';
 import { exit, getenv, loadFile, open, setenv, unsetenv } from 'std';
 import { exec, getpid, kill, setTimeout } from 'os';
 
@@ -42,10 +43,14 @@ const until = async done => {
 };
 const alive = pid => kill(pid, 0) === 0;
 
+const notes = [];
+setSink(e => notes.push(e.text));
+
 const b = await startBridge({});
 const first = b.pid;
 kill(first, 9);
 await until(() => starts().length == 2);
+eq('the note says how it ended', notes[0].startsWith('chat-bridge ended (signal 9)'), true);
 eq('started again on the same port', [starts()[1][1], b.url], ['4321', 'http://127.0.0.1:4321/v1']);
 eq('the handle follows the new process', [b.pid != first, b.pid], [true, +starts()[1][0]]);
 

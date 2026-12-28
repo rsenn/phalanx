@@ -2233,8 +2233,8 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
 - **The planner reads inside submodules; the brief does not**: `git ls-files`
   names a submodule as one path, so a planner could open nothing in it. `/brief`
   and explore keep `listFiles`, vendored trees would swamp them. A call with no
-  `in` (`list`, `grep`, `heads`, the opening index) skips submodules and names
-  them: qjs-sound has 8848 files with them, 402 without, a whole grep took 14 s.
+  `in` (`list`, `grep`, `heads`, the opening index) skips submodules, `list` and
+  `grep` name them: qjs-sound has 8848 files with them, 402 without, a whole grep took 14 s.
 - **A dead bridge is started again on the same port** (`startBridge`), so no
   client needs a new URL; the planner resends on ECONNREFUSED (nothing was
   delivered) and the new bridge replays the history into a new chat. 3 restarts

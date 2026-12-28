@@ -97,6 +97,7 @@ eq('grep retries without case', answer('grep', { pattern: '\\bEXPORT FUNC\\b' })
 eq('bad regexp is literal', answer('grep', { pattern: 'f(' }).includes('src/a.js'), true);
 eq('imports both ways', answer('imports', { path: 'src/a.js' }).includes('imported by: src/b.js, tests/test-a.js'), true);
 eq('heads', answer('heads').includes('## part'), true);
+eq('a tree too big is counted per entry', createRecon({ root: '/r', files: ['v/a/x/1.c', 'v/a/2.c', 'v/b/3.c', 'v/4.c'], read: () => '', realpath: p => p }).call('list', { in: 'v' }).variants[2].text, 'v/4.c\nv/a/ (2)\nv/b/ (1)');
 eq('unknown call', answer('constructor').includes('no such call'), true);
 
 /* a new file is listed before its commit, an ignored one is not */
