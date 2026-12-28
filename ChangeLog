@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/run.js (printed, boxed, ended): A planner block names its
+	/view number in the title; how a run or a review ended is a block too.
+	* lib/planner/block.js (reflow): New. A summary that came as one line is
+	broken into its numbered items and paragraphs.
+	* lib/planner/command.js (run, cmdReview): Use ended().
+	* tests/test-planner-block.js, doc/17_ARCHITECTURE.md: The same.
+
 	* lib/planner/command.js (run): /say ID N sends /view panel N to the
 	planner again, for a message that never reached the web chat.
 	* lib/planner/session.js (go, resend): New. The reply loop of run(),

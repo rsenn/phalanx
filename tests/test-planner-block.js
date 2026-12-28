@@ -3,8 +3,8 @@ import { open, loadFile, exit } from 'std';
 import { stringWidth } from 'terminal';
 import { agentColor, colorAgents } from '../lib/agent-colors.js';
 import { bgSgr } from '../lib/ansi.js';
-import { plannerBlock } from '../lib/planner/block.js';
-import { printed } from '../lib/planner/run.js';
+import { plannerBlock, reflow } from '../lib/planner/block.js';
+import { printed, ended } from '../lib/planner/run.js';
 import { cmdView } from '../lib/commands/view.js';
 import { panels } from '../lib/session/state.js';
 import { ADD_BACK, DEL_BACK } from '../lib/planner/block-ink.js';
@@ -70,6 +70,18 @@ for(const [kind, label] of [['harness', '→ planner'], ['planner', '← planner
   check(`${kind} is printed as a block`, tui.transcript[at]?.startsWith(on) && tui.transcript[at + 1]?.startsWith(on) && tui.transcript[at + 1].includes(`text of ${kind}`));
 }
 printed('note', 'busy', 'agent-2');
+
+/* a one-line summary is broken up, and ends in a numbered panel of its own */
+check('a numbered list', reflow('Two steps: (1) scan, see 3) below. (2) check.') === 'Two steps:\n\n(1) scan, see 3) below.\n(2) check.');
+check('no list from one number', reflow('Python 3. is old.') === 'Python 3. is old.');
+const words = `Word ${'word '.repeat(30)}end, e.g. Ab.`;
+check('long text in paragraphs, not cut at e.g.', reflow(`${words} ${words} ${words}`) === `${words}\n\n${words}\n\n${words}`);
+check('own line breaks stay', reflow('a\n1. b 2. c') === 'a\n1. b 2. c');
+
+ended('agent-4', 'done after 3 replies', 'Plan: (1) a. (2) b.');
+const end = tui.transcript.findLastIndex(l => strip(l).includes(`agent-4 done after 3 replies · #${panels.length}`));
+check('the summary stands in a numbered block', end >= 0 && strip(tui.transcript[end + 3]).includes('(1) a.'));
+check('and is kept for /view', panels.at(-1).title === 'agent-4 done after 3 replies' && panels.at(-1).text === 'Plan:\n\n(1) a.\n(2) b.');
 
 /* a long block is kept whole */
 const long = Array.from({ length: 60 }, (_, i) => `row ${i + 1}`).join('\n');
