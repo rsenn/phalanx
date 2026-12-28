@@ -78,6 +78,10 @@ const shown = plannerBlock('agent-2', 'h', report.join('\n'), 60).split('\n').sl
 check('git diff: the changed lines', shown[7].includes(code(DEL_BACK)) && shown[8].includes(code(ADD_BACK)));
 check('git diff: not its file names, nor what follows', [3, 4, 6, 10].every(i => !shown[i].includes(code(DEL_BACK)) && !shown[i].includes(code(ADD_BACK))));
 
+/* gemini names its block javascript */
+const fenced = plannerBlock('agent-2', 'h', '```javascript\n{"calls": 1}\n```', 60).split('\n');
+check('JSON in a javascript fence', fenced[2].includes('\x1b[38;2;158;203;255m"calls"'));
+
 /* a one-line summary is broken up, and ends in a numbered panel of its own */
 check('a numbered list', reflow('Two steps: (1) scan, see 3) below. (2) check.') === 'Two steps:\n\n(1) scan, see 3) below.\n(2) check.');
 check('no list from one number', reflow('Python 3. is old.') === 'Python 3. is old.');

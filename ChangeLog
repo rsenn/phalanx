@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/block-ink.js (blockPainter): Colour JSON in a javascript
+	fence too, as gemini names its block.
+	* tests/test-planner-block.js: The same.
+
 	* lib/planner/block-ink.js (blockPainter): Colour a git diff that stands
 	in a planner block without a fence, as a task report sends it.
 	* tests/test-planner-block.js: The same.

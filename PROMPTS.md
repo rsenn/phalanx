@@ -2744,3 +2744,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:57 - roman
 
 > we should have color diff highlighting for this [Image #55] in a " agent-1 → planner · #157 " pane
+
+## 2026-12-28 17:59 - roman
+
+> [Image #56] the " agent-2 ← planner · #7 " tool call should have highlighted JSON
