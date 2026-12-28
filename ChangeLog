@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/perf-stalls.js, lib/perf-stalls.js: New. Sample the running
+	sessions with perf and keep the slices in which one of them stalled.
+	* tests/test-perf-stalls.js: New.
+	* doc/17_ARCHITECTURE.md, BUGS, TODO.md: Say how to use it.
+
 	* BUGS, TODO.md: The cut stream did not show over TLS and h2, and no
 	stall of a sampled session was caught.
 

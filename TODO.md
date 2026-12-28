@@ -46,7 +46,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 - [ ] (waiting for evidence) BUGS batch 2026-12-28, one commit each, in this order:
   1. done: `shells-pane-tail-stops` (83cfda5)
-  2. `ui-stalls-in-pane-and-model-lists`: 8 minutes of perf caught no stall, needs a capture of hours; no code change
+  2. `ui-stalls-in-pane-and-model-lists`: `tools/perf-stalls.js` runs (24 h or 20 slices, pid in `~/.cache/phalanx/perf-stalls/pid`); read its `*.txt`, then fix
   3. `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): not reproduced over TLS/h2, no code change, waits for a real drop
 - [ ] why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;

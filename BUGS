@@ -39,6 +39,8 @@
 
     note: 2026-12-28: last 24 h 172 stalls, 98 idle, 54 waiting; perf on four sessions of about 1 h each for 8 minutes caught none of theirs (the one stall logged was of a process started meanwhile), so there is still nothing to fix; next try: sample for hours, one perf file per few minutes (perf record --switch-output), and keep the one that covers a stall row
 
+    note: 2026-12-28: that capture is tools/perf-stalls.js, running since then; read ~/.cache/phalanx/perf-stalls/*.txt
+
 - shish-gaps (lib/shish-gaps.js, ../shish): commands that /bin/sh accepts and shish does not: `<(...)` process substitution is a parse error; still missing on 2026-12-24 (each run on that day's shish): sort -V, grep -P, split -d, ps --sort. The fixes are shish's.
 
     python3 over ~/.cache/phalanx/shish-gaps.jsonl: count by kind, builtin, option

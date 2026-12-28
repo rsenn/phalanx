@@ -2243,6 +2243,9 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   copies the names (O(n)), and the provider loop calls `skipModel` directly: the names come
   from the catalog already. `timed` rows in lag.jsonl carry `where`, the callers, so the next
   one is found without a perf recording.
+- **A stall with no timed section** is found by sampling: `qjsm tools/perf-stalls.js` records the running
+  sessions with perf in 5-minute slices and keeps those with a `stall` row (`lib/perf-stalls.js`,
+  `tests/test-perf-stalls.js`); the output is in `~/.cache/phalanx/perf-stalls/`.
 - **No formatting or regex work inside a sort comparator** (found 2026-11-25 in a perf
   recording of a 6 s freeze: 61 % of the time inside `Array.prototype.sort`, 27 % in regex
   tests). `limitsText` formatted two table rows per comparison to read a flag that was
