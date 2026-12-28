@@ -38,6 +38,14 @@ check('the newest 4 stay', hist.slice(-8).filter(m => m.role === 'tool').every(m
 check('cut down to 70% of 24k tokens', hist.reduce((n, m) => n + m.content.length, 0) <= 24000 * 2.5 * 0.7 + 10000);
 check('a small window wins over the absolute budget', elideToBudget([{ role: 'user', content: 'u' }, tool(9000, 'q'), tool(9000, 'r'), tool(9000, 's'), tool(9000, 't'), tool(9000, 'v'), tool(9000, 'w')], 8000) > 0);
 
+/* the fixed load (system prompt, attached files, skills) does not use up the budget */
+const loaded = [{ role: 'system', content: big(20000) }, { role: 'user', content: big(56000) }, { role: 'tool', name: 'load_skill', toolCallId: 's', content: big(31000) }];
+for(let i = 0; i < 6; i++) loaded.push(tool(5000, `f${i}`));
+check('a big task file and skill: results under the budget stay', elideToBudget(loaded, 1000000) === 0);
+for(let i = 6; i < 14; i++) loaded.push(tool(5000, `f${i}`));
+check('over the budget: results are cut, the skill stays', elideToBudget(loaded, 1000000) > 0 && !isStub(loaded[2]) && isStub(loaded[3]));
+check('the window still counts the fixed load', elideToBudget([{ role: 'user', content: big(56000) }, ...[0, 1, 2, 3, 4, 5].map(i => tool(5000, `w${i}`))], 32000) === 2);
+
 /* the stub names the call, the lines and the first line */
 const dm = [
   { role: 'user', content: 'turn 1' },

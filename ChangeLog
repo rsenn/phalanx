@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/context-trim.js (elideToBudget), lib/agent/limits.js: The
+	context budget counts only the history that can be cut; the system
+	prompt, attached files and skills no longer use it up, and load_skill
+	results are kept.
+	* tests/test-context-trim.js: Test it.
+	* doc/17_ARCHITECTURE.md: Record the rule.
+
 	* lib/clients/text-tool-calls.js (unwrapArgs): insert_above takes
 	new_string where a model sent it instead of text.
 	* tests/test-text-tool-calls.js: Test it.

@@ -2616,3 +2616,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:13 - gniltag
 
 > install, restart phalanxd, commit and push
+
+## 2026-12-28 10:15 - roman
+
+> fix the context budget below fixed load bug

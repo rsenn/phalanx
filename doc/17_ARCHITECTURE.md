@@ -422,6 +422,9 @@ round, so tool results are cut to a stub (`(output elided to save context: N cha
 (1) `elideOldTurns` at each new prompt: results of every turn before the last completed one (the last stays for a
 `continue`); (2) `elideToBudget` before each request: over min(window, 24k tokens) the oldest results go down to 70%
 of the budget, the newest 4 stay (70%: each cut changes the prefix a provider caches, so cut rarely and much).
+The fixed load (system prompt, user messages with their attached files and `/skill`, `load_skill` results) is never
+cut and does not count against the 24k (decided 2026-12-28): counted, a 24 KB task file alone left no room and
+models re-read until the repeat guard stopped them. It does count against the window.
 (3) `read_file` (`readFile` in `tool-requests.js`) answers a range that is inside earlier reads of the same unchanged
 file (size:mtime) with one line when that text is still in the conversation (`limits.scope` = the messages; found by
 the text itself, tool call ids repeat), else the text. A sub-agent has its own scope. Fewer rounds (decided
