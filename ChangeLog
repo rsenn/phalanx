@@ -1,5 +1,18 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/command.js (run): /say ID N sends /view panel N to the
+	planner again, for a message that never reached the web chat.
+	* lib/planner/session.js (go, resend): New. The reply loop of run(),
+	shared with resend(), which keeps the tasks and drops the unanswered
+	message.
+	* lib/planner/run.js (working, resend): New.
+	* lib/commands/run-line.js (runLine): /say starts a turn.
+	* lib/commands/help-text.js, help-detail.js, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: The same.
+	* web/commands.js (SLASH): /say can send a /view panel to a planner again.
+	* tests/test-planner-session.js, test-web-planner-e2e.js: The same.
+	* BUGS: planner-transcript-hidden-name, new.
+
 	* lib/planner/run.js (printed): Keep the whole text of a planner block,
 	and name the /view number that shows it.
 	* lib/commands/view.js (cmdView): /view agent-1 shows all of a planner.

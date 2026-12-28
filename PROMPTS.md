@@ -2728,3 +2728,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:25 - roman
 
 > [screenshot of the "agent-1 → planner" pane ending "… 282 more lines in the transcript"] these agent-1 → planner panes also should be viewable in full with a /view <id> command
+
+## 2026-12-28 18:45 - roman
+
+> [screenshots: agent-1 "thinking", the results message of the harness is not in the Qwen chat] somehow the planner agent <-> main model flow stopped.... we need to have means to send a reply again.. /say agent-1 ID    (the id from the /view )

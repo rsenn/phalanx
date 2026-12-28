@@ -126,6 +126,18 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   has('refused: push', s.sent[1], 'push is not permitted');
 }
 {
+  /* a results message that got no reply is sent again; the queued task survives */
+  const s = setup([json({ tasks: [task, { ...task, goal: 'second', anchors: [] }] }), new Error('stalled'), json({ accept: true }), json({ accept: true }), json({ done: 'both' })], { worker: edit });
+  const lost = await s.session.run('g');
+  eq('resend: first run fails', [lost.ok, s.runs.length], [false, 1]);
+
+  const content = s.sent[1];
+  const end = await s.session.resend(content);
+  eq('resend: goes on', [end.ok, end.summary, s.runs.length], [true, 'both', 2]);
+  eq('resend: same text', s.sent[2], content);
+  eq('resend: the unanswered one left', s.session.messages.map(m => m.role).join(), 'user,assistant,user,assistant,user,assistant,user,assistant');
+}
+{
   /* garbage, then busy, then a transport that stays broken */
   const busy = new Error('HTTP 429 too_fast');
   const waits = [];

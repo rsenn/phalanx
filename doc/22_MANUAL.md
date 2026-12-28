@@ -1253,6 +1253,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
+- `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
+  arrived; press Esc first if the planner is still waiting
 - `/review` - a form for the reviewer and what goes in: `history=all|none|N`, `include=prompts,calls,replies,checks,output`,
   `files=session|all`, `note="..."`, `mode=`, `max-chars=`; the diff is always in
 - `/review agent-1|MODEL [name=value ...] [FILE ...]` - the planner gets the turns in short, the checks and the

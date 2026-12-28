@@ -13,8 +13,8 @@ const ok = (name, cond) => {
   console.log(`FAIL ${name}`);
 };
 
-function scenario(file, options = 'mode=auto') {
-  const p = popen(`'${here}e2e/planner-run.sh' '${here}e2e/${file}' '' '${options}'`, 'r');
+function scenario(file, options = 'mode=auto', more = '') {
+  const p = popen(`ANSWERS='${more}' '${here}e2e/planner-run.sh' '${here}e2e/${file}' '' '${options}'`, 'r');
   const work = p.readAsString().trim().split('\n').pop();
   p.close();
 
@@ -34,9 +34,10 @@ function scenario(file, options = 'mode=auto') {
 }
 
 {
-  const r = scenario('planner-happy.json', 'mode=auto may=commit,testsuite');
+  const r = scenario('planner-happy.json', 'mode=auto may=commit,testsuite', '/say agent-1 99\\n');
 
   ok('happy: done', r.out.includes('agent-1: done after'));
+  ok('happy: /say N without that panel', r.out.includes('agent-1: no /view 99'));
   ok('happy: fixed after redo', r.read('greet.js').includes("'hello ' + name"));
   ok('happy: committed', r.sh('git log -1 --format=%s') === 'planner: greet() takes a name');
   ok('happy: clean', r.sh('git status --short') === '');
