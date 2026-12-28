@@ -2480,3 +2480,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:10 - Roman Senn
 
 > fix this: [Image #3] (a call written as text, not run, the turn ended)
+
+## 2026-12-28 07:05 - Roman Senn
+
+> fix the smoke test failure in qjs-modules pty.js
