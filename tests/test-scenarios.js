@@ -1,5 +1,5 @@
 /* test-scenarios.js: the scenario checks, with a scripted client */
-import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs } from '../lib/project/scenarios.js';
+import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs, BENCH_USAGE } from '../lib/project/scenarios.js';
 import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.js';
 import { stripAnsi } from 'terminal';
 import { logOf, checkTriage, checkPick, checkRepair, checkMessage, checkReview, commitDiff } from '../lib/project/scenario-jobs.js';
@@ -118,6 +118,8 @@ for(const k of cases('review')) {
   check(`review ${k.id}`, (await SCENARIOS.review(reply1(good), k)).pass);
   check(`review ${k.id} flipped`, checkReview(`VERDICT: ${k.done ? 'not done' : 'done'}`, k) !== '');
 }
+
+check('help describes every scenario', Object.keys(SCENARIOS).every(n => new RegExp(`^  ${n} +\\w`, 'm').test(BENCH_USAGE)) && !BENCH_USAGE.includes('undefined'));
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

@@ -2664,3 +2664,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:45 - roman
 
 > yes, add log triage, file picking and tool-call repair, commit message,  worker review
+
+## 2026-12-28 13:52 - roman
+
+> in the --help of tools/scenario-bench.js describe the scenarios

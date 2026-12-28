@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenarios.js (BENCH_USAGE): --help describes each scenario.
+	* lib/project/scenario-jobs.js (log, pick, commit): Allow 1024 tokens a
+	reply, 300 cut off a model that reasons in its answer; show a subject by
+	example, "type: ..." was copied literally.
+
 	* lib/project/scenario-jobs.js, tools/scenarios/*.json: New scenarios
 	log, pick, repair, commit and review.
 	* lib/project/scenarios.js (SCENARIOS), tools/scenario-bench.js: Run
