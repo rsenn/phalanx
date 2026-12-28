@@ -1,5 +1,15 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/chat-target.js (chatTransport), lib/planner/run.js
+	(openPlanner): chat=new sends x-chat-bridge-chat: new up to the first
+	reply, and the first reply says whether the session's chat was
+	resumed.  chat=resume is chat-bridge's own default, so the "not
+	built yet" note is gone.
+	* tests/test-planner-chat-target.js, doc/22_MANUAL.md,
+	doc/web-planner-ux.md, TODO.md: cover and describe it.
+
+2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/tui/help-pane.js (helpRows), lib/planner/agent-options.js
 	(paneSynopsis, SAMPLES), lib/tui/complete-args.js: the help pane has
 	no Usage row, and for /agent and /planner it lists every option and

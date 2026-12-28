@@ -19,7 +19,9 @@ a browser it did not start.
 - **[P]** it listens on 9222 if free, else on the next free port, and is reused while it runs
 - its profile is separate, so you log in to the chat sites there once
 
-**Which chat**
+**Which chat** **[D]**: `chat=resume` (default) goes on in the chat titled with the session name; chat-bridge finds it
+in its record, else in the site's sidebar (deepseek, qwen, gemini, kimi). `chat=new` sends `x-chat-bridge-chat: new`
+up to the first reply. The offer by turn count below is **not built**.
 
 | Recorded chat for this project | Then |
 |---|---|

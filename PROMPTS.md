@@ -2846,3 +2846,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 20:40 - Roman Senn
 
 > the "/status" command should show info about the bridge, PID and port and uptime
+
+## 2026-12-28 22:39 - Roman Senn
+
+> the chat=resume argument of /agent will let the chat-bridge search a chat named with the session name...   coordinate together with 'chat-bridge' session so this will be possible

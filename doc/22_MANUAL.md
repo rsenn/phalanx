@@ -1295,6 +1295,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - a goal that names `@FILE` sends the file along, whole (not a secret or never-sent one)
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
   planner; after `/planner` it stays open too, so a second goal goes on in the same chat.
+  A web planner goes on in the chat titled with the session name (`chat=resume`, the default); `chat=new` starts
+  another one, which is the session's chat from then on.
   `chat="TITLE"` or `chat=URL` takes over a web chat you made (by title it has to be open in the bridge's Chrome).
   Bare `/agent` is a dialog that writes the line.
 - `/undo` - restore every file the model changed while handling the last prompt

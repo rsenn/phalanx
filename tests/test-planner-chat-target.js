@@ -63,5 +63,31 @@ eq('a chat of its own is not taken over', await thrown(() => chatTransport(c)([u
 c = { chat: async () => Promise.reject(Object.assign(new Error('typed into'), ahead)) };
 eq('a later chat_ahead stops', await thrown(() => chatTransport(c, { existing: true })([user('one'), user('two'), user('three')])), 'typed into');
 
+/* chat=new: the header goes with the requests up to the first reply */
+const headers = [],
+  notes = [],
+  bridged = context => ({
+    extraHeaders: { 'x-session-name': 's' },
+    lastMeta: null,
+    async chat() {
+      headers.push(this.extraHeaders['x-chat-bridge-chat'] ?? null);
+      if(headers.length === 1) throw new Error('signed out');
+      this.lastMeta = { headers: { 'x-chat-bridge-context': context } };
+      return { content: 'ok' };
+    },
+  });
+
+send = chatTransport(bridged('replayed'), { fresh: true, log: t => notes.push(t) });
+await thrown(() => send([user('one')]));
+await send([user('one')]);
+await send([user('one'), user('two')]);
+eq('new until the first reply, not after', headers, ['new', 'new', null]);
+
+headers.length = 1;
+send = chatTransport(bridged('continued'), { log: t => notes.push(t) });
+await send([user('one')]);
+eq('resume sends no chat header', headers[1], null);
+eq('the first reply says which chat', notes, ['started a new chat', "resumed this session's chat"]);
+
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);
