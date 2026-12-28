@@ -2047,7 +2047,7 @@ $("input").oninput = () => {
   paintCmds();
 };
 
-/* the form of /brief, /handoff and /agent (web/command-form.js): open once
+/* the form of /brief, /handoff, /agent and /review (web/command-form.js): open once
    a blank follows the command, or when the bare command is sent */
 let formMod = null, // null until loaded: commands are then sent as typed
   formFor = ""; // the bare command the form was opened for
@@ -2060,7 +2060,7 @@ function paintCmdForm() {
 
   if(!bare && !text.startsWith(`${formFor} `)) formFor = "";
 
-  const want = bare || formFor || /^\/(brief|handoff|agent) [^\n]*$/.test(text);
+  const want = bare || formFor || /^\/(brief|handoff|agent|review) [^\n]*$/.test(text);
   const open = !!want && !!formMod?.paintForm($("cmdform"), text, line => {
     $("input").value = line;
     /* stays open when the line is back to the bare command */
@@ -2075,7 +2075,7 @@ function paintCmdForm() {
 
 /* true when a bare command opened its form and is not to be sent yet */
 function opensForm(text) {
-  if(!formMod || formFor == text || !/^\/(brief|handoff|agent)$/.test(text)) return false;
+  if(!formMod || formFor == text || !/^\/(brief|handoff|agent|review)$/.test(text)) return false;
 
   formFor = text;
   $("input").value = formMod.recall(text);

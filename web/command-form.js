@@ -1,4 +1,4 @@
-/* command-form: the form of /brief, /handoff and /agent over the composer.
+/* command-form: the form of /brief, /handoff, /agent and /review over the composer.
  *
  * ```js
  * const form = await import('./command-form.js');

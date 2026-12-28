@@ -3,6 +3,7 @@ import { exit, loadFile, open } from 'std';
 import { exec, mkdir } from 'quickjs:os';
 import { makeOutbound } from '../lib/planner/outbound.js';
 import { planChanged, planCommit, planDiff } from '../lib/planner/repo-changes.js';
+import { parseReview } from '../lib/planner/review-options.js';
 import { reviewMessage, touchedFiles } from '../lib/planner/review-report.js';
 import { createPlanSession } from '../lib/planner/session.js';
 
@@ -30,6 +31,21 @@ const text = reviewMessage({ messages, files: ['a.js'], patch: '+greet(name)' })
 
 for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY: done', '+greet(name)', '"commit"']) has('report', text, part);
 eq('a harness note opens no turn', text.includes('USER: (you'), false);
+
+/* what goes in */
+const picked = parseReview(['agent-1', 'history=1', 'include=calls,checks', 'note=watch it', 'may=push', 'a.js b.js']);
+
+eq('words', [picked.who, picked.paths, picked.open, picked.how.history, picked.how.include, picked.errors], ['agent-1', ['a.js', 'b.js'], ['may=push'], 1, ['calls', 'checks'], []]);
+eq('a bad value', parseReview(['x', 'files=some']).errors.length, 1);
+
+const slim = reviewMessage({ messages, files: ['a.js'], patch: '+p', ...picked.how });
+
+eq('left out', ['USER:', 'REPLY:', 'FAIL greet'].filter(p => slim.includes(p)), []);
+for(const part of ['edit_file /p/a.js -> ok', '-> exit 1', 'watch it', '+p']) has('slim report', slim, part);
+
+const bare = reviewMessage({ messages, files: ['a.js'], patch: '+p', history: 0, include: ['none'] });
+
+eq('the diff alone', [bare.includes('## turns'), bare.includes('## checks'), bare.includes('+p')], [false, false, true]);
 
 /* the reviewer's answers */
 async function review(replies, more = {}) {

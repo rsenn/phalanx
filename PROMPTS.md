@@ -2716,3 +2716,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:05 - roman
 
 > add a /review <agent-name> command which will send an agent condensed info about the turns and tool calls and test results  + the git diff for doing a review.... the agent then approves and sends a commit tool call
+
+## 2026-12-28 17:30 - roman
+
+> review will also have a dialog form where we configure what goes into the review...

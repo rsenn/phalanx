@@ -79,6 +79,7 @@ const SLASH = [
   ["/planner", "/planner MODEL [name=value ...] GOAL", "a second model (bridge:SITE is a web chat) plans bounded tasks, the session's model does them"],
   ["/agent", "/agent MODEL [name=value ...] | say ID GOAL | list | show ID | close ID", "a planner that stays open", ["say", "list", "show", "close"]],
   ["/say", "/say ID GOAL", "give a planner agent a goal and run it"],
+  ["/review", "/review [ID|MODEL [name=value ...] [FILE ...]]", "let a planner review the changes and commit what it approves; alone opens a form"],
   ["/task", "/task [run FILE check=CMD|check]", "a job the harness judges: CMD runs after it, FILE becomes FILE.done only on exit 0", ["run", "check"]],
   ["/ledger", "/ledger [here] [DAYS]", "what became of the tasks of the last days: checked, not checked, no change", ["here"]],
   ["/system", "/system [default|+TEXT|file PATH|off|TEXT]", "show or set the system prompt", ["default", "file", "off"]],

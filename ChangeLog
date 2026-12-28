@@ -1,5 +1,20 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js (SLASH), web/app.js (paintCmdForm, opensForm),
+	web/command-form.js, web/server.js: Reviews in the command popup,
+	and /review alone opens a form there too.
+	* lib/commands/form-line.js: /review alone is a form for the reviewer
+	and what goes into the review.
+	* lib/planner/review-options.js: New.
+	* lib/planner/command.js (cmdReview), run.js (review),
+	session.js (review), review-report.js (reviewMessage): Take history=,
+	include=, files=, note=, mode= and max-chars=.
+	* lib/planner/agent-options.js (words): Exported.
+	* CMakeLists.txt: Install review-options.js for the page.
+	* lib/tui/complete-args.js, lib/commands/help-text.js, help-detail.js,
+	doc/22_MANUAL.md: The new words.
+	* tests/test-review.js, tests/test-form-line.js: The options and form.
+
 	* lib/planner/command.js (cmdReview), lib/planner/run.js (review),
 	lib/planner/session.js (review), lib/planner/review-report.js: New.
 	/review ID|MODEL sends a planner the turns, checks and diff, and

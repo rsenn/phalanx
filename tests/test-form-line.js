@@ -1,4 +1,6 @@
 /* form-line: command lines read as form values and written back */
+import { parseReview } from '../lib/planner/review-options.js';
+import { words } from '../lib/planner/agent-options.js';
 import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/commands/form-line.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
@@ -21,7 +23,7 @@ eq('agent', pick('/agent bridge:deepseek chat="Phalanx harness" mode=auto', 'mod
 
 eq('partial value', [readForm('/agent bridge:deepseek mode=au').faults.mode !== undefined, readForm('/agent bridge:deepseek mode=au').values.mode], [true, 'au']);
 eq('from without a file', Object.keys(readForm('/brief from').faults), ['file']);
-eq('bare has no fault', ['/brief', '/handoff', '/agent'].map(l => readForm(l).faults), [{}, {}, {}]);
+eq('bare has no fault', ['/brief', '/handoff', '/agent', '/review'].map(l => readForm(l).faults), [{}, {}, {}, {}]);
 
 /* setting and resetting leaves the line as it was */
 for(const [line, name, value] of [
@@ -69,8 +71,8 @@ eq('an option without a field', readForm('/agent bridge:deepseek role=planner fe
 eq('its bad value is a general fault', Object.keys(readForm('/agent bridge:deepseek role=zz').faults), ['']);
 eq('an unknown option too', Object.keys(readForm('/agent x foo=1').faults), ['']);
 
-/* the web page loads these four: they may import each other, nothing else */
-const PAGE = ['commands/form-line.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js'];
+/* the web page loads these five: they may import each other, nothing else */
+const PAGE = ['commands/form-line.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
 const lib = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '') + '../lib/';
 const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?from '([^']+)';|import\('([^']+)'\)/gm)].map(m => (m[1] ?? m[2]).replace(/^.*\//, '')));
 eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);
@@ -93,5 +95,20 @@ eq('step stops at the range', [stepValue(ctx, '0', -1), stepValue(brief, '500', 
 eq('step ends on the maximum', stepValue(field('/agent', 'turns'), '995', 1), '999');
 eq('step leaves a non count', stepValue(brief, 'abc', 1), 'abc');
 eq('step onto the default drops the word', typeForm('/handoff size=25000', 'size', stepValue(size, '25000', -1)), '/handoff');
+
+/* /review */
+let rv = '/review';
+for(const [n, v] of [['reviewer', 'agent-1'], ['history', '3'], ['include', 'calls,checks'], ['paths', 'lib/a.js'], ['note', 'mind "errors"'], ['mode', 'auto']]) rv = writeForm(rv, n, v);
+eq('review line', rv, `/review agent-1 lib/a.js history=3 include=calls,checks note='mind "errors"' mode=auto`);
+eq('quotes reach the reviewer', parseReview(words(rv).slice(1)).how.note, 'mind "errors"');
+const two = writeForm('/review agent-1', 'paths', 'a.js b.js');
+eq('two paths', [readForm(two).values.paths, parseReview(words(two).slice(1)).paths], ['a.js b.js', ['a.js', 'b.js']]);
+eq('review fields read back', pick(rv, 'reviewer', 'history', 'include', 'paths'), ['agent-1', '3', 'calls,checks', 'lib/a.js']);
+
+const parsed = parseReview(words(writeForm('/review agent-1', 'note', 'watch the error paths')).slice(1));
+
+eq('review parses', [parsed.who, parsed.how.note, parsed.paths, parsed.errors], ['agent-1', 'watch the error paths', [], []]);
+eq('a bad value is marked on its field', Object.keys(readForm('/review agent-1 files=zz').faults), ['files']);
+eq('one-time words of a review', keptLine('/review agent-1 history=3 note=x lib/a.js'), '/review agent-1 history=3');
 
 exit(failed ? 1 : 0);
