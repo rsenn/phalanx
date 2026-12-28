@@ -1259,6 +1259,8 @@ input rows (grow with text); status rows (3). Everything printed with
   A pane with more lines than rows shows a scrollbar in the last terminal column (decided 2026-12-28); the pane
   function is then asked again for one column less. Its thumb can be dragged with the mouse; a press on the track
   brings the thumb there (`grabScrollbar`, `dragScrollbar`).
+  Each view keeps its own scroll position while the session runs (decided 2026-12-28): `setPane(fn, view)` restores
+  it; `keepPaneScroll()` is called before the content changes, or the new view's length would clamp the old offset.
   `net` reads (the status pane no longer shows sockets, 2026-12-10) the process's sockets (`ownSockets()`, synchronous, no child process; decided 2026-12-08,
   replaces the `ss` polling): `LWSContext.sockets()` (rule of 2026-11-26: the harness has no reference to the
   contexts its clients create, so the static is the way in) gives each connected socket, and its `tcpInfo` getter

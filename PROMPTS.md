@@ -2596,3 +2596,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:52 - Roman Senn
 
 > restart and check the token is cached
+
+## 2026-12-28 10:00 - Roman Senn
+
+> each sidepane will remember and restore its scroll position

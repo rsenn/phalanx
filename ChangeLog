@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (setPane, keepPaneScroll), lib/commands/view.js
+	(cmdSplit): Each side pane view keeps its own scroll position.
+	* tests/test-pane-scroll.js: Test it.
+
 	* lib/tui/chat-repl.js, lib/tui/keys-help.js, README.md:
 	Alt-Shift-Left and Alt-Shift-Right move the side pane's divider by 8
 	columns.

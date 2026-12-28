@@ -33,6 +33,17 @@ if(!tui.setPane(() => lines)) {
   check('a short pane has none', !painted().slice(mark).includes('┃'));
   check('a new pane starts at the top', tui.paneOff === 0);
   check('a short pane does not scroll', !tui.scrollPane(5));
+
+  tui.setPane(() => lines, 'diff');
+  tui.scrollPane(7);
+  tui.keepPaneScroll();
+  tui.setPane(() => lines.slice(0, 10), 'git');
+  check('another view has its own position', tui.paneOff === 0);
+  tui.setPane(() => lines, 'diff');
+  check('a view comes back where it was left', tui.paneOff === 7);
+  tui.setPane(null);
+  tui.setPane(() => lines, 'diff');
+  check('also after the pane was off', tui.paneOff === 7);
   console.log('test-pane-scroll: ok');
 }
 
