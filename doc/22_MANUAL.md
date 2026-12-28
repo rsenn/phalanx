@@ -1265,6 +1265,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   answer is shown in a panel and does not reach the main model; Esc ends the wait
 - `/agent monitor agent-1 [on|off]` - switch that on an open planner; without `on` or `off` the other way round.
   `monitor-replies=` and `monitor-tools=` can be changed the same way
+- Only one agent at a time per `bridge:SITE`: its web chat is named after the session, so a second one would
+  write into it. `/agent`, `/planner` and `/review MODEL` refuse and name the agent that holds it
 - `/say` is never queued. A planner waiting for a reply gets the text at once, in place of that reply; one that runs
   a task gets it with its next message
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids

@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/command.js (bridgeHolder): New.
+	(open): Refuse a second agent on the same bridge:SITE, its chat is
+	named after the session.
+	* lib/commands/help-detail.js, doc/22_MANUAL.md,
+	tests/test-planner-session.js: The same.
+
 	* lib/palette.js (JSON_KEY, JSON_STRING, JSON_NUMBER, JSON_LITERAL):
 	New; island pastel keys, saturated values, apart from the RAW_* ones.
 	* lib/tui/rawcolor.js (colorJson): Use them.

@@ -2780,3 +2780,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:33 - roman
 
 > and one chat equals one bridge session
+
+## 2026-12-28 18:37 - roman
+
+> yes make the change
+
+(phalanx refuses a second agent on the same bridge:<model-name>)

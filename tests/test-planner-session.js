@@ -1,4 +1,5 @@
 /* test-planner-session.js: the planner loop with a scripted planner and worker. */
+import { bridgeHolder } from '../lib/planner/command.js';
 import { goalFiles } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
@@ -397,6 +398,8 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
 }
 
 /* /say does not wait in the queue */
+const openAgents = [{ id: 'agent-1', model: 'bridge:qwen' }, { id: 'agent-2', model: 'ollama:x' }];
+eq('one agent per bridge model', ['bridge:qwen', 'bridge:gemini', 'ollama:x'].map(m => bridgeHolder(m, openAgents) ?? null), ['agent-1', null, null]);
 eq('say: instant', ['/say agent-2 17', '/agent say agent-1 fix x', '/agent close agent-1'].map(isInstant), [true, true, false]);
 
 /* Esc reaches the planner and what ran before it */
