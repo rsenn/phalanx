@@ -1,5 +1,6 @@
 /* test-status-pane.js: the status pane draws in every phase (the "you" phase used to throw ReferenceError: rest) */
 import { statusPane, statusLinesNow } from '../lib/tui/session-ui.js';
+import { isatty } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
 import { phase } from '../lib/session/state.js';
 
@@ -20,3 +21,18 @@ for(const [what, last] of [['before a reply', null], ['after a reply', { model: 
   if(!bar(last).includes(JSON.stringify(violet).slice(1, -1))) throw new Error(`test-status-pane: model not coloured ${what}: ${bar(last)}`);
 }
 console.log('ok test-status-pane: model colour');
+
+/* (the colours need a terminal: script -qec "qjsm tests/test-status-pane.js" /dev/null)
+ * both model names in the same strength colour, the provider dim */
+if(isatty(1)) {
+  const { routePainter } = await import('../lib/gateway/state.js');
+  const { routeLine } = await import('../lib/session/usage-stats.js');
+  const { paintText } = await import('../lib/look.js');
+  const meta = { requested: 'big', routedVia: 'custom/Big', model: 'Big', ms: 4000 };
+  const line = paintText(routeLine(meta, routePainter(meta)), { fg: '#808080' });
+  const colour = '\x1b[38;2;139;92;246m';
+  for(const want of [`${colour}big\x1b[0m`, `${colour}Big\x1b[0m`, '\x1b[2mcustom/']) {
+    if(!line.includes(want)) throw new Error(`test-status-pane: ${JSON.stringify(want)} not in ${JSON.stringify(line)}`);
+  }
+  console.log('ok test-status-pane: reply line colour');
+} else console.log('test-status-pane: SKIP reply line colour, stdout is not a tty');

@@ -2504,3 +2504,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:50 - Roman Senn
 
 > and in the "net" sidepane where connections are shown.. if a connection belongs to a model which has a strength color, then that network connection needs to be shown with strength color as background color in the pane
+
+## 2026-12-28 07:55 - Roman Senn
+
+> [Image: transcript] also in lines like these "Recovered the Grail in 4.0s - deepseek-v4.1-flash → custom/DeepSeek-V4.1-Flash, 8.0k+82 tok, 6.4k cached, 4.0s" , the model strength color should be used for the model name

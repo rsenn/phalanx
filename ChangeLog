@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/chat-round.js (cogitated), lib/gateway/state.js
+	(routePainter), lib/session/usage-stats.js (routeLine): The model
+	names in the closing line of a reply have their strength colour.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/tui/net-pane.js (netPaneLines, block, stackBlocks),
 	lib/gateway/state.js (strengthShade), lib/tui/session-ui.js: A
 	connection card of a model with a strength colour has that colour,
