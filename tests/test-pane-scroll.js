@@ -1,4 +1,5 @@
 /* test-pane-scroll.js: the split pane scrolls by itself (wheel over it, Shift-PgUp/PgDn), the offset stays within its lines */
+import { pickSettings, applySettings } from '../lib/session/session-cache.js';
 import * as std from 'std';
 import { open } from 'std';
 import { Tui } from '../lib/tui/tui.js';
@@ -44,6 +45,18 @@ if(!tui.setPane(() => lines)) {
   tui.setPane(null);
   tui.setPane(() => lines, 'diff');
   check('also after the pane was off', tui.paneOff === 7);
+
+  /* over a restart: saved with the session settings, read into a new Tui */
+  const saved = JSON.parse(JSON.stringify(pickSettings({}, { paneScroll: tui.paneScroll })));
+  check('saved with the settings', saved.paneScroll.diff === 7);
+  const opts = {};
+  applySettings(opts, saved);
+  const next = new Tui({ status: () => 'status', out: std.open('/tmp/phalanx-test-pane2.out', 'w'), mouse: false });
+  next.start();
+  next.paneScroll = opts.paneScroll;
+  next.setPane(() => lines, 'diff');
+  check('a new run starts where the last one was', next.paneOff === 7);
+  next.close();
   console.log('test-pane-scroll: ok');
 }
 

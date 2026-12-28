@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (paneScroll), lib/session/session-cache.js
+	(SESSION_SETTINGS), lib/session/persist.js (persistState, flushState),
+	lib/boot/start.js, lib/boot/session.js: The side pane's scroll
+	positions are kept over a restart.
+	* tests/test-pane-scroll.js: Test it.
+
 	* lib/tui/tui.js (setPane, keepPaneScroll), lib/commands/view.js
 	(cmdSplit): Each side pane view keeps its own scroll position.
 	* tests/test-pane-scroll.js: Test it.

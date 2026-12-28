@@ -2600,3 +2600,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:00 - Roman Senn
 
 > each sidepane will remember and restore its scroll position
+
+## 2026-12-28 10:05 - Roman Senn
+
+> save the pane scroll positions across restarts too
