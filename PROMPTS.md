@@ -2702,3 +2702,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 16:29 - roman
 
 > create the indexes doc/INDEX.md, reference/INDEX.md, runit/INDEX.md, scripts/INDEX.md, tools/INDEX.md  and reference them in README.md
+
+## 2026-12-28 16:31 - roman
+
+> make readme real small... a 1 page user-friendly introduction , then a page about compilation/installation/configuration, and then an index into */INDEX.md so an LLM finds its way

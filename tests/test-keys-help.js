@@ -1,5 +1,5 @@
-/* test-keys-help.js: the keyboard table (lib/tui/keys-help.js) is well formed, /keys text fits, and the README block
-   is the table as markdown. UPDATE=1 qjsm tests/test-keys-help.js rewrites the README block. */
+/* test-keys-help.js: the keyboard table (lib/tui/keys-help.js) is well formed, /keys text fits, and the manual block
+   is the table as markdown. UPDATE=1 qjsm tests/test-keys-help.js rewrites the manual block. */
 import { loadFile, open } from 'std';
 import { stringWidth, stripAnsi } from 'terminal';
 import { KEY_SECTIONS, keySectionTitles, keysMarkdown, keysText, menuItems } from '../lib/tui/keys-help.js';
@@ -64,13 +64,13 @@ check('menu when', items.every(it => it.when === undefined || it.when === 'runni
 check('menu labels are unique', new Set(items.map(it => it.label)).size === items.length);
 check('menu skips editing keys', !items.some(it => it.group === 'Input line'));
 
-/* the README block */
-const readme = new URL('../README.md', import.meta.url).pathname;
+/* the manual block */
+const readme = new URL('../doc/22_MANUAL.md', import.meta.url).pathname;
 const src = loadFile(readme);
 const [begin, end] = ['<!-- keys:begin -->', '<!-- keys:end -->'];
 const a = src.indexOf(begin);
 const b = src.indexOf(end);
-check('README has the markers', a >= 0 && b > a);
+check('manual has the markers', a >= 0 && b > a);
 
 const want = `${begin}\n${keysMarkdown()}\n${end}`;
 if(src.slice(a, b + end.length) !== want) {
@@ -78,8 +78,8 @@ if(src.slice(a, b + end.length) !== want) {
     const f = open(readme, 'w');
     f.puts(src.slice(0, a) + want + src.slice(b + end.length));
     f.close();
-    console.log('test-keys-help: README block rewritten');
-  } else check('README block differs from the table: run UPDATE=1 qjsm tests/test-keys-help.js', false);
+    console.log('test-keys-help: manual block rewritten');
+  } else check('manual block differs from the table: run UPDATE=1 qjsm tests/test-keys-help.js', false);
 }
 
 console.log('test-keys-help: ok');

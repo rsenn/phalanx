@@ -4,6 +4,11 @@
 	tools/INDEX.md: New, one line per file.
 	* README.md: Link the indexes.
 
+	* README.md: Now a short introduction, install and configuration notes
+	and an index; the manual moved to doc/22_MANUAL.md.
+	* tests/test-help-agrees.js, test-keys-help.js, lib/tui/keys-help.js,
+	CLAUDE.md, doc/17_ARCHITECTURE.md, doc/INDEX.md: Follow the move.
+
 	* lib/tui/instant-commands.js: /brief save runs at once, also while a
 	brief is being written; it is never queued.
 	* lib/commands/project.js (cmdBrief), lib/project/brief-spec.js,

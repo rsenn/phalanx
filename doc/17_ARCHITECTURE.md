@@ -5,7 +5,7 @@ claim names the source file and the function or class it lives in. Line numbers
 (`≈NNNN`) are hints that were true on 2026-11-25; the names are the reference,
 use `grep -n` when a line has moved.
 
-Companion documents: `README.md` (user manual, every command and option),
+Companion documents: `doc/22_MANUAL.md` (user manual, every command and option),
 `TODO.md` (open work only), `doc/18_PLAN.md` (the same work split into coarse tasks with steps and order), `BUGS` (open defects), `doc/16_HEALTH-EXPERIMENTS.md` (model health data, the fixes made from it and
 what is left), `doc/10_GATEWAY-PROPOSALS.md` (changes wanted in freellmapi),
 `reference/`
@@ -1354,7 +1354,7 @@ A slash command touches up to six places:
 1. **`runLine`** (`repl.js`): `if(prompt === '/x' || prompt.startsWith('/x ')) { ... return; }`.
    Keep handlers short; put logic in a `lib/` module and test it.
 2. **`HELP_TEXT`** (one line per command, argument syntax first) — `/help` and
-   the README must agree.
+   `doc/22_MANUAL.md` must agree.
 3. **`HELP_SECTIONS`** (the `/help` grouping) and **`REPORT_COMMANDS`** (commands
    whose output is shown as a report panel).
 4. **`INSTANT`** regex list in `lib/tui/instant-commands.js`: commands that may run
@@ -1369,7 +1369,7 @@ A slash command touches up to six places:
    /brief NAME /each /js /skill NAME /restart /exit` (they change the conversation or the process), `/model explore`
    and `/model sweep` (they load the gateway with probes while a request runs).
 5. **`completeArgs(cmd, args, word)`** (Tab completion), plus the `case '/x':` list.
-6. **`README.md` and `TODO.md`** (project rule: update the subproject `TODO.md`
+6. **`doc/22_MANUAL.md` and `TODO.md`** (project rule: update the subproject `TODO.md`
    whenever work changes the state of what it describes).
 
 Slow commands must not block: use `backgroundReport(prompt, async () => text)`
@@ -2042,15 +2042,15 @@ emulator (scroll regions, scrollback), so the sample is **built by us** and its 
 #### Keyboard help and the context menu (decided 2026-12-03, built: the table, `/keys`, the menu items, the menu box and the openers)
 
 The keys are spread over four places (the base REPL's emacs keys in qjs-modules' `repl.js`, `chat-repl.js`, the
-pager / session browser / theme editor, the dialogs) and the README. They are collected in **one table**,
+pager / session browser / theme editor, the dialogs) and the manual. They are collected in **one table**,
 `lib/tui/keys-help.js` (`KEY_SECTIONS`: sections of `[keys, what]` rows), and everything else is made from it.
 
 - **`/keys [WORD]`** (alias `/shortcuts`) prints the table, as a panel in the TUI and as plain text when piped; with a
   word only the sections whose title contains it. It runs at once, also while a request is running. `/help` lists
   it and the startup tips name it.
-- **README.** The section "Keyboard shortcuts" between `<!-- keys:begin -->` and `<!-- keys:end -->` is the table as
-  markdown (`keysMarkdown()`). `tests/test-keys-help.js` fails when the README block differs from the table;
-  `UPDATE=1 qjsm tests/test-keys-help.js` rewrites it. The table is the source, the README is never edited by hand.
+- **Manual.** In `doc/22_MANUAL.md` the section "Keyboard shortcuts" between `<!-- keys:begin -->` and `<!-- keys:end -->` is the table as
+  markdown (`keysMarkdown()`). `tests/test-keys-help.js` fails when the manual block differs from the table;
+  `UPDATE=1 qjsm tests/test-keys-help.js` rewrites it. The table is the source, the block is never edited by hand.
 - **What the table holds.** Only keys that exist in the code; a key that is added or changed in `chat-repl.js` or a
   full-screen view is changed in the table in the same change.
 - **Context menu (step 2, not built).** A floating box over the transcript like tmux's pane menu: items with their

@@ -109,9 +109,10 @@ of "Open right now", mark the one in progress, and say what is postponed. Update
 - After a change under `lib/` or `repl.js` that a running session should get: run `cmake -S . -B build/$(gcc -dumpmachine) && cmake --install build/$(gcc -dumpmachine)`
   here (`CMakeLists.txt`: installs `repl.js`, `ctl.js` and `lib/` with the qjs-lws import prefix stripped; finds qjs-lws, else clones and builds it, `BUILD_QJS_LWS`), then `/restart` the session. A
   running session keeps the code it started with.
-- Keyboard table: a new or changed key goes in `lib/tui/keys-help.js` (`KEY_SECTIONS`); the README block is made from
-  it (`UPDATE=1 qjsm tests/test-keys-help.js`). A new slash command also goes in `HELP_TEXT`, `HELP_SECTIONS` and the
-  README (`doc/17_ARCHITECTURE.md`, "how to add a command").
+- Keyboard table: a new or changed key goes in `lib/tui/keys-help.js` (`KEY_SECTIONS`); the block in `doc/22_MANUAL.md` is made from
+  it (`UPDATE=1 qjsm tests/test-keys-help.js`). A new slash command also goes in `HELP_TEXT`, `HELP_SECTIONS` and
+  `doc/22_MANUAL.md`; `README.md` stays a short introduction, install notes and index
+  (`doc/17_ARCHITECTURE.md`, "how to add a command").
 - Keep answers short. The language rule of the global `CLAUDE.md` stays (reply in the language of the prompt).
 - Prompts: append every prompt that carries a requirement or decision (not "continue" or one-word answers) to
   `PROMPTS.md` in this directory, newest last, at the start of the turn. Header `## YYYY-MM-DD HH:MM - <dev>`, then

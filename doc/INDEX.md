@@ -1,6 +1,6 @@
 # doc/
 
-Design, plans, measurements and reference. The user manual is [README.md](../README.md), open work is
+Design, plans, measurements and reference. Introduction and installation: [README.md](../README.md); open work:
 [TODO.md](../TODO.md).
 
 ## Start here
@@ -8,6 +8,7 @@ Design, plans, measurements and reference. The user manual is [README.md](../REA
 | Document | What |
 |---|---|
 | [17_ARCHITECTURE.md](17_ARCHITECTURE.md) | developer primer: overview, source map, wiring, gotchas, tests |
+| [22_MANUAL.md](22_MANUAL.md) | user manual: every feature, option, command and key |
 | [18_PLAN.md](18_PLAN.md) | the open work as coarse tasks with steps and order |
 | [runtime-environment.md](runtime-environment.md) | what qjsm and qjs-modules give a phalanx or qjs-* script |
 | [project-brief.md](project-brief.md) | `/brief`: what it collects and how a local model condenses it |
