@@ -2740,3 +2740,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:53 - roman
 
 > the /agent command will also have a monitor=on|off option... when on, the agent will receive the replies (optional), tool-calls and results (optional) of main-model
+
+## 2026-12-28 17:57 - roman
+
+> we should have color diff highlighting for this [Image #55] in a " agent-1 → planner · #157 " pane

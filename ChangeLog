@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/block-ink.js (blockPainter): Colour a git diff that stands
+	in a planner block without a fence, as a task report sends it.
+	* tests/test-planner-block.js: The same.
+
 	* lib/planner/agent-options.js (OPTIONS): monitor=, monitor-replies= and
 	monitor-tools=, new: a planner is sent every turn of the main model.
 	* lib/planner/review-report.js (turnReport), session.js (observe),
