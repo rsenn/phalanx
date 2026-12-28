@@ -67,6 +67,8 @@ check('unwrapped', unwrapArgs(wrapped).args, { command: 'ls' });
 check('unwrapped object', unwrapArgs({ name: 'grep', args: { arguments: { pattern: 'a' } } }).args, { pattern: 'a' });
 check('other name kept', unwrapArgs({ name: 'grep', args: wrapped.args }).args, wrapped.args);
 check('plain kept', unwrapArgs({ name: 'run_command', args: { command: 'ls' } }).args, { command: 'ls' });
+check('insert_above takes new_string as text', unwrapArgs({ name: 'insert_above', args: { path: 'a', anchor: 'b', new_string: 'c' } }).args, { path: 'a', anchor: 'b', text: 'c' });
+check('edit_file keeps new_string', unwrapArgs({ name: 'edit_file', args: { new_string: 'c' } }).args, { new_string: 'c' });
 check('not JSON kept', unwrapArgs({ name: 'a', args: { arguments: 'x' } }).args, { arguments: 'x' });
 check(
   'wrapped in a text call',

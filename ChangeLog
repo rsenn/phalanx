@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/clients/text-tool-calls.js (unwrapArgs): insert_above takes
+	new_string where a model sent it instead of text.
+	* tests/test-text-tool-calls.js: Test it.
+
 	* lib/commands/view.js (reopenPane), lib/boot/repl.js,
 	lib/session/persist.js, lib/session/session-cache.js,
 	lib/boot/session.js: The side pane view that was open is opened again

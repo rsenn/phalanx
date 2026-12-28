@@ -2608,3 +2608,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:10 - Roman Senn
 
 > reopen the last pane view after restart too
+
+## 2026-12-28 10:13 - gniltag
+
+> fix this "error: anchor (text of the line to insert above) and text are required" error [Image #17]
+
+## 2026-12-28 10:13 - gniltag
+
+> install, restart phalanxd, commit and push
