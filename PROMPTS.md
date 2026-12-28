@@ -2508,3 +2508,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:55 - Roman Senn
 
 > [Image: transcript] also in lines like these "Recovered the Grail in 4.0s - deepseek-v4.1-flash → custom/DeepSeek-V4.1-Flash, 8.0k+82 tok, 6.4k cached, 4.0s" , the model strength color should be used for the model name
+
+## 2026-12-28 08:07 - Roman Senn
+
+> in the status sidepane reserve a line for "headers  after 9.3s....."  [Image #4]   if that line isn't show, print an empty line... it should be made so that the content below in the pane doesn't jump up and down when headers appears/disappears
