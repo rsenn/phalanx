@@ -60,8 +60,9 @@ name (`nvidia/poolside/laguna-xs-2.1`) is never split.
 ## Comma lists
 
 `/model a,b,c`, `pin`, `skip`, `unskip`, `when` and `explore` take several names, split at commas (`listItems`:
-spaces around an item and quotes are dropped). Each item is read as it would be alone. One bad item refuses the whole
-list and is named, so a typo is not hidden by the items that match. A pin is stored as the comma string and a model
+spaces around an item and quotes are dropped). Each item is read as it would be alone. In `/model a,b,c`, `pin` and
+`skip` one bad item refuses the whole list and is named, so a typo is not hidden by the items that match. `unskip`,
+`when` and `explore` act on what matches. Spaces around a comma are allowed. A pin is stored as the comma string and a model
 matches it when it matches any item. Roles and `/standby`, `/fallback`, `/delegate` take one model.
 
 Completion works on the item after the last comma. Gateway ids are bare, so `provider/model` candidates are offered

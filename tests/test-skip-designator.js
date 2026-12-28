@@ -54,4 +54,6 @@ check('list: all items', skipList(['qwen-r', 'gpt-*'], opts).hit.sort().join() =
 check('list: a dead item is named', skipList(['qwen-r', 'nope'], opts).error?.includes('nope'));
 check('list: kept by one, taken by another', skipList(['kilo/*', 'qwen-s'], opts).kept.length === 0);
 
+check('unskip: an expired item does not stop the rest', skipList(['qwen-r', 'nope'], { ...opts, every: false }).hit.join() === 'qwen-r');
+
 console.log('test-skip-designator: ok');

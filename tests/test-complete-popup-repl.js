@@ -3,6 +3,8 @@
 import { open } from 'std';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
+import { completeArgs } from '../lib/tui/complete-args.js';
+import { runtime } from '../lib/session/runtime.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-complete-popup-repl: ${what}`);
@@ -43,5 +45,22 @@ repl.handleKey('\t');
 check('several: the box', repl.compOpen && repl.cmd === '/model lm');
 repl.handleKey('\r');
 check(`taken from the box (${repl.cmd})`, repl.cmd === '/model kilo/glm ');
+
+/* /model lists through the real Tab path, spaces around the comma included */
+runtime.gatewayRef = null;
+runtime.modelNamesCache = ['lightning', 'ultra'];
+runtime.availability = { byModel: new Map([['ultra', { platforms: ['kilo'] }]]) };
+repl.argCompleter = completeArgs;
+for(const [text, want] of [
+  ['/model pin lightning ,ul', '/model pin lightning ,ultra '],
+  ['/model pin lightning, ul', '/model pin lightning, ultra '],
+  ['/model skip lightning ,kilo/u', '/model skip lightning ,kilo/ultra '],
+  ['/model lightning ,ul', '/model lightning ,ultra '],
+  ['/model lightning, ul', '/model lightning, ultra '],
+]) {
+  type(text);
+  repl.handleKey('\t');
+  check(`${text} -> ${repl.cmd}`, repl.cmd === want);
+}
 
 console.log('test-complete-popup-repl: ok');

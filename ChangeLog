@@ -9,10 +9,12 @@
 	hold ':' and PROVIDER/MODEL. A quoted pin mask loses its quotes.
 	* lib/tui/complete-args.js (completeArgs): Complete the item after a
 	comma, and PROVIDER/MODEL once a '/' is typed.
+	* lib/commands/model-skip.js (modelSkip): 'skip a, b' took only 'a'.
 	* lib/commands/help-text.js, lib/commands/help-detail.js, README.md,
 	doc/15_DESIGNATORS.md, doc/17_ARCHITECTURE.md: Say so.
 	* tests/test-model-pin.js, tests/test-skip-designator.js,
-	tests/test-help-complete.js: Check the lists.
+	tests/test-help-complete.js, tests/test-complete-popup-repl.js: Check
+	the lists.
 
 	* lib/planner/block.js, lib/planner/block-ink.js: The block is a box
 	bordered in the agent's colour, its title on that colour, black inside

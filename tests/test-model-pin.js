@@ -7,6 +7,7 @@ import { baseName, matchesMask, failoverAllowed, mayFailover } from '../lib/fail
 import { pickSettings, applySettings } from '../lib/session/session-cache.js';
 import { runtime } from '../lib/session/runtime.js';
 import { modelPin } from '../lib/commands/model-pin.js';
+import { formatModelWhenDoesItComeBack } from '../lib/gateway/command-views.js';
 import { cmdModel } from '../lib/commands/model.js';
 import { modelScope } from '../lib/gateway/state.js';
 
@@ -113,5 +114,9 @@ runtime.gatewayRef = null;
 runtime.tui = null;
 await cmdModel('/model kilo/lightning, ultra, x:free', { listModels: async () => ['lightning', 'ultra', 'x:free'].map(name => ({ name, available: true })) });
 check(`model list set (${modelScope.names})`, modelScope.names.join() === 'lightning,ultra,x:free');
+
+/* /model when a,b: any item */
+const back = formatModelWhenDoesItComeBack({ at: Date.now(), byModel: new Map(['lightning', 'ultra', 'other'].map(n => [n, { blocked: true, permanent: true, kinds: [], until: null }])) }, 'light, ultra');
+check('when list', back.includes('lightning') && back.includes('ultra') && !back.includes('other'));
 
 console.log('test-model-pin: ok');
