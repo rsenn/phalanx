@@ -2866,3 +2866,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 23:08 - Roman Senn
 
 > make the tool tools/extract-js.js working again..
+
+## 2026-12-28 23:28 - Roman Senn
+
+> can you fix this: [Image #1: TypeError "paths[0]" must be of type string, got function, in applyDestMap, from extract-js.js chat-bridge.js and --tui]

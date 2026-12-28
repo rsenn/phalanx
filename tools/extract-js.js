@@ -2191,17 +2191,19 @@ for(let round = 0; round < MAX_BIAS_ROUNDS; round++) {
 }
 
 /* pinned destinations: ground truth, applied after every other pass */
+/* no prototype: a function named toString or constructor has no entry */
 function readDestMap() {
-  if(noDestMap) return {};
+  const map = Object.create(null);
+  if(noDestMap) return map;
   const f = destMapFile ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "dest-map.json");
   if(!fs.existsSync(f)) {
     if(destMapFile) {
       console.error(`dest-map: not found: ${f}`);
       process.exit(1);
     }
-    return {};
+    return map;
   }
-  return JSON.parse(fs.readFileSync(f, "utf8"));
+  return Object.assign(map, JSON.parse(fs.readFileSync(f, "utf8")));
 }
 const destMapPreview = readDestMap();
 

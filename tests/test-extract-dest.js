@@ -37,6 +37,10 @@ function modelGlobish(pattern) {
   for(const c of pattern) out.push(c);
   return out.join('');
 }
+function toString(value) {
+  const text = String(value);
+  return '<' + text + '>';
+}
 ctl.onPing = payload => {
   const text = String(payload);
   const line = 'ping: ' + text;
@@ -51,6 +55,7 @@ const by = n => items.find(i => i.name === n);
 
 check('pinned item goes to the mapped file', /match/.test(by('isGlobby')?.destination?.destFile ?? ''));
 check('a second pinned item goes to its mapped file too', /match/.test(by('modelGlobish')?.destination?.destFile ?? ''));
+check('a function named like an Object method is not pinned', by('toString') && !by('toString').destination?.pinned);
 check('a member assignment is not listed', !by('onPing'));
 check('free items come before items with local deps', items.findIndex(i => i.name === 'isGlobby') < items.findIndex(i => i.name === 'bump') || !by('bump'));
 

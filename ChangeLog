@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js (readDestMap): a function named toString or
+	constructor no longer crashes the tool; it has no pinned destination.
+	* tests/test-extract-dest.js: test it.
+
 	* tools/extract-js.js, tools/lib/parse.js, tools/INDEX.md: the tools
 	that parse JS run with qjsm again, besides bun.
 	* tests/test-extract-dest.js, tests/test-move-function.js: run them
