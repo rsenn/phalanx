@@ -1,5 +1,5 @@
 /* test-scenarios.js: the scenario checks, with a scripted client */
-import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs, BENCH_USAGE } from '../lib/project/scenarios.js';
+import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs, BENCH_USAGE, sweepModels } from '../lib/project/scenarios.js';
 import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.js';
 import { stripAnsi } from 'terminal';
 import { logOf, checkTriage, checkPick, checkRepair, checkMessage, checkReview, commitDiff } from '../lib/project/scenario-jobs.js';
@@ -127,9 +127,17 @@ check('all', parseBenchArgs(['all']).names.join() === Object.keys(SCENARIOS).joi
 /* the handoff: every case in the table, only failures with their exchange */
 const run = (id, pass, out) => ({ name: 'repair', id, pass, note: pass ? '' : 'wrong: path', sent: [{ role: 'user', content: 'ask ' + id + ' ```x```' }], out });
 const md = handoffText({ opt: parseBenchArgs(['--handoff', 'h.md', 'repair']).opt, runs: [run('good', true, 'fine'), run('bad', false, 'B'.repeat(9000)), run('bad', true, 'x')] });
-check('handoff table', md.includes('| repair | good | 1/1 |  |') && md.includes('| repair | bad | 1/2 | wrong: path |'));
-check('handoff failures only', md.includes('## repair bad: wrong: path') && !md.includes('## repair good'));
+check('handoff table', md.includes('| lfm3 | repair | good | 1/1 |  |') && md.includes('| lfm3 | repair | bad | 1/2 | wrong: path |'));
+check('handoff failures only', md.includes('## repair bad lfm3: wrong: path') && !md.includes('## repair good'));
 check('handoff clips and fences', md.includes('characters left out') && md.includes('````\n[user]\nask bad ```x```\n````') && md.length < 4000);
+
+/* a sweep: by mask and by size, smallest first, cloud models left out */
+const list = 'NAME ID SIZE MODIFIED\nqwen3:4b a 2.5 GB 1 day ago\nlfm3:latest b 1.1 GB 1 day ago\nbig:9b c 6.6 GB 1 day ago\nx:cloud d - 1 day ago\ntiny:latest e 300 MB 1 day ago';
+const swept = (masks, max) => sweepModels(list, masks, max).map(m => m.name).join();
+check('sweep by size', swept('', 4) === 'tiny:latest,lfm3:latest,qwen3:4b');
+check('sweep by mask', swept('lfm3,q*') === 'lfm3:latest,qwen3:4b');
+check('sweep by both', swept('*:latest', 1) === 'tiny:latest' && swept('nope') === '');
+check('--max-size 4GB', parseBenchArgs(['--max-size', '4GB', 'log']).opt['max-size'] === 4);
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

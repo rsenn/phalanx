@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenarios.js (sweepModels), tools/scenario-bench.js,
+	lib/project/scenario-handoff.js: New options --models and --max-size sweep
+	the local ollama models.
+
 	* lib/project/scenario-handoff.js: New, a run as one markdown report.
 	* tools/scenario-bench.js, lib/project/scenarios.js: New option
 	--handoff FILE writes only that report.

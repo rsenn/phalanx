@@ -2681,3 +2681,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > could we use one of the tools in tools/ to condense scenario-bench/ into a handoff we can paste into deepseek web chat?
 > well, or simpler: let tools/scenario-bench.js have an output mode, where output file is 1 .md which is a handoff
+
+## 2026-12-28 13:45 - roman
+
+> tools/scenario-bench.js should also be able to sweep all local ollama models  according to a mask or a size filter (e.g. < 4GB)

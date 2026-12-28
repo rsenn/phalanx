@@ -33,3 +33,7 @@ Decisions:
 `--handoff FILE` writes one markdown file instead of the files in `--out`, to paste into a web chat: the
 setup and the question, a result table (passed runs per case), then for each failing case its first failing
 exchange, clipped. The home directory is written as `~`.
+
+`--models MASK,...` and `--max-size GB` sweep the local models of `ollama list`, smallest first, one after
+the other (`ollama stop` between them). Sizes are the GB ollama shows; cloud models have none and are left
+out. Result rows and the handoff name the model; the files in `--out` get it as a prefix.
