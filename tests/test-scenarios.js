@@ -1,5 +1,5 @@
 /* test-scenarios.js: the scenario checks, with a scripted client */
-import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed } from '../lib/project/scenarios.js';
+import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
 const check = (what, ok) => {
@@ -47,6 +47,19 @@ check('line refs', JSON.stringify(lineRefs('tests/test-scenarios.js:1 nope.js:3'
 const c = cases('recon')[4];
 const r = await SCENARIOS.recon(fake(call('grep', { pattern: 'placement', path: 'lib' }), { content: 'placement in lib/project/model-score.js:1' }), c, {});
 check(`recon passes: ${r.note}`, r.pass);
+
+/* command line */
+const p = parseBenchArgs(['-v', '--model', 'm', '--repeat', '3', '--think', 'shell']);
+check('options', p.opt.verbose && p.opt.think && p.opt.model === 'm' && p.opt.repeat === 3 && p.names.join() === 'shell');
+for(const bad of [['--nope'], ['--verbose', 'nope'], ['--repeat', 'x'], ['--model'], ['--think', '--toString', '1']]) {
+  let threw = false;
+  try {
+    parseBenchArgs(bad);
+  } catch {
+    threw = true;
+  }
+  check(`refused ${bad.join(' ')}`, threw);
+}
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

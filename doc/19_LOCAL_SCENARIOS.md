@@ -1,7 +1,9 @@
 # What a small local model can do: scenarios
 
 `qjsm tools/scenario-bench.js [--model lfm3] recon|shell|edit` runs the cases of `tools/scenarios/<name>.json`.
-Every check is mechanical. The planner (`bridge:*`) is simulated: its queries are written into the case files.
+Every check is mechanical.
+`--verbose` prints each request and reply as raw JSON; `--out` always keeps them as `*.jsonl`. `--help` lists the
+options. The planner (`bridge:*`) is simulated: its queries are written into the case files.
 
 | Scenario | The model gets | It returns | Checked |
 |---|---|---|---|

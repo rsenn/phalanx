@@ -2648,3 +2648,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:05 - roman
 
 > we have tools already to test local models in tools/ ... i would want to test several scenarios... using lfm3 for reconnaissance... a bridge:* model (simulated) queries in prose and lfm3 does the tool calls and delivers back a crafted handoff.... then one scenario where we test whether a model can write shell scripts....
+
+## 2026-12-28 13:12 - roman
+
+> let  tools/scenario-bench.js have some more options... and --verbose where it outputs what it is communicating to the model and what it gets back (raw data display)

@@ -2,29 +2,38 @@
  *
  *   qjsm tools/scenario-bench.js [options] recon|shell|edit...
  *
- *   --model NAME   ollama model (default lfm3)
- *   --root DIR     project of recon (default: .)
- *   --repeat N     runs of each case (default 1)
- *   --out DIR      outputs and results.md (default: ./scenario-bench)
+ * --help lists the options, --verbose shows the raw exchange.
  */
 import { loadFile, open, exit } from 'std';
 import { mkdir, realpath } from 'quickjs:os';
-import { SCENARIOS } from '../lib/project/scenarios.js';
+import { SCENARIOS, BENCH_USAGE, parseBenchArgs } from '../lib/project/scenarios.js';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
 
-const args = scriptArgs.slice(1);
-const opt = { model: 'lfm3', root: '.', repeat: '1', out: 'scenario-bench' };
-const names = [];
-for(let i = 0; i < args.length; i++) {
-  if(args[i].startsWith('--')) opt[args[i].slice(2)] = args[++i];
-  else names.push(args[i]);
-}
-if(!names.length || names.some(n => !SCENARIOS[n])) {
-  console.log(`usage: scenario-bench.js [options] ${Object.keys(SCENARIOS).join('|')}...`);
+let opt, names;
+try {
+  ({ opt, names } = parseBenchArgs(scriptArgs.slice(1)));
+} catch(e) {
+  console.log(`${e.message}\n\n${BENCH_USAGE}`);
   exit(1);
+}
+if(opt.help || (!names.length && !opt.list)) {
+  console.log(BENCH_USAGE);
+  exit(opt.help ? 0 : 1);
 }
 
 const dir = scriptArgs[0].replace(/[^/]*$/, '') || './';
+const only = opt.case.split(',').filter(Boolean);
+const casesOf = name => JSON.parse(loadFile(`${dir}scenarios/${name}.json`)).filter(c => !only.length || only.includes(c.id));
+
+if(opt.list) {
+  for(const name of names.length ? names : Object.keys(SCENARIOS)) for(const c of casesOf(name)) console.log(`${name}  ${c.id}  ${(c.question ?? c.task ?? c.prose).split('\n')[0]}`);
+  exit(0);
+}
+if(!names.some(n => casesOf(n).length)) {
+  console.log(`no case ${opt.case}; see --list`);
+  exit(1);
+}
+
 const save = (path, text) => {
   const f = open(path, 'w');
   f.puts(text);
@@ -32,22 +41,33 @@ const save = (path, text) => {
 };
 mkdir(opt.out, 0o755);
 const out = realpath(opt.out)[0];
-const client = new OllamaClient({ model: opt.model, think: false, numCtx: 16384, temperature: 0, timeoutSecs: 900 });
+const client = new OllamaClient({ host: opt.host, port: opt.port, model: opt.model, think: opt.think, numCtx: opt['num-ctx'], temperature: opt.temperature, timeoutSecs: opt.timeout });
 const rows = ['| scenario | case | pass | sec | note |', '|---|---|---|---|---|'];
 
+/* the exchange of the case that runs, one JSON object per line */
+let raw = [];
+client.onRaw = (kind, data) => {
+  raw.push(JSON.stringify({ [kind]: data }));
+  if(opt.verbose) console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${JSON.stringify(data, null, 2)}`);
+};
+
 for(const name of names) {
-  for(const c of JSON.parse(loadFile(`${dir}scenarios/${name}.json`))) {
-    for(let n = 1; n <= +opt.repeat; n++) {
+  for(const c of casesOf(name)) {
+    for(let n = 1; n <= opt.repeat; n++) {
+      raw = [];
+      if(opt.verbose) console.log(`\n=== ${name} ${c.id} run ${n} ===`);
       const t = Date.now();
       let r;
       try {
-        r = await SCENARIOS[name](client, c, { root: opt.root, work: `${out}/work` });
+        r = await SCENARIOS[name](client, c, { root: opt.root, rounds: opt.rounds, work: `${out}/work` });
       } catch(e) {
         r = { pass: false, note: `error: ${e.message}`, out: '' };
       }
       rows.push(`| ${name} | ${c.id} | ${r.pass ? 'yes' : 'NO'} | ${Math.round((Date.now() - t) / 1000)} | ${r.note} |`);
+      if(opt.verbose) console.log(`--- result\n${r.out}`);
       console.log(rows.at(-1));
       save(`${out}/${name}-${c.id}-${n}.txt`, r.out);
+      save(`${out}/${name}-${c.id}-${n}.jsonl`, `${raw.join('\n')}\n`);
       save(`${out}/results.md`, `${rows.join('\n')}\n`);
     }
   }

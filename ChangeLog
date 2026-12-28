@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/scenario-bench.js, lib/project/scenarios.js (parseBenchArgs):
+	New options: --verbose (raw requests and replies), --case, --list,
+	--think, --temperature, --num-ctx, --rounds, --timeout, --host, --port,
+	--help. Each run keeps its raw exchange as *.jsonl.
+	* lib/clients/ollama-client.js (OllamaClient#onRaw): New.
+	* tests/test-scenarios.js: Test the command line.
+
 	* lib/project/scenarios.js, tools/scenario-bench.js,
 	tools/scenarios/*.json: New. Test whether a small local model can do
 	reconnaissance, write a shell script, or turn prose into edit calls
