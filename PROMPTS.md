@@ -2439,3 +2439,16 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 03:36 - Roman Senn
 
 > look at the ~/.cache/phalanx/sessions/qjs-sound/  session and propose me possible improvements
+
+## 2026-12-28 03:45 - Roman Senn
+
+> [Image #31] [Image #32] this "I could not read your last reply" needs to be fixed
+
+## 2026-12-28 03:52 - Roman Senn
+
+> we need to prevent these from happening: ⚠ agent-3: stopped after 1 replies: planner: OpenAI HTTP 503: nothing answers on the browser's debugging port (nothing answers on the browser's debugging port (the connection is closed))
+> ⚠ agent-4: stopped after 0 replies: planner: OpenAI HTTP 401: chat.mistral.ai wants a login ([redacted URL])
+
+## 2026-12-28 03:55 - Roman Senn
+
+> a /say command with  a @<filename> reference would send that file upfront

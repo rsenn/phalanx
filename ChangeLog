@@ -1,5 +1,16 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/goal-files.js (goalFiles): New, a planner goal that
+	names @FILE sends the file with it.
+	* lib/planner/run.js (run), lib/planner/session.js (run, send),
+	README.md, lib/commands/help-detail.js: Its use and help.
+	* tests/test-planner-session.js: The named file.
+
+	* lib/planner/session.js (retryPause): New, a planner that lost its
+	browser tab is asked again, one behind a login page is waited for.
+	* tests/test-planner-session.js: Both, and a typed prompt is not sent
+	twice.
+
 	* BUGS: planner-dot-prefix-matches-nothing.
 
 	* BUGS: gateway-cuts-tool-results, planner-blind-to-submodules,

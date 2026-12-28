@@ -1245,6 +1245,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
+- a goal that names `@FILE` sends the file along, whole (not a secret or never-sent one)
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
   planner; after `/planner` it stays open too, so a second goal goes on in the same chat.
   `chat="TITLE"` or `chat=URL` takes over a web chat you made (by title it has to be open in the bridge's Chrome).

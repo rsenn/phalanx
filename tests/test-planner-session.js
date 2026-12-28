@@ -1,4 +1,5 @@
 /* test-planner-session.js: the planner loop with a scripted planner and worker. */
+import { goalFiles } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
@@ -134,6 +135,31 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('garbage cap', (await t.session.run('g')).turns, 4);
   const u = setup([new Error('login_required')]);
   eq('broken', (await u.session.run('g')).summary, 'planner: login_required');
+}
+
+{
+  const read = p => ({ 'task.txt': 'do the thing\n', 'key.txt': 'PRIVATE-WORDS' })[p] ?? null,
+    named = goalFiles('run @task.txt, not @key.txt or a@b.c', read, p => p === 'key.txt');
+  eq('named goal', named.goal, 'run task.txt, not @key.txt or a@b.c');
+  eq('named files', named.files, '## task.txt\n```\ndo the thing\n```');
+
+  const s = setup(['```json\n{"done": "ok"}\n```']);
+  await s.session.run(named.goal, { files: named.files });
+  has('named file is sent up front', s.sent[0], 'do the thing');
+}
+
+{
+  const lost = new Error("OpenAI HTTP 503: nothing answers on the browser's debugging port (the connection is closed)"),
+    login = new Error('OpenAI HTTP 401: chat.mistral.ai wants a login (https://auth/login)'),
+    done = '```json\n{"done": "ok"}\n```';
+  const s = setup([lost, login, login, login, done]);
+  await s.session.run('goal');
+  eq('lost tab and login page are waited for', s.sent.length, 5);
+
+  const typed = Object.assign(new Error(lost.message), { body: '{"error":{"prompt_sent":true}}' }),
+    t = setup([typed, done]);
+  await t.session.run('goal');
+  eq('a typed prompt is not sent again', t.sent.length, 1);
 }
 {
   /* a correction: the planner stops the worker mid-run */
