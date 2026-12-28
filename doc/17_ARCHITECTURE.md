@@ -267,7 +267,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/usage-baseline.js` | `baseline`, `baselineText`, `errorClass`: the numbers of usage.jsonl (turns, failure runs, per platform); run by `usage-baseline.js`. |
 | `lib/agent/harness-error.js` | `isHarnessError`: an error of our own code, not rated against a model, classed apart by the baseline. |
 | `lib/gateway/cdp-token.js` | `dashboardTokenFromBrowser`: reads the dashboard session token over Chrome DevTools Protocol. |
-| `lib/gateway/bridge-process.js` | `startBridge` (finds or starts the one shared bridge), `pickModel`: `--provider bridge`. |
+| `lib/gateway/bridge-process.js` | `startBridge` (finds or starts the one shared bridge), `bridgeInfo` (PID, port, uptime for `/status`; starts none), `pickModel`: `--provider bridge`. |
 | `lib/tui/net-activity.js` | `NetActivity`: in-flight HTTP requests with phases (feeds the net pane). |
 | `lib/project/resources.js` | `ownSockets`, `processInfo`, `PORT_NAMES`: this process's sockets: `LWSContext.sockets()` with the portable node:net counters `bytesRead`, `bytesWritten`, `writableLength` (decided 2026-12-09, asked by qjs-lws: they work on Bun too; `tcpInfo` is Linux-only and optional, it adds state and rtt) (state, bytes sent/received, rtt, buffered); `toEntry`. |
 

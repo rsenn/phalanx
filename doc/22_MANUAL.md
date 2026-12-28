@@ -1315,7 +1315,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/run <command>` - run a shell command yourself, immediately - no model
   round trip, no approval prompt (that's only for the model's own `RUN:`
   requests - see above)
-- `/status` - model/connection/session info
+- `/status` - model/connection/session info, and the shared chat-bridge: PID, port, uptime
 - `/model [NAME|list]` - show the model in use; `NAME` switches to another installed model (`ollama list`; never pulls one) and keeps the conversation, the prompt and `phalanx-ctl list` follow; `list` shows the installed ones. Also works over `--listen`.
 - `/model pin [MASK]` - automatic switches (skip, standby, takeover, failover) go only to matching models, even
   with `--no-failover`: without `MASK` the model in use under any provider, else a name, a glob (`qwen*`) or a comma list of them (`skip`, `unskip`, `when` and

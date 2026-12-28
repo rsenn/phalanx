@@ -1,5 +1,5 @@
 /* test-bridge-command.js: which chat-bridge a repl starts, and its restarts. */
-import { bridgeCommand, startBridge, usableBridge } from '../lib/gateway/bridge-process.js';
+import { bridgeCommand, bridgeInfo, startBridge, usableBridge } from '../lib/gateway/bridge-process.js';
 import { setSink } from '../lib/events.js';
 import { exit, getenv, loadFile, open, setenv, unsetenv } from 'std';
 import { exec, getpid, kill, setTimeout, waitpid, WNOHANG } from 'os';
@@ -64,6 +64,8 @@ const first = b.pid,
 const c = await startBridge(opts);
 eq('the second phalanx uses the first one', [c.pid, c.url, starts().length], [first, b.url, 1]);
 c.stop();
+const [info, ...more] = bridgeInfo();
+eq('its pid, port and uptime', [info?.pid, info?.port, /^\d+:\d\d$/.test(info?.uptime), more.length], [first, +port, true, 0]);
 eq('stop leaves the bridge running', alive(first), true);
 
 kill(first, 9);

@@ -1,5 +1,13 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdStatus): show the PID, port and uptime
+	of the shared chat-bridge.
+	* lib/gateway/bridge-process.js (bridgeInfo): New.
+	* lib/commands/help-text.js, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: say so.
+	* tests/test-bridge-command.js, tests/test-status-pid-socket.js:
+	check it.
+
 	* lib/config.js (SETTINGS): a new setting, dialogs.
 	* lib/commands/dialogs.js (runForm), lib/planner/command.js
 	(cmdAgent): /config set dialogs false opens no form or dialog; a ?

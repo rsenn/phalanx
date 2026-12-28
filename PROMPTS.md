@@ -2842,3 +2842,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 20:33 - Roman Senn
 
 > instead of a dialog you will see a pane with the help-text of the command and you will have tab completion for every positional and every option argument
+
+## 2026-12-28 20:40 - Roman Senn
+
+> the "/status" command should show info about the bridge, PID and port and uptime
