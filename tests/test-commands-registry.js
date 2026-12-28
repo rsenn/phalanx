@@ -18,6 +18,7 @@ check('contextTools before contextArg', at('contextTools') < at('contextArg'));
 check('contextAll after contextArg, excluded there', at('contextAll') > at('contextArg'));
 check('/usage history [DAYS] sums up earlier sessions', pick('/usage history') === 'usageHistory' && pick('/usage history 30') === 'usageHistory');
 check('/usage stays usage', pick('/usage') === 'usage' && pick('/usage week') === 'usage');
+check('/say, bare too', pick('/say') === 'say' && pick('/say agent-1 go') === 'say');
 check('/model x', pick('/model x') === 'model' && pick('-m x') === 'model');
 check('/context all', pick('/context all') === 'contextAll');
 check('/context foo', pick('/context foo') === 'contextArg');

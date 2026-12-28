@@ -79,6 +79,12 @@ check('a prefix match wins over a match inside', matchArgs(['glm', 'kilo/glm'], 
 for(const n of names) check(`/${n} offers no --option`, !(completeArgs(`/${n}`, [], '') ?? []).some(w => w.startsWith('--')));
 check('usage lines take name=value', !HELP_TEXT.split('\n').some(l => l.startsWith('/') && /\[--|\s--[a-z]+[ =]/.test(l.split(' - ')[0])));
 
+/* /say: listed, explained, and completes the open agents */
+check('/say has help', commandNames().includes('say') && helpFor('say').text.includes('/agent say ID GOAL'));
+runtime.planners = new Map([['agent-1', {}]]);
+check('/say ID', completeArgs('/say', [], '').join() === 'agent-1');
+runtime.planners = undefined;
+
 /* model lists: the item after a comma completes, provider/model once a / is typed */
 runtime.gatewayRef = null;
 runtime.modelNamesCache = ['nemotron-lightning', 'nemotron-ultra'];

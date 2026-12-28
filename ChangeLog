@@ -1,5 +1,13 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js: The command list has /say.
+	* lib/commands/index.js: Bare /say prints its usage instead of 'unknown
+	command'.
+	* lib/commands/help-text.js, lib/commands/help-detail.js, README.md:
+	/say has its own line and /help say.
+	* lib/tui/complete-args.js (completeArgs): /say completes the agent ids.
+	* tests/test-commands-registry.js, tests/test-help-complete.js: Check it.
+
 	* tests/test-commands-registry.js: Expect 69 commands, /say counted.
 
 	* lib/gateway/designator.js (listItems), lib/commands/model-skip.js

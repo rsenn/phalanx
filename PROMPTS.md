@@ -2414,3 +2414,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 01:35 - Roman Senn
 
 > fix the test-commands-registry count
+
+## 2026-12-28 01:45 - Roman Senn
+
+> [Image #27] make the /say command and its /help working
