@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/doc-refs.js: New; scanDocRefs() lists the files a
+	project's docs refer to. Absolute and ~ paths are skipped under a
+	relative root.
+	* lib/project/explore.js (exploreProject): Report them as progress.
+	* tests/test-scan-doc-refs.js: New.
+	* lib/INDEX.md, doc/17_ARCHITECTURE.md: The same.
+
 	* lib/wire/wire-log.js (splitRecords, wrapCommas, aroundCut): New.
 	(linesOf, WireLog.rows): Dense JSON starts every array record on its
 	own line and wraps after commas.

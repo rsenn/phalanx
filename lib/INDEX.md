@@ -30,3 +30,4 @@ tui/session-ui.js 900, tui/tui.js 1360, tui/chat-repl.js 1908
 session/session-cache.js, session/persist.js 329, session/runtime.js
 commands/project.js 607, commands/view.js 645, commands/help-text.js
 project/project-brief.js 420, project/file-refs.js 423
+project/doc-refs.js — the files a project's docs refer to
