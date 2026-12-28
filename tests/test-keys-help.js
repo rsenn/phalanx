@@ -18,7 +18,7 @@ check('no pipe in a cell (it would break the markdown)', KEY_SECTIONS.every(([, 
 const chat = loadFile(new URL('../lib/tui/chat-repl.js', import.meta.url).pathname);
 const all = KEY_SECTIONS.flatMap(([, rows]) => rows.map(r => r[0])).join(' ');
 const NAMES = {
-  '\\x0f': 'Ctrl-O', '\\x13': 'Ctrl-S', '\\x18': 'Ctrl-X', '\\x1b[Z': 'Shift-Tab', '\\x1b\\t': 'Alt-Tab',
+  '\\x0f': 'Ctrl-O', '\\x17': 'Ctrl-W', '\\x13': 'Ctrl-S', '\\x18': 'Ctrl-X', '\\x1b[Z': 'Shift-Tab', '\\x1b\\t': 'Alt-Tab',
   '\\x1bOQ': 'F2', '\\x1b[12~': 'F2', '\\x1b[1;2Q': 'Shift-F2', '\\x1b[24~': 'Shift-F2',
   '\\x1b0': 'Alt-0', '\\x1b\\\\': 'Alt-\\', '\\x1bm': 'Alt-M',
   '\\x1b[5~': 'PgUp', '\\x1b[6~': 'PgDn', '\\x1b[5;5~': 'Ctrl-PgUp', '\\x1b[6;5~': 'Ctrl-PgDn',

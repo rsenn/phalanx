@@ -303,6 +303,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
+| `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
 | `lib/tui/paste.js` | `splitPaste`: a bracketed paste that starts with /commands (or !commands) runs them line by line (one line each, so /system is always a single line); the first other line starts the prompt, which takes all following lines and is sent last; a block of only commands leaves the last in the input line; text that starts with a non-command is one multi-line prompt (decided 2026-12-09: the base editor inserted the whole block as one line). `ChatREPL#pasteChar` applies it. |
 
@@ -1343,6 +1344,12 @@ failover standby takeover rating proxy`; levels good/info/warn/bad) go to a ring
 buffer (1000), `/events`, and — through `setSink` — to the transcript tagged
 **verbose-only**. `decorateExplore` gives explore lines emoji/colour; `setNamer`
 colours model ids by strength.
+
+**Raw view (Ctrl-W, TUI).** The transcript area shows the wire instead: request and status lines with their
+headers, one JSON value per line, XML, binary as hex. The three model clients record it (`lib/wire/wire-log.js`,
+a `RequestLogger`); authorization, api key, cookie and token values are never recorded. It is a capped buffer in
+memory (1 MB, a long body keeps head and tail), not the debug log. The transcript goes on being written and is
+drawn again on the way back; the input line stays. Traffic of worker threads is not in it.
 
 ### Status bar (`statusLines`)
 

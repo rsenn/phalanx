@@ -949,6 +949,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Mouse wheel` | scroll the transcript (Shift-drag selects text; /mouse off gives the terminal its selection back) |
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |
 | `Ctrl-X then M` | open the input-event popover (lower right): buttons held, last cell, modifiers and last key on top, then every key and mouse report; keys still work, the mouse does not; Esc closes, `c` clears, Ctrl-X M again closes |
+| `Ctrl-W` | raw view on or off: what went over HTTP (headers, JSON, XML, binary as hex) in place of the transcript |
 | `Ctrl-L` | clear the transcript |
 
 #### Commands with a screen of their own
@@ -1037,6 +1038,10 @@ Ctrl-O (`/verbose`) shows the raw content in colour (`lib/tui/rawcolor.js`, in
 the theme palette). The colouring only adds colour: with the escape
 sequences removed the text is exactly what was sent or received
 (`tests/test-rawcolor.js`, run by `smoke.sh`).
+
+Ctrl-W (TUI) puts the raw view in place of the transcript and back: request and status lines with their headers
+(keys, tokens and cookies redacted), one JSON value per line, XML, binary as hex. It holds the last 1 MB of the
+model clients' traffic; a long body keeps its head and tail. Scroll with PgUp/PgDn or the wheel.
 
 - **request panel**: the system prompt dim, every other message by what its
   lines are: a JSON document (keys teal, strings lime, numbers amber,

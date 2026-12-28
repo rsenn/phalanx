@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js: New; records HTTP headers and bodies of the
+	model clients, secrets redacted.
+	* lib/tui/tui.js (setRaw, rawChanged), chat-repl.js, keys-help.js,
+	lib/boot/repl.js: Ctrl-W shows the raw view in place of the transcript.
+	* lib/clients/openai-client.js, ollama-client.js, gemini-client.js:
+	Log through WireLogger, error bodies too.
+	* tests/test-wire-log.js: New.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: The same.
+
 	* lib/tui/complete-args.js (completeArgs): /agent monitor ID completes
 	monitor-replies= and monitor-tools= values and offers each word once.
 	* tests/test-help-complete.js: /agent monitor help and completion.

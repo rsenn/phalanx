@@ -44,13 +44,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] (next, paused 2026-12-28 for /agent monitor completion) TUI raw view, Ctrl-W toggles it against the usual
-  "monitor" view, the input line stays. Shows the wire: HTTP request/response headers (authorization, api key and
-  cookie redacted), (ND)JSON bodies, XML, binary as hex. Plan, nothing written yet:
-  `lib/wire/wire-log.js` (capped line buffer; a `RequestLogger` subclass used by the three clients in
-  `lib/clients/`, error bodies logged too); `lib/tui/tui.js` draws the transcript rows from that buffer while raw
-  (writes still go to the history, unpainted); key in `chat-repl.js`, `keys-help.js`, `doc/22_MANUAL.md`;
-  record the decision in `doc/17_ARCHITECTURE.md` first; test.
 - [ ] (in progress, fix asked of the `qjs-lws-2` session) `USER ... TX n bytes` traces on the TUI from the control socket's
   `Bun.listen`. After it is installed: run a `Bun.listen` script, check no RX/TX line, `/restart` the sessions.
 - [ ] (postponed, waits for the user) resend `/brief from scratchpad/brief-agent-brief-handoff-input.md` to the `phalanx`
