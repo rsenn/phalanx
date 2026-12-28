@@ -36,9 +36,9 @@ const SLASH = [
   ["/rename", "/rename [NAME]", "rename the session"],
   [
     "/model",
-    "/model [NAME|next|list [all]|skip|unskip|health|explore|sweep|scope]",
+    "/model [NAME|next|list [all]|skip|unskip|health|likely|explore|sweep|scope]",
     "show or switch the model",
-    ["next", "list", "list all", "skip", "unskip", "health", "explore", "sweep", "scope", "scope off"],
+    ["next", "list", "list all", "skip", "unskip", "health", "likely", "explore", "sweep", "scope", "scope off"],
   ],
   ["/provider", "/provider [NAME]", "show or switch the provider", ["ollama", "gemini", "openai", "freellm", "bridge"]],
   ["/fallback", "/fallback [NAME|off]", "the fallback model for failover", ["off"]],

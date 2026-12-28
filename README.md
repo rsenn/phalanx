@@ -659,6 +659,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   really failed its probe (asked again
   after an hour and left out of the startup list), `◌` being probed, `⏸`
   limited now, `·` not probed. `/model health` shows the reason.
+- **`/model likely [N]`** draws the startup list of likely routes again (N
+  rows, default 8) and probes those not tried yet (freellmapi only).
 - **The `/model next` picker** lists every candidate, best rated first, not only
   the well rated ones; each line says what is left of the model (a limit that is on
   and when it ends, cooling, or the share of its monthly token budget left in

@@ -2427,3 +2427,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 02:30 - Roman Senn
 
 > [Image #30] "/gateway login" should detect that there is a browser with CDP open on 9223 by using ```pgrep -af remote-debugging-port```
+
+## 2026-12-28 02:50 - Roman Senn
+
+> is there a command for the "likely routes" pane
+
+## 2026-12-28 02:55 - Roman Senn
+
+> yes, add /model likely
