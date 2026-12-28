@@ -2685,3 +2685,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:45 - roman
 
 > tools/scenario-bench.js should also be able to sweep all local ollama models  according to a mask or a size filter (e.g. < 4GB)
+
+## 2026-12-28 14:15 - roman
+
+> tools/scenario-bench.js should also print timestamps

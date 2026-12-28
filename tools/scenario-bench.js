@@ -52,6 +52,8 @@ if(!names.some(n => casesOf(n).length)) {
   exit(1);
 }
 
+/* 14:05:09, local time */
+const clock = ms => new Date(ms).toTimeString().slice(0, 8);
 const save = (path, text) => {
   const f = open(path, 'w');
   f.puts(text);
@@ -62,7 +64,7 @@ const scratch = opt.handoff ? `${opt.handoff}.work` : opt.out;
 mkdir(scratch, 0o755);
 const out = realpath(scratch)[0];
 const runs = [];
-const rows = ['| model | scenario | case | pass | sec | note |', '|---|---|---|---|---|---|'];
+const rows = ['| time | model | scenario | case | pass | sec | note |', '|---|---|---|---|---|---|---|'];
 
 const mode = showMode(opt, isatty(1));
 const view = exchangeView({ color: opt.color || (isatty(1) && !getenv('NO_COLOR')), highlight: opt.color });
@@ -90,15 +92,15 @@ for(const { name: model } of models) {
       for(let n = 1; n <= opt.repeat; n++) {
         raw = [];
         sent = [];
-        if(mode !== 'none') console.log(`\n=== ${model} ${name} ${c.id} run ${n} ===`);
         const t = Date.now();
+        if(mode !== 'none') console.log(`\n=== ${clock(t)} ${model} ${name} ${c.id} run ${n} ===`);
         let r;
         try {
           r = await SCENARIOS[name](client, c, { root: opt.root, rounds: opt.rounds, work: `${out}/work` });
         } catch(e) {
           r = { pass: false, note: `error: ${e.message}`, out: '' };
         }
-        rows.push(`| ${model} | ${name} | ${c.id} | ${r.pass ? 'yes' : 'NO'} | ${Math.round((Date.now() - t) / 1000)} | ${r.note} |`);
+        rows.push(`| ${clock(t)} | ${model} | ${name} | ${c.id} | ${r.pass ? 'yes' : 'NO'} | ${Math.round((Date.now() - t) / 1000)} | ${r.note} |`);
         if(mode !== 'none') console.log(`--- result\n${r.out}`);
         passed += r.pass ? 1 : 0;
         total++;

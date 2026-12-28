@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/scenario-bench.js: Result lines and run headers show the time.
+
 	* lib/project/scenarios.js (sweepModels), tools/scenario-bench.js,
 	lib/project/scenario-handoff.js: New options --models and --max-size sweep
 	the local ollama models.

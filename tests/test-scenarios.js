@@ -139,5 +139,9 @@ check('sweep by mask', swept('lfm3,q*') === 'lfm3:latest,qwen3:4b');
 check('sweep by both', swept('*:latest', 1) === 'tiny:latest' && swept('nope') === '');
 check('--max-size 4GB', parseBenchArgs(['--max-size', '4GB', 'log']).opt['max-size'] === 4);
 
+/* a result line starts with the time of its run; port 1 loads no model */
+const row = popen(`qjsm tools/scenario-bench.js --quiet --port 1 --timeout 5 --case trailing-comma --out '${work}/cli' repair`, 'r').readAsString();
+check('result line has a time', /^\| \d\d:\d\d:\d\d \| lfm3 \| repair \|/m.test(row));
+
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');
