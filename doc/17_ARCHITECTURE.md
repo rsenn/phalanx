@@ -277,7 +277,7 @@ window still throws; the error carries thinking and token counts.
 |---|---|
 | `lib/tui/tui.js` | `Tui`: layout, history with kinds, panels, split pane, status/input rows. §15. |
 | `lib/tui/chat-repl.js` | `ChatREPL extends REPL`: line editor, queue, dialogs (`choose`, `confirm`, `ask`), pager host, shortcut keys. §15. |
-| `lib/tui/help-pane.js` | `helpRows`: the help pane under the typed line while the setting `dialogs` is off. |
+| `lib/tui/help-pane.js` | `helpRows`: the boxed help pane above the typed line while the setting `dialogs` is off. |
 | `lib/tui/prompt-queue.js` | pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
 | `lib/tui/instant-commands.js` | `INSTANT`, `isInstant`: the commands that run beside a running request. |
 | `lib/tui/pager.js` | `Pager`: full-screen scrolling view, optionally a selectable list with column filters. |
@@ -2309,8 +2309,9 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   third_party, 182 MB, took 6 s to redact), and above 500 matching lines only
   counts are sent.
 - **Setting `dialogs`** (2026-12-28): off, no form and no `choose()` dialog
-  opens. Instead the command's help is shown in a pane under the typed line
-  (`lib/tui/help-pane.js`; `/agent`, `/planner`, `/review`, `/brief`,
+  opens. Instead the command's help is shown in a boxed pane above the typed
+  line, so the line stays where the eye is and the Tab completion box stacks
+  above the pane (`lib/tui/help-pane.js`; `/agent`, `/planner`, `/review`, `/brief`,
   `/handoff`, `/config`), and `?` prints it. Tab completes every positional
   and option value of these (`complete-args.js`). A bare command runs or
   prints its usage, as without a form. Read on every use.

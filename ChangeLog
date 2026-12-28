@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/help-pane.js (helpRows), lib/tui/tui.js (drawEditor),
+	lib/tui/chat-repl.js (ChatREPL): with dialogs off the help is a boxed
+	pane above the typed line, and the completion box stacks above it.
+	* tests/test-option-dialog.js, doc/17_ARCHITECTURE.md: say so.
+	* tests/test-form-view.js: not read the user's own settings.
+
 	* lib/commands/view.js (cmdStatus): show the PID, port and uptime
 	of the shared chat-bridge.
 	* lib/gateway/bridge-process.js (bridgeInfo): New.

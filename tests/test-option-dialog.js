@@ -7,6 +7,7 @@ import { exit, getenv, setenv } from 'std';
 import { exec, getpid } from 'os';
 import { globalSettings, setSetting } from '../lib/config.js';
 import { helpRows } from '../lib/tui/help-pane.js';
+import { stringWidth } from 'terminal';
 import { completeArgs } from '../lib/tui/complete-args.js';
 import { runtime } from '../lib/session/runtime.js';
 
@@ -83,7 +84,9 @@ const quiet = io([]);
 await briefDialog(quiet); /* would throw on a choose() */
 
 const pane = helpRows('/brief ', { width: 60, rows: 8 });
-eq('help pane', [pane.length, pane[0], pane.every(l => l.startsWith('\x1b') || l.length <= 60)], [8, 'Usage', true]);
+const bare = pane.map(l => l.replace(/\x1b\[[\d;]*m/g, ''));
+eq('help pane', [bare.length, bare[0].startsWith('┌ /brief '), bare[1].startsWith('│ Usage'), bare[7].startsWith('└ Tab completes')], [8, true, true, true]);
+eq('help pane is one box', bare.every(l => stringWidth(l) === 60), true);
 eq('no pane for another command', helpRows('/mode ', { width: 60, rows: 8 }), []);
 
 const tab = line => {

@@ -3,10 +3,13 @@
  */
 import { FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
 import { stringWidth } from 'terminal';
-import { open, getenv } from 'std';
+import { open, getenv, setenv } from 'std';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
 import { exit } from 'std';
+
+/* the user's own settings (dialogs off) must not reach the forms tested */
+setenv('XDG_CONFIG_HOME', '/nonexistent');
 
 await loadWidget();
 
