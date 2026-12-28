@@ -149,6 +149,13 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
 }
 
 {
+  let stop = false;
+  const s = setup([new Error('OpenAI HTTP 401: x wants a login (y)')], { sleep: async () => (stop = true), stopped: () => stop });
+  await s.session.run('goal');
+  eq('stop during a wait sends nothing more', s.sent.length, 1);
+}
+
+{
   const lost = new Error("OpenAI HTTP 503: nothing answers on the browser's debugging port (the connection is closed)"),
     login = new Error('OpenAI HTTP 401: chat.mistral.ai wants a login (https://auth/login)'),
     done = '```json\n{"done": "ok"}\n```';

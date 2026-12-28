@@ -273,6 +273,16 @@ with a new task.
 - **[P]** `patch` anchors are checked like a task's, and the edit follows your permissions (`commit` and so on)
 - **[P]** "changes nothing" is enforced: a probe's writes are refused
 
+**A planner that cannot be reached is waited for** **[P]**, never replaced:
+
+| Failure | Tries again |
+|---|---|
+| busy, rate limit | 3 times, as long as the site says |
+| the bridge lost its tab (503), prompt not yet typed | twice, after 5 s |
+| the site wants a login (401) | 20 times, every 30 s; you log in, or `/stop` |
+
+A reply may take 900 s.
+
 **Closing a planner never deletes its web chat** **[D]**; deleting is only offered when you start a new one.
 
 ## Option dialog **[D]**

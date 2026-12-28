@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (send): /stop during a wait sends nothing.
+	* lib/gateway/bridge-process.js (startBridge): A reply may take 900 s.
+	* tests/test-planner-session.js, doc/web-planner-ux.md: The stop, and
+	the waits.
+
 	* lib/planner/goal-files.js (goalFiles): New, a planner goal that
 	names @FILE sends the file with it.
 	* lib/planner/run.js (run), lib/planner/session.js (run, send),
