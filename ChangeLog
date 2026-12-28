@@ -1,5 +1,19 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js (runToolLoop), lib/clients/empty-reply.js: A
+	call written as text that cannot be read no longer ends the turn, the
+	model is asked for it again, twice at most.
+	* lib/clients/text-tool-calls.js (extractTextToolCalls): Left-over
+	wrapper tags are dropped.
+	* tests/test-emulated-round.js: Test it.
+
+	* lib/clients/text-tool-calls.js (attrCalls): New. A call written as
+	<tool_call name="..."> or <invoke name="...">, DSML marks or broken
+	parameter quotes included, runs instead of staying as prose.
+	* lib/reply-trim.js (CALL_MARK), lib/agent/tool-loop.js: Hide that form
+	while streaming and warn when it cannot be read.
+	* tests/test-text-tool-calls.js, tests/test-reply-trim.js: Test it.
+
 	* lib/tui/instant-commands.js: New, the commands that run at once, moved
 	out of lib/boot/repl.js. Every form of /config is one, none is queued.
 	* lib/commands/project.js (cmdConfig): New /config get KEY, saved and

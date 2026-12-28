@@ -2472,3 +2472,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 06:55 - Roman Senn
 
 > the "/config" command must never be queued and always act immediately...  also add a "/config get <name>" command
+
+## 2026-12-28 07:05 - Roman Senn
+
+> [Image #2] are these here recognized as (emulated) tool-calls? if not, ensure they are
+
+## 2026-12-28 07:10 - Roman Senn
+
+> fix this: [Image #3] (a call written as text, not run, the turn ended)

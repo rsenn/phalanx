@@ -58,5 +58,13 @@ check('the call is in the history as text', back.some(m => m.role === 'assistant
 check('the command ran and its output went back', back.some(m => m.role === 'user' && /<tool_response name="run_command">[^]*emulated-42/.test(m.content)));
 check('the answer is returned', /emulated-42/.test(String(out)));
 
+/* only call markers, no call: not the end of the turn, the model is asked again */
+sent.length = requests = 0;
+replies = [{ content: '<\uff5cDSML\uff5ctool_calls>\n'.repeat(50), toolCalls: [] }, { content: '<tool_call>{"name": "run_command", "arguments": {"command": "echo again"}}</tool_call>', toolCalls: [] }, { content: 'It printed again.', toolCalls: [] }];
+const redone = await run('run the echo', { ...opts, tools: 'emulated' });
+check('asked again after an unreadable call', requests === 3 && /again/.test(String(redone)));
+check('the garbage is not sent back', !JSON.stringify(sent[1].messages).includes('DSML'));
+check('the model is told', /could not be read/.test(sent[1].messages.at(-1).content));
+
 console.log('test-emulated-round: ok');
 process.exit(0);
