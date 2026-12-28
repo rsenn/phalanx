@@ -1,7 +1,7 @@
 /* the wire log of the raw view, and the Tui drawing it in place of the transcript */
 import * as std from 'std';
 import { Tui } from '../lib/tui/tui.js';
-import { bodyEntry, indentJson, wire, WireLogger } from '../lib/wire/wire-log.js';
+import { bodyEntry, indentJson, splitRecords, wire, wrapCommas, WireLogger } from '../lib/wire/wire-log.js';
 
 const ok = (name, cond) => {
   if(!cond) {
@@ -36,6 +36,11 @@ ok('cut json keeps its mark and indents after the cut string', /\n\.\.\. \d+ mor
 ok('verbose indents', strip(wire.rows(200, true)).includes('  "model": "m",'));
 ok('not verbose: one line', strip(wire.rows(200, false)).includes('{"model":"m","messages":[]}'));
 ok('a wrapped value stays under its line', strip(wire.rows(8, true)).every(r => r.length <= 8));
+
+ok('a record per line', splitRecords('[{"a":"},{"},{"a":2}]') === '[{"a":"},{"},\n{"a":2}]');
+const dense = wrapCommas('{"modelId":"glm-5.3","remainingMs":53003227},', 30, s => s);
+ok('wraps after a comma, indented', dense.join('|') === '{"modelId":"glm-5.3",|  "remainingMs":53003227},');
+ok('a wide value is still cut to the width', wrapCommas(`{"k":"${'x'.repeat(50)}"}`, 20, s => s).every(r => r.length <= 20));
 
 /* Ctrl-W: the wire is drawn instead of the transcript, which keeps what is written meanwhile */
 const path = '/tmp/phalanx-test-wire.out',

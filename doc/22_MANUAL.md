@@ -1043,8 +1043,8 @@ JSON has island pastels of its own: keys lagoon, strings coral, numbers mango, `
 (`JSON_KEY`, `JSON_STRING`, `JSON_NUMBER`, `JSON_LITERAL` in `/theme`, group `raw`).
 
 Ctrl-W (TUI) puts the raw view in place of the transcript and back: request and status lines with their headers
-(keys, tokens and cookies redacted), one JSON value per line (with Ctrl-O
-verbose on: indented over several lines), XML, binary as hex. It holds the last 1 MB of the
+(keys, tokens and cookies redacted), JSON with a line per array record, wrapped
+after commas (with Ctrl-O verbose on: indented over several lines), XML, binary as hex. It holds the last 1 MB of the
 model clients' traffic; a long body keeps its head and tail. Scroll with PgUp/PgDn or the wheel.
 
 - **request panel**: the system prompt dim, every other message by what its

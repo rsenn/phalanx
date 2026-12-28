@@ -2790,3 +2790,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 19:12 - roman
 
 > in raw mode in TUI, wrap and indent the JSON if verbose mode is on, otherwise not
+
+## 2026-12-28 19:19 - roman
+
+> yes
+
+(dense raw view: one record per line, wrap after commas with a two space indent)

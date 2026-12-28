@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js (splitRecords, wrapCommas, aroundCut): New.
+	(linesOf, WireLog.rows): Dense JSON starts every array record on its
+	own line and wraps after commas.
+	* tests/test-wire-log.js, doc/22_MANUAL.md: The same.
+
 	* BUGS: raw-view-stray-cell.
 
 	* lib/wire/wire-log.js (indentJson): New.
