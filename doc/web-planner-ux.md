@@ -362,6 +362,9 @@ the line's text and is moved to where that text is now. A miss goes back to the 
 
 - **[P]** the harness enforces these on the commands, it does not rely on the worker reading them; they are your
   settings, the planner can switch one off, never on
+- **[D]** a file in a submodule is diffed and committed there, then the submodule's pointer in its parent, up to
+  the project; a pointer that had already moved is left to you, and a detached HEAD is named in the report
+- **[D]** push goes submodules first; nothing above one that could not be pushed is pushed
 - **[P]** order: edit, tests, build, testsuite, install, commit, push; a failed step ends the run and is reported
 - **[P]** the commands for build, install and testsuite are found in the project, shown in the dialog, editable
 - **[P]** with `write_tests`, a change to an existing test is listed for you: a weakened test also passes

@@ -1,5 +1,18 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/repo-changes.js (planDiff, planCommit): New, diff and
+	commit in the repo each file is in; submodule pointers follow, push
+	goes innermost first.
+	* lib/planner/run.js (openPlanner), lib/planner/session.js (report):
+	Use them, and report their notes.
+	* tests/test-repo-changes.js, doc/web-planner-ux.md,
+	doc/17_ARCHITECTURE.md: New test and notes.
+
+	* lib/planner/recon.js (list): A tree too big is counted per entry.
+	* lib/gateway/bridge-process.js (startBridge): The restart note says how
+	the bridge ended.
+	* tests/test-planner.js, tests/test-bridge-command.js: Both.
+
 	* lib/gateway/bridge-process.js (startBridge): A bridge that exits is
 	started again on the same port, at most 3 times a minute.
 	* lib/planner/session.js (retryPause): A refused connection is retried.

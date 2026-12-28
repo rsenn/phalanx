@@ -73,10 +73,6 @@
 
     not reproducible from plain js, runToolLoop is needed
 
-- planner-submodule-diff-commit (lib/planner/run.js diff, commit): both run git from the project root, so a patch to a file in a submodule is shown to the planner as a whole new file and its commit fails; the git commands confirmed on a test repo
-
-    let a planner patch a file under third_party with may=commit
-
 - planner-scoped-grep-blocks (lib/planner/recon.js grep): grep reads every file synchronously, so one naming a large vendored tree freezes the TUI and escape; in third_party of qjs-sound with no match it took 21 s
 
     let a planner grep for a word that is not there with in third_party
