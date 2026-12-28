@@ -2668,3 +2668,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:52 - roman
 
 > in the --help of tools/scenario-bench.js describe the scenarios
+
+## 2026-12-28 14:05 - roman
+
+> try commit with the instruction after the diff, and with --think
+
+## 2026-12-28 14:09 - roman
+
+> tools/scenario-bench.js will have an alias "all" for all scenarios

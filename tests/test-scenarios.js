@@ -121,5 +121,7 @@ for(const k of cases('review')) {
 
 check('help describes every scenario', Object.keys(SCENARIOS).every(n => new RegExp(`^  ${n} +\\w`, 'm').test(BENCH_USAGE)) && !BENCH_USAGE.includes('undefined'));
 
+check('all', parseBenchArgs(['all']).names.join() === Object.keys(SCENARIOS).join());
+
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

@@ -1,6 +1,6 @@
 # What a small local model can do: scenarios
 
-`qjsm tools/scenario-bench.js [--model lfm3] SCENARIO...` runs the cases of `tools/scenarios/<name>.json`.
+`qjsm tools/scenario-bench.js [--model lfm3] SCENARIO...` runs the cases of `tools/scenarios/<name>.json`; `all` names every scenario.
 Every check is mechanical.
 On a terminal the exchange is shown as text, ours marked `▶`, the model's `◀` (`--pretty` when piped, `--quiet`
 off); `--color` highlights the text too (JSON, XML, markdown, code), so markdown is shown rendered. `--verbose` prints each request and reply as raw JSON instead; `--out` always keeps them as `*.jsonl`. `--help` lists the

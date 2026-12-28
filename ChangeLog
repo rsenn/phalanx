@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenarios.js (parseBenchArgs, BENCH_USAGE): "all" names every
+	scenario.
+	* lib/project/scenario-jobs.js (commit): The order follows the diff, before
+	it a small model repeats the diff; allow 4096 tokens for thinking.
+
 	* lib/project/scenarios.js (BENCH_USAGE): --help describes each scenario.
 	* lib/project/scenario-jobs.js (log, pick, commit): Allow 1024 tokens a
 	reply, 300 cut off a model that reasons in its answer; show a subject by
