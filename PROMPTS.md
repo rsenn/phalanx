@@ -2435,3 +2435,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 02:55 - Roman Senn
 
 > yes, add /model likely
+
+## 2026-12-28 03:05 - Roman Senn
+
+> look at the ~/.cache/phalanx/sessions/qjs-sound/  session and propose me possible improvements

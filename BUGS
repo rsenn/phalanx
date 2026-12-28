@@ -68,3 +68,15 @@
 - form-covers-session-chooser (web/style.css:360): with a command form or the command popup open, the session dropdown is drawn under it, because the sticky heading (z-index 3) holds #sppop and #cmdform has z-index 40. Seen in a headless screenshot of console.html?demo
 
     open /handoff with a blank after it, then tap the session button
+
+- gateway-cuts-tool-results (lib/clients/openai-client.js:437): freellmapi runs with compression standard and cuts the middle lines out of tool results, read_file included, while the harness takes them as delivered and answers a re-read with "already in this conversation"; seen on 2026-12-28 in qjs-sound and qjs-sound-2, and a 142-line test result was answered with X-FreeLLM-Compress: standard; saved~=1237 (off with the request header X-FreeLLM-Compress: off)
+
+    send an assistant read_file call and a 142-line tool result to /v1/chat/completions and read the X-FreeLLM-Compress response header
+
+- planner-blind-to-submodules (lib/planner/run.js:86, lib/project/project-brief.js:54): git ls-files lists a submodule as one path, so a planner's list, grep and file calls find nothing inside it (qjs-sound third_party/LabSound: 1288 files, none visible)
+
+    start /agent in a project with a submodule and have the planner list third_party
+
+- overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
+
+    not reproducible from plain js, runToolLoop is needed
