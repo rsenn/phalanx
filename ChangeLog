@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Plan to split tool-requests.js, tui.js and chat-repl.js.
+
+	* BUGS: extract-js.js crashes on classes with a constructor.
+
 	* doc/INDEX.md, reference/INDEX.md, runit/INDEX.md, scripts/INDEX.md,
 	tools/INDEX.md: New, one line per file.
 	* README.md: Link the indexes.

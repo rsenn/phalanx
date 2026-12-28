@@ -310,6 +310,39 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **repl.js migration** is done (`repl.js` 113 lines). Open: split `lib/session/state.js`, `lib/agent/state.js`,
   `lib/gateway/state.js` by owner; the import cycles with `lib/tui/session-ui.js`.
+- [ ] **Split the 3 biggest files** (plan of 2026-12-28, nothing moved yet). Targets: tool-requests.js ~250 lines
+  (now 1159), tui.js ~450 (1360), chat-repl.js ~650 (1908). One commit per step, its tests green before the next.
+  - **0, tools:** fix `extract-js-crashes-on-constructor` (`BUGS`). `move-function.js` does not re-export: after each
+    move repoint the importers, tests included (`grep -rn "tool-requests.js" lib tests`); no facade `export from`.
+  - **A, `lib/agent/tool-requests.js`** (move-function, `--dry` first, then `--move`, reviewed picks into
+    `tools/dest-map.json`; the destinations extract-js proposes for it are mostly wrong, give them by hand):
+    - A1 `tool-schemas.js`: READ_FILE_BOUNDED, TOOLS, DONE_TOOL, withDoneTool, unboundedTools (~300)
+    - A2 `file-edit.js`: writablePath, journal, writeCount, writeFile, nearLines, snippet, anchorLines, insertAbove,
+      nearDuplicates, editFile, editFileMany (~260); writeCount stays with writeFile (live binding, tool-loop.js)
+    - A3 `tool-read.js`: listFiles, isListable, resolveBase, normalizePath, readRanges + liveRead, covered,
+      nearEntries, inSubdirs, looksLikeTranscript, readFile (~220)
+    - A4 clipMiddle, clipLines, capLines, TIMEOUT_HINT to `command-output.js`; then cut the run_command and grep
+      branches out of runTool (191 lines) with `extract-js --list-branches` / `--split-branch`, or by hand
+  - **B, `lib/tui/tui.js`** (class methods: the tools do not move them). Each block becomes a class that owns its
+    #fields and gets the Tui as host (`live()`, `write()`); Tui keeps one-line delegates and getters, so callers
+    and tests stay. No prototype mixins: they cannot reach `#` fields.
+    - B1 `ansi.js`: CSI constants, goto, expandTabs, clip (move-function)
+    - B2 `tui-pane.js`: paneWidthFor .. #paintOverlay (lines 232-481, ~250)
+    - B3 `transcript.js`: history arrays, write (155 lines), panels, shown lines, scrollBy, #drawHistory
+      (~420; if over 500, panels go to `panels.js`)
+    - B4 `tui-status.js`: rule, progress, activity, status line, input area (896-1256, ~200)
+  - **C, `lib/tui/chat-repl.js`** (same pattern; overrides of REPL methods stay as delegates). Easiest first:
+    - C1 queue (369-450, pendingText) into `prompt-queue.js`
+    - C2 shells (1387-1425) into `shells-pane.js`, forms dock (1279-1375) into `form-view.js`
+    - C3 menu and event debug (463-555) into `menu.js`, `event-debug.js`
+    - C4 openPager, openSessionBrowser, openThemeEditor into `pager-host.js`
+    - C5 linePrompt, confirm, ask, askSecret, choose, #drawDialog into `prompt-dialogs.js`
+    - C6 completion, ghost, #comp* into `completion.js`
+    - C7 one `#modal` slot for pager/dialog/form/shells: render, paintLine, readlinePrintPrompt repeat the chain
+    - C8 handleCmd (130), #run into `submit-line.js`; sigintHandler .. requestExit into `interrupt.js`
+    - C9 last: handleKey (110), handleMouse (82), pasteChar into `key-input.js`
+  - Per step: ChangeLog, the source map in `doc/17_ARCHITECTURE.md`, build/install. B and C: also try the changed
+    keys and mouse in a real terminal.
 - [ ] Migration tooling (`tools/extract-js.js`, `move-function.js`): `main()` split by size only, guessed state areas,
   `--wrap-arrows` untested on a real entry point; coderank v2 measurement; the planner TUI check on `repl.js`, groups.
 - [ ] **Y3 port to Bun** (`doc/port-to-bun.md`, no code, H, L): 8 steps; decided: own input loop over `LineEditor`, SOCKS stays,
