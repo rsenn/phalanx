@@ -1,0 +1,53 @@
+[
+  {
+    "id": "prose",
+    "files": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    },
+    "prose": "add() in lib/math.js subtracts. The wrong line is\n```js\n  return a - b;\n```\nand it has to be\n```js\n  return a + b;\n```",
+    "expect": {
+      "lib/math.js": "function add(a, b) {\n  return a + b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    }
+  },
+  {
+    "id": "new-first",
+    "files": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    },
+    "prose": "This is what the body should read:\n```js\n  return a + b;\n```\nRight now lib/math.js has this instead:\n```js\n  return a - b;\n```",
+    "expect": {
+      "lib/math.js": "function add(a, b) {\n  return a + b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    }
+  },
+  {
+    "id": "search-replace",
+    "files": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    },
+    "prose": "Fix lib/math.js:\n<<<<<<< SEARCH\n  return a - b;\n=======\n  return a + b;\n>>>>>>> REPLACE",
+    "expect": {
+      "lib/math.js": "function add(a, b) {\n  return a + b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    }
+  },
+  {
+    "id": "insert",
+    "files": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    },
+    "prose": "In lib/math.js put a comment\n```js\n/* a times b */\n```\ndirectly over the line\n```js\nfunction mul(a, b) {\n```",
+    "expect": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\n/* a times b */\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    }
+  },
+  {
+    "id": "two-files",
+    "files": {
+      "lib/math.js": "function add(a, b) {\n  return a - b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n"
+    },
+    "prose": "Two changes. First, create lib/sub.js with\n```js\nexport const sub = (a, b) => a - b;\n```\nThen in lib/math.js the line\n```js\n  return a - b;\n```\nmust become\n```js\n  return a + b;\n```",
+    "expect": {
+      "lib/math.js": "function add(a, b) {\n  return a + b;\n}\n\nfunction mul(a, b) {\n  return a * b;\n}\n",
+      "lib/sub.js": "export const sub = (a, b) => a - b;\n"
+    }
+  }
+]

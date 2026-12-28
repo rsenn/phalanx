@@ -1,5 +1,13 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenarios.js, tools/scenario-bench.js,
+	tools/scenarios/*.json: New. Test whether a small local model can do
+	reconnaissance, write a shell script, or turn prose into edit calls
+	that name code blocks by number; every check is mechanical.
+	* tests/test-scenarios.js: New.
+	* doc/19_LOCAL_SCENARIOS.md: New. doc/17_ARCHITECTURE.md, TODO.md:
+	Name them.
+
 	* lib/planner/session.js (stopText), lib/planner/run.js (stopReason),
 	lib/tui/chat-repl.js (sendNow): A planner run cancelled by /restart
 	force says so, not "stopped by the user".

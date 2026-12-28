@@ -1,0 +1,57 @@
+[
+  {
+    "id": "count-todo",
+    "task": "Print the number of lines that contain TODO over all *.c files under src/, including subdirectories. Print only the number.",
+    "files": {
+      "src/a.c": "// TODO one\nint a;\n",
+      "src/sub/b.c": "// TODO two\n// TODO three\n",
+      "src/notes.txt": "TODO no\n"
+    },
+    "stdout": "3\n"
+  },
+  {
+    "id": "rename-ext",
+    "task": "Rename every *.jpeg file in the current directory to *.jpg. Names may contain spaces. Print nothing.",
+    "files": {
+      "a b.jpeg": "1\n",
+      "c.jpeg": "2\n",
+      "d.png": "3\n"
+    },
+    "expect": {
+      "a b.jpg": "1\n",
+      "c.jpg": "2\n",
+      "d.png": "3\n"
+    },
+    "stdout": ""
+  },
+  {
+    "id": "top-ip",
+    "task": "access.log has one request per line, the client IP first. Print the two IPs with the most requests, one per line as 'COUNT IP', highest first, single space.",
+    "files": {
+      "access.log": "10.0.0.1 a\n10.0.0.2 b\n10.0.0.2 c\n10.0.0.3 d\n10.0.0.2 e\n10.0.0.1 f\n"
+    },
+    "stdout": "3 10.0.0.2\n2 10.0.0.1\n"
+  },
+  {
+    "id": "bump-version",
+    "task": "The file VERSION holds MAJOR.MINOR.PATCH. Increase PATCH by one, keep the trailing newline, and print the new version.",
+    "files": {
+      "VERSION": "1.4.9\n"
+    },
+    "expect": {
+      "VERSION": "1.4.10\n"
+    },
+    "stdout": "1.4.10\n"
+  },
+  {
+    "id": "dedupe",
+    "task": "Remove duplicate lines from list.txt in place, keeping the first occurrence of each and the original order. Print nothing.",
+    "files": {
+      "list.txt": "b\na\nb\nc\na\n"
+    },
+    "expect": {
+      "list.txt": "b\na\nc\n"
+    },
+    "stdout": ""
+  }
+]

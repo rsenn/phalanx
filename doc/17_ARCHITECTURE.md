@@ -2562,6 +2562,11 @@ model as one plain request without tools (`lib/agent/ingest.js`, `ingestRun`): u
 survey of fifty directories reads each), a file over 12 KB as head 8 KB and tail 4 KB, answers folded to `path: notes` lines. Use it
 for a plain read-and-summarize of known files. The Ollama client's request timeout is 15 minutes (cold start, large context).
 
+### Small-model scenarios (`tools/scenario-bench.js`)
+
+`lib/project/scenarios.js`: recon, shell and edit cases with mechanical checks; design and case files in
+`doc/19_LOCAL_SCENARIOS.md`. Test: `tests/test-scenarios.js` (needs `bwrap`).
+
 ### Comparing local models (`tools/model-compare.js`)
 
 Which model to give `/brief`, `/compact` and `/handoff` is measured by calling the same functions those commands call,

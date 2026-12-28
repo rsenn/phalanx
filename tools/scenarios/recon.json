@@ -1,0 +1,47 @@
+[
+  {
+    "id": "handoff-model",
+    "question": "I want to change which local model writes the /handoff notes by default. Which file sets it, under what name, and what is the current value?",
+    "facts": [
+      "lib/failover/handoff\\.js",
+      "HANDOFF_MODEL",
+      "qwen3:4b-instruct"
+    ]
+  },
+  {
+    "id": "text-calls",
+    "question": "Some models write their tool calls as XML or JSON text in the reply. Where does the harness recognise those? Name the function, its file, and the file that calls it in the agent loop.",
+    "facts": [
+      "extractTextToolCalls",
+      "text-tool-calls\\.js",
+      "tool-loop\\.js"
+    ]
+  },
+  {
+    "id": "edit-twice",
+    "question": "What happens when edit_file gets an old_string that occurs twice in the file? Which file implements it, and what does the error say?",
+    "facts": [
+      "tool-requests\\.js",
+      "more than once"
+    ]
+  },
+  {
+    "id": "explore-limits",
+    "question": "For /brief explore: how many model rounds may it take at most, and how many files must be read before an answer is accepted? Name the constants and the file.",
+    "facts": [
+      "explore\\.js",
+      "MAX_ROUNDS",
+      "MIN_READS",
+      "\\b6\\b",
+      "\\b3\\b"
+    ]
+  },
+  {
+    "id": "gpu-check",
+    "question": "The model comparison tool skips a model that is not wholly on the GPU. Which function reads that from the ollama ps output, and which file has it?",
+    "facts": [
+      "placement",
+      "model-score\\.js"
+    ]
+  }
+]

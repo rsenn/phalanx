@@ -44,6 +44,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] (in progress) lfm3 scenarios, `doc/19_LOCAL_SCENARIOS.md`: `tools/scenario-bench.js` (recon, shell, edit).
+  Then run it on lfm3 when no other client holds the model and the load is low
+- [ ] (proposed, waits for the user) `replace_declaration(path, name, text)` harness tool, JS first, in `lib/`
 - [ ] (waiting for evidence) BUGS batch 2026-12-28, one commit each, in this order:
   1. done: `shells-pane-tail-stops` (83cfda5)
   2. `ui-stalls-in-pane-and-model-lists`: `tools/perf-stalls.js` runs (24 h or 20 slices, pid in `~/.cache/phalanx/perf-stalls/pid`); read its `*.txt`, then fix

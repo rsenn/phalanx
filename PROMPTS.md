@@ -2644,3 +2644,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 11:20 - roman
 
 > fix 1, 2 & 3
+
+## 2026-12-28 13:05 - roman
+
+> we have tools already to test local models in tools/ ... i would want to test several scenarios... using lfm3 for reconnaissance... a bridge:* model (simulated) queries in prose and lfm3 does the tool calls and delivers back a crafted handoff.... then one scenario where we test whether a model can write shell scripts....
