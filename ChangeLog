@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (statusLinesNow): The model name in the bottom
+	status bar has its strength colour, as in /model list.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/agent/tool-requests.js (runTool): A run_command call without a
 	command says that "command" is missing instead of failing on trim.
 	* tests/test-run-command.js: Test it.

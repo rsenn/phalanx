@@ -2496,3 +2496,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:41 - Roman Senn
 
 > [Image: run_command call in a qjs-modules session] fix that "cannot read property 'trim' of undefined (check the arguments)"
+
+## 2026-12-28 07:45 - Roman Senn
+
+> [Image: the bottom status bar] in the bottom status bar, show the model name in the color of its model-strength
