@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/theme-sample.js: The theme editor's sample shows a model name,
+	so the model colour can be picked there.
+	* tests/test-check-loop.js, tests/test-skips.js: Compare the text without
+	its colours, so they pass on a terminal.
+	* tests/test-triage-handoff-repro.js: Complete the cut off file.
+	* BUGS: The four failing tests are fixed.
+
 	* lib/clients/text-tool-calls.js (extractTextToolCalls),
 	lib/project/explore.js: Wrapped "arguments" are unwrapped in calls
 	written as text and in exploration calls too.
@@ -15,8 +22,6 @@
 	lib/session/replay.js: A table in a reply is laid out again when the
 	transcript width changes, instead of being cut like text.
 	* tests/test-tui-rewrap.js: Test it.
-
-	* BUGS: Four tests that fail on a clean checkout are listed.
 
 	* doc/17_ARCHITECTURE.md, TODO.md: The cleaning of native tool calls and
 	the hidden DSML tag are described; the live check of the chat-bridge fix

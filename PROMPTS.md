@@ -2568,3 +2568,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:05 - Roman Senn
 
 > fix those error: run_command needs "command" bugs [screenshot]
+
+## 2026-12-28 09:08 - Roman Senn
+
+> run the whole test suite and fix the four failing tests

@@ -1,4 +1,5 @@
 /* test-skips.js: skips end early when the gateway says the model is usable again */
+import { stripAnsi } from 'terminal';
 import { releaseRecovered } from '../lib/gateway/skips.js';
 import { modelSkip } from '../lib/commands/model-skip.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -34,7 +35,7 @@ check('no availability: only expiry', releaseRecovered(new Map([['x', skip('rate
  * gateway session off local Ollama models */
 const printed = [];
 const log = console.log;
-console.log = (...a) => printed.push(a.join(' '));
+console.log = (...a) => printed.push(stripAnsi(a.join(' ')));
 
 const client = { model: 'agnes-2.5-flash', listModels: () => Promise.reject(new Error('timed out')) };
 runtime.opts = { provider: 'openai', model: 'agnes-2.5-flash' };

@@ -21,4 +21,9 @@ check('kind=none has no reproOutput field to execute', noneR.kind === 'none' && 
 
 /* handoff includes the reproOutput block when present */
 const h1 = buildTriageHandoff({ scope: '1 sessions', table: 'T', items: [{ incident: toolInc, reading: null }] });
-check('tool handoff includes capped reproOutput', h1.includes('rmock output' };
+check('tool handoff includes capped reproOutput', h1.includes(`repro output (already captured by triage):\n\`\`\`\n${'x'.repeat(600)}\n\`\`\``));
+
+const h2 = buildTriageHandoff({ scope: '1 sessions', table: 'T', items: [{ incident: loopInc, reading: null }] });
+check('no block without reproOutput', !h2.includes('repro output'));
+
+console.log('test-triage-handoff-repro: ok');

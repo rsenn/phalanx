@@ -2,6 +2,7 @@
  * writes it to the turn row and prints the card; a fake model */
 import './own-cache.js';
 import { exec } from 'os';
+import { stripAnsi } from 'terminal';
 import { ownCache } from './own-cache.js';
 
 const { runtime } = await import('../lib/session/runtime.js');
@@ -54,6 +55,8 @@ const turn = async prompt => {
   }
   return readTurns({}).at(-1);
 };
+/* on a terminal the lines are coloured word by word */
+const shown = (...words) => printed.map(stripAnsi).some(l => words.every(w => l.includes(w)));
 const nudged = () => messages.filter(m => m.content === CHECK_NUDGE).length;
 
 check('run_command is offered', TOOLS.some(t => t.name === 'run_command'));
@@ -63,7 +66,7 @@ replies.push(call('write_file', { path: 'a.js', content: 'export const a = 1;\n'
 let row = await turn('add the file a.js');
 check(`sent back once (${nudged()})`, nudged() === 1 && row.guards.check === 1);
 check(`row: unchecked (${JSON.stringify(row.check)})`, row.check.state === 'unchecked' && row.files.join() === 'a.js' && !!row.taskId);
-check('card says so', printed.some(l => l.includes('not checked') && l.includes('a.js')));
+check('card says so', shown('not checked', 'a.js'));
 
 /* the check of a later `continue` counts for the same task */
 const id = row.taskId;
@@ -77,7 +80,7 @@ exec(['mkdir', '-p', `${root}/tests`]);
 replies.push(call('run_command', { command: 'echo "exit 0" > tests/run.sh && sh tests/run.sh' }), say('Checked.'));
 row = await turn('continue');
 check(`row: passed (${JSON.stringify(row.check)})`, row.check.state === 'passed' && row.check.exit === 0 && row.taskId === id);
-check('card says so', printed.some(l => l.includes('✔ checked')));
+check('card says so', shown('✔ checked'));
 
 /* a new prompt is a new task, a question after it is not nagged */
 replies.push(say('Because.'));
@@ -101,7 +104,7 @@ await runToolLoop(client, item, { ...opts, item: 'c.js' }, log, null, async () =
 console.log = real;
 row = readTurns({}).at(-1);
 check('an item is not nudged', !item.some(m => m.content === CHECK_NUDGE) && nudged() === before);
-check('an item row is marked', row.item === true && !row.taskId && !printed.some(l => l.includes('not checked')));
+check('an item row is marked', row.item === true && !row.taskId && !shown('not checked'));
 
 /* /task run: a retry prompt with long check output stays the same gated task, and is not told to rename */
 const { beginGatedTask } = await import('../lib/session/task.js');
