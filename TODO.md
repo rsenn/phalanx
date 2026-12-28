@@ -199,7 +199,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 ## P2. Close the loop on what landed (verify, then delete the bullet)
 
-- [ ] **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, overlap refusal, the no-write warning and
+- [ ] **Y-turn-guards** (H, S): in the next overnight run check eager read withdrawal, the no-write warning and
   the 200000-token cap for task-file turns (`BUGS` `read-only-spiral-never-edits`, X10: repeat the triage with
   `--since 2026-12-17`, the failure rate is the measure).
 - [ ] **Tandem build** (H, L; `doc/19_TANDEM-TRIAD.md`): steps 1-5 done (`/tandem`, bounded-prompt contract, prompt id + critique row). Next: 6 measure solo vs tandem vs triad; then the Claude headless client (`claude:NAME`).

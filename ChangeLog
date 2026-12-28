@@ -5,6 +5,7 @@
 	read_file already answers a covered range that is still in the
 	conversation with one line.
 	* tests/test-check-loop.js, tests/test-turn-guards.js: Test it.
+	* TODO.md: Drop the refusal from the checks of the next run.
 
 	* lib/agent/loop-control.js (claimsDone), lib/agent/tool-loop.js
 	(runToolLoop): A reply that says the work is done in a turn that only
