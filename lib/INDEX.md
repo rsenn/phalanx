@@ -9,6 +9,7 @@ Task -> files:
 - TUI: tui/*.js
 - project scan/files: project/*.js
 - planners (/agent, /planner): planner/command.js, planner/run.js, planner/session.js, planner/protocol.js; /review: planner/review-report.js, review-options.js
+- raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js
 - running shell commands: run-command.js, shell-record.js, shell-trace.js
 - colours and look of the TUI: palette.js, look.js, agent-colors.js
