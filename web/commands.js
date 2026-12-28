@@ -14,7 +14,7 @@ const SLASH = [
   ["/shortcuts", "/shortcuts [WORD]", "same as /keys"],
   ["/split", "/split [diff|git|status|net|quota|context|off|next|prev] [%N]", "the pane right of the transcript", ["diff", "git", "status", "net", "quota", "context", "off", "next", "prev"]],
   ["/proxy", "/proxy [on|off|auto|probe|exit|keyless]", "the socks proxy of the gateway", ["on", "off", "auto", "probe", "exit", "keyless"]],
-  ["/view", "/view [N]", "panel N full-screen in a pager (TUI)"],
+  ["/view", "/view [N|ID]", "panel N, or all of planner ID, full-screen in a pager (TUI)"],
   ["/mouse", "/mouse [on|off]", "wheel scrolls the transcript (TUI)", ["on", "off"]],
   ["/uptime", "/uptime", "how long this process has been running"],
   ["/about", "/about", "version, model, endpoint, gateway, mode"],

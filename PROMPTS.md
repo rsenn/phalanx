@@ -2724,3 +2724,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:05 - roman
 
 > the /review , /brief , /handoff , /agent forms settings are saved on a per-session basis
+
+## 2026-12-28 18:25 - roman
+
+> [screenshot of the "agent-1 → planner" pane ending "… 282 more lines in the transcript"] these agent-1 → planner panes also should be viewable in full with a /view <id> command

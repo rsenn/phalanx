@@ -5,6 +5,8 @@ import { agentColor, colorAgents } from '../lib/agent-colors.js';
 import { bgSgr } from '../lib/ansi.js';
 import { plannerBlock } from '../lib/planner/block.js';
 import { printed } from '../lib/planner/run.js';
+import { cmdView } from '../lib/commands/view.js';
+import { panels } from '../lib/session/state.js';
 import { ADD_BACK, DEL_BACK } from '../lib/planner/block-ink.js';
 import { runtime } from '../lib/session/runtime.js';
 import { Tui } from '../lib/tui/tui.js';
@@ -68,6 +70,18 @@ for(const [kind, label] of [['harness', '→ planner'], ['planner', '← planner
   check(`${kind} is printed as a block`, tui.transcript[at]?.startsWith(on) && tui.transcript[at + 1]?.startsWith(on) && tui.transcript[at + 1].includes(`text of ${kind}`));
 }
 printed('note', 'busy', 'agent-2');
+
+/* a long block is kept whole */
+const long = Array.from({ length: 60 }, (_, i) => `row ${i + 1}`).join('\n');
+printed('harness', long, 'agent-3');
+check('the footer names the panel', tui.transcript.some(l => strip(l).includes(`36 more lines · /view ${panels.length} shows all`)));
+
+let paged = null;
+runtime.repl = { openPager: (title, text) => (paged = [title, text]) };
+await cmdView(`/view ${panels.length}`);
+check('/view N shows every line', paged[0].includes('agent-3 → planner') && paged[1] === long);
+await cmdView('/view agent-2');
+check('/view ID shows that planner only', paged[0] === 'agent-2' && paged[1].includes('text of harness') && paged[1].includes('text of planner') && !paged[1].includes('row 1'));
 check('a status note is no block', !tui.transcript.some(l => l.includes('busy') && l.includes(on)));
 tui.close();
 
