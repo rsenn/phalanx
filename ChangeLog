@@ -1,5 +1,18 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (pin, pinCard, pinnedLines): New; Alt-Enter pins
+	the picked connection with its raw traffic below, the others hidden.
+	* lib/wire/wire-log.js (portOf, WireLog.traffic): New; entries carry
+	direction and port. portOf moves here from net-pane.js.
+	* lib/clients/openai-client.js, ollama-client.js, gemini-client.js:
+	mark the request body as sent.
+	* lib/tui/tui.js (#paneFrame): a pane can keep head rows and follow
+	its end.
+	* lib/tui/chat-repl.js, lib/session/state.js, lib/palette.js
+	(NET_RAW_IN, NET_RAW_OUT), lib/tui/keys-help.js, doc/22_MANUAL.md:
+	wire it up.
+	* tests/test-net-pane.js: check it.
+
 	* lib/planner/agent-options.js (BRIDGES): New; the nine chat-bridge
 	sites, best first.
 	* lib/tui/complete-args.js, lib/commands/form-line.js,

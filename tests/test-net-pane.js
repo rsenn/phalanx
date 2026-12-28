@@ -1,5 +1,6 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
-import { block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { pin, pinCard, block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { wire, WireLogger } from '../lib/wire/wire-log.js';
 import { getColor, getPanelMode, setPanelMode } from '../lib/palette.js';
 
 const check = (what, ok) => {
@@ -112,4 +113,33 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('no frame left', !framed(lines()).length);
 }
 
+
+/* Alt-Enter: the picked card alone, its traffic below, a colour per direction */
+{
+  const tui = { paneOff: 3, drawPane: () => {} };
+  const sockets = [sk('p:1'), { ...sk('p:2'), peer: '127.0.0.1:9' }];
+  const log = new WireLogger('/dev/null');
+
+  selection.key = null;
+  check('nothing picked: the key is not taken', !pinCard(tui) && pin.key === null);
+
+  wire.entries.length = 0;
+  log.request('POST', 'http://127.0.0.1:3001/v1/chat', {});
+  log.body('sent-text', 'out');
+  log.body('got-text');
+  selection.key = 'p:1';
+  check('picked: pinned', pinCard(tui) && pin.key === 'p:1');
+
+  const out = netPaneLines(60, sockets, [], 5000);
+  const text = strip(out.join('\n'));
+  check('the other card is hidden', text.includes('p:1') && !text.includes('p:2'));
+  check('the card rows stay at the top', out.head > 2 && out.follow);
+  const row = t => out.find(l => strip(l).includes(t));
+  check('sent is yellow-orange', row('sent-text').includes('38;2;251;191;36'));
+  check('received is light blue', row('got-text').includes('38;2;125;211;252'));
+  check('a closed connection stays', strip(netPaneLines(60, [], [], 5000).join('\n')).includes('p:1'));
+  check('again: back, scroll restored', pinCard(tui) && pin.key === null && tui.paneOff === 3);
+  selection.key = null;
+  wire.entries.length = 0;
+}
 console.log('test-net-pane: ok');

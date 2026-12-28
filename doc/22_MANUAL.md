@@ -583,6 +583,12 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `/model` command picked: the next start of the session goes on with it unless `--model` is given).
   KEY is the `--name`, else the model plus a hash of the project root.
   Output files `<model>-output-N.ext` stay in the project.
+- **Pinned connection.** Pick a card with Alt-↑/↓ and press Alt-Enter: it
+  stays at the top, the others are hidden, and below it runs the traffic
+  recorded for its server port, received light blue, sent yellow-orange
+  (theme keys `NET_RAW_IN`, `NET_RAW_OUT`). It is the HTTP of the model
+  clients, as in the Ctrl-W raw view; connections to the same port share it.
+  Alt-↑/↓ scroll, Alt-Enter goes back.
 - **Network pane (`/split net`).** A column on the right, no line art: every
   TCP connection of the process is a rectangle on a background colour by its
   type (model, sub-agent, standby, exploration, compaction, CDP, http, tcp;
@@ -969,6 +975,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
 | `Alt-↑`, `Alt-↓` | scroll the pane one line up / down; in the net view pick the connection above / below (framed), up from the first picks none |
+| `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back |
 | `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
