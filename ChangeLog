@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/loop-control.js (claimsDone), lib/agent/tool-loop.js
+	(runToolLoop): A reply that says the work is done in a turn that only
+	read gets a warning.
+	* tests/test-loop-control.js: Test it.
+	* doc/17_ARCHITECTURE.md: Record the rule.
+
 	* lib/agent/context-trim.js (elideToBudget), lib/agent/limits.js: The
 	context budget counts only the history that can be cut; the system
 	prompt, attached files and skills no longer use it up, and load_skill

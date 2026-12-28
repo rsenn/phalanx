@@ -552,6 +552,10 @@ rule here first.
   `<why>` is the same calls repeated for N rounds, no new information for N rounds, or the round
   limit (N) reached (in that order when several hold). The nudge limit is announced when it is
   hit: `stopped: no change after N nudges, the model answered in prose`.
+  *A claim of done work is checked* (`claimsDone`, decided 2026-12-28): a reply or `done` summary that says
+  the work is done, in a turn whose calls only read, gets `warning: the reply says the work is done, but this
+  turn only read: nothing was changed or run`. Whatever the request's verbs (`read instructions from
+  TASK.txt` has no change verb, so no nudge fires for it). A note only, no extra request.
   *Native calls are cleaned first* (`tool-loop.js`): arguments wrapped once more are unwrapped
   (`{arguments: '{"command":"ls"}', name}` -> `{command: 'ls'}`, `unwrapArgs`), and DSML wrapper tags a
   provider left in the reply text are removed (`stripCallTags`).

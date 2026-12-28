@@ -1,5 +1,5 @@
 /* test-loop-control.js: when the nudge fires and when the tool loop stops for lack of news */
-import { FEW_TURNS, READ_ONLY, CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
+import { claimsDone, FEW_TURNS, READ_ONLY, CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
 import { createInterrupt } from '../lib/tui/press-counter.js';
 
 const check = (what, ok) => {
@@ -20,6 +20,10 @@ check('nudge: order, prose, nothing written', shouldNudge(base));
 check('no nudge for a question', !shouldNudge({ ...base, request: 'how do I add a test?' }));
 check('no nudge after a clarifying question', !shouldNudge({ ...base, reply: 'Which file do you mean?' }));
 check('no nudge after a write, in plan mode, on the final round, past the limit', !shouldNudge({ ...base, wrote: true }) && !shouldNudge({ ...base, mode: 'plan' }) && !shouldNudge({ ...base, final: true }) && !shouldNudge({ ...base, nudges: 2 }));
+
+const job = 'read instructions from TASK.txt';
+check('a claim of done work', claimsDone(job, 'I have completed all instructions.') && claimsDone(job, 'All tasks have been completed.') && claimsDone(job, "I've added the flag."));
+check('no claim: report, question, concluded, plain answer', !claimsDone(job, 'I have completed the analysis.') && !claimsDone('did you finish?', 'I have finished.') && !claimsDone(job, 'I added nothing, the fix is already in place.') && !claimsDone(job, 'The file defines three functions.') && !claimsDone(job, 'I have not changed anything.'));
 
 const read = n => Array.from({ length: n }, (_, i) => `line ${i}`).join('\n');
 let p = createProgress({ limit: 3 });

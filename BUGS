@@ -72,7 +72,3 @@
 - overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
 
     not reproducible from plain js, runToolLoop is needed
-
-- done-claim-without-write (lib/agent/tool-loop.js): a turn that called only read tools ended with "I have completed all instructions" and no harness note; seen with a small model on 2026-12-28.
-
-    not reproducible from plain js, a model reply is needed

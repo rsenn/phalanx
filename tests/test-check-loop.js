@@ -122,5 +122,16 @@ check('same task after a long retry', row.taskId === gated && runtime.task.gate 
 check('no rename nudge', !messages.some(m => /^\(the task file /.test(m.content)));
 check('the ledger leaves the item out', ledgerTasks(readTurns({})).every(t => !/c\.js/.test(t.prompt)));
 
+/* a claim of done work after only reading is marked, one without a claim is not */
+const claimed = () => shown('says', 'only', 'read');
+printed.length = 0;
+replies.push(call('read_file', { path: 'a.js' }), say('I have completed all instructions.'));
+row = await turn('read instructions from notes.md');
+check('a done claim after only reading is marked', claimed() && row.guards.doneClaim === 1);
+printed.length = 0;
+replies.push(call('read_file', { path: 'a.js' }), say('The file exports one constant.'));
+await turn('read instructions from notes.md');
+check('no claim, no warning', !claimed());
+
 exec(['rm', '-rf', ownCache]);
 console.log('ok test-check-loop');
