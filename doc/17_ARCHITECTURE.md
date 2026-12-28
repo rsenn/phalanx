@@ -1385,6 +1385,9 @@ the transcript; do not open a panel that captures stdout in an instant command.
    and the default; a `/limits set` value beats the profile.
 4. A test in `tests/test-limits.js` pins the default; `/limits` and the completion pick the name up by themselves.
 
+`/brief show`, `save` and `copy` run at once, beside a running request (also a running `/brief`): they only read
+the stored brief, so there is nothing to wait for (decided 2026-12-28).
+
 ### Command forms (`/brief`, `/handoff`, `/agent`; decided 2026-12-27)
 
 **The command line is the only state.** A form is read from the line and writes back to it; it holds only focus and cursor.

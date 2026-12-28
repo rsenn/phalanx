@@ -2694,3 +2694,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > try to improve upon scenarios shell+pick+recon..
 > [pasted: the per-scenario comparison of lfm3, qwen3:4b-instruct and qwen2.5-coder from the sweep]
+
+## 2026-12-28 16:10 - roman
+
+> /brief save must never be queued.. when a brief is present it should just save it to the file...  /brief copy  should copy it to clipboard

@@ -1,5 +1,6 @@
-/* test-brief-save.js: what /brief puts in place is what /brief save writes */
-import { getenv, setenv, loadFile } from 'std';
+/* test-brief-save.js: what /brief puts in place is what /brief save writes and copy copies */
+import { getenv, setenv, unsetenv, loadFile, open, popen } from 'std';
+import { isInstant } from '../lib/tui/instant-commands.js';
 import { mkdir } from 'quickjs:os';
 import { cmdBrief } from '../lib/commands/project.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -29,6 +30,22 @@ await cmdBrief(`/brief save ${out}`);
 const placed = runtime.agent.messages[0]?.content.replace('(project brief, compiled on request)\n\n', '');
 check('a brief is in place', /one/.test(placed ?? ''));
 check('save writes it', loadFile(out) === `${placed}\n`);
+
+/* show, save and copy never queue */
+for(const l of ['/brief show', '/brief save', `/brief save ${out}`, '/brief copy']) check(`at once: ${l}`, isInstant(l));
+check('a brief run waits', !isInstant('/brief') && !isInstant('/brief recon'));
+
+/* copy: what save writes, through the clipboard tool */
+const bin = `${base}/bin`;
+mkdir(bin, 0o755);
+const tool = open(`${bin}/xclip`, 'w');
+tool.puts(`#!/bin/sh\ncat > ${base}/clip\n`);
+tool.close();
+popen(`chmod +x ${bin}/xclip`, 'r').close();
+setenv('PATH', `${bin}:${getenv('PATH')}`);
+unsetenv('WAYLAND_DISPLAY');
+await cmdBrief('/brief copy');
+check('copy fills the clipboard', loadFile(`${base}/clip`) === `${placed}\n`);
 
 /* the web gets what show prints */
 const sent = [];

@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/instant-commands.js: /brief save runs at once, also while a
+	brief is being written; it is never queued.
+	* lib/commands/project.js (cmdBrief), lib/project/brief-spec.js,
+	lib/commands/form-line.js, lib/tui/complete-args.js,
+	lib/commands/help-text.js, help-detail.js: New /brief copy puts the last
+	brief on the clipboard.
+
 	* TODO.md: Note the RX/TX log traces and the cancelled brief run.
 
 	* lib/project/task-search.js: New, the files a task text points at.
