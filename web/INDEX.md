@@ -1,6 +1,6 @@
 # web/ index (read this first; paths relative to repo root)
-server.js 738 — HTTP+WS proxy; /login /upload /quota.json /ws; session scan/attach/follow; Shell harness LLM proxy
-app.js 2359 — console client: ws dispatch, rendering, completion, uploads, queue, telemetry, reconnect, update check
+server.js 745 — HTTP+WS proxy; /login /upload /quota.json /ws; session scan/attach/follow; Shell harness LLM proxy
+app.js 2469 — console client: ws dispatch, rendering, completion, uploads, queue, telemetry, reconnect, update check
 console.html — console DOM: 3 panes, modal, input bar, right tabs
 login.html — token login form (POST /login JSON {token,path})
 index.html — Shell harness demo UI (trace / AST / execution)

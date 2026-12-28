@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* INDEX.md: New, jump targets and task lines.
+	* README.md: How it fits together, Where things are.
+	* lib/INDEX.md, reference/INDEX.md: Refresh.
+	* CLAUDE.md: Read INDEX.md first.
+
 	* TODO.md: Plan to split tool-requests.js, tui.js and chat-repl.js.
 
 	* BUGS: extract-js.js crashes on classes with a constructor.

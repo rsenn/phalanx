@@ -98,13 +98,41 @@ sudo ln -s /var/service/phalanxd /etc/service/phalanxd   # enable the runit serv
 qjsm web/server.js --show-token                          # the login token
 ```
 
+## How it fits together
+
+    repl.js main() -> boot phases -> ChatREPL reads a line -> runLine
+      "/..."   -> slash command (lib/commands/)
+      a prompt -> runPromptTurn -> chat round (provider client, failover)
+                               <-> tool loop (read, edit, run)
+
+- State: the live objects are on `runtime` ([`lib/session/runtime.js`](lib/session/runtime.js)); each is assigned by
+  its owner, mostly a boot phase or a `state.js` of `lib/agent`, `lib/gateway`, `lib/session`.
+- `lib/` is grouped by area, not by purity: a module may hold state or do I/O.
+
+## Where things are
+
+| Part | Start at |
+|---|---|
+| entry point, boot order | [`repl.js`](repl.js) `main()`, [`lib/boot/`](lib/boot/) |
+| input line and keys | [`lib/tui/chat-repl.js`](lib/tui/chat-repl.js) `ChatREPL` |
+| screen drawing | [`lib/tui/tui.js`](lib/tui/tui.js) `Tui` |
+| slash commands | [`lib/commands/index.js`](lib/commands/index.js) |
+| one prompt | [`lib/agent/turn.js`](lib/agent/turn.js) `runPromptTurn()` |
+| tools the model calls | [`lib/agent/tool-loop.js`](lib/agent/tool-loop.js), [`tool-requests.js`](lib/agent/tool-requests.js) |
+| providers and failover | [`lib/clients/`](lib/clients/), [`lib/failover/`](lib/failover/), [`lib/gateway/`](lib/gateway/) |
+| files the program writes | [`lib/session/persist.js`](lib/session/persist.js) |
+| web console | [`web/server.js`](web/server.js) |
+
 ## Where to look (index for people and LLMs)
+
+[INDEX.md](INDEX.md) says which files to read for a task.
 
 | To find | Read |
 |---|---|
 | every option, command and key | [doc/22_MANUAL.md](doc/22_MANUAL.md) |
 | how it is built; read before changing code | [doc/17_ARCHITECTURE.md](doc/17_ARCHITECTURE.md) |
 | design, plans, measurements | [doc/INDEX.md](doc/INDEX.md) |
+| the source, by area | [lib/INDEX.md](lib/INDEX.md), [web/INDEX.md](web/INDEX.md) |
 | developer tools | [tools/INDEX.md](tools/INDEX.md) |
 | shell scripts | [scripts/INDEX.md](scripts/INDEX.md) |
 | service files of the web console | [runit/INDEX.md](runit/INDEX.md) |

@@ -1,4 +1,4 @@
-# lib/ index (read this first; paths relative to repo root)
+# lib/ index (read this first; paths relative to lib/)
 Task -> files:
 - slash commands: commands/index.js, commands/*.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
@@ -8,18 +8,24 @@ Task -> files:
 - session/boot: session/*.js, boot/*.js
 - TUI: tui/*.js
 - project scan/files: project/*.js
+- planners (/agent, /planner): planner/command.js, planner/run.js, planner/session.js, planner/protocol.js
+- images and clipboard: attach/attachments.js, attach/clipboard.js
+- running shell commands: run-command.js, shell-record.js, shell-trace.js
+- colours and look of the TUI: palette.js, look.js, agent-colors.js
+- paths and globs: paths.js, rel-path.js, match.js
+- event loop stalls: lag.js, perf-stalls.js
 - config/CLI: config.js, cli/parse-args.js, paths.js
 Key files:
-agent/tool-loop.js 621 — tool-calling loop
-agent/tool-requests.js 1127 — tool implementations (read_file, list_directory, outline, write_file, run_command, ...)
-agent/chat-round.js 444 — failover/streaming chat round
-agent/spawn-agent.js 308 — sub-agent dispatch
-agent/state.js 271 — runtime state, DOCS_BRIEF, systemNotes
+agent/tool-loop.js 824 — tool-calling loop
+agent/tool-requests.js 1159 — tool implementations (read_file, list_directory, outline, write_file, run_command, ...)
+agent/chat-round.js 487 — failover/streaming chat round
+agent/spawn-agent.js 306 — sub-agent dispatch
+agent/state.js 294 — runtime state, DOCS_BRIEF, systemNotes
 agent/system-prompt.js 133 — built-in system prompt
 agent/outline.js — function/class/heading outline extractor
-gateway/availability.js 782, gateway/auto-proxy.js 654, gateway/freellm.js 595
-clients/ollama-client.js 588, clients/openai-client.js 876, clients/gemini-client.js 459
-tui/session-ui.js 843, tui/tui.js 1246, tui/chat-repl.js 1624
-session/session-cache.js, session/persist.js 335, session/runtime.js
-commands/project.js 507, commands/view.js 409, commands/help-text.js
-project/project-brief.js 400, project/file-refs.js 397
+gateway/availability.js 812, gateway/auto-proxy.js 654, gateway/freellm.js 669
+clients/ollama-client.js 645, clients/openai-client.js 897, clients/gemini-client.js 479
+tui/session-ui.js 900, tui/tui.js 1360, tui/chat-repl.js 1908
+session/session-cache.js, session/persist.js 329, session/runtime.js
+commands/project.js 607, commands/view.js 645, commands/help-text.js
+project/project-brief.js 420, project/file-refs.js 423

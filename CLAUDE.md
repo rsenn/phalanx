@@ -79,6 +79,7 @@ of "Open right now", mark the one in progress, and say what is postponed. Update
 
 ## Conventions
 
+- Read `INDEX.md` first; update the indexes when you add, move or remove a file they name.
 - ChangeLog: every change of the harness (`repl.js`, `ctl.js`, `smoke.sh`, `usage-baseline.js`, `lib/`, `tests/`, `doc/`,
   `README.md`, `BUGS`, `TODO.md`) goes in `ChangeLog` here, in the same task, newest entry first, GNU format as in the
   root `CLAUDE.md` (a header per day and author, a TAB before each `* file (function):`, 75 columns).
