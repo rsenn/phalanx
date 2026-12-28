@@ -2822,3 +2822,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 20:15 - roman
 
 > if in the net pane a connection is selected with alt-up/down and then alt+enter is pressed, that connection will be pinned to the top, the other will be hidden and below the connection pane will be the raw traffic... light blue for incoming and yellow-orange for outgoing
+
+## 2026-12-28 20:20 - Roman Senn
+
+> the architecture with chat-bridge.js is now: only 1 chat-bridge serve running ber N phalanx .... phalanx only stars  a chat-bridge when there is none running yet (or kills it and starts a new one when its not reachable)...   use lsof -n -p<PID> to inspect sockets of processes and use pgrep -f chat-bridge.*serve to find the PIDs... chat-bridge can take multiple HTTP connections but has a global state with tabs/chats and it manages multiple clients/sessions across the tabs...   let the chat-bridge session implement this
+
+## 2026-12-28 20:40 - Roman Senn
+
+> we could make the bridge a runit service

@@ -280,10 +280,10 @@ at `--compact-at` percent of it). `--yes` runs `run_command` without asking.
 qjsm repl.js --provider bridge [--model deepseek] [--cdp-host 127.0.0.1] [--cdp-port 9222]
 ```
 
-Starts `examples/chat-bridge` itself on a free port (an OpenAI-compatible
-endpoint that types your prompts into the chat websites open in the
-browser) and talks to it with the OpenAI client; the bridge is stopped on
-exit. Without `--model` the models (one per site) are used in turn, so load
+Uses the running `examples/chat-bridge` (an OpenAI-compatible endpoint that
+types your prompts into the chat websites open in the browser), or starts it
+on a free port, and talks to it with the OpenAI client. All phalanx share
+that one bridge and it stays up after they exit; it needs `lsof` and `pgrep`. Without `--model` the models (one per site) are used in turn, so load
 spreads over the free tiers. The browser is not started for you. Details,
 the site table and per-site quirks: `../quickjs/qjs-lws/examples/chat-bridge/README.md`,
 `../quickjs/qjs-lws/examples/chat-bridge/PROVIDERS.md`.

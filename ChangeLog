@@ -1,5 +1,17 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/bridge-process.js (startBridge): all phalanx processes
+	share one chat-bridge serve, which keeps the tabs and chats of all of
+	them.  A running one is found with pgrep and lsof and used; it is
+	started detached only when there is none, and killed and replaced when
+	it does not answer.  stop() no longer ends it.
+	(usableBridge): New.
+	* lib/clients/openai-client.js (set baseUrl): New.
+	* lib/boot/client.js (bootBridge), lib/planner/run.js (plannerClient):
+	follow a bridge that moved; ask it for its browser's port.
+	* tests/test-bridge-command.js: check it.
+	* doc/17_ARCHITECTURE.md: record the design.
+
 	* lib/tui/net-pane.js (pin, pinCard, pinnedLines): New; Alt-Enter pins
 	the picked connection with its raw traffic below, the others hidden.
 	* lib/wire/wire-log.js (portOf, WireLog.traffic): New; entries carry

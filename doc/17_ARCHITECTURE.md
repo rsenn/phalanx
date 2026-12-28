@@ -267,7 +267,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/usage-baseline.js` | `baseline`, `baselineText`, `errorClass`: the numbers of usage.jsonl (turns, failure runs, per platform); run by `usage-baseline.js`. |
 | `lib/agent/harness-error.js` | `isHarnessError`: an error of our own code, not rated against a model, classed apart by the baseline. |
 | `lib/gateway/cdp-token.js` | `dashboardTokenFromBrowser`: reads the dashboard session token over Chrome DevTools Protocol. |
-| `lib/gateway/bridge-process.js` | `startBridge` (restarts a bridge that exits), `pickModel`: `--provider bridge`. |
+| `lib/gateway/bridge-process.js` | `startBridge` (finds or starts the one shared bridge), `pickModel`: `--provider bridge`. |
 | `lib/tui/net-activity.js` | `NetActivity`: in-flight HTTP requests with phases (feeds the net pane). |
 | `lib/project/resources.js` | `ownSockets`, `processInfo`, `PORT_NAMES`: this process's sockets: `LWSContext.sockets()` with the portable node:net counters `bytesRead`, `bytesWritten`, `writableLength` (decided 2026-12-09, asked by qjs-lws: they work on Bun too; `tcpInfo` is Linux-only and optional, it adds state and rtt) (state, bytes sent/received, rtt, buffered); `toEntry`. |
 
@@ -2307,10 +2307,23 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   Escape or `/stop`. Only files with a hit are redacted (all of qjs-sound's
   third_party, 182 MB, took 6 s to redact), and above 500 matching lines only
   counts are sent.
-- **A dead bridge is started again on the same port** (`startBridge`), so no
-  client needs a new URL; the planner resends on ECONNREFUSED (nothing was
-  delivered) and the new bridge replays the history into a new chat. 3 restarts
-  a minute, then it stays down.
+- **One `chat-bridge serve` for all phalanx processes** (decided 2026-12-28,
+  `startBridge`). It keeps the tabs and chats of every client, so a second one
+  would fight over them.
+  - Found with `pgrep -f chat-bridge.*serve`, its port with `lsof -p PID`,
+    checked with `GET /v1/health`. Only a bridge with its own browser (no
+    `--attach`, no `--profile`; for a remote CDP host: that `--host` and
+    `--port`) and the same `--allow-paid` counts: paid sites are never used
+    unasked, so that one case can give a second bridge.
+  - None: started detached (`setsid`, output in
+    `~/.cache/phalanx/bridge-CDPPORT.out`). Not answering after 3 tries:
+    killed and replaced. A lock directory (`~/.cache/phalanx/bridge.lock`)
+    keeps two phalanx from starting two.
+  - `stop()` never ends it. A running phalanx that finds it gone starts it
+    again on the same port, so no client needs a new URL; the planner resends
+    on ECONNREFUSED (nothing was delivered) and the new bridge replays the
+    history into a new chat. 3 starts a minute, then it stays down.
+  - Open: running it as a runit service (the discovery would reuse it as is).
 - **A restored model must reach the client too** (`bootResume`): setting
   `opts.model` alone left the requests on the configured default, while the
   session list showed the restored one. Check the model in the turn row.

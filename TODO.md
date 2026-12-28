@@ -44,6 +44,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- Shared chat-bridge as a runit service (user, 2026-12-28, an option, not
+  decided): pattern of `runit/phalanxd/` and `CMakeLists.txt`, fixed port,
+  `sv restart` when unreachable, spawn only without runit. Check user,
+  DISPLAY and Chrome access first.
+
 - [ ] (in progress, fix asked of the `qjs-lws-2` session) `USER ... TX n bytes` traces on the TUI from the control socket's
   `Bun.listen`. After it is installed: run a `Bun.listen` script, check no RX/TX line, `/restart` the sessions.
 - [ ] (postponed, waits for the user) resend `/brief from scratchpad/brief-agent-brief-handoff-input.md` to the `phalanx`
