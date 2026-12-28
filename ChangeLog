@@ -1,5 +1,18 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/command.js (cmdReview), lib/planner/run.js (review),
+	lib/planner/session.js (review), lib/planner/review-report.js: New.
+	/review ID|MODEL sends a planner the turns, checks and diff, and
+	commits what it approves.
+	* lib/planner/session.js (run): The rules go out with the first goal
+	also after a review.
+	* lib/planner/repo-changes.js (planChanged): New.
+	(planCommit): A prefix option for the subject.
+	* lib/commands/index.js, run-line.js, help-text.js, help-detail.js,
+	lib/tui/complete-args.js, doc/22_MANUAL.md: /review.
+	* tests/test-review.js: New.
+	* tests/test-commands-registry.js: One more command.
+
 	* INDEX.md: New, jump targets and task lines.
 	* README.md: How it fits together, Where things are.
 	* lib/INDEX.md, reference/INDEX.md: Refresh.

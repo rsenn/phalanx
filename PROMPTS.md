@@ -2712,3 +2712,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > these 3 files got very big, please make a plan to migrate stuff out of them.. consider using tools/extract-js.js and  tools/move-function.js
 >
 > (lib/agent/tool-requests.js, lib/tui/tui.js, lib/tui/chat-repl.js)
+
+## 2026-12-28 17:05 - roman
+
+> add a /review <agent-name> command which will send an agent condensed info about the turns and tool calls and test results  + the git diff for doing a review.... the agent then approves and sends a commit tool call

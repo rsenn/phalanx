@@ -1252,6 +1252,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
+- `/review agent-1|MODEL [name=value ...] [FILE ...]` - the planner gets the turns in short, the checks and the
+  diff of the files the session wrote (or FILE ...), and approves with a commit message the harness commits, or says
+  what to fix
 - a goal that names `@FILE` sends the file along, whole (not a secret or never-sent one)
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
   planner; after `/planner` it stays open too, so a second goal goes on in the same chat.

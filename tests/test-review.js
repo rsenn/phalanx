@@ -1,0 +1,91 @@
+/* test-review.js: /review's report, the reviewer's answers and the commit. */
+import { exit, loadFile, open } from 'std';
+import { exec, mkdir } from 'quickjs:os';
+import { makeOutbound } from '../lib/planner/outbound.js';
+import { planChanged, planCommit, planDiff } from '../lib/planner/repo-changes.js';
+import { reviewMessage, touchedFiles } from '../lib/planner/review-report.js';
+import { createPlanSession } from '../lib/planner/session.js';
+
+let failed = 0;
+const eq = (name, got, want) => {
+  if(JSON.stringify(got) === JSON.stringify(want)) return;
+  failed++;
+  console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+const has = (name, text, part) => eq(`${name}: has ${JSON.stringify(part)}`, String(text).includes(part) || String(text).slice(0, 900), true);
+const json = v => '```json\n' + JSON.stringify(v) + '\n```';
+
+const messages = [
+  { role: 'user', content: 'x', request: 'make greet() take a name' },
+  { role: 'assistant', content: '', toolCalls: [{ id: '1', name: 'edit_file', args: { path: '/p/a.js' } }, { id: '2', name: 'run_command', args: { command: 'qjsm tests/test-a.js' } }] },
+  { role: 'tool', toolCallId: '1', content: 'edited' },
+  { role: 'tool', toolCallId: '2', content: '(exit 1)\nFAIL greet' },
+  { role: 'user', content: '(you changed code that no test has checked)' },
+  { role: 'assistant', content: 'done, greet takes a name' },
+];
+
+eq('touched', touchedFiles(messages, '/p', ['./b.js', '?', '../c']), ['a.js', 'b.js']);
+
+const text = reviewMessage({ messages, files: ['a.js'], patch: '+greet(name)' });
+
+for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY: done', '+greet(name)', '"commit"']) has('report', text, part);
+eq('a harness note opens no turn', text.includes('USER: (you'), false);
+
+/* the reviewer's answers */
+async function review(replies, more = {}) {
+  const sent = [];
+  const session = createPlanSession({
+    transport: async m => (sent.push(m.at(-1).content), replies.shift()),
+    recon: { call: async name => ({ title: name, variants: [{ text: 'line one' }] }) },
+    outbound: makeOutbound(),
+    ...more,
+  });
+
+  return { end: await session.review('REVIEW'), sent, session };
+}
+
+let r = await review([json({ calls: [{ tool: 'read_file', path: 'a.js' }] }), json({ calls: [{ tool: 'commit', message: 'a: b' }] })]);
+eq('read then approve', r.end, { approved: true, message: 'a: b' });
+has('the file was sent', r.sent[1], 'line one');
+r = await review([json({ done: 'no test' })]);
+eq('rejected', r.end, { approved: false, summary: 'no test' });
+r = await review(['ok!', 'fine', 'yes', 'sure']);
+eq('no usable reply', [r.end.approved, r.sent.length], [false, 4]);
+r = await review([], { maxChars: 2 });
+eq('a diff that would be cut is not sent', [r.end.approved, r.sent.length], [false, 0]);
+
+/* the planner's rules still go out with the first goal after a review */
+const sent = [];
+const session = createPlanSession({ transport: async m => (sent.push(m.at(-1).content), json({ done: 'ok' })), recon: {}, outbound: makeOutbound() });
+
+await session.review('REVIEW');
+await session.run('the goal');
+has('primed after a review', sent[1], 'RULES');
+
+/* the commit, in a scratch repository */
+const dir = `/mnt/data/tmp/test-review-${Date.now()}`;
+const sh = c => exec(['sh', '-c', c]);
+const put = (name, body) => {
+  const f = open(`${dir}/${name}`, 'w');
+  f.puts(body);
+  f.close();
+};
+
+mkdir(dir);
+sh(`cd ${dir} && git init -q && git config user.email t@t && git config user.name t && echo one > a && echo '*.log' > .gitignore && git add . && git commit -qm init`);
+put('a', 'two\n');
+put('new', 'n\n');
+put('x.log', 'l\n');
+
+const files = await planChanged(dir, ['a', 'new', 'x.log']);
+
+eq('changed, not ignored', files, ['a', 'new']);
+eq('all changes', await planChanged(dir, ['.']), ['a', 'new']);
+has('diff', await planDiff(dir, files), '+two');
+eq('commit', (await planCommit(dir, files, "greet: a name\n\nit's why", { prefix: '' })).ok, true);
+sh(`cd ${dir} && git log -1 --format=%s > x.log`);
+eq('subject as given', loadFile(`${dir}/x.log`), 'greet: a name\n');
+sh(`rm -rf ${dir}`);
+
+console.log(failed ? `${failed} failed` : 'ok');
+exit(failed ? 1 : 0);
