@@ -1,4 +1,5 @@
 /* test-pane-scroll.js: the split pane scrolls by itself (wheel over it, Shift-PgUp/PgDn), the offset stays within its lines */
+import * as std from 'std';
 import { open } from 'std';
 import { Tui } from '../lib/tui/tui.js';
 
@@ -19,7 +20,17 @@ if(!tui.setPane(() => lines)) {
   check('scrolls down', tui.scrollPane(3) && tui.paneOff === 3);
   check('does not go above the first line', tui.scrollPane(-10) && tui.paneOff === 0 && !tui.scrollPane(-1));
   check('does not go below the last line', tui.scrollPane(1000) && tui.paneOff === tui.paneMax && !tui.scrollPane(1));
+  const painted = () => {
+    out.flush();
+    return std.loadFile('/tmp/phalanx-test-pane.out');
+  };
+  const widths = [];
+  tui.setPane(w => (widths.push(w), lines));
+  check('a long pane has a scrollbar', painted().includes('┃'));
+  check('the scrollbar takes one column', widths.at(-1) === tui.paneWidth - 3);
+  const mark = painted().length;
   tui.setPane(() => lines.slice(0, 10));
+  check('a short pane has none', !painted().slice(mark).includes('┃'));
   check('a new pane starts at the top', tui.paneOff === 0);
   check('a short pane does not scroll', !tui.scrollPane(5));
   console.log('test-pane-scroll: ok');

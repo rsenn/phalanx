@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (#paneFrame): A side pane with more lines than rows
+	has a scrollbar at the right.
+	* tests/test-pane-scroll.js: Test it.
+	* doc/17_ARCHITECTURE.md: Record the rule.
+
 	* lib/tui/theme-sample.js: The theme editor's sample shows a model name,
 	so the model colour can be picked there.
 	* tests/test-check-loop.js, tests/test-skips.js: Compare the text without

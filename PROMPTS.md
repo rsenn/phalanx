@@ -2572,3 +2572,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:08 - Roman Senn
 
 > run the whole test suite and fix the four failing tests
+
+## 2026-12-28 09:13 - gniltag
+
+> the sidepane in the TUI should have a scrollbar on the right if its content is more lines than its height
