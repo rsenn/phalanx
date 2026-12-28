@@ -14,6 +14,8 @@ check('plain', run(['abc']), 'abc');
 const hid = toks => { const h = callHider(); return toks.map(t => h.push(t)).join('') + h.flush(); };
 check('hide: text before kept', hid(['Launching: ', '<tool_call>\n<function=spawn_agent>\n', '<parameter=a>1</parameter>']), 'Launching: ');
 check('hide: split marker', hid(['Go <tool_', 'call>\n<function=x>']), 'Go ');
+check('hide: attribute form', hid(['Go <tool_calls>\n<tool_call name="read_file">']), 'Go ');
+check('hide: invoke, split', hid(['Go <invo', 'ke name="x">']), 'Go ');
 check('hide: split function', hid(['ok <func', 'tion=run_command>', 'x']), 'ok ');
 check('hide: only a call', hid(['<function=x>', 'y']), '');
 check('hide: plain', hid(['a < b and c', ' > d']), 'a < b and c > d');

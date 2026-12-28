@@ -27,4 +27,30 @@ const json = extractTextToolCalls('```json\n{"name":"run_command","arguments":{"
 check('json fence', json.toolCalls?.[0]?.args, { command: 'ls' });
 
 check('not offered', extractTextToolCalls('<function=nope><parameter=a>1</parameter></function>', tools).toolCalls, undefined);
+const read = [{ name: 'read_file', parameters: { type: 'object', properties: { path: { type: 'string' }, start: { type: 'integer' }, end: { type: 'integer' } } } }];
+
+/* as DeepSeek wrote it: no `">` after string=", no </tool_call> */
+const garbled = `<tool_calls>
+<tool_call name="read_file">
+<parameter name="path" string="utilities/jsonpp.js</parameter>
+<parameter name="start" string="1</parameter>
+<parameter name="end" string="110</parameter>
+</tool_calls>`;
+const g = extractTextToolCalls(garbled, read);
+check('attribute form, garbled', g.toolCalls?.map(c => [c.name, c.args]), [['read_file', { path: 'utilities/jsonpp.js', start: 1, end: 110 }]]);
+check('wrapper removed', g.content, '');
+
+const dsml = `<\uff5cDSML\uff5cfunction_calls>
+<\uff5cDSML\uff5cinvoke name="read_file">
+<\uff5cDSML\uff5cparameter name="path" string="true">a.js</\uff5cDSML\uff5cparameter>
+</\uff5cDSML\uff5cinvoke>
+<\uff5cDSML\uff5cinvoke name="read_file">
+<\uff5cDSML\uff5cparameter name="path" string="true">b </tool_call> c</\uff5cDSML\uff5cparameter>
+</\uff5cDSML\uff5cinvoke>
+</\uff5cDSML\uff5cfunction_calls>`;
+const d = extractTextToolCalls(dsml, read);
+check('DSML, two calls', d.toolCalls?.map(c => c.args.path), ['a.js', 'b </tool_call> c']);
+check('DSML removed', d.content, '');
+
+check('attribute form, not offered', extractTextToolCalls('<invoke name="nope"></invoke>', read).toolCalls, undefined);
 console.log('ok');
