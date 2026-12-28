@@ -77,7 +77,7 @@ const SLASH = [
   ["/triad", "/triad [MODE]", "enable the three-role runtime (solo, watch, refine, off)"],
   ["/tandem", "/tandem worker=M [supervisor=M] [architect=M]", "roles by model; /tandem run GOAL plans and works task by task; /tandem off"],
   ["/planner", "/planner MODEL [name=value ...] GOAL", "a second model (bridge:SITE is a web chat) plans bounded tasks, the session's model does them"],
-  ["/agent", "/agent MODEL [name=value ...] | say ID GOAL | list | show ID | close ID", "a planner that stays open", ["say", "list", "show", "close"]],
+  ["/agent", "/agent MODEL [name=value ...] | say ID GOAL | monitor ID [on|off] | list | show ID | close ID", "a planner that stays open", ["say", "list", "show", "close", "monitor"]],
   ["/say", "/say ID GOAL|N", "give a planner a goal, or send /view panel N to it again"],
   ["/review", "/review [ID|MODEL [name=value ...] [FILE ...]]", "let a planner review the changes and commit what it approves; alone opens a form"],
   ["/task", "/task [run FILE check=CMD|check]", "a job the harness judges: CMD runs after it, FILE becomes FILE.done only on exit 0", ["run", "check"]],

@@ -66,9 +66,10 @@ function scenario(file, options = 'mode=auto', more = '') {
 
 {
   const before = failed,
-    r = scenario('planner-happy.json', 'mode=auto may=commit,testsuite monitor=on', 'what does greet do\\n');
+    r = scenario('planner-happy.json', 'mode=auto may=commit,testsuite monitor=on', 'what does greet do\\n/agent monitor agent-1\\nand test.js\\n');
 
   ok('monitor: the turn was sent', r.requests.split('\n').some(l => l.includes('"model":"deepseek"') && l.includes('What the main model just did') && l.includes('what does greet do')));
+  ok('monitor: switched off again', r.out.includes('agent-1: monitor off') && !r.requests.split('\n').some(l => l.includes('"model":"deepseek"') && l.includes('and test.js')));
   ok('monitor: only the main turn', !r.requests.includes('USER: /planner'));
   if(failed === before) r.drop();
   else console.log(`  kept ${r.work}`);

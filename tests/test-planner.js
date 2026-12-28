@@ -143,5 +143,15 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   eq('a match inside a key is none', (await held.call('grep', { pattern: 'qqqq' })).variants[0].text, '(no match)');
 }
 
+{
+  const on = parseAgent('monitor agent-1 on monitor-tools=off'),
+    bare = parseAgent('monitor agent-1');
+  const bad = parseAgent('monitor agent-1 mode=auto');
+
+  if(!on.ok || on.id !== 'agent-1' || on.values.monitor !== 'on' || on.values['monitor-tools'] !== 'off') throw new Error(`monitor on: ${JSON.stringify(on)}`);
+  if(!bare.ok || Object.keys(bare.values).length) throw new Error(`bare monitor: ${JSON.stringify(bare)}`);
+  if(bad.ok) throw new Error('monitor takes only its own options');
+}
+
 console.log(failed ? `${failed} failed` : 'planner: all ok');
 exit(failed ? 1 : 0);

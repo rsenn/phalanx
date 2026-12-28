@@ -1,5 +1,15 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (parseAgent), run.js (setMonitor,
+	monitoring), command.js (cmdAgent): /agent monitor ID [on|off] switches
+	monitoring on an open planner.
+	* lib/commands/form-line.js, help-text.js, help-detail.js,
+	lib/tui/complete-args.js, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md:
+	The same.
+	* web/commands.js (SLASH): /agent monitor switches monitoring on a
+	planner.
+	* tests/test-planner.js, test-web-planner-e2e.js: The same.
+
 	* lib/planner/block-ink.js (blockPainter): Colour JSON in a javascript
 	fence too, as gemini names its block.
 	* tests/test-planner-block.js: The same.

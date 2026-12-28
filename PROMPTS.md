@@ -2748,3 +2748,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:59 - roman
 
 > [Image #56] the " agent-2 ← planner · #7 " tool call should have highlighted JSON
+
+## 2026-12-28 18:01 - roman
+
+> monitor mode on an  agent should be toggleable later
