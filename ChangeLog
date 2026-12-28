@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Note the RX/TX log traces and the cancelled brief run.
+
 	* lib/project/task-search.js: New, the files a task text points at.
 	* lib/project/scenario-jobs.js (pick): Choose from the search result.
 	* lib/project/scenarios.js (shell): Show the files, let the model see a

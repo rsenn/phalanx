@@ -44,6 +44,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] (in progress, fix asked of the `qjs-lws-2` session) `USER ... TX n bytes` traces on the TUI from the control socket's
+  `Bun.listen`. After it is installed: run a `Bun.listen` script, check no RX/TX line, `/restart` the sessions.
+- [ ] (postponed, waits for the user) resend `/brief from scratchpad/brief-agent-brief-handoff-input.md` to the `phalanx`
+  session (it was cancelled); `/brief from` reads only the doc files it names, not the sources.
 - [ ] (in progress) lfm3 scenarios (also run all eight with `--repeat 5`, with and without `--think`), `doc/19_LOCAL_SCENARIOS.md`: `tools/scenario-bench.js` (recon, shell, edit).
   Then run it on lfm3 when no other client holds the model and the load is low
 - [ ] (proposed, waits for the user) `replace_declaration(path, name, text)` harness tool, JS first, in `lib/`
