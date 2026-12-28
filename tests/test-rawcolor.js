@@ -4,7 +4,7 @@
  * a failure.
  */
 import { stripAnsi } from 'terminal';
-import { DIFF_ADD, DIFF_DEL, RAW_KEY } from '../lib/palette.js';
+import { DIFF_ADD, DIFF_DEL, JSON_KEY, JSON_STRING } from '../lib/palette.js';
 
 /* the escape of a palette color, so a palette change does not break the checks */
 const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16)).join(';');
@@ -43,7 +43,8 @@ check('colorMeta keeps the text', stripAnsi(colorMeta(meta)) === meta);
 check('colorMeta colors the status green', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_ADD)}m200`).test(colorMeta(meta)));
 check('colorMeta colors a 503 red', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_DEL)}m503`).test(colorMeta('status      503')));
 
-check('colorJson colors a key teal', new RegExp(`\\x1b\\[38;2;${rgb(RAW_KEY)}m"path"`).test(colorJson(samples.json)));
+check('colorJson colors a key with JSON_KEY', new RegExp(`\\x1b\\[38;2;${rgb(JSON_KEY)}m"path"`).test(colorJson(samples.json)));
+check('colorJson colors a string value with JSON_STRING', colorJson('{"a":"b"}').includes(`38;2;${rgb(JSON_STRING).replace(/\\/g, '')}m"b"`));
 check('colorContent colors a + line green', new RegExp(`\\x1b\\[38;2;${rgb(DIFF_ADD)}m\\+new`).test(colorContent(samples.diff)));
 
 const args = stripAnsi(colorArgs({ path: 'a.js', old_string: 'one\ntwo', n: 2 }));

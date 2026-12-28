@@ -2764,3 +2764,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:20 - roman
 
 > a /say to an agent should never be queued, it is directly sent
+
+## 2026-12-28 18:25 - roman
+
+> JSON should be colored in pastel island-carribean themed colors... use the bright tones or saturated colors for the JSON values

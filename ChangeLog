@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/palette.js (JSON_KEY, JSON_STRING, JSON_NUMBER, JSON_LITERAL):
+	New; island pastel keys, saturated values, apart from the RAW_* ones.
+	* lib/tui/rawcolor.js (colorJson): Use them.
+	* tests/test-rawcolor.js, doc/22_MANUAL.md: The same.
+
 	* lib/tui/instant-commands.js (INSTANT): /say and /agent say are never
 	queued.
 	* lib/planner/session.js (interject, send), run.js (interject),

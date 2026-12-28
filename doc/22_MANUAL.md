@@ -1039,6 +1039,9 @@ the theme palette). The colouring only adds colour: with the escape
 sequences removed the text is exactly what was sent or received
 (`tests/test-rawcolor.js`, run by `smoke.sh`).
 
+JSON has island pastels of its own: keys lagoon, strings coral, numbers mango, `true`/`false`/`null` hibiscus
+(`JSON_KEY`, `JSON_STRING`, `JSON_NUMBER`, `JSON_LITERAL` in `/theme`, group `raw`).
+
 Ctrl-W (TUI) puts the raw view in place of the transcript and back: request and status lines with their headers
 (keys, tokens and cookies redacted), one JSON value per line, XML, binary as hex. It holds the last 1 MB of the
 model clients' traffic; a long body keeps its head and tail. Scroll with PgUp/PgDn or the wheel.
