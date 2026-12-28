@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js (indentJson): New.
+	(WireLog.rows): Indent the JSON when asked.
+	* lib/tui/tui.js (setRaw, rawChanged, setVerbose): Ask for it in the
+	verbose view.
+	* tests/test-wire-log.js, doc/22_MANUAL.md: The same.
+
 	* lib/planner/command.js (bridgeHolder): New.
 	(open): Refuse a second agent on the same bridge:SITE, its chat is
 	named after the session.

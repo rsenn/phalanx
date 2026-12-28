@@ -2786,3 +2786,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > yes make the change
 
 (phalanx refuses a second agent on the same bridge:<model-name>)
+
+## 2026-12-28 19:12 - roman
+
+> in raw mode in TUI, wrap and indent the JSON if verbose mode is on, otherwise not

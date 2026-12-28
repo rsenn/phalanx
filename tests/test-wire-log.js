@@ -1,7 +1,7 @@
 /* the wire log of the raw view, and the Tui drawing it in place of the transcript */
 import * as std from 'std';
 import { Tui } from '../lib/tui/tui.js';
-import { bodyEntry, wire, WireLogger } from '../lib/wire/wire-log.js';
+import { bodyEntry, indentJson, wire, WireLogger } from '../lib/wire/wire-log.js';
 
 const ok = (name, cond) => {
   if(!cond) {
@@ -28,6 +28,14 @@ ok('binary string is hex', bodyEntry('a\x00\x1b').text.startsWith('00000000  61 
 ok('bytes are hex', bodyEntry(new Uint8Array([0x89, 0x50]).buffer).text.includes('89 50'));
 ok('long body keeps both ends', /^x+\n\.\.\. \d+ more characters \.\.\.\ny+$/.test(bodyEntry('x'.repeat(20000) + 'y'.repeat(20000)).text));
 ok('wrapped to the width', wire.rows(20).every(r => r.replace(/\x1b\[[0-9;]*m/g, '').length <= 20));
+
+const strip = rows => rows.map(r => r.replace(/\x1b\[[0-9;]*m/g, ''));
+ok('indented json', indentJson('{"a":[1,{}],"b":"x, {y}"}') === '{\n  "a": [\n    1,\n    {}\n  ],\n  "b": "x, {y}"\n}');
+const cutText = indentJson(bodyEntry(JSON.stringify({ a: 'x'.repeat(20000), b: 1 })).text);
+ok('cut json keeps its mark and indents after the cut string', /\n\.\.\. \d+ more characters \.\.\.\nx+",\n +"b": 1\n/.test(cutText));
+ok('verbose indents', strip(wire.rows(200, true)).includes('  "model": "m",'));
+ok('not verbose: one line', strip(wire.rows(200, false)).includes('{"model":"m","messages":[]}'));
+ok('a wrapped value stays under its line', strip(wire.rows(8, true)).every(r => r.length <= 8));
 
 /* Ctrl-W: the wire is drawn instead of the transcript, which keeps what is written meanwhile */
 const path = '/tmp/phalanx-test-wire.out',
