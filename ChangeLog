@@ -5,6 +5,7 @@
 	no Usage row, and for /agent and /planner it lists every option and
 	value for the marker instead of the help text.
 	* tests/test-option-dialog.js, doc/17_ARCHITECTURE.md: say so.
+	* tests/test-form-line.js: not read the user's own settings.
 
 	* lib/tui/help-pane.js (helpOrder, helpRows), lib/tui/chat-repl.js
 	(ChatREPL): under the help pane Tab moves a yellow marker over the
