@@ -2854,3 +2854,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 22:50 - Roman Senn
 
 > when inside a /view ID  .... there should be a shortcut to copy to clipboard or export as file (save)
+
+## 2026-12-28 22:54 - Roman Senn
+
+> the pager will have syntax highlighting which is also toggled with a key

@@ -1,4 +1,4 @@
-/* test-pager-keep.js: y and s in the pager hand over the whole text without escapes. */
+/* test-pager-keep.js: y and s in the pager hand over the whole text without escapes, h toggles colours. */
 import { exit, open as fopen, loadFile, out } from 'std';
 import { remove } from 'quickjs:os';
 import { Pager } from '../lib/tui/pager.js';
@@ -33,6 +33,24 @@ const path = saveText('/tmp', '#2 a/b', 'x\n');
 ok('file name from the title', /^\/tmp\/[\d-]+-2-a-b\.txt$/.test(path));
 ok('file holds the text', loadFile(path) === 'x\n');
 remove(path);
+
+/* h: off and on again, the drawn text read from a file */
+const drawn = `/tmp/pager-keep-${Date.now()}.out`,
+  screen = fopen(drawn, 'w+'),
+  p = new Pager({ title: 'x', text: '{"a": 1}', out: screen }).open(),
+  frame = key => {
+    const from = loadFile(drawn).length;
+    if(key) p.key(key);
+    screen.flush();
+    return loadFile(drawn).slice(from);
+  },
+  coloured = s => !s.includes('{"a": 1}');
+
+ok('highlighted at first', coloured(frame()));
+ok('h turns it off', !coloured(frame('h')) && p.said === 'highlighting off');
+ok('h turns it on', coloured(frame('h')));
+p.key('q');
+remove(drawn);
 
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);
