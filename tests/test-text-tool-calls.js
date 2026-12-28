@@ -1,5 +1,5 @@
 /* test-text-tool-calls.js: a call a model wrote as text (XML form with newlines, JSON) becomes a tool call */
-import { extractTextToolCalls } from '../lib/clients/text-tool-calls.js';
+import { extractTextToolCalls, stripCallTags, unwrapArgs } from '../lib/clients/text-tool-calls.js';
 
 const check = (what, got, want) => {
   if(JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`test-text-tool-calls: ${what}: ${JSON.stringify(got)}`);
@@ -60,4 +60,13 @@ check('spaced DSML', sp.toolCalls?.map(c => c.args.path), ['a.js']);
 check('spaced DSML removed', sp.content, '');
 
 check('attribute form, not offered', extractTextToolCalls('<invoke name="nope"></invoke>', read).toolCalls, undefined);
+
+/* native arguments wrapped once more, and a wrapper tag left in the content */
+const wrapped = { id: 'x', name: 'run_command', args: { arguments: '{"command": "ls"}', name: 'run_command' } };
+check('unwrapped', unwrapArgs(wrapped).args, { command: 'ls' });
+check('unwrapped object', unwrapArgs({ name: 'grep', args: { arguments: { pattern: 'a' } } }).args, { pattern: 'a' });
+check('other name kept', unwrapArgs({ name: 'grep', args: wrapped.args }).args, wrapped.args);
+check('plain kept', unwrapArgs({ name: 'run_command', args: { command: 'ls' } }).args, { command: 'ls' });
+check('not JSON kept', unwrapArgs({ name: 'a', args: { arguments: 'x' } }).args, { arguments: 'x' });
+check('tags stripped', stripCallTags('ok\n<\uff5c\uff5cDSML\uff5c\uff5c calls>'), 'ok');
 console.log('ok');

@@ -22,3 +22,9 @@ check('hide: plain', hid(['a < b and c', ' > d']), 'a < b and c > d');
 check('hide: other tag', hid(['use <b>bold</b> here']), 'use <b>bold</b> here');
 check('hide: held tail flushed', hid(['x <fun']), 'x <fun');
 console.log('ok');
+
+/* a lone DSML wrapper tag (beside native calls) is hidden, split or not */
+const TAG = '<\uff5c\uff5cDSML\uff5c\uff5c calls>';
+check('hide: lone DSML tag', hid(['\n\n', TAG]), '\n\n');
+check('hide: lone DSML tag, split', hid([TAG.slice(0, 7), TAG.slice(7)]), '');
+console.log('ok dsml');

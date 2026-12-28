@@ -1,5 +1,13 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/reply-trim.js (CALL_MARK): A lone DSML wrapper tag beside native
+	tool calls is no longer printed as reply text.
+
+	* lib/clients/text-tool-calls.js (unwrapArgs, stripCallTags),
+	lib/agent/tool-loop.js: New. A native call whose arguments came wrapped
+	in another "arguments" object runs instead of failing, and left over
+	DSML tags are removed from the reply.
+
 	* lib/tui/session-ui.js (statusLinesNow): The served model in the
 	status bar has the same strength colour as in the status pane.
 	* tests/test-status-pane.js: Test it.
