@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/pager.js (Pager), lib/tui/chat-repl.js (openPager),
+	lib/attach/clipboard.js (putClipboard, saveText): in a full-screen
+	text view like /view, y copies the whole text and s saves it to a
+	file in the current directory.
+	* lib/tui/keys-help.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, tests/test-pager-keep.js: describe and test it.
+
 	* lib/planner/chat-target.js (chatTransport), lib/planner/run.js
 	(openPlanner): chat=new sends x-chat-bridge-chat: new up to the first
 	reply, and the first reply says whether the session's chat was

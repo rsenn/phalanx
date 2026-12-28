@@ -1006,6 +1006,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `PgUp`, `PgDn`, `b`, `Space` | one page |
 | `Home`, `End`, `g`, `G` | start, end |
 | `Mouse wheel` | 3 lines |
+| `y / s` | texts without rows (/view, ...): copy it all to the clipboard / save it as TIME-TITLE.txt in the current directory |
 | `q`, `Esc Esc`, `Ctrl-C` | back |
 | `Shift-↑↓/PgUp/PgDn/Home/End`, `J`, `K` | lists with rows: mark a range from where it started (also in a filter) |
 | `Space`, `a`, `Ctrl-A`, `c` | lists with rows: mark the row, mark all visible rows, clear the marks |
