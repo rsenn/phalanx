@@ -968,7 +968,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-1 to Alt-6` | diff, git, status, net, quota, context |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
-| `Alt-↑`, `Alt-↓` | scroll the pane one line up / down |
+| `Alt-↑`, `Alt-↓` | scroll the pane one line up / down; in the net view pick the connection above / below (framed), up from the first picks none |
 | `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |

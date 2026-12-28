@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (selection, selectCard, stepCard): New; Alt-Up and
+	Alt-Down pick a connection card, framed with heavy lines, and the pane
+	scrolls only to show it whole.
+	(netPaneLines): Note the rows of each card.
+	* lib/tui/chat-repl.js: Alt-Up/Down call stepCard() in the net view.
+	* lib/session/state.js (paneLinesMemo): Redraw when the pick changes.
+	* lib/tui/keys-help.js, doc/22_MANUAL.md, tests/test-net-pane.js: The
+	same.
+
 	* lib/project/doc-refs.js: New; scanDocRefs() lists the files a
 	project's docs refer to. Absolute and ~ paths are skipped under a
 	relative root.

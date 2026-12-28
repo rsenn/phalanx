@@ -2796,3 +2796,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > yes
 
 (dense raw view: one record per line, wrap after commas with a two space indent)
+
+## 2026-12-28 19:35 - roman
+
+> in the TUI in the net sidepane , alt+up/down doesn't scroll the pane in 1-line steps, but it selects one of the connections in the pane.. it only begins to scroll as soon as you select a connection which is partially out of the screen..... selection is indicated by giving the connection a panel border or by some unicode art

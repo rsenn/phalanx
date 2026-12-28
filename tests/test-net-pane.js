@@ -1,5 +1,5 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
-import { block, legendChip, netPaneLines, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
 import { getColor, getPanelMode, setPanelMode } from '../lib/palette.js';
 
 const check = (what, ok) => {
@@ -82,6 +82,34 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   const lines = model => netPaneLines(60, [sk('x:9')], [{ label: 'main', t0: 1000, meta: { url: 'http://127.0.0.1:3001/v1', requested: model } }], 2000, () => null, undefined, strengthShade).join('\n');
   check('the card has it', lines('big').includes('48;2;49;32;86m'));
   check('an unknown model keeps the type colour', !lines('no-such-model').includes('48;2;49;32;86m'));
+}
+
+/* Alt-Up/Down: a card is picked and framed; scrolls only to show it whole */
+{
+  const socks = ['p:1', 'p:2', 'p:3', 'p:4'].map(sk);
+  const lines = () => netPaneLines(40, socks, []).map(strip);
+  const plain = lines();
+  const framed = l => l.filter(x => /^[┏┃┗]/.test(x));
+  const height = 14;
+
+  let off = selectCard(1, 0, height);
+  let now = lines();
+  check('the first card is picked', selection.key === 'p:1' && off === 0);
+  check('it is framed', framed(now)[0].startsWith('┏━') && framed(now).at(-1).endsWith('━┛'));
+  check('the frame keeps rows and widths', now.length === plain.length && now.every((l, i) => [...l].length === [...plain[i]].length));
+
+  off = selectCard(1, off, height);
+  check('a card on screen does not scroll', selection.key === 'p:2' && off === 0);
+
+  off = selectCard(1, off, height);
+  now = lines();
+  const end = now.findIndex(l => l.startsWith('┗'));
+  check('a cut card is scrolled just into view', selection.key === 'p:3' && off === end + 1 - height && off > 0);
+
+  selectCard(-1, off, height);
+  selectCard(-1, off, height);
+  check('up from the first picks none, at the top', selectCard(-1, off, height) === 0 && selection.key === null);
+  check('no frame left', !framed(lines()).length);
 }
 
 console.log('test-net-pane: ok');
