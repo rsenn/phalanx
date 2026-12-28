@@ -37,3 +37,11 @@ exchange, clipped. The home directory is written as `~`.
 `--models MASK,...` and `--max-size GB` sweep the local models of `ollama list`, smallest first, one after
 the other (`ollama stop` between them). Sizes are the GB ollama shows; cloud models have none and are left
 out. Result rows and the handoff name the model; the files in `--out` get it as a prefix.
+
+What the harness does for the model (shell, pick, recon), because small models failed for lack of it:
+
+- shell: the files are shown with the task; the script is run once in a copy and the model sees its output
+  and the files after it, then may correct it once. The expected result is never shown.
+- pick and recon: the harness searches `lib/`, `tools/` and `repl.js` for the words of the task first
+  (`lib/project/task-search.js`, no model). pick chooses from the 20 best files; recon gets the 8 best as
+  a start. The benchmark's own files are left out: they hold the answers. A tool call written as text counts.

@@ -2689,3 +2689,8 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 14:15 - roman
 
 > tools/scenario-bench.js should also print timestamps
+
+## 2026-12-28 14:40 - roman
+
+> try to improve upon scenarios shell+pick+recon..
+> [pasted: the per-scenario comparison of lfm3, qwen3:4b-instruct and qwen2.5-coder from the sweep]

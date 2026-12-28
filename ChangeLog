@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/task-search.js: New, the files a task text points at.
+	* lib/project/scenario-jobs.js (pick): Choose from the search result.
+	* lib/project/scenarios.js (shell): Show the files, let the model see a
+	test run and correct the script once.  (recon): Start with the search
+	result and take tool calls written as text.
+
 	* tools/scenario-bench.js: Result lines and run headers show the time.
 
 	* lib/project/scenarios.js (sweepModels), tools/scenario-bench.js,

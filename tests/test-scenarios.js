@@ -4,6 +4,7 @@ import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.
 import { stripAnsi } from 'terminal';
 import { logOf, checkTriage, checkPick, checkRepair, checkMessage, checkReview, commitDiff } from '../lib/project/scenario-jobs.js';
 import { handoffText } from '../lib/project/scenario-handoff.js';
+import { searchTask, taskWords } from '../lib/project/task-search.js';
 import { showMode } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
@@ -43,9 +44,20 @@ for(const c of cases('shell')) {
   const r = await SCENARIOS.shell(fake({ content: `\`\`\`bash\n${solutions[c.id]}\n\`\`\`` }), c, { work });
   check(`shell ${c.id}: ${r.note}`, r.pass);
 }
+/* one correction after the test run; OK keeps the script */
+const block = s => ({ content: '```bash\n' + s + '\n```' });
+const fixed = await SCENARIOS.shell(fake(block('echo 4'), block(solutions['count-todo'])), cases('shell')[0], { work });
+check(`shell corrected: ${fixed.note}`, fixed.pass && fixed.note === 'corrected');
+check('shell OK keeps it', (await SCENARIOS.shell(fake(block(solutions.dedupe), { content: 'OK' }), cases('shell')[4], { work })).pass);
 check('wrong script', !(await SCENARIOS.shell(fake({ content: 'echo 4' }), cases('shell')[0], { work })).pass);
 check('no home', runSandboxed('ls /home 2>/dev/null | wc -l', work).out === '0\n');
 check('script of a reply', scriptOf('text\n```sh\nls\n```') === 'ls\n');
+
+/* the search before the model: words, ranking, no look into the benchmark */
+check('task words', taskWords('The files where run_command reads tokens').join() === 'run_command,token');
+const found = await searchTask('.', 'run_command without a command says what is missing');
+check('search finds the file', found.some(f => f.path === 'lib/agent/tool-requests.js') && found[0].hits.length > 0);
+check('search skips its own files', !found.some(f => /scenario/.test(f.path)));
 
 /* recon: facts and line references */
 check('line refs', JSON.stringify(lineRefs('tests/test-scenarios.js:1 nope.js:3', '.')) === '{"refs":2,"valid":1}');
