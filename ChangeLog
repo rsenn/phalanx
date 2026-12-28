@@ -3,6 +3,8 @@
 	* lib/planner/repo-changes.js (planDiff, planCommit): New, diff and
 	commit in the repo each file is in; submodule pointers follow, push
 	goes innermost first.
+	* lib/planner/repo-changes.js (planCommit): An unchanged file is passed
+	over; no pointer to an unpushed submodule commit is pushed.
 	* lib/planner/run.js (openPlanner), lib/planner/session.js (report):
 	Use them, and report their notes.
 	* tests/test-repo-changes.js, doc/web-planner-ux.md,

@@ -46,13 +46,26 @@ eq('the message', sh("git -C 'third party/lib/deep' log -1 --format=%s"), 'plann
 /* a detached submodule: committed, pointer too, nothing above is pushed */
 sh("git -C 'third party/lib' checkout -q --detach; echo again >'third party/lib/a.c'");
 const d = await planCommit(top, ['third party/lib/a.c'], 'two', { push: true });
-eq('detached is not pushed', [d.ok, d.output.split('\n').pop()], [false, 'committed in third party/lib, the project; not pushed: third party/lib and above']);
+eq('detached is not pushed', [d.ok, d.output.split('\n').pop()], [false, 'committed in third party/lib, the project; not pushed: third party/lib and what holds it']);
 eq('the project stays unpushed', sh('git rev-list --count @{u}..'), '1');
+
+/* a later task must not publish the pointer to the unpushed commit */
+sh('echo later >a.c');
+const l = await planCommit(top, ['a.c'], 'later', { push: true });
+eq('no dangling pointer is pushed', [l.ok, sh('git rev-list --count @{u}..')], [false, '2']);
+eq('the last lines say why', [/submodule/.test(l.output), l.output.split('\n').pop()], [true, 'committed in the project; not pushed: the project']);
+
+/* a file written and restored does not stop the other commits */
+sh('echo real >a.c');
+const n = await planCommit(top, ['a.c', 'third party/lib/deep/a.c'], 'partly');
+eq('unchanged files are passed over', [n.ok, sh('git log -1 --format=%s')], [true, 'planner: partly']);
+const none = await planCommit(top, ['a.c'], 'nothing');
+eq('no change is no commit', [none.ok, none.output], [false, 'nothing to commit']);
 
 /* a pointer the user moved is not committed */
 sh("git -C 'third party/lib' commit -q --allow-empty -m theirs; echo three >'third party/lib/a.c'");
 const e = await planCommit(top, ['third party/lib/a.c'], 'three');
-eq('moved pointer is left', [e.ok, e.note.includes('pointer of third party/lib not committed'), e.note.includes('detached'), sh('git log -1 --format=%s')], [true, true, true, 'planner: two']);
+eq('moved pointer is left', [e.ok, e.note.includes('pointer of third party/lib not committed'), e.note.includes('detached'), sh('git log -1 --format=%s')], [true, true, true, 'planner: partly']);
 
 exec(['rm', '-rf', tmp]);
 console.log(failed ? `${failed} failed` : 'repo changes: all ok');
