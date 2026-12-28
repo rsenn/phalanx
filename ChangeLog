@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: raw-view-stray-cell.
+
 	* lib/wire/wire-log.js (indentJson): New.
 	(WireLog.rows): Indent the JSON when asked.
 	* lib/tui/tui.js (setRaw, rawChanged, setVerbose): Ask for it in the

@@ -72,3 +72,6 @@
 - planner-transcript-hidden-name (lib/planner/run.js:142): with a root of "." the planner transcript is named .-TIME.md, a hidden file, since the last part of the path is the dot
 
     qjsm repl.js --root . then /planner bridge:qwen hello; ls -a ~/.config/phalanx/planner
+
+- raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
+  level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
