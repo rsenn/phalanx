@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/run.js (printed): bigger arrows in the titles of what
+	goes to and comes from a planner.
+	* lib/planner/block.js (plannerBlock): what went to the planner
+	starts with the '❯' of a typed prompt.
+	* tests/test-planner-block.js: test it.
+
 	* tools/extract-js.js (readDestMap): a function named toString or
 	constructor no longer crashes the tool; it has no pinned destination.
 	* tests/test-extract-dest.js: test it.

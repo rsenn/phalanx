@@ -63,11 +63,12 @@ check('drawn again at the narrower width', stringWidth(strip(row())) === tui.wid
 
 /* the call path of a planner run */
 runtime.tui = tui;
-for(const [kind, label] of [['harness', '→ planner'], ['planner', '← planner'], ['preview', 'to go out']]) {
+for(const [kind, label] of [['harness', '━━▶ planner'], ['planner', '◀━━ planner'], ['preview', 'to go out']]) {
   printed(kind, `text of ${kind}`, 'agent-2');
   const at = tui.transcript.findLastIndex(l => l.includes(`agent-2 ${label}`));
 
   check(`${kind} is printed as a block`, tui.transcript[at]?.startsWith(on) && tui.transcript[at + 1]?.startsWith(on) && tui.transcript[at + 1].includes(`text of ${kind}`));
+  check(`${kind}: the prompt mark only on what went out`, strip(tui.transcript[at + 1]).includes(`❯ text of ${kind}`) === (kind === 'harness'));
 }
 printed('note', 'busy', 'agent-2');
 
@@ -102,7 +103,7 @@ check('the footer names the panel', tui.transcript.some(l => strip(l).includes(`
 let paged = null;
 runtime.repl = { openPager: (title, text) => (paged = [title, text]) };
 await cmdView(`/view ${panels.length}`);
-check('/view N shows every line', paged[0].includes('agent-3 → planner') && paged[1] === long);
+check('/view N shows every line', paged[0].includes('agent-3 ━━▶ planner') && paged[1] === long);
 paged = null;
 await cmdView(`/view #${panels.length}`);
 check('/view #N, as the title says it', paged?.[1] === long);
