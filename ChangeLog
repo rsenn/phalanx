@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/pane.js (plannerLines), lib/planner/run.js (openPlanner):
+	The side pane shows each planner's chat-bridge chat name (cb-xxxxxx)
+	after its model, on a line of its own in a narrow pane.
+
 	* web/commands.js: The command list has /say.
 	* lib/commands/index.js: Bare /say prints its usage instead of 'unknown
 	command'.

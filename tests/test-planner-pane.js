@@ -23,5 +23,11 @@ check('what it does and for how long', /worker runs 5/.test(plain(lines)) && pla
 check('a waiting planner is idle', plain(lines).includes('agent-3  bridge:gemini\n  idle'));
 check('fits the pane', plain(plannerLines(agents, { width: 20, now: 6000 })).split('\n').every(l => l.length <= 20));
 
+const named = new Map([['agent-1', { id: 'agent-1', model: 'bridge:deepseek', chatName: 'cb-81924a', status: null }]]);
+
+check('the chat name after the model', plain(plannerLines(named, { width: 40 })).includes('agent-1  bridge:deepseek  cb-81924a\n'));
+check('a narrow pane keeps the chat name whole', plain(plannerLines(named, { width: 20 })).split('\n').includes('  cb-81924a'));
+check('the named block fits', [20, 28, 34].every(width => plain(plannerLines(named, { width })).split('\n').every(l => l.length <= width)));
+
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);

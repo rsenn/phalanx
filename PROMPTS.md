@@ -2418,3 +2418,8 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 01:45 - Roman Senn
 
 > [Image #27] make the /say command and its /help working
+
+## 2026-12-28 01:50 - Roman Senn
+
+> [Image #28]  in the sidepane [Image #29] after " ✦ planners
+> agent-1  bridge:deepseek" there should come the chat name within chat-bridge: "  agent-1  bridge:deepseek  cb-81924a"
