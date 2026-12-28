@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (statusPane, routingLines),
+	lib/gateway/state.js (routePainter), lib/gateway/route-queue.js
+	(loadRouteQueue): The model names of the request, model and queue rows
+	have their strength colour.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/gateway/cdp-token.js (startupCdp): New.
 	* lib/boot/models.js: With --provider freellm and a debugging browser
 	running, start-up logs in as /gateway login does, opening a dashboard

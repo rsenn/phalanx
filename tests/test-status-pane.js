@@ -35,6 +35,19 @@ if(isatty(1)) {
     if(!line.includes(want)) throw new Error(`test-status-pane: ${JSON.stringify(want)} not in ${JSON.stringify(line)}`);
   }
   console.log('ok test-status-pane: reply line colour');
+
+  /* the pane's request, model and queue rows: coloured, a cut name keeps its colour */
+  const { routingLines } = await import('../lib/tui/session-ui.js');
+  runtime.routeQueue = { model: 'big', route: { routedVia: 'custom/Big' }, queue: [{ id: 'p/x', model: 'big', name: 'p/A Display Name' }] };
+  phase.name = 'headers';
+  phase.meta = { requested: 'big', routedVia: 'custom/Big', bytesOut: 1, bytesIn: 0 };
+  const pane = [...statusPane(34), ...routingLines(34)].join('\n');
+  for(const want of [`${colour}big\x1b[0m`, `${colour}Big\x1b[0m`, `${colour}A Displa\x1b[0m`]) {
+    if(!pane.includes(want)) throw new Error(`test-status-pane: ${JSON.stringify(want)} not in ${JSON.stringify(pane)}`);
+  }
+  if(!routePainter({})('auto').includes('\x1b[1mauto')) throw new Error('test-status-pane: auto is coloured');
+  runtime.routeQueue = null;
+  console.log('ok test-status-pane: pane model colours');
 } else console.log('test-status-pane: SKIP reply line colour, stdout is not a tty');
 
 /* the headers line is kept as an empty one, so the content below it does not move */
@@ -43,7 +56,7 @@ phase.meta = { requested: 'big', bytesOut: 1, bytesIn: 0 };
 const before = statusPane(60);
 phase.meta = { ...phase.meta, ttfbMs: 9300 };
 const after = statusPane(60);
-const at = after.findIndex(l => l.includes('headers'));
+const at = after.findIndex(l => l.includes('⚡'));
 if(before.length !== after.length || at < 0 || before[at] !== '') throw new Error('test-status-pane: the headers line moves the content below');
 console.log('ok test-status-pane headers line');
 
@@ -51,6 +64,6 @@ console.log('ok test-status-pane headers line');
 const unknown = statusPane(60);
 phase.meta = { ...phase.meta, proxied: false };
 const direct = statusPane(60);
-const row = direct.findIndex(l => l.includes('proxy'));
+const row = direct.findIndex(l => l.includes('⛨'));
 if(unknown.length !== direct.length || row < 0 || unknown[row] !== '') throw new Error('test-status-pane: the proxy line moves the content below');
 console.log('ok test-status-pane proxy line');

@@ -2520,3 +2520,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:14 - Roman Senn
 
 > on startup and when --provider freellm , and when ```pgrep -af remote-debugging-port``` finds browser processes, then do an automatic /gateway login
+
+## 2026-12-28 08:23 - Roman Senn
+
+> [Image #5] in the status sidepane under "request", "model" and "queue", also use the model strength color (when available) for all model names
