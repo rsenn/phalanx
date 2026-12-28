@@ -944,7 +944,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | --- | --- |
 | `PgUp`, `PgDn` | scroll the transcript back and forth by a page |
 | `Ctrl-PgUp`, `Ctrl-PgDn` | the same by half a page |
-| `Alt-PgUp`, `Alt-PgDn` | a page of the pane while it is open, else to the top of the history / back to the end |
+| `Alt-PgUp`, `Alt-PgDn` | a page of the pane while it is open (Alt-↑/↓ one line, Alt-Home/End its top / bottom, see Split pane), else to the top of the history / back to the end |
 | `Wheel` | scroll what is under the pointer (transcript, pane, panel) by 3 lines; Ctrl: 1 line, Alt: a page |
 | `Mouse wheel` | scroll the transcript (Shift-drag selects text; /mouse off gives the terminal its selection back) |
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |
@@ -967,6 +967,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-1 to Alt-6` | diff, git, status, net, quota, context |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
+| `Alt-↑`, `Alt-↓` | scroll the pane one line up / down |
+| `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
 | `Alt-Shift-←`, `Alt-Shift-→` | the same, 8 columns at a time |
