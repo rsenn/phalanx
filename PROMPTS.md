@@ -2814,3 +2814,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 19:49 - roman
 
 > the tab completion of /agent only [Image #67] supports bridge:deepseek and bridge:gemini ... there should also be qwen|kimi|chatgpt|duck|deepai|openrouter|mistral
+
+## 2026-12-28 19:59 - roman
+
+> note to CLAUDE.md that everytime i ask you where a specific facility/functionality is located in this project that you give a set of files and dirs and mention functions and classes/methods... it should be copied to the clipboard and you should show me the path in a scratchdir  where you save it as a file

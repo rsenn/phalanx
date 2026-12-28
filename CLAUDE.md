@@ -77,6 +77,17 @@ Goal: `repl.js` stays a thin entry/harness around `lib/`: target about 1000 line
 The global rule "Track detours" applies. Here the task list is `TODO.md` in this directory: put the entries at the top
 of "Open right now", mark the one in progress, and say what is postponed. Update them as they close.
 
+## "Where is X?" answers
+
+Every time the user asks where a facility or functionality of this project is located:
+
+- Answer with the set of files and directories, and name the functions and classes/methods in each.
+- Save that answer as a file in the session scratchpad directory, one file per question
+  (`where-<topic>.md`).
+- Copy the file's content to the clipboard (`xclip -selection clipboard < FILE`; `wl-copy < FILE` on
+  Wayland). If copying fails, say so.
+- Show the file's absolute path.
+
 ## Conventions
 
 - Read `INDEX.md` first; update the indexes when you add, move or remove a file they name.
