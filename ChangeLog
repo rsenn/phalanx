@@ -8,6 +8,7 @@
 	lib/tui/complete-args.js, README.md, doc/17_ARCHITECTURE.md: Help,
 	completion and notes for both.
 	* tests/test-config-command.js: New.
+	* tests/test-queue-interrupt.js: /config while a turn runs.
 
 	* lib/planner/recon.js (grep, imports, call): A long search yields between
 	files once 50 ms have passed and stops when asked; grep reads each file

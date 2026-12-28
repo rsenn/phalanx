@@ -2,6 +2,7 @@
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { parseQueueArg } from '../lib/tui/prompt-queue.js';
 import { queueCommand } from '../lib/tui/queue-command.js';
+import { isInstant } from '../lib/tui/instant-commands.js';
 import { pendingText } from '../lib/tui/pending-text.js';
 
 const check = (what, ok) => {
@@ -71,5 +72,16 @@ for(const busy of [false, true]) {
   check(`/stop clears the line (busy ${busy})`, repl.cmd === '' && repl.cursorPos === 0);
   done.length = 0;
 }
+
+/* /config typed while a turn runs: run at once, never queued */
+const now = [];
+repl = mk();
+repl.immediate = isInstant;
+repl.onImmediate = line => now.push(line);
+repl.handleCmd('work');
+repl.handleCmd('/config session noFailover on');
+repl.handleCmd('/config ?');
+check('/config runs while busy', now.join() === '/config session noFailover on,/config ?' && !repl.queue.length && repl.busy);
+done.length = 0;
 
 console.log('test-queue-interrupt: ok');

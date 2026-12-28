@@ -2469,6 +2469,6 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > fix the 21 s grep freeze on third_party
 
-## 2026-12-28 06:55 - gniltag
+## 2026-12-28 06:55 - Roman Senn
 
 > the "/config" command must never be queued and always act immediately...  also add a "/config get <name>" command
