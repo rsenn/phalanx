@@ -2536,3 +2536,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:31 - Roman Senn
 
 > [Image #8] why is custom/DeepSeek-V4-Flash green in the statusbar, while  in the status sidepane it is violet/purple?
+
+## 2026-12-28 08:33 - Roman Senn
+
+> fix deepseek-dsml-calls-not-read in chat-bridge , message qjs-lws session to do it
+
+## 2026-12-28 08:34 - Roman Senn
+
+> [Image #9]  ~/Sources/qjs-modules/task-B10.txt is not running well, can you please adjust the ~/Sources/qjs-modules/task-B10.txt  file with better anchors and make it self-contained, already delivering the solution
