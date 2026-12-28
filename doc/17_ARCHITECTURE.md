@@ -2323,7 +2323,10 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
     again on the same port, so no client needs a new URL; the planner resends
     on ECONNREFUSED (nothing was delivered) and the new bridge replays the
     history into a new chat. 3 starts a minute, then it stays down.
-  - Open: running it as a runit service (the discovery would reuse it as is).
+  - runit service `chat-bridge` (port 8089), installed **disabled**: not
+    linked into `/etc/service`. Enabled (linked, no `down` file), phalanx
+    waits for runsv to start it and spawns one only if none appears; killing
+    a hung one is its restart.
 - **A restored model must reach the client too** (`bootResume`): setting
   `opts.model` alone left the requests on the configured default, while the
   session list showed the restored one. Check the model in the turn row.

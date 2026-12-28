@@ -30,6 +30,7 @@ eq('paid sites only when asked', usableBridge(['chat-bridge', '--allow-paid', 's
 eq('a shell that names it is not', usableBridge(['bash', '-c', 'chat-bridge serve']), false);
 
 setenv('HOME', tmp);
+setenv('PHALANX_BRIDGE_SERVICE', `${tmp}/service`); /* not the real one */
 setenv('PHALANX_BRIDGE_PGREP', `${tmp}/.*chat-bridge.*serve`);
 const log = `${tmp}/starts`,
   fake = `${tmp}/chat-bridge.js`,
@@ -77,6 +78,17 @@ const d = await startBridge(opts);
 eq('a hung bridge is replaced', [d.pid != hung, alive(hung), notes.some(n => n.includes('does not answer'))], [true, false, true]);
 d.stop();
 kill(d.pid, 9);
+
+/* an enabled service starts the bridge itself, phalanx waits for it */
+await until(() => !alive(d.pid));
+exec(['mkdir', '-p', `${tmp}/service`]);
+open(`${tmp}/service/run`, 'w').close();
+const before = starts().length;
+setTimeout(() => exec(['qjsm', fake, '--listen', '0', 'serve'], { block: false }), 1500);
+const e = await startBridge(opts);
+eq('the service bridge is used, none spawned', [starts().length, e.pid], [before + 1, +starts()[before][0]]);
+e.stop();
+kill(e.pid, 9);
 
 exec(['rm', '-rf', tmp]);
 

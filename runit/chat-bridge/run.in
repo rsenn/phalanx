@@ -1,0 +1,12 @@
+#!/bin/sh
+exec 2>&1
+USER=@PHALANXD_USER@
+HOME=/home/$USER
+PATH=@CMAKE_INSTALL_PREFIX@/bin:/usr/bin:/bin
+# the bridge's Chrome needs the display
+DISPLAY=@CHAT_BRIDGE_DISPLAY@
+XAUTHORITY=$HOME/.Xauthority
+XDG_RUNTIME_DIR=/run/user/$(id -u $USER)
+export USER HOME PATH DISPLAY XAUTHORITY XDG_RUNTIME_DIR
+cd "$HOME"
+exec chpst -u $USER chat-bridge --timeout 900 --listen @CHAT_BRIDGE_PORT@ --port 9223 serve

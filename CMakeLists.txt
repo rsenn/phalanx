@@ -207,3 +207,16 @@ execute_process(COMMAND chmod 700 \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalan
   # svlogd does not create its directory: without it the log service exits and restarts every second
   install(CODE "file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/log/main\")")
 endif()
+
+# ---- chat-bridge: the shared bridge as a runit service, installed disabled -----------------------------------
+
+# runsvdir watches /etc/service and nothing is linked there, so it does not run. to enable it:
+#   sudo ln -s ${PHALANXD_SERVICE_DIR}/chat-bridge /etc/service/
+set(CHAT_BRIDGE_PORT "8089" CACHE STRING "port the chat-bridge service listens on")
+set(CHAT_BRIDGE_DISPLAY ":0" CACHE STRING "X display of the chat-bridge service's Chrome")
+if(PHALANXD_SERVICE_DIR AND NOT PHALANXD_TERMUX)
+  configure_file(runit/chat-bridge/run.in "${CMAKE_CURRENT_BINARY_DIR}/runit/chat-bridge/run" @ONLY)
+  install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/runit/chat-bridge/run" DESTINATION "${PHALANXD_SERVICE_DIR}/chat-bridge")
+  install(PROGRAMS runit/chat-bridge/log/run DESTINATION "${PHALANXD_SERVICE_DIR}/chat-bridge/log")
+  install(CODE "file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/chat-bridge/log/main\")")
+endif()

@@ -12,6 +12,12 @@
 	* tests/test-bridge-command.js: check it.
 	* doc/17_ARCHITECTURE.md: record the design.
 
+	* runit/chat-bridge/: New; the shared bridge as a runit service.
+	* CMakeLists.txt: install it, not linked into /etc/service, so it is
+	disabled.
+	* lib/gateway/bridge-process.js (startBridge): when the service is
+	enabled, wait for it before starting a bridge.
+
 	* lib/tui/net-pane.js (pin, pinCard, pinnedLines): New; Alt-Enter pins
 	the picked connection with its raw traffic below, the others hidden.
 	* lib/wire/wire-log.js (portOf, WireLog.traffic): New; entries carry

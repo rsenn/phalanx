@@ -2830,3 +2830,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 20:40 - Roman Senn
 
 > we could make the bridge a runit service
+
+## 2026-12-28 20:55 - Roman Senn
+
+> yes, but disable it for now
