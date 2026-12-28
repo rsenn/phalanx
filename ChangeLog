@@ -1,3 +1,14 @@
+2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/planner/remember.js: New. The model and options of each agent
+	id are kept in the session.
+	* lib/planner/command.js (open, revive, cmdAgent, cmdSay,
+	cmdReview): /say ID opens a closed agent again as it was last opened;
+	GOAL is optional.
+	* lib/tui/complete-args.js, lib/commands/help-text.js, help-detail.js,
+	doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md: follow.
+	* tests/test-planner-remember.js: New.
+
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/planner/run.js (printed): bigger arrows in the titles of what

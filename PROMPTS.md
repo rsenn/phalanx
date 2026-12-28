@@ -2874,3 +2874,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 23:36 - Roman Senn
 
 > [Image #74] [Image #75]  make bigger arrows on " agent-1 → planner · #7" and " agent-1 ← planner · #8 " panel titles.. on outgoing such messages, prepend  ">" like on the "❯ ewrewr"
+
+## 2026-12-29 - Roman Senn
+
+> configurations of "/agent <model>" are cached in the session cache... resp. session-specific settings... you can just /say agent-1 and it will spin up agent-1 with configuration you used last time

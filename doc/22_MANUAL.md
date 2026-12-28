@@ -1287,6 +1287,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/say` is never queued. A planner waiting for a reply gets the text at once, in place of that reply; one that runs
   a task gets it with its next message
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
+- A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
+  opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
+  resumed. New planners are numbered after the remembered ones.
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
   arrived; press Esc first if the planner is still waiting
 - `/review` - a form for the reviewer and what goes in: `history=all|none|N`, `include=prompts,calls,replies,checks,output`,
