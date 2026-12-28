@@ -46,3 +46,11 @@ const after = statusPane(60);
 const at = after.findIndex(l => l.includes('headers'));
 if(before.length !== after.length || at < 0 || before[at] !== '') throw new Error('test-status-pane: the headers line moves the content below');
 console.log('ok test-status-pane headers line');
+
+/* so is the proxy line */
+const unknown = statusPane(60);
+phase.meta = { ...phase.meta, proxied: false };
+const direct = statusPane(60);
+const row = direct.findIndex(l => l.includes('proxy'));
+if(unknown.length !== direct.length || row < 0 || unknown[row] !== '') throw new Error('test-status-pane: the proxy line moves the content below');
+console.log('ok test-status-pane proxy line');

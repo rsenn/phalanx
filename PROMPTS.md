@@ -2512,3 +2512,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:07 - Roman Senn
 
 > in the status sidepane reserve a line for "headers  after 9.3s....."  [Image #4]   if that line isn't show, print an empty line... it should be made so that the content below in the pane doesn't jump up and down when headers appears/disappears
+
+## 2026-12-28 08:11 - Roman Senn
+
+> keep the proxy line reserved too

@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (statusPane): The proxy line of the request is
+	kept as an empty line too.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/tui/session-ui.js (statusPane): The headers line of the request
 	is an empty line until the headers are in, so the content below does
 	not jump.
