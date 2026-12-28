@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/instant-commands.js: New, the commands that run at once, moved
+	out of lib/boot/repl.js. Every form of /config is one, none is queued.
+	* lib/commands/project.js (cmdConfig): New /config get KEY, saved and
+	current value of one setting.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	lib/tui/complete-args.js, README.md, doc/17_ARCHITECTURE.md: Help,
+	completion and notes for both.
+	* tests/test-config-command.js: New.
+
 	* lib/planner/recon.js (grep, imports, call): A long search yields between
 	files once 50 ms have passed and stops when asked; grep reads each file
 	once and redacts only those with a hit; above 500 matching lines it gives

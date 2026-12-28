@@ -1335,14 +1335,15 @@ A slash command touches up to six places:
    the README must agree.
 3. **`HELP_SECTIONS`** (the `/help` grouping) and **`REPORT_COMMANDS`** (commands
    whose output is shown as a report panel).
-4. **`INSTANT`** regex list in the `!piped` block (≈5155): commands that may run
+4. **`INSTANT`** regex list in `lib/tui/instant-commands.js`: commands that may run
    while a request is running (read-only views, flags). `GATEWAY_VIEW` routes
    `/gateway ...` to `reportLine` → `gatewayView` → `backgroundReport` (non-blocking).
    **Rule (decided 2026-12-04): a command is instant when it does not send anything to the model, does not change
    the conversation (messages, undo stack, summary) and does not end the process;** it then must not wait for the
    running request or for a stalled connection (what it needs from the network is asked asynchronously). Instant
    because of that: `/theme` (the full-screen editor holds the streamed output and replays it on close),
-   `/sessions`, `/env`, `/model skip|unskip|health|list`. Still queued: `/clear /reset /undo /compact /handoff
+   `/sessions`, `/env`, `/model skip|unskip|health|list`. Every form of `/config` is instant
+   (decided 2026-12-28). Still queued: `/clear /reset /undo /compact /handoff
    /brief NAME /each /js /skill NAME /restart /exit` (they change the conversation or the process), `/model explore`
    and `/model sweep` (they load the gateway with probes while a request runs).
 5. **`completeArgs(cmd, args, word)`** (Tab completion), plus the `case '/x':` list.

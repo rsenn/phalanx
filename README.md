@@ -567,7 +567,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   honoured): `settings.json` holds defaults for command-line options
   (provider, model, mode, compactAt, standby, ...; a command-line option
   wins), `delegates.json` what the sub-agent models did. `/config` shows
-  saved and current values, `/config set KEY VALUE` (`quips off`: the spinner and the line after a
+  saved and current values, `/config get KEY` one of them, `/config set KEY VALUE` (`quips off`: the spinner and the line after a
   reply say the plain phase) and `/config unset KEY`
   write the file (used by the next start).
   `env` holds `KEY=VALUE` lines (`FREELLMAPI_URL`, `FREELLMAPI_KEY`, ...)
@@ -864,7 +864,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   print beside the running reply: `/verbose`, `/proxy` (show, on, off),
   `/mode`, `/help`, `/status`, `/usage`, `/last`, `/requests`, `/tools`,
   `/about`, `/uptime`, `/gateway` (the reports), `/standby` (show, off), `/delegate`
-  (show, on, off), `/config` (show), `/skill` (list, loaded), `/rename`. Their
+  (show, on, off), `/config` (every form), `/skill` (list, loaded), `/rename`. Their
   output goes straight into the transcript, not into a panel (a panel
   captures stdout and would swallow the streamed reply). Anything that
   changes the conversation (`/model`, `/clear`, `/compact`, a prompt, ...)
