@@ -6,7 +6,7 @@ import { parseBrief } from '../lib/project/brief-spec.js';
 import { exit, getenv, setenv } from 'std';
 import { exec, getpid } from 'os';
 import { globalSettings, setSetting } from '../lib/config.js';
-import { helpRows } from '../lib/tui/help-pane.js';
+import { helpOrder, helpRows } from '../lib/tui/help-pane.js';
 import { stringWidth } from 'terminal';
 import { completeArgs } from '../lib/tui/complete-args.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -87,6 +87,15 @@ const pane = helpRows('/brief ', { width: 60, rows: 8 });
 const bare = pane.map(l => l.replace(/\x1b\[[\d;]*m/g, ''));
 eq('help pane', [bare.length, bare[0].startsWith('┌ /brief '), bare[1].startsWith('│ Usage'), bare[7].startsWith('└ Tab completes')], [8, true, true, true]);
 eq('help pane is one box', bare.every(l => stringWidth(l) === 60), true);
+/* the marker: which words of the synopsis are yellow */
+const yellow = (line, mark) => [...helpRows(line, { width: 100, rows: 12, mark }).join('\n').matchAll(/\x1b\[30;43m(.*?)\x1b\[0m/g)].map(m => m[1]);
+eq('marks a word', yellow('/brief ', 'recon'), ['recon']);
+eq('marks the placeholder of a size', yellow('/brief ', '4000'), ['CHARS']);
+eq('marks an option', yellow('/brief ', 'preload='), ['preload=N']);
+eq('marks one item of a list', yellow('/brief only=', 'only=arch'), ['arch']);
+eq('marks past a trailing space', yellow('/brief ', 'explore '), ['explore']);
+eq('marks a model', yellow('/agent ', 'bridge:qwen'), ['MODEL']);
+eq('synopsis order', helpOrder('/brief ', ['refresh', '4000', 'explore', 'state=off']), ['explore', '4000', 'refresh', 'state=off']);
 eq('no pane for another command', helpRows('/mode ', { width: 60, rows: 8 }), []);
 
 const tab = line => {

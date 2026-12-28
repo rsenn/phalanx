@@ -2310,8 +2310,11 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   counts are sent.
 - **Setting `dialogs`** (2026-12-28): off, no form and no `choose()` dialog
   opens. Instead the command's help is shown in a boxed pane above the typed
-  line, so the line stays where the eye is and the Tab completion box stacks
-  above the pane (`lib/tui/help-pane.js`; `/agent`, `/planner`, `/review`, `/brief`,
+  line, so the line stays where the eye is. There is no completion box: Tab
+  and Shift-Tab move a yellow marker over the words of the pane's synopsis (in
+  synopsis order), the value shows grey behind the line and in the pane's
+  foot (`4000` marks `CHARS`), Enter takes it, Esc drops the marker
+  (`lib/tui/help-pane.js`; `/agent`, `/planner`, `/review`, `/brief`,
   `/handoff`, `/config`), and `?` prints it. Tab completes every positional
   and option value of these (`complete-args.js`). A bare command runs or
   prints its usage, as without a form. Read on every use.
