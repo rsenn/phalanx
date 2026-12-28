@@ -15,8 +15,8 @@
  * In the background: `setsid nohup qjsm tools/perf-stalls.js > log 2>&1 &`, stop with `kill -- -PID`.
  */
 import { getenv, loadFile, open, popen, exit } from 'std';
-import { exec, mkdir, now, readdir, remove, sleep } from 'os';
-import { isSession, perfWindow, stallsIn } from '../lib/perf-stalls.js';
+import { exec, mkdir, now, remove, sleep } from 'os';
+import { perfWindow, sessionPids, stallsIn } from '../lib/perf-stalls.js';
 
 const args = scriptArgs.slice(1);
 const opt = (name, dflt) => {
@@ -38,8 +38,6 @@ if(![slice, hours, keep].every(n => n > 0) || !(minLag >= 0)) {
 
 mkdir(dir, 0o700);
 
-const sessions = () => readdir('/proc')[0].filter(n => /^\d+$/.test(n) && isSession(loadFile(`/proc/${n}/cmdline`))).map(Number);
-
 /* the functions sampled in one stall */
 function report(data, row, offset) {
   const p = popen(`perf report -i '${data}' --time ${perfWindow(row, offset)} --pid ${row.pid} --no-children -F overhead,dso,sym -g none 2>/dev/null | head -40`, 'r');
@@ -53,7 +51,7 @@ const until = Date.now() + hours * 3600e3;
 let kept = 0;
 
 while(Date.now() < until && kept < keep) {
-  const pids = sessions();
+  const pids = sessionPids();
 
   if(!pids.length) {
     sleep(slice * 1000);

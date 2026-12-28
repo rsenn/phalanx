@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/perf-stalls.js (sessionPids): New. Read /proc command lines from
+	an open file, std.loadFile() reads them as empty.
+	* tools/perf-stalls.js, tests/test-perf-stalls.js: Use it.
+
 	* tools/perf-stalls.js, lib/perf-stalls.js: New. Sample the running
 	sessions with perf and keep the slices in which one of them stalled.
 	* tests/test-perf-stalls.js: New.
