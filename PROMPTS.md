@@ -2776,3 +2776,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:32 - roman
 
 > ah no, OK... if we run 2 chat-bridge sessions to the same hoster (e.g. qwen) , then we need to have a tab for each
+
+## 2026-12-28 18:33 - roman
+
+> and one chat equals one bridge session
