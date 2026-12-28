@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/shells-pane.js (ShellsPanel): The output of a shell keeps
+	updating after it passes the size of the kept tail.
+	* tests/test-shells-pane.js: Test it.
+
 	* lib/agent/loop-control.js (DONE_NUDGE, claimsDone),
 	lib/agent/tool-loop.js (runToolLoop): A claim of done work in a turn
 	that only read is sent back once before the warning; an admission like

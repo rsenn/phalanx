@@ -72,6 +72,19 @@ p4.key('\r');
 await until('first line', () => /one/.test(plain(p4.lines(80, 30))));
 await until('second line follows', () => /two/.test(plain(p4.lines(80, 30))), 3000);
 
+/* past the cap of the tail the length no longer grows: the new output still shows */
+{
+  const small = new BackgroundShells({ logDir: `${tmp}/phalanx-test-cap-${Date.now()}`, tickMs: 20, tailBytes: 12 });
+  const d = small.start('for w in 1 2 3 4; do echo L$w$w; sleep 0.2; done; sleep 30', { cwd: '/tmp' });
+  const p = new ShellsPanel({ shells: small, onStop: () => {} });
+  p.key('\r');
+  check('details of the capped job', p.view === 'details' && small.get(d).id === d);
+  await until('the last line shows', () => /L44/.test(plain(p.lines(80, 30))));
+  const out = plain(p.lines(80, 30)).split('Output')[1];
+  check('only the tail, each line once', !out.includes('L11') && out.match(/L33/g)?.length === 1 && out.match(/L44/g)?.length === 1);
+  small.killAll();
+}
+
 /* Down at an empty prompt opens it; the exit prompt */
 const path = `${tmp}/phalanx-test-pane-${Date.now()}.out`;
 const repl = new ChatREPL('m', () => {}, '/tmp', () => false, `${path}.hist`);

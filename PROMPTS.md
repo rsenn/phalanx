@@ -2632,3 +2632,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 11:01 - roman
 
 > nudge instead of only warning
+
+## 2026-12-28 11:02 - roman
+
+> fix 1, 2 & 3
