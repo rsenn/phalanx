@@ -72,8 +72,3 @@
 - overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
 
     not reproducible from plain js, runToolLoop is needed
-
-- planner-scoped-grep-blocks (lib/planner/recon.js grep): grep reads every file synchronously, so one naming a large vendored tree freezes the TUI and escape; in third_party of qjs-sound with no match it took 21 s
-
-    let a planner grep for a word that is not there with in third_party
-

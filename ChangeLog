@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/recon.js (grep, imports, call): A long search yields between
+	files once 50 ms have passed and stops when asked; grep reads each file
+	once and redacts only those with a hit; above 500 matching lines it gives
+	counts only.
+	* lib/planner/session.js, lib/planner/run.js (openPlanner): Await the
+	calls; Escape and /stop end a search, nothing more is sent.
+	* tests/test-planner.js, tests/test-planner-session.js,
+	doc/17_ARCHITECTURE.md: Tests and the rule.
+
 	* lib/planner/repo-changes.js (planDiff, planCommit): New, diff and
 	commit in the repo each file is in; submodule pointers follow, push
 	goes innermost first.

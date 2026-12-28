@@ -5,7 +5,7 @@ import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon, projectRecon } from '../lib/planner/recon.js';
 import { listWithSubmodules } from '../lib/project/project-brief.js';
 import { exit } from 'std';
-import { exec } from 'os';
+import { exec, setTimeout } from 'os';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -82,23 +82,23 @@ const project = {
     'README.md': '# title\ntext\n## part\n',
   },
   recon = createRecon({ root: '/p', files: Object.keys(project), read: p => project[p] ?? null, realpath: p => (p.endsWith('link.txt') ? '/etc/passwd' : p) }),
-  answer = (name, args) => fitReply([recon.call(name, args)], 4000).text;
+  answer = async (name, args) => fitReply([await recon.call(name, args)], 4000).text;
 
-const rootList = args => answer('list', args).replace(/^.*\n/, '');
-eq('. and ./ are the root', [rootList({ in: './' }), rootList({ in: '.' })], [rootList({}), rootList({})]);
+const rootList = async args => (await answer('list', args)).replace(/^.*\n/, '');
+eq('. and ./ are the root', [await rootList({ in: './' }), await rootList({ in: '.' })], [await rootList({}), await rootList({})]);
 eq('a secret file is not listed', recon.files.includes('.env'), false);
-eq('nor read', answer('file', { path: '.env' }).includes('not available'), true);
-eq('nor found', answer('grep', { pattern: 'f-secret' }).includes('TOKEN'), false);
-eq('a link out is not followed', [recon.open('link.txt'), answer('grep', { pattern: 'outside' }).includes('(no match)')], [null, true]);
+eq('nor read', (await answer('file', { path: '.env' })).includes('not available'), true);
+eq('nor found', (await answer('grep', { pattern: 'f-secret' })).includes('TOKEN'), false);
+eq('a link out is not followed', [recon.open('link.txt'), (await answer('grep', { pattern: 'outside' })).includes('(no match)')], [null, true]);
 eq('outside the project', recon.open('../x'), null);
 eq('a key is blanked', [recon.open('src/a.js').includes('[redacted]'), recon.open('src/a.js').includes('sk-abc')], [true, false]);
-eq('grep is sorted', answer('grep', { pattern: 'import' }).indexOf('src/b.js') < answer('grep', { pattern: 'import' }).indexOf('tests/'), true);
-eq('grep retries without case', answer('grep', { pattern: '\\bEXPORT FUNC\\b' }).includes('without case'), true);
-eq('bad regexp is literal', answer('grep', { pattern: 'f(' }).includes('src/a.js'), true);
-eq('imports both ways', answer('imports', { path: 'src/a.js' }).includes('imported by: src/b.js, tests/test-a.js'), true);
-eq('heads', answer('heads').includes('## part'), true);
-eq('a tree too big is counted per entry', createRecon({ root: '/r', files: ['v/a/x/1.c', 'v/a/2.c', 'v/b/3.c', 'v/4.c'], read: () => '', realpath: p => p }).call('list', { in: 'v' }).variants[2].text, 'v/4.c\nv/a/ (2)\nv/b/ (1)');
-eq('unknown call', answer('constructor').includes('no such call'), true);
+eq('grep is sorted', (await answer('grep', { pattern: 'import' })).indexOf('src/b.js') < (await answer('grep', { pattern: 'import' })).indexOf('tests/'), true);
+eq('grep retries without case', (await answer('grep', { pattern: '\\bEXPORT FUNC\\b' })).includes('without case'), true);
+eq('bad regexp is literal', (await answer('grep', { pattern: 'f(' })).includes('src/a.js'), true);
+eq('imports both ways', (await answer('imports', { path: 'src/a.js' })).includes('imported by: src/b.js, tests/test-a.js'), true);
+eq('heads', (await answer('heads')).includes('## part'), true);
+eq('a tree too big is counted per entry', (await createRecon({ root: '/r', files: ['v/a/x/1.c', 'v/a/2.c', 'v/b/3.c', 'v/4.c'], read: () => '', realpath: p => p }).call('list', { in: 'v' })).variants[2].text, 'v/4.c\nv/a/ (2)\nv/b/ (1)');
+eq('unknown call', (await answer('constructor')).includes('no such call'), true);
 
 /* a new file is listed before its commit, an ignored one is not */
 {
@@ -113,11 +113,34 @@ eq('unknown call', answer('constructor').includes('no such call'), true);
   const tmp = `/tmp/phalanx-test-sub-${Date.now()}`;
   exec(['sh', '-c', `git init -q ${tmp}/lib && cd ${tmp}/lib && echo needle >a.c && echo k >.env && echo '*.o' >.gitignore && git add -f . && git -c user.email=a@b -c user.name=a commit -qm a && git init -q ${tmp}/top && cd ${tmp}/top && git -c protocol.file.allow=always submodule --quiet add ../lib 'third party/lib' && touch 'third party/lib/new.c' 'third party/lib/skip.o' t.c`]);
   const sub = await projectRecon(`${tmp}/top`),
-    read = (name, args) => sub.call(name, args).variants[0].text;
+    read = async (name, args) => (await sub.call(name, args)).variants[0].text;
   eq('submodule files', sub.files, ['.gitmodules', 't.c', 'third party/lib/.gitignore', 'third party/lib/a.c', 'third party/lib/new.c']);
-  eq('the root leaves submodules out, and says so', [read('list'), read('grep', { pattern: 'needle' })], ['.gitmodules\nt.c\nthird party/lib/ (submodule, 3 files: give it as "in")', '(no match)\nthird party/lib/ (submodule, 3 files: give it as "in")']);
-  eq('grep and file reach inside', [read('grep', { pattern: 'needle', in: 'third party' }).includes('a.c'), read('file', { path: 'third party/lib/a.c' })], [true, '1: needle\n2: ']);
+  eq('the root leaves submodules out, and says so', [await read('list'), await read('grep', { pattern: 'needle' })], ['.gitmodules\nt.c\nthird party/lib/ (submodule, 3 files: give it as "in")', '(no match)\nthird party/lib/ (submodule, 3 files: give it as "in")']);
+  eq('grep and file reach inside', [(await read('grep', { pattern: 'needle', in: 'third party' })).includes('a.c'), await read('file', { path: 'third party/lib/a.c' })], [true, '1: needle\n2: ']);
   exec(['rm', '-rf', tmp]);
+}
+
+/* a long search lets timers run, ends when stopped, and no key matches */
+{
+  const files = Array.from({ length: 400 }, (_, i) => `f${i}.c`),
+    big = 'int x;\n'.repeat(3000) + 'word\n';
+  let stop = false,
+    ticks = 0;
+  const slow = createRecon({ root: '/r', files, read: () => big, realpath: p => p, stopped: () => stop }),
+    text = async args => (await slow.call('grep', args)).variants[0].text,
+    tick = () => ((ticks++, on) && setTimeout(tick, 10));
+  let on = true;
+  setTimeout(tick, 10);
+  const miss = await text({ pattern: 'zzq' });
+  on = false;
+  eq('a search lets timers run', [miss, ticks > 2], ['(no match)', true]);
+  eq('many matches are counted only', (await slow.call('grep', { pattern: 'word|int' })).variants.map(v => v.note), ['1200400 matches, counts only']);
+  stop = true;
+  eq('a stopped search says so', await text({ pattern: 'zzq' }), '(stopped)');
+
+  const key = `sk-${'q'.repeat(30)}`,
+    held = createRecon({ root: '/r', files: ['k.js'], read: () => `const k = '${key}';\n`, realpath: p => p });
+  eq('a match inside a key is none', (await held.call('grep', { pattern: 'qqqq' })).variants[0].text, '(no match)');
 }
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');

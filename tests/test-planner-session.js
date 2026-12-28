@@ -174,6 +174,13 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('a refused connection is sent again', u.sent.length, 2);
 }
 {
+  /* stopped while a read call runs: nothing more goes to the planner */
+  let stop = false;
+  const s = setup([json({ calls: [{ tool: 'grep', pattern: 'x' }] }), json({ done: 'no' })], { recon: { call: async () => ((stop = true), { title: 't', variants: [{ text: 'partial' }], start: 0 }) }, stopped: () => stop });
+  await s.session.run('goal');
+  eq('a stopped call sends nothing more', s.sent.length, 1);
+}
+{
   /* a correction: the planner stops the worker mid-run */
   const s = setup([json({ tasks: [task] }), 'INTERRUPT: STOP IT NOW, wrong function', json({ done: 'x' })], {
     watchEvery: 1,

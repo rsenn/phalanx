@@ -2235,6 +2235,12 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   and explore keep `listFiles`, vendored trees would swamp them. A call with no
   `in` (`list`, `grep`, `heads`, the opening index) skips submodules, `list` and
   `grep` name them: qjs-sound has 8848 files with them, 402 without, a whole grep took 14 s.
+- **A planner's read calls must not hold the event loop** (`recon.js`):
+  `recon.call` is async; `grep` and `imports` pause between files once 50 ms
+  have passed (one big file can hold the loop for 0.5 s) and end on
+  Escape or `/stop`. Only files with a hit are redacted (all of qjs-sound's
+  third_party, 182 MB, took 6 s to redact), and above 500 matching lines only
+  counts are sent.
 - **A dead bridge is started again on the same port** (`startBridge`), so no
   client needs a new URL; the planner resends on ECONNREFUSED (nothing was
   delivered) and the new bridge replays the history into a new chat. 3 restarts
