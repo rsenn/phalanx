@@ -1,9 +1,10 @@
 /* test-persist.js: usage rows, quota snapshots and cooldowns survive in the cache directory */
-import { setenv } from 'std';
+import { setenv, loadFile } from 'std';
+import { readProvider, updateProvider, providerPath } from '../lib/session/provider-files.js';
 import { usageRow, appendUsage, readUsage, saveQuota, loadQuota, flushPersist, trimLogs, usagePath, appendEvent, readEvents } from '../lib/session/persist.js';
 import { recordCooldownEvent, getLearnedCooldown, recordLocalFailure, saveCooldowns, loadCooldowns } from '../lib/gateway/availability.js';
 import { UsageStats } from '../lib/session/usage-stats.js';
-import { remove } from 'quickjs:os';
+import { remove, stat } from 'quickjs:os';
 
 const dir = `/tmp/phalanx-test-persist-${Date.now()}`;
 setenv('XDG_CACHE_HOME', dir);
@@ -34,18 +35,19 @@ appendUsage('http://a', 'sess', rec({ at: now - 200 * 86400e3 }));
 trimLogs(now);
 check('old rows are trimmed', readUsage({}).every(r => r.at > now - 91 * 86400e3));
 
-check('no snapshot yet', loadQuota('http://a') === null);
-saveQuota('http://a', { usage: { tokens: 5, month: '2026-11' }, budget: { totalUsed: 1, totalBudget: 2 } });
+check('no snapshot yet', loadQuota('freellm', 'http://a') === null);
+saveQuota('freellm', 'http://a', { usage: { tokens: 5, month: '2026-11' }, budget: { totalUsed: 1, totalBudget: 2 } });
 flushPersist();
-const q = loadQuota('http://a');
+const q = loadQuota('freellm', 'http://a');
 check('snapshot written at flush', q?.usage.tokens === 5 && q.budget.totalBudget === 2 && q.at >= now);
 
+loadCooldowns('freellm', 'http://a');
 recordCooldownEvent('kilo/x', 'failure', now - 60000);
 recordCooldownEvent('kilo/x', 'success', now);
 recordLocalFailure('some-model', { status: 429 }, now);
 saveCooldowns();
 check('learned cooldown kept', getLearnedCooldown('kilo/x') === 60000);
-loadCooldowns();
+loadCooldowns('freellm', 'http://a');
 check('cooldowns load without error and keep the value', getLearnedCooldown('kilo/x') === 60000);
 
 remove(usagePath());
@@ -62,3 +64,14 @@ remove(usagePath());
 }
 
 console.log('test-persist: ok');
+
+/* provider files: per URL, private, an undefined value removes a key */
+updateProvider('freellm', 'http://a', { token: 't\u00f6k', models: [{ id: 'm' }] });
+updateProvider('freellm', 'http://b', { token: 'other' });
+check('grouped by URL', readProvider('freellm', 'http://a').token === 't\u00f6k' && readProvider('freellm', 'http://b').token === 'other');
+check('the other keys stay', readProvider('freellm', 'http://a').quota.usage.tokens === 5);
+updateProvider('freellm', 'http://a', { token: undefined });
+check('undefined removes', !('token' in JSON.parse(loadFile(providerPath('freellm')))['http://a']));
+check('mode 0600', (stat(providerPath('freellm'))[0].mode & 0o777) === 0o600);
+check('one file per provider', !readProvider('bridge', 'http://a').models);
+console.log('test-persist: provider files ok');

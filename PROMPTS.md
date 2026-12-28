@@ -2584,3 +2584,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:29 - Roman Senn
 
 > in ~/.cache/phalanx/providers/  we'll have provider specific info.. e.g. freellm.json, bridge.json, ollama.json
+
+## 2026-12-28 09:40 - Roman Senn
+
+> yes, quota, cooldowns and model lists per provider, grouped by URL ... then in ~/.cache/phalanx/providers/freellm.json  we'll cache the dashboard token once we got it from CDP, so we don't need to get it via CDP on every startup
+
+## 2026-12-28 09:48 - Roman Senn
+
+> when pressing alt+shift+left/right, then the sidebar split will mode by 8 columns

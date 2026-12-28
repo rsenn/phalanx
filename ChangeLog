@@ -1,5 +1,15 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/provider-files.js: New; what is cached about a provider
+	is in ~/.cache/phalanx/providers/<provider>.json, by URL, mode 0600.
+	* lib/gateway/freellm.js (Gateway.login, models): The dashboard token
+	read from the browser is cached and used at the next start; the model
+	catalog is cached too.
+	* lib/session/persist.js (saveQuota, loadQuota), lib/gateway/
+	availability.js (saveCooldowns, loadCooldowns), lib/boot/models.js:
+	Quota and cooldowns are kept in the provider's file.
+	* tests/test-persist.js, tests/test-gateway-login.js: Test them.
+
 	* doc/17_ARCHITECTURE.md, TODO.md: Record that provider specific info
 	goes to ~/.cache/phalanx/providers/<provider>.json.
 

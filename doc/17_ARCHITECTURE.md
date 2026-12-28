@@ -1561,18 +1561,31 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `~/.cache/phalanx/usage.jsonl` | `appendUsage` | one line per request (trimmed to 90 days); the other clients (explore, standby, sub-agent) log theirs with `label`, the main client has none, and the baseline counts turns from the unlabelled rows only; `attempt` = n-th automatic skip retry of its round (0, the first try, is not written); `proxied` = upstream went through the gateway's socks proxy (true/false, absent if unknown), the baseline lists a proxied platform as its own row (`kilo +socks`) |
 | `~/.cache/phalanx/turns.jsonl` | `appendTurn` | one line per tool loop (a user turn, or a sub-agent run with `agent`), 90 days: the outcome of the turn for fitting the rating (F8), see "Turn outcomes" |
 | `~/.cache/phalanx/events.jsonl` | `appendEvent` | the `quota`, `failover` and `proxy` events (30 days), read back with `readEvents` |
-| `~/.cache/phalanx/quota.json`, `quota.jsonl` | `saveQuota` | last gateway snapshot; 15-minute history (180 days) |
-| `~/.cache/phalanx/cooldowns.json` | `availability.js` | learned cooldowns, shadow blocks |
+| `~/.cache/phalanx/providers/<provider>.json` | `provider-files.js` | per URL: dashboard token, quota snapshot, model catalog, cooldowns (see "Provider files") |
+| `~/.cache/phalanx/quota.jsonl` | `saveQuota` | 15-minute quota history (180 days) |
 | `~/.cache/phalanx/logs/` | `session-cache.js` `debugLogPath` | `-x` debug logs |
 | `$XDG_RUNTIME_DIR/phalanx/` | `ControlSocket` | sockets and info |
 | `/tmp/phalanx-restart-<pid>.json`, `$TMPDIR/phalanx-resume-*.json(.bak)` | restart (§19) | restart request, resumed state |
 | `/tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/` | `lib/session/scratchpad.js` `ensureScratchDir` | per-session throwaway files (scripts, probes, generated media); never deleted on `/restart`, left on clean exit for inspection |
 
-### Provider files (decided 2026-12-28, not built yet)
+### Provider files (decided 2026-12-28)
 
-What is specific to one provider goes to `~/.cache/phalanx/providers/<provider>.json`, one file each: `freellm.json`,
-`bridge.json`, `ollama.json`, ... Open: which data goes there, the shape of a file, and whether entries of today's
-shared files (`quota.json`, `cooldowns.json`, ...) move there.
+`~/.cache/phalanx/providers/<provider>.json`, one file per provider, its entries grouped by URL
+(`lib/session/provider-files.js`). `provider` is `freellm` (a freellmapi), `bridge` (a chat-bridge) or the `--provider`
+name. Mode 0600: it holds a secret.
+
+```json
+{ "http://localhost:3001": { "token": "...", "quota": { "at": 0 }, "models": [], "cooldowns": { "learned": {}, "shadow": {} } } }
+```
+
+| Key | Content |
+|---|---|
+| `token` | the dashboard session token read over CDP, so a start does not ask the browser again; a refused one is dropped |
+| `quota` | the last quota snapshot (the history stays in `quota.jsonl`) |
+| `models` | the last `/v1/models` catalog, for completion before the gateway has answered |
+| `cooldowns` | learned cooldowns and shadow blocks; an entry without them reads the old `cooldowns.json` once |
+
+Ratings, exploration and the `.jsonl` logs stay where they are: they are per model or per request.
 
 ### Turn outcomes (`turns.jsonl`, decided 2026-12-17, F8)
 

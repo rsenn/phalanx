@@ -1,5 +1,6 @@
 /* test-gateway-login.js: a gateway that does not answer is not a rejected token, and notes do not pile up. */
-import { setenv } from 'std';
+import { setenv, unsetenv } from 'std';
+import { readProvider, updateProvider } from '../lib/session/provider-files.js';
 import { debugPorts, dashboardTokenFromBrowsers, startupCdp } from '../lib/gateway/cdp-token.js';
 import { Gateway } from '../lib/gateway/freellm.js';
 
@@ -57,3 +58,26 @@ check('freellm without a browser', !opens('freellm', []));
 check('another provider', !opens(undefined, [9223]));
 
 console.log('test-gateway-login: startup ok');
+
+/* the browser token is cached per URL: the next start needs no browser; a refused one is dropped */
+{
+  const dir = `/tmp/phalanx-test-login-${Date.now()}`;
+  setenv('XDG_CACHE_HOME', dir);
+  unsetenv('FREELLMAPI_DASHBOARD_TOKEN');
+  unsetenv('FREELLMAPI_EMAIL');
+  const url = 'http://localhost:2';
+  updateProvider('freellm', url, { token: 'cached' });
+  let refuse = false;
+  const gw = new Gateway({
+    baseUrl: `${url}/v1`,
+    fetchJSON: async () => {
+      if(refuse) throw Object.assign(new Error('Authentication required'), { status: 401 });
+      return {};
+    },
+  });
+  check('cached token opens the dashboard', (await gw.login({ cdp: null })) && gw.tokenSource === 'cached browser token');
+  refuse = true;
+  check('a refused one does not', !(await gw.login({ cdp: null })));
+  check('and is dropped', !('token' in readProvider('freellm', url)));
+  console.log('test-gateway-login: cached token ok');
+}
