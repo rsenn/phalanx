@@ -2131,6 +2131,9 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
 
 ## 22. Gotchas that have bitten before
 
+- **A table is laid out for one width**: rewrapping its rows as text destroys the box. `MarkdownStream(width,
+  { reflow: true })` puts a mark (OSC 7777: row count, source) before it, `Tui#write` and `prependHistory` make it a
+  panel that is drawn again per width. Set `reflow` only for text that goes into `Tui#write`.
 - **Never grow a long array in place** with `splice` or `unshift` (QuickJS
   leaves it slow: push plus `splice(0, 1)` on 10000 elements goes from 22 to
   450 us, for good). The history arrays of `Tui` are replaced by `slice` +

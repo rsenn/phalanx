@@ -1,5 +1,18 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/rewrap.js (wrapAt): New.
+	* lib/tui/session-ui.js (routingLines): A long model name in the side
+	pane goes on in the next row instead of being cut off.
+	* tests/test-status-pane.js: Test it.
+
+	* lib/tui/markdown.js (readTableMark, MarkdownStream), lib/tui/tui.js
+	(write, prependHistory), lib/agent/chat-round.js,
+	lib/session/replay.js: A table in a reply is laid out again when the
+	transcript width changes, instead of being cut like text.
+	* tests/test-tui-rewrap.js: Test it.
+
+	* BUGS: Four tests that fail on a clean checkout are listed.
+
 	* doc/17_ARCHITECTURE.md, TODO.md: The cleaning of native tool calls and
 	the hidden DSML tag are described; the live check of the chat-bridge fix
 	is an open item.

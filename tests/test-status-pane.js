@@ -49,9 +49,17 @@ if(isatty(1)) {
   phase.name = 'headers';
   phase.meta = { requested: 'big', routedVia: 'custom/Big', bytesOut: 1, bytesIn: 0 };
   const pane = [...statusPane(34), ...routingLines(34)].join('\n');
-  for(const want of [`${colour}big\x1b[0m`, `${colour}Big\x1b[0m`, `${colour}A Displa\x1b[0m`]) {
+  for(const want of [`${colour}big\x1b[0m`, `${colour}Big\x1b[0m`, `${colour}A Display Name\x1b[0m`]) {
     if(!pane.includes(want)) throw new Error(`test-status-pane: ${JSON.stringify(want)} not in ${JSON.stringify(pane)}`);
   }
+  /* a narrow pane wraps a long name, all of it stays readable and inside the width */
+  const long = 'bazaarlink/deepseek/deepseek-v4-flash-0731free';
+  runtime.routeQueue = { model: 'big', queue: [{ id: long }] };
+  const rows = routingLines(34).map(l => l.replace(/\x1b\[[0-9;]*m/g, ''));
+  const from = rows.findIndex(l => l.startsWith('queue'));
+  const joined = rows.slice(from).map(l => l.slice(11).trim()).join('');
+  if(rows.slice(from).some(l => l.length > 34) || joined.replace(/^1 ?/, '') !== long) throw new Error(`test-status-pane: queue wrap ${JSON.stringify(rows)}`);
+
   if(!routePainter({})('auto').includes('\x1b[1mauto')) throw new Error('test-status-pane: auto is coloured');
   runtime.routeQueue = null;
   console.log('ok test-status-pane: pane model colours');

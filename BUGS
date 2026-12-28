@@ -72,3 +72,15 @@
 - overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
 
     not reproducible from plain js, runToolLoop is needed
+
+- test-theme-sample-missing-model (tests/test-theme-sample.js:48): the test fails because the sample has no entry for the theme key MODEL, also on a clean checkout
+
+    qjsm tests/test-theme-sample.js
+
+- test-triage-handoff-repro-syntax (tests/test-triage-handoff-repro.js:24): the test file does not parse (expecting ',')
+
+    qjsm tests/test-triage-handoff-repro.js
+
+- test-check-loop-and-skips-fail (tests/test-check-loop.js, tests/test-skips.js): both exit 1 in a terminal on a clean checkout; skips fails at "it says why it stays", cause of check-loop not looked at
+
+    script -qec "qjsm tests/test-skips.js" /dev/null

@@ -2556,3 +2556,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:52 - Roman Senn
 
 > update doc/ TODO.md BUGS
+
+## 2026-12-28 08:57 - Roman Senn
+
+> fix this broken markdown table formatting [screenshots]
+
+## 2026-12-28 09:00 - Roman Senn
+
+> in the sidepane under "queue" the model names get cut off on the right... [screenshots]
