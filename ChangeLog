@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/help-pane.js (helpRows), lib/planner/agent-options.js
+	(paneSynopsis, SAMPLES), lib/tui/complete-args.js: the help pane has
+	no Usage row, and for /agent and /planner it lists every option and
+	value for the marker instead of the help text.
+	* tests/test-option-dialog.js, doc/17_ARCHITECTURE.md: say so.
+
 	* lib/tui/help-pane.js (helpOrder, helpRows), lib/tui/chat-repl.js
 	(ChatREPL): under the help pane Tab moves a yellow marker over the
 	synopsis instead of opening the completion box.

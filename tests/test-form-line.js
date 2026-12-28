@@ -116,6 +116,8 @@ eq('a bad value is marked on its field', Object.keys(readForm('/review agent-1 f
 eq('one-time words of a review', keptLine('/review agent-1 history=3 note=x lib/a.js'), '/review agent-1 history=3');
 
 /* the last values belong to the session */
+/* the user's own settings (dialogs off) must not reach the forms tested */
+setenv('XDG_CONFIG_HOME', '/nonexistent');
 setenv('XDG_CACHE_HOME', `${getenv('TMPDIR') ?? '/tmp'}/phalanx-test-forms-${Date.now()}`);
 
 const opened = [];

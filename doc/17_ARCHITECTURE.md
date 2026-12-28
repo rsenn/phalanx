@@ -2313,7 +2313,10 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   line, so the line stays where the eye is. There is no completion box: Tab
   and Shift-Tab move a yellow marker over the words of the pane's synopsis (in
   synopsis order), the value shows grey behind the line and in the pane's
-  foot (`4000` marks `CHARS`), Enter takes it, Esc drops the marker
+  foot (`4000` marks `CHARS`), Enter takes it, Esc drops the marker. The pane has
+  no `Usage` row. For `/agent` and `/planner` it is not the `/help` text but
+  the command forms and every option with every value (`paneSynopsis`), so
+  each one can be marked; a mark below the last row scrolls the pane
   (`lib/tui/help-pane.js`; `/agent`, `/planner`, `/review`, `/brief`,
   `/handoff`, `/config`), and `?` prints it. Tab completes every positional
   and option value of these (`complete-args.js`). A bare command runs or
