@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/config.js (SETTINGS): a new setting, dialogs.
+	* lib/commands/dialogs.js (runForm), lib/planner/command.js
+	(cmdAgent): /config set dialogs false opens no form or dialog on a bare
+	command.  (dialogsOn): New.
+	* lib/commands/project.js (cmdConfig): say that quips and dialogs take
+	effect at once.
+	* tests/test-option-dialog.js: check it.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: describe it.
+
 	* lib/gateway/bridge-process.js (startBridge): all phalanx processes
 	share one chat-bridge serve, which keeps the tabs and chats of all of
 	them.  A running one is found with pgrep and lsof and used; it is

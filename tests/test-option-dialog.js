@@ -1,6 +1,6 @@
 /* test-option-dialog.js: the dialog with scripted choose() and ask(), and the lines it writes. */
 import { optionDialog } from '../lib/tui/option-dialog.js';
-import { agentFields, agentLine, briefLine, configDialog, handoffLine } from '../lib/commands/dialogs.js';
+import { agentFields, agentLine, briefLine, configDialog, handoffLine, runForm } from '../lib/commands/dialogs.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { exit, getenv, setenv } from 'std';
@@ -69,6 +69,12 @@ eq('config saves and unsets', globalSettings(), { stream: false });
 const worded = io(['compactAt', 'type a value…', 'save'], ['lots']);
 await configDialog(worded);
 eq('config keeps a number setting numeric', globalSettings(), { stream: false });
+
+/* /config set dialogs false: no form is opened */
+const form = { openForm: async c => `${c} formed` };
+eq('a form by default', await runForm('/brief', form), '/brief formed');
+setSetting('dialogs', 'false');
+eq('dialogs off: no form', await runForm('/brief', form), undefined);
 exec(['rm', '-rf', tmp]);
 
 console.log(failed ? `${failed} failed` : 'ok');

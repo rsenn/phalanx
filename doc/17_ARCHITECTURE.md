@@ -2307,6 +2307,9 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   Escape or `/stop`. Only files with a hit are redacted (all of qjs-sound's
   third_party, 182 MB, took 6 s to redact), and above 500 matching lines only
   counts are sent.
+- **Setting `dialogs`** (2026-12-28): off, a bare command opens no form and
+  no `choose()` dialog; it does what it did without one. `?` still opens one,
+  it is asked for. Read on every use, so it holds at once.
 - **One `chat-bridge serve` for all phalanx processes** (decided 2026-12-28,
   `startBridge`). It keeps the tabs and chats of every client, so a second one
   would fight over them.
