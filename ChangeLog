@@ -5,6 +5,13 @@
 	* lib/gateway/freellm.js (login): /gateway login asks the other running
 	browsers with a debugging port too, not only 127.0.0.1:9222.
 
+	* lib/gateway/gateway-headers.js (bridgeHeaders): New.
+	* lib/boot/models.js: A chat-bridge is sent x-session-name, so it titles
+	the chat after the session, also after /name.
+	* lib/commands/routing.js (cmdRoute): '/route new' keeps that header.
+	* lib/planner/run.js (openPlanner): The planner's requests carry it too.
+	* tests/test-bridge-headers.js: New.
+
 	* lib/planner/pane.js (plannerLines), lib/planner/run.js (openPlanner):
 	The side pane shows each planner's chat-bridge chat name (cb-xxxxxx)
 	after its model, on a line of its own in a narrow pane.
