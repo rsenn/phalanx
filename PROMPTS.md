@@ -2660,3 +2660,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:30 - roman
 
 > add an option --color to tools/scenario-bench.js , which will use our highlighteres for json/markdown/xml etc...
+
+## 2026-12-28 13:45 - roman
+
+> yes, add log triage, file picking and tool-call repair, commit message,  worker review

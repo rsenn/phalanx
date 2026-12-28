@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenario-jobs.js, tools/scenarios/*.json: New scenarios
+	log, pick, repair, commit and review.
+	* lib/project/scenarios.js (SCENARIOS), tools/scenario-bench.js: Run
+	them.
+	* tests/test-scenarios.js: Test their checks.
+
 	* tools/scenario-bench.js, lib/project/scenario-view.js (colorText,
 	colorXml): New option --color highlights JSON, XML, markdown and code
 	in the exchange.

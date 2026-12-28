@@ -1,6 +1,6 @@
 /* scenario-bench.js: a local model against the cases of one scenario.
  *
- *   qjsm tools/scenario-bench.js [options] recon|shell|edit...
+ *   qjsm tools/scenario-bench.js [options] SCENARIO...
  *
  * On a terminal the exchange is shown as marked text; --verbose shows it raw,
  * --quiet not at all. --help lists the options.
@@ -29,7 +29,7 @@ const only = opt.case.split(',').filter(Boolean);
 const casesOf = name => JSON.parse(loadFile(`${dir}scenarios/${name}.json`)).filter(c => !only.length || only.includes(c.id));
 
 if(opt.list) {
-  for(const name of names.length ? names : Object.keys(SCENARIOS)) for(const c of casesOf(name)) console.log(`${name}  ${c.id}  ${(c.question ?? c.task ?? c.prose).split('\n')[0]}`);
+  for(const name of names.length ? names : Object.keys(SCENARIOS)) for(const c of casesOf(name)) console.log(`${name}  ${c.id}  ${String(c.question ?? c.task ?? c.prose ?? c.broken ?? c.commit ?? c.log?.[0]).split('\n')[0]}`);
   exit(0);
 }
 if(!names.some(n => casesOf(n).length)) {

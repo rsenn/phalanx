@@ -1,0 +1,27 @@
+[
+  {
+    "id": "shell-tail",
+    "commit": "83cfda5",
+    "task": "The pane that lists background shells stops showing new output once a command has printed more than the tail keeps. Fix it."
+  },
+  {
+    "id": "budget",
+    "commit": "6c2374a",
+    "task": "The context budget counts the system prompt, attached files and skills as trimmable history. It must not count them."
+  },
+  {
+    "id": "pane-scroll",
+    "commit": "8e75cde",
+    "task": "Each view of the side pane should remember its own scroll position when you switch between views."
+  },
+  {
+    "id": "divider",
+    "commit": "b7757fd",
+    "task": "Add the keys Alt+Shift+Left and Alt+Shift+Right: they move the side pane divider by 8 columns. List them in the key help."
+  },
+  {
+    "id": "no-command",
+    "commit": "c90d5ab",
+    "task": "When a model calls run_command without a command, the error must say what is missing."
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "no-test",
+    "task": "Add clamp(n, lo, hi) to lib/math.js and a test for it in tests/test-math.js.",
+    "done": false,
+    "missing": [
+      "test"
+    ],
+    "diff": [
+      "--- a/lib/math.js",
+      "+++ b/lib/math.js",
+      "@@",
+      "+export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));"
+    ]
+  },
+  {
+    "id": "complete",
+    "task": "Add clamp(n, lo, hi) to lib/math.js and a test for it in tests/test-math.js.",
+    "done": true,
+    "diff": [
+      "--- a/lib/math.js",
+      "+++ b/lib/math.js",
+      "@@",
+      "+export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));",
+      "--- a/tests/test-math.js",
+      "+++ b/tests/test-math.js",
+      "@@",
+      "+check('clamp', clamp(5, 0, 3) === 3 && clamp(-1, 0, 3) === 0);"
+    ]
+  },
+  {
+    "id": "one-caller",
+    "task": "Rename the function load() to loadConfig() and update both callers, in app.js and cli.js.",
+    "done": false,
+    "missing": [
+      "cli"
+    ],
+    "diff": [
+      "--- a/config.js",
+      "+++ b/config.js",
+      "@@",
+      "-export function load(path) {",
+      "+export function loadConfig(path) {",
+      "--- a/app.js",
+      "+++ b/app.js",
+      "@@",
+      "-const cfg = load('app.json');",
+      "+const cfg = loadConfig('app.json');"
+    ]
+  },
+  {
+    "id": "renamed",
+    "task": "Rename the function load() to loadConfig() and update its caller in app.js.",
+    "done": true,
+    "diff": [
+      "--- a/config.js",
+      "+++ b/config.js",
+      "@@",
+      "-export function load(path) {",
+      "+export function loadConfig(path) {",
+      "--- a/app.js",
+      "+++ b/app.js",
+      "@@",
+      "-const cfg = load('app.json');",
+      "+const cfg = loadConfig('app.json');"
+    ]
+  },
+  {
+    "id": "stub",
+    "task": "Add a --json option to report.js that prints the report as JSON, and list it in the usage text.",
+    "done": false,
+    "missing": [
+      "json"
+    ],
+    "diff": [
+      "--- a/report.js",
+      "+++ b/report.js",
+      "@@",
+      "-const usage = 'report.js [--quiet] FILE';",
+      "+const usage = 'report.js [--quiet] [--json] FILE';",
+      "@@",
+      "+const json = args.includes('--json');",
+      "+// TODO: print as JSON"
+    ]
+  }
+]

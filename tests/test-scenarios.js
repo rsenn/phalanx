@@ -2,6 +2,7 @@
 import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs } from '../lib/project/scenarios.js';
 import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.js';
 import { stripAnsi } from 'terminal';
+import { logOf, checkTriage, checkPick, checkRepair, checkMessage, checkReview, commitDiff } from '../lib/project/scenario-jobs.js';
 import { showMode } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
@@ -84,6 +85,39 @@ for(const [s, how] of [['{"a": [1, true]}'], [xml], ['if(x) return "y"; // z', {
 const lit = exchangeView({ highlight: true })('response', { message: { content: 'a\x1b[2J', tool_calls: [{ function: { name: 'grep', arguments: { pattern: 'x' } } }] } });
 check('highlighted, model escapes still shown', !lit.includes('\x1b[2J') && stripAnsi(lit).includes('{"pattern":"x"}'));
 check('--color', mode(['--color'], false) === 'pretty');
+
+/* the one-answer jobs: a right answer passes, a wrong one does not */
+const reply1 = content => fake({ content });
+for(const k of cases('log')) {
+  const line = k.log.find(l => new RegExp(k.error).test(l));
+  const good = `TEST: ${k.test}\nAT: ${k.at}\nERROR: ${line}`;
+  check(`log ${k.id}`, (await SCENARIOS.log(reply1(good), k)).pass);
+}
+const k0 = cases('log')[0];
+check('log: made up line', checkTriage('TEST: test-rel-path\nAT: tests/test-rel-path.js:14\nERROR: the home dir not shortened!', k0, logOf(k0)).join() === 'line not in the log');
+for(const k of cases('pick')) {
+  const wanted = popen(`git show --format= --name-only ${k.commit} -- lib tools repl.js`, 'r').readAsString().trim();
+  const r = await SCENARIOS.pick(reply1(wanted), k, {});
+  check(`pick ${k.id}: ${r.note}`, r.pass);
+}
+check('pick: invented', !checkPick('lib/a.js\nlib/no.js', ['lib/a.js'], new Set(['lib/a.js'])).pass);
+for(const k of cases('repair')) {
+  const r = await SCENARIOS.repair(fake(call(k.expect.name, k.expect.args)), k);
+  check(`repair ${k.id}: ${r.note}`, r.pass);
+}
+check('repair: string number', checkRepair({ name: 'r', args: { n: '1' } }, { name: 'r', args: { n: 1 } }) === 'wrong: n');
+for(const k of cases('commit')) {
+  check(`commit ${k.id} has a diff`, commitDiff('.', k.commit).includes('diff --git'));
+  const files = popen(`git show --format= --name-only ${k.commit} -- lib tools repl.js`, 'r').readAsString().trim().split('\n');
+  const r = await SCENARIOS.commit(reply1(`fix: it works\n\n${files.map(f => `* ${f}: changed.`).join('\n')}`), k, {});
+  check(`commit ${k.id}: ${r.note}`, r.pass);
+}
+check('commit: bad', checkMessage('Fixed stuff', ['lib/a.js'], new Set()).join() === 'subject,not named: a.js');
+for(const k of cases('review')) {
+  const good = k.done ? 'VERDICT: done\nMISSING: nothing' : `VERDICT: not done\nMISSING: ${k.missing.join(' ')}`;
+  check(`review ${k.id}`, (await SCENARIOS.review(reply1(good), k)).pass);
+  check(`review ${k.id} flipped`, checkReview(`VERDICT: ${k.done ? 'not done' : 'done'}`, k) !== '');
+}
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

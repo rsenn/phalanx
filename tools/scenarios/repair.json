@@ -1,0 +1,89 @@
+[
+  {
+    "id": "trailing-comma",
+    "tools": [
+      "read_file",
+      "grep",
+      "edit_file",
+      "list_directory"
+    ],
+    "broken": "{\"name\": \"grep\", \"arguments\": {\"pattern\": \"onRaw\", \"path\": \"lib\",}}",
+    "expect": {
+      "name": "grep",
+      "args": {
+        "pattern": "onRaw",
+        "path": "lib"
+      }
+    }
+  },
+  {
+    "id": "wrong-names",
+    "tools": [
+      "read_file",
+      "grep",
+      "edit_file",
+      "list_directory"
+    ],
+    "broken": "{\"name\": \"edit_file\", \"arguments\": {\"file\": \"lib/a.js\", \"old_str\": \"let a = 1;\", \"new_str\": \"let a = 2;\"}}",
+    "expect": {
+      "name": "edit_file",
+      "args": {
+        "path": "lib/a.js",
+        "old_string": "let a = 1;",
+        "new_string": "let a = 2;"
+      }
+    }
+  },
+  {
+    "id": "wrong-tool-name",
+    "tools": [
+      "read_file",
+      "grep",
+      "edit_file",
+      "list_directory"
+    ],
+    "broken": "<tool_call>{\"name\": \"search_files\", \"arguments\": {\"regex\": \"MAX_ROUNDS\", \"directory\": \"lib/project\"}}</tool_call>",
+    "expect": {
+      "name": "grep",
+      "args": {
+        "pattern": "MAX_ROUNDS",
+        "path": "lib/project"
+      }
+    }
+  },
+  {
+    "id": "quoted-numbers",
+    "tools": [
+      "read_file",
+      "grep",
+      "edit_file",
+      "list_directory"
+    ],
+    "broken": "read_file(path=\"lib/run-command.js\", start=\"10\", end=\"40\")",
+    "expect": {
+      "name": "read_file",
+      "args": {
+        "path": "lib/run-command.js",
+        "start": 10,
+        "end": 40
+      }
+    }
+  },
+  {
+    "id": "unescaped",
+    "tools": [
+      "read_file",
+      "grep",
+      "edit_file",
+      "list_directory"
+    ],
+    "broken": "{\"name\":\"grep\",\"arguments\":{\"pattern\":\"name: \"grep\"\",\"path\":\"lib/agent\"}}",
+    "expect": {
+      "name": "grep",
+      "args": {
+        "pattern": "name: \"grep\"",
+        "path": "lib/agent"
+      }
+    }
+  }
+]

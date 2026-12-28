@@ -1,6 +1,6 @@
 # What a small local model can do: scenarios
 
-`qjsm tools/scenario-bench.js [--model lfm3] recon|shell|edit` runs the cases of `tools/scenarios/<name>.json`.
+`qjsm tools/scenario-bench.js [--model lfm3] SCENARIO...` runs the cases of `tools/scenarios/<name>.json`.
 Every check is mechanical.
 On a terminal the exchange is shown as text, ours marked `▶`, the model's `◀` (`--pretty` when piped, `--quiet`
 off); `--color` highlights the text too (JSON, XML, markdown, code), so markdown is shown rendered. `--verbose` prints each request and reply as raw JSON instead; `--out` always keeps them as `*.jsonl`. `--help` lists the
@@ -11,8 +11,17 @@ options. The planner (`bridge:*`) is simulated: its queries are written into the
 | recon | a question in prose; `list_directory`, `read_file`, `grep`, `outline` | a handoff: Answer, Evidence (`file:line`), Not found | expected facts named, invented paths, `file:line` that exist |
 | shell | a task and its input files | one bash script | `bash -n`, then stdout or files after a run in `bwrap` |
 | edit | prose with numbered code blocks; `edit_file`, `insert_above`, `write_file` | calls that name blocks by number | the resulting files, byte for byte |
+| log | a long test or build output | TEST, AT, ERROR of the first real failure | the three fields; ERROR is a line of the log |
+| pick | a task, the files of `lib/` and `tools/` with their header line | at most 6 paths | all files the real commit changed, none invented |
+| repair | a broken tool call, the real tool schemas | the call it meant | tool name and arguments exactly |
+| commit | the diff of a real commit | subject and ChangeLog entries | subject form, every changed file named, none invented |
+| review | a task and a diff, some with a planted omission | done or not done, what is missing | the verdict, and the omission is named |
 
 Decisions:
+
+- review has complete diffs too, else "not done" every time would pass.
+- pick and commit take their truth from git history, so they need the phalanx repository as `--root`.
+- A run check ("do the tests pass?"), prompt routing and compaction recall are not built yet.
 
 - edit: the model passes block numbers, not code, so it cannot corrupt what it copies. The harness refuses a
   number that does not exist, an `old` that is not found exactly once, a path the prose does not name, and a
