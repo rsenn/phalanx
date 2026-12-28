@@ -1,5 +1,14 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (BRIDGES): New; the nine chat-bridge
+	sites, best first.
+	* lib/tui/complete-args.js, lib/commands/form-line.js,
+	lib/commands/dialogs.js: offer all of them to /agent, /planner and
+	/review, not two or three.
+	* tests/test-help-complete.js: check it.
+	* tests/test-option-dialog.js: expect the monitor fields.
+	* BUGS: form-row-overdraw.
+
 	* lib/tui/chat-repl.js (handleKey, termReadHandler, #formKeys): Esc
 	closes a command form and clears the typed line. That holds for the
 	dialog and for the form under the line, focused or not; Ctrl-X still

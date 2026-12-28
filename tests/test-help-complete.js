@@ -82,6 +82,8 @@ check('usage lines take name=value', !HELP_TEXT.split('\n').some(l => l.startsWi
 /* /say: listed, explained, and completes the open agents */
 check('/say has help', commandNames().includes('say') && helpFor('say').text.includes('/agent say ID GOAL'));
 runtime.planners = new Map([['agent-1', {}]]);
+const sites = ['deepseek', 'qwen', 'gemini', 'kimi', 'mistral', 'chatgpt', 'openrouter', 'duck', 'deepai'].map(s => `bridge:${s}`);
+for(const c of ['/agent', '/planner', '/review']) check(`${c} offers every bridge site`, sites.every(s => completeArgs(c, [], '').includes(s)));
 check('/say ID', completeArgs('/say', [], '').join() === 'agent-1');
 runtime.planners = undefined;
 

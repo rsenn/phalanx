@@ -2810,3 +2810,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 19:38 - roman
 
 > ESC key should close a dialog form and clear the editline
+
+## 2026-12-28 19:49 - roman
+
+> the tab completion of /agent only [Image #67] supports bridge:deepseek and bridge:gemini ... there should also be qwen|kimi|chatgpt|duck|deepai|openrouter|mistral

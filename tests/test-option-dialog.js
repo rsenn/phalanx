@@ -35,8 +35,8 @@ function io(choices, texts = []) {
 
 const spec = () => ({ title: '/agent', run: 'write the command', fields: agentFields('bridge:deepseek') });
 
-eq('fields of a bridge', spec().fields.map(f => f.name), ['chat', 'mode', 'may', 'turns', 'max-chars']);
-eq('fields of a model', agentFields('qwen').map(f => f.name), ['mode', 'may', 'turns']);
+eq('fields of a bridge', spec().fields.map(f => f.name), ['chat', 'mode', 'may', 'turns', 'max-chars', 'monitor', 'monitor-replies', 'monitor-tools']);
+eq('fields of a model', agentFields('qwen').map(f => f.name), ['mode', 'may', 'turns', 'monitor', 'monitor-replies', 'monitor-tools']);
 eq('cancel', await optionDialog(spec(), io([-1])), null);
 eq('nothing changed', await optionDialog(spec(), io(['write the command'])), {});
 

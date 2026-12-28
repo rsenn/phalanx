@@ -75,3 +75,6 @@
 
 - raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
   level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
+
+- form-row-overdraw (lib/tui/form-view.js): a black box and white bar cover part of the mode and may rows
+  of the /agent form under the line; seen in a screenshot, not reproduced, may be the terminal.
