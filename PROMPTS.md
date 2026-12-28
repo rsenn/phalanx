@@ -2772,3 +2772,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:31 - roman
 
 > chat-bridge should name the chats not "cb-* <name>" , only "<name>" .. and it should never open the browser tab of a hoster it already has open
+
+## 2026-12-28 18:32 - roman
+
+> ah no, OK... if we run 2 chat-bridge sessions to the same hoster (e.g. qwen) , then we need to have a tab for each
