@@ -85,6 +85,17 @@ runtime.planners = new Map([['agent-1', {}]]);
 check('/say ID', completeArgs('/say', [], '').join() === 'agent-1');
 runtime.planners = undefined;
 
+/* /agent monitor: explained, and completes the agent, then on|off and what it gets */
+check('help /agent monitor', helpFor('agent monitor').text?.includes('monitor ID [on|off]'));
+runtime.planners = new Map([['agent-1', {}]]);
+const mon = (args, word = '') => completeArgs('/agent', args, word).join();
+check('monitor is a subcommand', completeArgs('/agent', [], '').includes('monitor'));
+check('monitor ID', mon(['monitor']) === 'agent-1');
+check('monitor values', mon(['monitor', 'agent-1']) === 'on,off,monitor-replies=,monitor-tools=');
+check('monitor values once', mon(['monitor', 'agent-1', 'off', 'monitor-tools=on']) === 'monitor-replies=');
+check('monitor-tools=', mon(['monitor', 'agent-1'], 'monitor-tools=') === 'monitor-tools=on,monitor-tools=off');
+runtime.planners = undefined;
+
 /* model lists: the item after a comma completes, provider/model once a / is typed */
 runtime.gatewayRef = null;
 runtime.modelNamesCache = ['nemotron-lightning', 'nemotron-ultra'];

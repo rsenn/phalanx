@@ -2752,3 +2752,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:01 - roman
 
 > monitor mode on an  agent should be toggleable later
+
+## 2026-12-28 18:12 - roman
+
+> in the Web UI we can have a raw view , we need this in the TUI too.. and some control+<LETTER> shortcut to toggle it (current mode in TUI is "monitor"  and "raw" mode shows: raw HTTP headers, (ND)JSON bodies, XML, binary hex
+
+## 2026-12-28 18:20 - roman
+
+> make help documentation and tab completion for /agent montior

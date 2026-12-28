@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (completeArgs): /agent monitor ID completes
+	monitor-replies= and monitor-tools= values and offers each word once.
+	* tests/test-help-complete.js: /agent monitor help and completion.
+
 	* lib/planner/agent-options.js (parseAgent), run.js (setMonitor,
 	monitoring), command.js (cmdAgent): /agent monitor ID [on|off] switches
 	monitoring on an open planner.
