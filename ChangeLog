@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/loop-control.js (DONE_NUDGE, claimsDone),
+	lib/agent/tool-loop.js (runToolLoop): A claim of done work in a turn
+	that only read is sent back once before the warning; an admission like
+	'I made no changes' is no claim.
+	* tests/test-check-loop.js: Test it.
+	* doc/17_ARCHITECTURE.md: Record the rule.
+
 	* lib/agent/tool-loop.js (runToolLoop), lib/agent/loop-control.js
 	(overlapRefusal): Remove the overlap refusal, which never fired;
 	read_file already answers a covered range that is still in the

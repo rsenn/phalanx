@@ -11,6 +11,7 @@ const { runToolLoop } = await import('../lib/agent/tool-loop.js');
 const { readTurns } = await import('../lib/session/persist.js');
 const { beginTask } = await import('../lib/session/task.js');
 const { CHECK_NUDGE } = await import('../lib/agent/check-state.js');
+const { DONE_NUDGE } = await import('../lib/agent/loop-control.js');
 const { ledgerTasks } = await import('../lib/session/ledger.js');
 const { TOOLS } = await import('../lib/agent/tool-requests.js');
 
@@ -125,13 +126,18 @@ check('the ledger leaves the item out', ledgerTasks(readTurns({})).every(t => !/
 /* a claim of done work after only reading is marked, one without a claim is not */
 const claimed = () => shown('says', 'only', 'read');
 printed.length = 0;
-replies.push(call('read_file', { path: 'a.js' }), say('I have completed all instructions.'));
+const sentBack = () => messages.filter(m => m.content === DONE_NUDGE).length;
+replies.push(call('read_file', { path: 'a.js' }), say('I have completed all instructions.'), say('All tasks are done.'));
 row = await turn('read instructions from notes.md');
-check('a done claim after only reading is marked', claimed() && row.guards.doneClaim === 1);
+check('a done claim after only reading is sent back once, then marked', sentBack() === 1 && claimed() && row.guards.doneClaim === 1);
+printed.length = 0;
+replies.push(call('read_file', { path: 'a.js' }), say('I have added the flag.'), say('I made no changes.'));
+await turn('read instructions from notes.md');
+check('an admission after the nudge is not marked', sentBack() === 2 && !claimed());
 printed.length = 0;
 replies.push(call('read_file', { path: 'a.js' }), say('The file exports one constant.'));
 await turn('read instructions from notes.md');
-check('no claim, no warning', !claimed());
+check('no claim, no nudge and no warning', sentBack() === 2 && !claimed());
 
 /* a range inside an earlier read: read_file answers that the text is here already, the loop counts it */
 exec(['sh', '-c', `seq 1 40 > ${root}/n.txt`]);

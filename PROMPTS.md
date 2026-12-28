@@ -2628,3 +2628,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:19 - roman
 
 > fix the overlap read guard bug
+
+## 2026-12-28 11:01 - roman
+
+> nudge instead of only warning
