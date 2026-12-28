@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (reopenPane), lib/boot/repl.js,
+	lib/session/persist.js, lib/session/session-cache.js,
+	lib/boot/session.js: The side pane view that was open is opened again
+	after a restart.
+	* tests/test-pane-scroll.js: Test it.
+
 	* lib/tui/tui.js (paneScroll), lib/session/session-cache.js
 	(SESSION_SETTINGS), lib/session/persist.js (persistState, flushState),
 	lib/boot/start.js, lib/boot/session.js: The side pane's scroll

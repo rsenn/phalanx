@@ -2604,3 +2604,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:05 - Roman Senn
 
 > save the pane scroll positions across restarts too
+
+## 2026-12-28 10:10 - Roman Senn
+
+> reopen the last pane view after restart too

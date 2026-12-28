@@ -1,4 +1,6 @@
 /* test-pane-scroll.js: the split pane scrolls by itself (wheel over it, Shift-PgUp/PgDn), the offset stays within its lines */
+import { runtime } from '../lib/session/runtime.js';
+import { reopenPane } from '../lib/commands/view.js';
 import { pickSettings, applySettings } from '../lib/session/session-cache.js';
 import * as std from 'std';
 import { open } from 'std';
@@ -57,7 +59,20 @@ if(!tui.setPane(() => lines)) {
   next.setPane(() => lines, 'diff');
   check('a new run starts where the last one was', next.paneOff === 7);
   next.close();
-  console.log('test-pane-scroll: ok');
+  /* the open view is opened again at the next start */
+{
+  const t = new Tui({ status: () => 'status', out: std.open('/tmp/phalanx-test-pane3.out', 'w'), mouse: false });
+  t.start();
+  Object.assign(runtime, { tui: t, split: { mode: null, timer: null }, opts: { paneView: 'diff' } });
+  await reopenPane();
+  check('the last view is open again', runtime.split.mode === 'diff' && !!t.pane === t.cols >= 80);
+  Object.assign(runtime, { split: { mode: null, timer: null }, opts: { paneView: '' } });
+  t.setPane(null);
+  await reopenPane();
+  check('a closed pane stays closed', !runtime.split.mode && !t.pane);
+  t.close();
+}
+console.log('test-pane-scroll: ok');
 }
 
 tui.close();
