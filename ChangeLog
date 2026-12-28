@@ -1,5 +1,8 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md, TODO.md: Record that provider specific info
+	goes to ~/.cache/phalanx/providers/<provider>.json.
+
 	* lib/tui/tui.js (grabScrollbar, dragScrollbar), lib/tui/chat-repl.js
 	(handleMouse): The side pane's scrollbar can be dragged with the mouse.
 	* tests/test-pane-drag.js: Test it.

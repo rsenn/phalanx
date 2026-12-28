@@ -1568,6 +1568,12 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `/tmp/phalanx-restart-<pid>.json`, `$TMPDIR/phalanx-resume-*.json(.bak)` | restart (§19) | restart request, resumed state |
 | `/tmp/phalanx-<uid>/<encoded-root>/<session-id>/scratchpad/` | `lib/session/scratchpad.js` `ensureScratchDir` | per-session throwaway files (scripts, probes, generated media); never deleted on `/restart`, left on clean exit for inspection |
 
+### Provider files (decided 2026-12-28, not built yet)
+
+What is specific to one provider goes to `~/.cache/phalanx/providers/<provider>.json`, one file each: `freellm.json`,
+`bridge.json`, `ollama.json`, ... Open: which data goes there, the shape of a file, and whether entries of today's
+shared files (`quota.json`, `cooldowns.json`, ...) move there.
+
 ### Turn outcomes (`turns.jsonl`, decided 2026-12-17, F8)
 
 `usage.jsonl` says whether a request worked (99% do, for every model that carries traffic) and how long it took; it says

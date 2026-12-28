@@ -2580,3 +2580,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:14 - gniltag
 
 > the sidepane scrollbar should be draggable with the mouse
+
+## 2026-12-28 09:29 - Roman Senn
+
+> in ~/.cache/phalanx/providers/  we'll have provider specific info.. e.g. freellm.json, bridge.json, ollama.json
