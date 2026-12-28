@@ -120,6 +120,11 @@ const rdest = read(`${dir}/lib/cmd.js`);
 check('--ctx-runtime: runtime is read once, the assigned name goes through it', /const \{ opts, tag \} = runtime;/.test(rdest) && /runtime\.ratings = runtime\.ratings \+ 1/.test(rdest) && /import \{ runtime \} from/.test(rdest));
 check('--ctx-runtime keeps the program working', run('r.js') === rbefore);
 
+/* the mover runs under qjsm too */
+put('q.js', 'function twice(x) {\n  return x * 2;\n}\nconsole.log(twice(2));\n');
+sh(`qjsm tools/move-function.js ${dir}/q.js twice:${dir}/qd.js --move --no-undo 2>&1`);
+check('qjsm moves a function', /function twice/.test(read(`${dir}/qd.js`)) && run('q.js') === '4');
+
 sh(`rm -rf '${dir}'`);
 
 console.log('ok test-move-function');

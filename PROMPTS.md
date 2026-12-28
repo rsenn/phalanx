@@ -2862,3 +2862,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 23:04 - Roman Senn
 
 > [Image #72]  this "agent-1 ← planner · #4"  panel must be a /view'able too with an ID
+
+## 2026-12-28 23:08 - Roman Senn
+
+> make the tool tools/extract-js.js working again..

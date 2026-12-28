@@ -54,5 +54,9 @@ check('a second pinned item goes to its mapped file too', /match/.test(by('model
 check('a member assignment is not listed', !by('onPing'));
 check('free items come before items with local deps', items.findIndex(i => i.name === 'isGlobby') < items.findIndex(i => i.name === 'bump') || !by('bump'));
 
+/* qjsm runs the tool too: no default import of 'os', no refusal by parse.js */
+const viaQjsm = sh(`qjsm tools/extract-js.js ${dir}/src.js --no-ollama --no-semantic --no-color --json --all 2>&1`);
+check('runs under qjsm', /"name": "isGlobby"/.test(viaQjsm));
+
 sh(`rm -rf '${dir}'`);
 console.log('ok test-extract-dest');

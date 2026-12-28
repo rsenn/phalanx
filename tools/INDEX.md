@@ -1,7 +1,7 @@
 # tools/
 
 Developer tools, not part of the harness (only `triage.js` is installed, for `/triage`). The header
-comment of each file has its usage. The tools that parse JS run with `bun`.
+comment of each file has its usage. The tools that parse JS run with `bun` (fast) or `qjsm`.
 
 ## Sessions and models
 

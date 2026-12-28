@@ -10,9 +10,9 @@
  *   bun tools/extract-js.js <file.js> [options]
  */
 
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 import { execSync, spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parse } from './lib/parse.js';

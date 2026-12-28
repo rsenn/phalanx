@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js, tools/lib/parse.js, tools/INDEX.md: the tools
+	that parse JS run with qjsm again, besides bun.
+	* tests/test-extract-dest.js, tests/test-move-function.js: run them
+	with qjsm.
+
 	* lib/commands/view.js (cmdView): /view #N, as a panel title writes
 	it, opens panel N; an argument it cannot read is reported instead of
 	opening the last panel.
