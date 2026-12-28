@@ -44,7 +44,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] (next) Alt+Shift+Left/Right moves the side pane split by 8 columns (keys-help, README, test)
 - [ ] why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the

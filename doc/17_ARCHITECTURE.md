@@ -987,7 +987,7 @@ The gateway reports exhausted-ness, not recovery times: `until` is computed
 (minute window ≤ 60 s, key cooldown expiry, next UTC month, daily window ≤ 24 h
 marked `approx`). `IP_ERROR` (regex over the last upstream errors) relabels a
 cooldown as `ip`. Learned cooldowns and local shadow blocks are persisted
-(`cooldowns.json`). `reportChanges(av)` diffs consecutive loads and emits
+(the provider file, §18). `reportChanges(av)` diffs consecutive loads and emits
 "limited / usable again (pace time over / accessible after IP change)"
 events; `noteIpChange()` marks an exit-address change for 15 min.
 

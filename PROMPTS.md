@@ -2592,3 +2592,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:48 - Roman Senn
 
 > when pressing alt+shift+left/right, then the sidebar split will mode by 8 columns
+
+## 2026-12-28 09:52 - Roman Senn
+
+> restart and check the token is cached

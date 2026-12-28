@@ -1,5 +1,5 @@
 /* test-pane-drag.js: the split divider is dragged (a marker only, the panes keep their size until the release), moved
-   with Ctrl-X < > or Alt-←/→, and bounded. Headless. */
+   with Ctrl-X < > or Alt-(Shift-)←/→, and bounded. Headless. */
 import { open } from 'std';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
@@ -43,6 +43,15 @@ repl.handleKey('\x1b[1;3D');
 check('Alt-Left: the pane 2 columns wider', tui.paneWidth === w1 + 2);
 repl.handleKey('\x1b[1;3C');
 check('Alt-Right: back', tui.paneWidth === w1);
+
+/* from the narrowest pane (30), so that 8 columns stay inside the bounds */
+repl.handleKey('\x1b[1;4C');
+check('Alt-Shift-Right: narrower, down to the bound', tui.paneWidth === Math.max(30, w1 - 8));
+while(tui.paneWidth > 30) repl.handleKey('\x1b[1;4C');
+repl.handleKey('\x1b[1;4D');
+check('Alt-Shift-Left: the pane 8 columns wider', tui.paneWidth === 38);
+repl.handleKey('\x1b[1;4C');
+check('Alt-Shift-Right: 8 back', tui.paneWidth === 30);
 
 tui.setPaneFrac(0.45);
 check('a share', tui.paneWidth === Math.floor(cols * 0.45));

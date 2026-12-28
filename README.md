@@ -610,11 +610,11 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   directories: `exploration.json` (what the exploration found per model),
   `ratings.json` (the rating state), `usage.jsonl` (a line per request:
   model, route, tokens, time, error, the retry number in its round; 90 days; `qjsm usage-baseline.js
-  [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `turns.jsonl` (a line per tool loop: the outcome of a turn - edits, verified by a run, nudges, stop reason, tokens, the first words of the task; 90 days; `qjsm tools/turn-stats.js [--days N]` shows it per model), `quota.json` (the last quota
-  snapshot per gateway: usage, limits, token budgets - it stands in for
-  the live numbers until the gateway answers, `/gateway quota` says so),
-  `quota.jsonl` (the month's use per platform every 15 minutes; 180 days) and
-  `cooldowns.json` (learned cooldowns and the unexpired local blocks).
+  [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `turns.jsonl` (a line per tool loop: the outcome of a turn - edits, verified by a run, nudges, stop reason, tokens, the first words of the task; 90 days; `qjsm tools/turn-stats.js [--days N]` shows it per model), `providers/<provider>.json`
+  (by URL: the dashboard token read from the browser, the model catalog,
+  cooldowns, and the last quota snapshot, which stands in for the live numbers
+  until the gateway answers, `/gateway quota` says so),
+  `quota.jsonl` (the month's use per platform every 15 minutes; 180 days).
   `/usage history [DAYS]` sums up the earlier sessions from `usage.jsonl`.
   `lib/session/persist.js`.
 - **Hop line.** An automatic skip (the gateway ran out of models, a route failed upstream) is one line,
@@ -967,6 +967,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
+| `Alt-Shift-←`, `Alt-Shift-→` | the same, 8 columns at a time |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
 | `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓ enter it too): ↑↓ field, ←→ and space change, Enter run, Esc back to the line (the bare command opens the same form as a dialog) |

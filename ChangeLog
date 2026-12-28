@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js, lib/tui/keys-help.js, README.md:
+	Alt-Shift-Left and Alt-Shift-Right move the side pane's divider by 8
+	columns.
+	* tests/test-pane-drag.js: Test it.
+	* README.md, doc/17_ARCHITECTURE.md: Name the provider files.
+
 	* lib/session/provider-files.js: New; what is cached about a provider
 	is in ~/.cache/phalanx/providers/<provider>.json, by URL, mode 0600.
 	* lib/gateway/freellm.js (Gateway.login, models): The dashboard token

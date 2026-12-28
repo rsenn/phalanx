@@ -24,6 +24,7 @@ const NAMES = {
   '\\x1b[5~': 'PgUp', '\\x1b[6~': 'PgDn', '\\x1b[5;5~': 'Ctrl-PgUp', '\\x1b[6;5~': 'Ctrl-PgDn',
   '\\x1b[5;3~': 'Alt-PgUp', '\\x1b\\x1b[5~': 'Alt-PgUp', '\\x1b[6;3~': 'Alt-PgDn', '\\x1b\\x1b[6~': 'Alt-PgDn',
   '\\x1b[1;3D': 'Alt-←', '\\x1b[1;3C': 'Alt-→',
+  '\\x1b[1;4D': 'Alt-Shift-←', '\\x1b[1;4C': 'Alt-Shift-→',
 };
 const bound = new Set();
 for(const line of chat.split('\n')) {
