@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/cdp-token.js (startupCdp): New.
+	* lib/boot/models.js: With --provider freellm and a debugging browser
+	running, start-up logs in as /gateway login does, opening a dashboard
+	tab when none is open.
+	* tests/test-gateway-login.js: Test it.
+
 	* lib/tui/session-ui.js (statusPane): The proxy line of the request is
 	kept as an empty line too.
 	* tests/test-status-pane.js: Test it.

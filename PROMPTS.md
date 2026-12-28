@@ -2516,3 +2516,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:11 - Roman Senn
 
 > keep the proxy line reserved too
+
+## 2026-12-28 08:14 - Roman Senn
+
+> on startup and when --provider freellm , and when ```pgrep -af remote-debugging-port``` finds browser processes, then do an automatic /gateway login

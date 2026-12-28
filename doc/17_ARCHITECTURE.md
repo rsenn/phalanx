@@ -953,6 +953,8 @@ Session token: `Gateway.login()` tries `FREELLMAPI_DASHBOARD_TOKEN`, then
 `FREELLMAPI_EMAIL`/`PASSWORD` (`POST /api/auth/login`), then the token of a
 logged-in dashboard tab over CDP (`lib/gateway/cdp-token.js`). `gateway.dashboard` is
 true afterwards; `hasLimits` says the limit APIs answer; `isBridge` marks a chat-bridge.
+At start-up `--provider freellm` with a debugging browser running (`startupCdp`)
+logs in as `/gateway login` does, so a missing dashboard tab is opened.
 
 `Gateway.refresh(force)` (throttled by `REFRESH_MS`=3 s) fills `state`
 (`usage`, `rate`, `budget`, `dashModels`), writes `saveQuota` (quota snapshot is

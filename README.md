@@ -366,7 +366,8 @@ line:
 - or nothing: at startup phalanx asks the browser on `--cdp-host`/
   `--cdp-port` (127.0.0.1:9222) for the token of a logged-in dashboard
   tab. The dashboard keeps it in localStorage. `/gateway login` also
-  opens a dashboard tab in the background when none is open. Other
+  opens a dashboard tab in the background when none is open, and so does
+  startup with `--provider freellm` when such a browser is running. Other
   browsers running here with a debugging port are asked too (found with
   `pgrep -af remote-debugging-port`, headless ones left out). The browser
   must run with a debugging port, for example:

@@ -1,6 +1,6 @@
 /* test-gateway-login.js: a gateway that does not answer is not a rejected token, and notes do not pile up. */
 import { setenv } from 'std';
-import { debugPorts, dashboardTokenFromBrowsers } from '../lib/gateway/cdp-token.js';
+import { debugPorts, dashboardTokenFromBrowsers, startupCdp } from '../lib/gateway/cdp-token.js';
 import { Gateway } from '../lib/gateway/freellm.js';
 
 const check = (what, ok) => {
@@ -49,3 +49,11 @@ await dashboardTokenFromBrowsers('http://localhost:3001', { ask, running: () => 
 check('no browser at all', thrown === 'no answer');
 
 console.log('test-gateway-login: browsers ok');
+
+/* start-up opens a dashboard tab only for freellm with a browser running */
+const opens = (label, ports) => startupCdp({ label, cdpPort: 9222 }, () => ports).open;
+check('freellm with a browser', opens('freellm', [9223]));
+check('freellm without a browser', !opens('freellm', []));
+check('another provider', !opens(undefined, [9223]));
+
+console.log('test-gateway-login: startup ok');
