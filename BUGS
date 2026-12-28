@@ -51,10 +51,6 @@
 
     repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
 
-- model-pin-keeps-quotes (lib/commands/model-pin.js:modelPin): the quotes of a quoted mask are part of the mask, so /model pin "qwen3.8-27b" answers no usable model matches ""qwen3.8-27b"", seen 2026-12-27 through ctl send; the same mask without quotes pins.
-
-    /model pin "qwen3.8-27b"
-
 - restart-reads-as-stopped-by-user (lib/planner/session.js): a planner agent whose run ended while all sessions were restarted printed "stopped after 0 replies: stopped by the user" although nobody had refused a prompt, seen once 2026-12-27 at about 22:33; that the restart caused it is inferred from the new pids and start times, not reproduced.
 
     start /planner, approve the opening message, /restart the session before the reply
@@ -72,3 +68,7 @@
 - form-covers-session-chooser (web/style.css:360): with a command form or the command popup open, the session dropdown is drawn under it, because the sticky heading (z-index 3) holds #sppop and #cmdform has z-index 40. Seen in a headless screenshot of console.html?demo
 
     open /handoff with a blank after it, then tap the session button
+
+- commands-registry-count-stale (tests/test-commands-registry.js:11): the test expects 68 commands, the registry holds a different number, so it fails on a clean checkout (seen 2026-12-28).
+
+    qjsm tests/test-commands-registry.js

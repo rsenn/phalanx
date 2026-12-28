@@ -7,6 +7,8 @@ import { baseName, matchesMask, failoverAllowed, mayFailover } from '../lib/fail
 import { pickSettings, applySettings } from '../lib/session/session-cache.js';
 import { runtime } from '../lib/session/runtime.js';
 import { modelPin } from '../lib/commands/model-pin.js';
+import { cmdModel } from '../lib/commands/model.js';
+import { modelScope } from '../lib/gateway/state.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-model-pin: ${what}`);
@@ -91,5 +93,25 @@ const opts = {};
 applySettings(opts, saved);
 check('round trip', opts.failoverMask === 'qwen*' && opts.noFailover === false);
 check('unpinned', !('failoverMask' in pickSettings({ failoverMask: undefined })));
+
+/* a comma list: any item matches; each is checked and PROVIDER/ is read off */
+check('list', matchesMask('a, qwen*', 'x/qwen3') && matchesMask('a,qwen*', 'a') && !matchesMask('a,qwen*', 'b'));
+runtime.availability = { byModel: new Map([['lightning', { platforms: ['kilo'] }], ['ultra', { platforms: ['groq'] }], ['other', { platforms: ['kilo'] }]]) };
+runtime.opts = { model: 'ultra' };
+const listed = { known: ['lightning', 'ultra', 'other'] };
+await modelPin('pin "kilo/lightning, ultra"', listed);
+check(`quoted list pinned (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'lightning,ultra');
+await modelPin('pin lightning,typo', listed);
+check('a typo refuses the whole list', runtime.opts.failoverMask === 'lightning,ultra');
+await modelPin('pin groq/lightning', listed);
+check('wrong provider refused', runtime.opts.failoverMask === 'lightning,ultra');
+
+/* /model a,b: ':' and PROVIDER/MODEL in a list, the model in use stays */
+runtime.opts = { provider: 'openai', model: 'ultra' };
+runtime.cacheKey = 'test-model-pin';
+runtime.gatewayRef = null;
+runtime.tui = null;
+await cmdModel('/model kilo/lightning, ultra, x:free', { listModels: async () => ['lightning', 'ultra', 'x:free'].map(name => ({ name, available: true })) });
+check(`model list set (${modelScope.names})`, modelScope.names.join() === 'lightning,ultra,x:free');
 
 console.log('test-model-pin: ok');

@@ -1,5 +1,19 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/designator.js (listItems), lib/commands/model-skip.js
+	(skipList): New.
+	* lib/commands/model-pin.js (readMask), lib/failover/failover-mask.js
+	(matchesMask), lib/commands/model.js (cmdModel),
+	lib/commands/model-explore.js, lib/gateway/command-views.js: /model pin,
+	skip, unskip, when and explore take a comma list; a list of models may
+	hold ':' and PROVIDER/MODEL. A quoted pin mask loses its quotes.
+	* lib/tui/complete-args.js (completeArgs): Complete the item after a
+	comma, and PROVIDER/MODEL once a '/' is typed.
+	* lib/commands/help-text.js, lib/commands/help-detail.js, README.md,
+	doc/15_DESIGNATORS.md, doc/17_ARCHITECTURE.md: Say so.
+	* tests/test-model-pin.js, tests/test-skip-designator.js,
+	tests/test-help-complete.js: Check the lists.
+
 	* lib/planner/block.js, lib/planner/block-ink.js: The block is a box
 	bordered in the agent's colour, its title on that colour, black inside
 	with light text.

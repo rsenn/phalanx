@@ -79,4 +79,13 @@ check('a prefix match wins over a match inside', matchArgs(['glm', 'kilo/glm'], 
 for(const n of names) check(`/${n} offers no --option`, !(completeArgs(`/${n}`, [], '') ?? []).some(w => w.startsWith('--')));
 check('usage lines take name=value', !HELP_TEXT.split('\n').some(l => l.startsWith('/') && /\[--|\s--[a-z]+[ =]/.test(l.split(' - ')[0])));
 
+/* model lists: the item after a comma completes, provider/model once a / is typed */
+runtime.gatewayRef = null;
+runtime.modelNamesCache = ['nemotron-lightning', 'nemotron-ultra'];
+runtime.availability = { byModel: new Map([['nemotron-ultra', { platforms: ['kilo'] }]]) };
+const tab = (args, word) => matchArgs(completeArgs('/model', args, word), word).join();
+for(const args of [[], ['pin'], ['skip'], ['when']]) check(`${args} list`, tab(args, 'nemotron-lightning,nemo') === 'nemotron-lightning,nemotron-ultra');
+for(const args of [[], ['pin'], ['skip']]) check(`${args} provider/model`, tab(args, 'nemotron-lightning,kilo/nem') === 'nemotron-lightning,kilo/nemotron-ultra');
+check('provider/model alone', tab(['pin'], 'kilo/') === 'kilo/nemotron-ultra');
+
 console.log('test-help-complete: ok');

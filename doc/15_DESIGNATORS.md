@@ -57,6 +57,16 @@ session pins the model, the gateway still picks the route. `provider/*`, a model
 and `provider#KEY/...` are refused with a pointer to `/model skip` and `/gateway has`. A text that already is a model
 name (`nvidia/poolside/laguna-xs-2.1`) is never split.
 
+## Comma lists
+
+`/model a,b,c`, `pin`, `skip`, `unskip`, `when` and `explore` take several names, split at commas (`listItems`:
+spaces around an item and quotes are dropped). Each item is read as it would be alone. One bad item refuses the whole
+list and is named, so a typo is not hidden by the items that match. A pin is stored as the comma string and a model
+matches it when it matches any item. Roles and `/standby`, `/fallback`, `/delegate` take one model.
+
+Completion works on the item after the last comma. Gateway ids are bare, so `provider/model` candidates are offered
+once a `/` is typed, where a provider is understood: `/model`, `pin`, `skip`, `unskip`.
+
 ## `/model skip` and `/model key:` (step 3, done)
 
 A typed skip pattern is the whole-name mask it always was, plus the `provider/model` reading (`skipMatches`). An exact

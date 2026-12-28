@@ -4,6 +4,7 @@ import { skipModels } from '../lib/gateway/model-pick.js';
 import { unskipModels } from '../lib/gateway/skips.js';
 import { skippedModels } from '../lib/gateway/state.js';
 import { skipMatches } from '../lib/gateway/designator.js';
+import { skipList } from '../lib/commands/model-skip.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-skip-designator: ${what}`);
@@ -46,5 +47,11 @@ check('a key is refused', !!m('kilo#7/*').error);
 skippedModels.clear();
 check('picked names are skipped as given', skipModels('kilo/*', 'manual', known, 60000, ['qwen-r']) === 1 && skipped() === 'qwen-r');
 check('and unskipped', unskipModels('kilo/*', ['qwen-r']) === 1 && skipped() === '');
+
+/* a comma list */
+const opts = { names, providers, platformsOf: n => plats[n], every: true };
+check('list: all items', skipList(['qwen-r', 'gpt-*'], opts).hit.sort().join() === 'gpt-4,qwen-r');
+check('list: a dead item is named', skipList(['qwen-r', 'nope'], opts).error?.includes('nope'));
+check('list: kept by one, taken by another', skipList(['kilo/*', 'qwen-s'], opts).kept.length === 0);
 
 console.log('test-skip-designator: ok');

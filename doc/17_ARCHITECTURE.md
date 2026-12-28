@@ -819,7 +819,7 @@ both saved in `state.json` `settings`.
 | `noFailover` | `--no-failover`, `/config session noFailover on` (acts at once, drops the mask) | none at all |
 | `failoverMask` | `/model pin [MASK]`, `/model unpin` | only to matching models, even with `noFailover` |
 
-`MASK` is a glob or a model name, matched against the id and its base name (after the last `/`, without `:free`); bare `/model pin`
+`MASK` is a glob or a model name, or a comma list of them (any one is enough), matched against the id and its base name (after the last `/`, without `:free`); bare `/model pin`
 stores the current base name, so "the same model elsewhere" is just a mask. While a mask is set `auto*` and
 `fusion` never match. Every automatic switch path asks `failoverAllowed(opts)` and `mayFailover(opts, id)`; a new
 path must too. An explicit `/model NAME` or `/route` outside the mask is refused.
