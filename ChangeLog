@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (netPaneLines, block, stackBlocks),
+	lib/gateway/state.js (strengthShade), lib/tui/session-ui.js: A
+	connection card of a model with a strength colour has that colour,
+	darkened, as background.
+	* tests/test-net-pane.js: Test it.
+
 	* lib/tui/session-ui.js (statusLinesNow): The model name in the bottom
 	status bar has its strength colour, as in /model list.
 	* tests/test-status-pane.js: Test it.

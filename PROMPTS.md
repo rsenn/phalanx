@@ -2500,3 +2500,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:45 - Roman Senn
 
 > [Image: the bottom status bar] in the bottom status bar, show the model name in the color of its model-strength
+
+## 2026-12-28 07:50 - Roman Senn
+
+> and in the "net" sidepane where connections are shown.. if a connection belongs to a model which has a strength color, then that network connection needs to be shown with strength color as background color in the pane

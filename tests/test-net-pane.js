@@ -71,4 +71,17 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('no wait, no bar', fill(bar('http://h:9/v1/chat/completions', 0)) === 0);
 }
 
+/* a card of a model with a strength colour has its darkened shade as background; an unknown one keeps the type's */
+{
+  const { runtime } = await import('../lib/session/runtime.js');
+  const { strengthShade } = await import('../lib/gateway/state.js');
+  runtime.availability = { byModel: new Map([['big', { intelligence: 0.95 }]]) };
+  check('violet, darkened', strengthShade('big', 'x/big:free') === '#312056', strengthShade('big', 'x/big:free'));
+  check('unknown model has none', strengthShade('no-such-model') === null && strengthShade(undefined) === null);
+
+  const lines = model => netPaneLines(60, [sk('x:9')], [{ label: 'main', t0: 1000, meta: { url: 'http://127.0.0.1:3001/v1', requested: model } }], 2000, () => null, undefined, strengthShade).join('\n');
+  check('the card has it', lines('big').includes('48;2;49;32;86m'));
+  check('an unknown model keeps the type colour', !lines('no-such-model').includes('48;2;49;32;86m'));
+}
+
 console.log('test-net-pane: ok');

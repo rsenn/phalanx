@@ -584,7 +584,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   TCP connection of the process is a rectangle on a background colour by its
   type (model, sub-agent, standby, exploration, compaction, CDP, http, tcp;
   a legend line names the ones shown), separated by blank rows on the
-  black ground. A chip in front of each title says how the connection leaves:
+  black ground. A connection whose model has a strength colour (a score, or a
+  known name) has that colour, darkened, as background instead. A chip in front of each title says how the connection leaves:
   violet `SOCKS` (the connection to the proxy itself, or a request the gateway
   sends through it for that platform), green `DIRECT`, amber `SOCKS/DIRECT` (a
   gateway connection without a request: some platforms are proxied, some not). Content is cut off with `…`, never wrapped, so a
