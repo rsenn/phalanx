@@ -459,7 +459,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   red when it reports an error. `/help` is a sectioned panel. Pipes and
   `phalanx-ctl` clients get the plain text as before.
 - Panels are at most half the screen high. The full text of every panel
-  is kept: `/view N` opens panel N (the last one without N), `/view agent-1` all of that planner's blocks, in a
+  is kept: `/view N` or `/view #N` opens panel N (the last one without N), `/view agent-1` all of that planner's blocks, in a
   full-screen pager on the terminal's alternate screen. Keys: arrows and
   j/k, PgUp/PgDn and space, Home/End and g/G, the mouse wheel; q (or Esc
   Esc) goes back. Output that arrives meanwhile waits and appears after it.

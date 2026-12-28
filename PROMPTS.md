@@ -2351,7 +2351,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > xc8-cc is available on the machine!
 
-## 2026-12-27 21:37 - gniltag
+## 2026-12-27 21:37 - Roman Senn
 
 > message qjs-lws-2 it should implement photo/audio/file upload in chat-bridge
 
@@ -2573,11 +2573,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > run the whole test suite and fix the four failing tests
 
-## 2026-12-28 09:13 - gniltag
+## 2026-12-28 09:13 - Roman Senn
 
 > the sidepane in the TUI should have a scrollbar on the right if its content is more lines than its height
 
-## 2026-12-28 09:14 - gniltag
+## 2026-12-28 09:14 - Roman Senn
 
 > the sidepane scrollbar should be draggable with the mouse
 
@@ -2609,11 +2609,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > reopen the last pane view after restart too
 
-## 2026-12-28 10:13 - gniltag
+## 2026-12-28 10:13 - Roman Senn
 
 > fix this "error: anchor (text of the line to insert above) and text are required" error [Image #17]
 
-## 2026-12-28 10:13 - gniltag
+## 2026-12-28 10:13 - Roman Senn
 
 > install, restart phalanxd, commit and push
 
@@ -2858,3 +2858,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 22:54 - Roman Senn
 
 > the pager will have syntax highlighting which is also toggled with a key
+
+## 2026-12-28 23:04 - Roman Senn
+
+> [Image #72]  this "agent-1 ← planner · #4"  panel must be a /view'able too with an ID

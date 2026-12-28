@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdView): /view #N, as a panel title writes
+	it, opens panel N; an argument it cannot read is reported instead of
+	opening the last panel.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, tests/test-planner-block.js: describe and test it.
+
 	* TODO.md: chat=new is live in chat-bridge too.
 
 	* lib/tui/pager.js (Pager): full-screen text views are syntax
