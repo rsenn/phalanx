@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-commands-registry.js: Expect 69 commands, /say counted.
+
 	* lib/gateway/designator.js (listItems), lib/commands/model-skip.js
 	(skipList): New.
 	* lib/commands/model-pin.js (readMask), lib/failover/failover-mask.js

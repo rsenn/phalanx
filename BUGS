@@ -68,7 +68,3 @@
 - form-covers-session-chooser (web/style.css:360): with a command form or the command popup open, the session dropdown is drawn under it, because the sticky heading (z-index 3) holds #sppop and #cmdform has z-index 40. Seen in a headless screenshot of console.html?demo
 
     open /handoff with a blank after it, then tap the session button
-
-- commands-registry-count-stale (tests/test-commands-registry.js:11): the test expects 68 commands, the registry holds a different number, so it fails on a clean checkout (seen 2026-12-28).
-
-    qjsm tests/test-commands-registry.js

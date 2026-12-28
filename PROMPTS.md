@@ -2410,3 +2410,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 01:22 - Roman Senn
 
 > "/model pin" and others should accept a comma-separated list "nemotron-3.5-lightning,nemotron-3-ultra-550b-a55b" and provider:model-name completion should work within a comma-separated list
+
+## 2026-12-28 01:35 - Roman Senn
+
+> fix the test-commands-registry count
