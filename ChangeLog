@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenario-view.js: New. The exchange with the model as
+	text that marks what is sent and what is replied.
+	* tools/scenario-bench.js, lib/project/scenarios.js (showMode): Show it
+	by default on a terminal; new options --pretty and --quiet.
+	* tests/test-scenarios.js: Test it.
+
 	* tools/scenario-bench.js, lib/project/scenarios.js (parseBenchArgs):
 	New options: --verbose (raw requests and replies), --case, --list,
 	--think, --temperature, --num-ctx, --rounds, --timeout, --host, --port,

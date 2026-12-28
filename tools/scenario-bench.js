@@ -2,11 +2,13 @@
  *
  *   qjsm tools/scenario-bench.js [options] recon|shell|edit...
  *
- * --help lists the options, --verbose shows the raw exchange.
+ * On a terminal the exchange is shown as marked text; --verbose shows it raw,
+ * --quiet not at all. --help lists the options.
  */
-import { loadFile, open, exit } from 'std';
-import { mkdir, realpath } from 'quickjs:os';
-import { SCENARIOS, BENCH_USAGE, parseBenchArgs } from '../lib/project/scenarios.js';
+import { loadFile, open, exit, getenv } from 'std';
+import { mkdir, realpath, isatty } from 'quickjs:os';
+import { SCENARIOS, BENCH_USAGE, parseBenchArgs, showMode } from '../lib/project/scenarios.js';
+import { exchangeView } from '../lib/project/scenario-view.js';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
 
 let opt, names;
@@ -44,18 +46,22 @@ const out = realpath(opt.out)[0];
 const client = new OllamaClient({ host: opt.host, port: opt.port, model: opt.model, think: opt.think, numCtx: opt['num-ctx'], temperature: opt.temperature, timeoutSecs: opt.timeout });
 const rows = ['| scenario | case | pass | sec | note |', '|---|---|---|---|---|'];
 
+const mode = showMode(opt, isatty(1));
+const view = exchangeView({ color: isatty(1) && !getenv('NO_COLOR') });
+
 /* the exchange of the case that runs, one JSON object per line */
 let raw = [];
 client.onRaw = (kind, data) => {
   raw.push(JSON.stringify({ [kind]: data }));
-  if(opt.verbose) console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${JSON.stringify(data, null, 2)}`);
+  if(mode === 'raw') console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${JSON.stringify(data, null, 2)}`);
+  if(mode === 'pretty') console.log(view(kind, data));
 };
 
 for(const name of names) {
   for(const c of casesOf(name)) {
     for(let n = 1; n <= opt.repeat; n++) {
       raw = [];
-      if(opt.verbose) console.log(`\n=== ${name} ${c.id} run ${n} ===`);
+      if(mode !== 'none') console.log(`\n=== ${name} ${c.id} run ${n} ===`);
       const t = Date.now();
       let r;
       try {
@@ -64,7 +70,7 @@ for(const name of names) {
         r = { pass: false, note: `error: ${e.message}`, out: '' };
       }
       rows.push(`| ${name} | ${c.id} | ${r.pass ? 'yes' : 'NO'} | ${Math.round((Date.now() - t) / 1000)} | ${r.note} |`);
-      if(opt.verbose) console.log(`--- result\n${r.out}`);
+      if(mode !== 'none') console.log(`--- result\n${r.out}`);
       console.log(rows.at(-1));
       save(`${out}/${name}-${c.id}-${n}.txt`, r.out);
       save(`${out}/${name}-${c.id}-${n}.jsonl`, `${raw.join('\n')}\n`);

@@ -2652,3 +2652,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:12 - roman
 
 > let  tools/scenario-bench.js have some more options... and --verbose where it outputs what it is communicating to the model and what it gets back (raw data display)
+
+## 2026-12-28 13:20 - roman
+
+> in addition to raw output, also have a mode for tools/scenario-bench.js  that formats it prompt/response somehow, so its obvious which text is the one we send and which is the reply of the model....   this mode is active by default when the output is a tty

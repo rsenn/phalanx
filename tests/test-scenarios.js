@@ -1,5 +1,7 @@
 /* test-scenarios.js: the scenario checks, with a scripted client */
 import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs } from '../lib/project/scenarios.js';
+import { exchangeView } from '../lib/project/scenario-view.js';
+import { showMode } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
 const check = (what, ok) => {
@@ -60,6 +62,19 @@ for(const bad of [['--nope'], ['--verbose', 'nope'], ['--repeat', 'x'], ['--mode
   }
   check(`refused ${bad.join(' ')}`, threw);
 }
+
+/* the readable view */
+const mode = (argv, tty) => showMode(parseBenchArgs(argv).opt, tty);
+check('modes', [mode([], true), mode([], false), mode(['--pretty'], false), mode(['-q'], true), mode(['-v'], true)].join() === 'pretty,none,pretty,none,raw');
+const view = exchangeView();
+const msgs = [{ role: 'system', content: 'be brief' }, { role: 'user', content: 'hi' }];
+const first = view('request', { messages: msgs });
+check('sent marked', first.includes('▶ we send: system\n┃ be brief') && !first.includes('tools offered'));
+const reply = view('response', { message: { content: 'a\x1b[2J', tool_calls: [{ function: { name: 'grep', arguments: { pattern: 'x' } } }] } });
+check('reply marked and clean', reply.includes('◀ model replies: text\n┃ a\\x1b[2J') && reply.includes('grep {"pattern":"x"}') && !reply.includes('\x1b'));
+const next = view('request', { messages: [...msgs, { role: 'assistant', content: 'a' }, { role: 'tool', tool_name: 'grep', content: Array(30).fill('l').join('\n') }] });
+check('only the new, clipped', !next.includes('be brief') && next.includes('result of grep') && next.includes('10 more lines'));
+check('new conversation', view('request', { messages: msgs }).includes('be brief'));
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');
