@@ -1,7 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
-	* lib/commands/session.js (cmdClear): The changes pane (Alt-1) is
-	emptied too.
+	* lib/commands/session.js (cmdClear, cmdReset): The changes pane
+	(Alt-1) is emptied too.
 	* tests/test-clear-watermark.js, README.md: Test and note.
 
 	* lib/agent/tool-loop.js (runToolLoop), lib/clients/empty-reply.js: A

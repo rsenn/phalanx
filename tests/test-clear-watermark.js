@@ -1,6 +1,6 @@
 /* test-clear-watermark.js: /clear resets the live counters, not the records */
 import { changes } from '../lib/agent/state.js';
-import { cmdClear } from '../lib/commands/session.js';
+import { cmdClear, cmdReset } from '../lib/commands/session.js';
 import { runtime } from '../lib/session/runtime.js';
 import { UsageStats } from '../lib/session/usage-stats.js';
 
@@ -24,3 +24,8 @@ runtime.saveSession = () => {};
 changes.push({ title: 'write_file a.js', diff: '+x', at: Date.now() });
 await cmdClear('/clear');
 check('changes cleared', changes.length === 0);
+
+/* and so does /reset */
+changes.push({ title: 'write_file b.js', diff: '+y', at: Date.now() });
+await cmdReset('/reset');
+check('changes reset', changes.length === 0);

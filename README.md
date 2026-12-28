@@ -1253,7 +1253,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/undo` - restore every file the model changed while handling the last prompt
 - `/diff` - `git diff` of the project
 - `/each <cmd> :: <task>` - run `<task>` once per output line of `<cmd>` (`{}` = the item), each in a fresh conversation
-- `/reset` - clear the conversation history (keeps the initial project scan)
+- `/reset` - clear the conversation history (keeps the initial project scan);
+  the changes pane (Alt-1) is emptied
 - `/think [detect|on|off|auto|low|medium|high]` - show or set model thinking for the next turns, saved with the session
 - `/bounded [on|off|auto]` - bounded task guard: `read_file` capped to 120 lines, `cmd` read as `command`, bare `/tmp`
   paths refused; `off` lets `read_file` return whole files, `auto` follows the model profile
