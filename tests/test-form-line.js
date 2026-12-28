@@ -1,4 +1,8 @@
 /* form-line: command lines read as form values and written back */
+import { runForm } from '../lib/commands/dialogs.js';
+import { runtime } from '../lib/session/runtime.js';
+import { getenv, setenv } from 'std';
+import { exec } from 'quickjs:os';
 import { parseReview } from '../lib/planner/review-options.js';
 import { words } from '../lib/planner/agent-options.js';
 import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/commands/form-line.js';
@@ -110,5 +114,20 @@ const parsed = parseReview(words(writeForm('/review agent-1', 'note', 'watch the
 eq('review parses', [parsed.who, parsed.how.note, parsed.paths, parsed.errors], ['agent-1', 'watch the error paths', [], []]);
 eq('a bad value is marked on its field', Object.keys(readForm('/review agent-1 files=zz').faults), ['files']);
 eq('one-time words of a review', keptLine('/review agent-1 history=3 note=x lib/a.js'), '/review agent-1 history=3');
+
+/* the last values belong to the session */
+setenv('XDG_CACHE_HOME', `${getenv('TMPDIR') ?? '/tmp'}/phalanx-test-forms-${Date.now()}`);
+
+const opened = [];
+const repl = line => ({ openForm: async (command, last) => (opened.push(last), line) });
+
+runtime.cacheKey = 'one';
+await runForm('/brief', repl('/brief recon'));
+runtime.cacheKey = 'two';
+await runForm('/brief', repl(null));
+runtime.cacheKey = 'one';
+await runForm('/brief', repl(null));
+eq('per session', opened, ['/brief', '/brief', '/brief recon']);
+exec(['rm', '-rf', getenv('XDG_CACHE_HOME')]);
 
 exit(failed ? 1 : 0);

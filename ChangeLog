@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/command-form.js (remember, recall), web/app.js (shownName):
+	Command forms remember their values for each session on its own.
+	* lib/commands/dialogs.js (runForm): Keep them in the session's cache
+	directory.
+	* tests/test-form-line.js: Two sessions, two sets of values.
+
 	* web/commands.js (SLASH), web/app.js (paintCmdForm, opensForm),
 	web/command-form.js, web/server.js: Reviews in the command popup,
 	and /review alone opens a form there too.

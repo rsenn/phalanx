@@ -1228,8 +1228,9 @@ sv restart phalanxd                             # after a change under web/
 
 ### Command forms
 
-`/brief`, `/handoff` and `/agent` have a form in the terminal and on the web page; both write the command line, and
+`/brief`, `/handoff`, `/agent` and `/review` have a form in the terminal and on the web page; both write the command line, and
 typing in the line updates the form.
+A form starts from the values last used in the same session.
 
 - web: type the command and a blank, or send it bare; `Send` runs the line shown
 - terminal: a bare command opens the form (Enter runs, Esc cancels); under a typed line, `↑` `↓` or `Ctrl-X f`

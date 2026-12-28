@@ -61,6 +61,10 @@
 
     repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
 
+- rename-keeps-old-cache-key (lib/commands/session.js:cmdRename): /rename moves the session's cache directory but runtime.cacheKey keeps the old key, so until a restart the files of the session (forms.json among them) are read and written under the old name. seen by reading the code, runtime.cacheKey is only assigned in lib/boot/session.js.
+
+    /rename other, then /brief: the form starts empty and the old directory is made again
+
 - form-covers-session-chooser (web/style.css:360): with a command form or the command popup open, the session dropdown is drawn under it, because the sticky heading (z-index 3) holds #sppop and #cmdform has z-index 40. Seen in a headless screenshot of console.html?demo
 
     open /handoff with a blank after it, then tap the session button

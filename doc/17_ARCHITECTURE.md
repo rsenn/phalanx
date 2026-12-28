@@ -1389,7 +1389,7 @@ the transcript; do not open a panel that captures stdout in an instant command.
 `/brief show`, `save` and `copy` run at once, beside a running request (also a running `/brief`): they only read
 the stored brief, so there is nothing to wait for (decided 2026-12-28).
 
-### Command forms (`/brief`, `/handoff`, `/agent`; decided 2026-12-27)
+### Command forms (`/brief`, `/handoff`, `/agent`, `/review`; decided 2026-12-27)
 
 **The command line is the only state.** A form is read from the line and writes back to it; it holds only focus and cursor.
 
@@ -1407,6 +1407,8 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
 - typing re-reads the form and never rewrites the line; a form key rewrites the line, then re-reads it
 - partial input (`mode=au`) is a fault on that field, not a rewrite
 - the field specs are plain JSON (no functions), so both views draw the same table
+- the last values are per session (decided 2026-12-28): `forms.json` in the session's cache directory for the
+  terminal, `localStorage` keyed by session name on the web; `keptLine` drops the one-time words
 - web only: a field with `spin` (a count) is a spinbox, a text box with -/+ and Up/Down, never `type=number`, which
   cannot hold `6k`; a choice is the session chooser's drop-down (button, search box, list), never a `<select>`
 - the web page imports `form-line.js` itself: the server maps `lib/...` to the source or installed copy of the four

@@ -2023,7 +2023,7 @@ $("inputbar").onsubmit = e => {
       continue;
     }
 
-    formMod?.remember(text);
+    formMod?.remember(text, shownName());
     inHistAdd(text);
     term(v, `> ${text}\n`);
     /* the images go with the first line that is not a command */
@@ -2073,12 +2073,14 @@ function paintCmdForm() {
   return open;
 }
 
+const shownName = () => sessions.find(s => s.id == shown)?.name ?? shown;
+
 /* true when a bare command opened its form and is not to be sent yet */
 function opensForm(text) {
   if(!formMod || formFor == text || !/^\/(brief|handoff|agent|review)$/.test(text)) return false;
 
   formFor = text;
-  $("input").value = formMod.recall(text);
+  $("input").value = formMod.recall(text, shownName());
   paintCmds();
   return !$("cmdform").hidden;
 }

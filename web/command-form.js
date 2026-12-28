@@ -245,22 +245,23 @@ function build(box, fields, write) {
   box.append(box.general, make('small', { className: 'fhint', textContent: 'Send runs the line below' }));
 }
 
-const key = command => `phalanx.form${command}`;
+/* by session name: its id changes on a restart */
+const key = (command, session) => `phalanx.form${command}@${session}`;
 
-/* keep the values of a sent line, per browser */
-export function remember(line) {
+/* keep the values of a sent line, per session */
+export function remember(line, session) {
   const form = readForm(line);
 
   if(!form) return;
   try {
-    localStorage.setItem(key(form.command), keptLine(line));
+    localStorage.setItem(key(form.command, session), keptLine(line));
   } catch {}
 }
 
-/* the last line sent for a command, else the command itself */
-export function recall(command) {
+/* the last line a session got for a command, else the command itself */
+export function recall(command, session) {
   try {
-    const last = localStorage.getItem(key(command));
+    const last = localStorage.getItem(key(command, session));
 
     if(last && readForm(last)?.command === command) return last;
   } catch {}

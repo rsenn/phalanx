@@ -2720,3 +2720,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:30 - roman
 
 > review will also have a dialog form where we configure what goes into the review...
+
+## 2026-12-28 18:05 - roman
+
+> the /review , /brief , /handoff , /agent forms settings are saved on a per-session basis
