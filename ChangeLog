@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: planner-dot-prefix-matches-nothing.
+
 	* BUGS: gateway-cuts-tool-results, planner-blind-to-submodules,
 	overlap-read-guard-never-fires.
 

@@ -80,3 +80,7 @@
 - overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
 
     not reproducible from plain js, runToolLoop is needed
+
+- planner-dot-prefix-matches-nothing (lib/planner/recon.js:64): list and grep with in: ./ or . return (empty) or (no match), since listed paths carry no ./ prefix; seen with a stub file list, and it fits the planners in qjs-sound and qjs-sound-2 that reported an empty project
+
+    createRecon({ root: '/x', files: ['a.js'], read: () => '', realpath: p => p }).call('list', { in: './' })
