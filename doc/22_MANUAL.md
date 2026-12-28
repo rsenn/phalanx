@@ -1252,6 +1252,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`. `style=readable` (default) keeps the web
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
+- `/agent MODEL monitor=on` - the planner is sent every turn of the main model once it is over: the prompt, the
+  replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). Its
+  answer is shown in a panel and does not reach the main model; Esc ends the wait
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
   arrived; press Esc first if the planner is still waiting

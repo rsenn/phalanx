@@ -1,5 +1,15 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (OPTIONS): monitor=, monitor-replies= and
+	monitor-tools=, new: a planner is sent every turn of the main model.
+	* lib/planner/review-report.js (turnReport), session.js (observe),
+	run.js (observe, unseen), command.js (monitorTurn): New.
+	* lib/commands/run-line.js (runLine): Report a turn once it is over.
+	* lib/commands/form-line.js, dialogs.js, help-detail.js, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: The same.
+	* tests/test-planner-session.js, test-review.js,
+	test-web-planner-e2e.js: The same.
+
 	* lib/planner/run.js (printed, boxed, ended): A planner block names its
 	/view number in the title; how a run or a review ended is a block too.
 	* lib/planner/block.js (reflow): New. A summary that came as one line is

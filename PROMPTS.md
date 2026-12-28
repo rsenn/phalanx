@@ -2736,3 +2736,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 17:47 - roman
 
 > [Image #52] a reply like " done after 3 replies:" also has to be in a panel with an ID ... this reply here comes from a chat-bridge and thus is a 1-line string, it should be heuristically reformated
+
+## 2026-12-28 17:53 - roman
+
+> the /agent command will also have a monitor=on|off option... when on, the agent will receive the replies (optional), tool-calls and results (optional) of main-model

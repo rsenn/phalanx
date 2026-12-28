@@ -138,6 +138,13 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('resend: the unanswered one left', s.session.messages.map(m => m.role).join(), 'user,assistant,user,assistant,user,assistant,user,assistant');
 }
 {
+  /* a monitor message is one exchange, a later goal still gets the rules */
+  const s = setup(['looks fine', json({ done: 'x' })]);
+  eq('observe: the answer', await s.session.observe('the main model did x'), 'looks fine');
+  await s.session.run('g');
+  has('observe: not primed by it', s.sent[1], 'REPLY FORMAT');
+}
+{
   /* garbage, then busy, then a transport that stays broken */
   const busy = new Error('HTTP 429 too_fast');
   const waits = [];

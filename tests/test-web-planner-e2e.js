@@ -64,5 +64,15 @@ function scenario(file, options = 'mode=auto', more = '') {
   else console.log(`  kept ${r.work}`);
 }
 
+{
+  const before = failed,
+    r = scenario('planner-happy.json', 'mode=auto may=commit,testsuite monitor=on', 'what does greet do\\n');
+
+  ok('monitor: the turn was sent', r.requests.split('\n').some(l => l.includes('"model":"deepseek"') && l.includes('What the main model just did') && l.includes('what does greet do')));
+  ok('monitor: only the main turn', !r.requests.includes('USER: /planner'));
+  if(failed === before) r.drop();
+  else console.log(`  kept ${r.work}`);
+}
+
 console.log(failed ? `planner e2e: ${failed} failed` : 'planner e2e: all ok');
 exit(failed ? 1 : 0);

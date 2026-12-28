@@ -4,7 +4,7 @@ import { exec, mkdir } from 'quickjs:os';
 import { makeOutbound } from '../lib/planner/outbound.js';
 import { planChanged, planCommit, planDiff } from '../lib/planner/repo-changes.js';
 import { parseReview } from '../lib/planner/review-options.js';
-import { reviewMessage, touchedFiles } from '../lib/planner/review-report.js';
+import { reviewMessage, touchedFiles, turnReport } from '../lib/planner/review-report.js';
 import { createPlanSession } from '../lib/planner/session.js';
 
 let failed = 0;
@@ -102,6 +102,23 @@ eq('commit', (await planCommit(dir, files, "greet: a name\n\nit's why", { prefix
 sh(`cd ${dir} && git log -1 --format=%s > x.log`);
 eq('subject as given', loadFile(`${dir}/x.log`), 'greet: a name\n');
 sh(`rm -rf ${dir}`);
+
+/* monitor=on: the latest turn, with the parts asked for */
+{
+  const turn = [
+    { role: 'user', content: 'fix it' },
+    { role: 'assistant', content: 'looking', toolCalls: [{ id: '1', name: 'run_command', args: { command: 'make' } }] },
+    { role: 'tool', toolCallId: '1', content: '(exit 2)\nboom' },
+    { role: 'assistant', content: 'fixed' },
+  ];
+  const all = turnReport(turn),
+    bare = turnReport(turn, { replies: false, tools: false });
+  const holds = (t, ...parts) => parts.every(p => t.includes(p));
+
+  if(!holds(all, 'USER: fix it', 'REPLY: looking', 'CALL run_command make\n(exit 2)\nboom', 'REPLY: fixed')) throw new Error(`turn report: ${all}`);
+  if(!holds(bare, 'USER: fix it') || bare.includes('REPLY:') || bare.includes('CALL ')) throw new Error(`bare turn report: ${bare}`);
+  if(turnReport([]) !== '') throw new Error('an empty turn is not reported');
+}
 
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);
