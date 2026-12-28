@@ -133,5 +133,13 @@ replies.push(call('read_file', { path: 'a.js' }), say('The file exports one cons
 await turn('read instructions from notes.md');
 check('no claim, no warning', !claimed());
 
+/* a range inside an earlier read: read_file answers that the text is here already, the loop counts it */
+exec(['sh', '-c', `seq 1 40 > ${root}/n.txt`]);
+printed.length = 0;
+replies.push(call('read_file', { path: 'n.txt', start: 1, end: 30 }), call('read_file', { path: 'n.txt', start: 5, end: 10 }), say('ok'));
+await turn('what is in n.txt?');
+check('a covered read is not sent again', messages.filter(m => m.role === 'tool').at(-1).content.includes('already in this conversation'));
+check('and counts as a repeat', shown('overlaps', 'counted'));
+
 exec(['rm', '-rf', ownCache]);
 console.log('ok test-check-loop');

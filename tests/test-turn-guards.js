@@ -1,5 +1,5 @@
 /* test-turn-guards.js: overnight turn guards for task-file turns */
-import { unfinishedJob, createReadStreak, createCoverage, isTaskFile, taskFileBudget, taskFileOf, overlapRefusal } from '../lib/agent/loop-control.js';
+import { unfinishedJob, createReadStreak, createCoverage, isTaskFile, taskFileBudget, taskFileOf } from '../lib/agent/loop-control.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-turn-guards: ${what}`);
@@ -38,14 +38,13 @@ check('taskFile:true not yet on the pre-hint round', withdrawnAfter(1, { taskFil
 check('taskFile:false still waits for the second', withdrawnAfter(2, { taskFile: false }) === false);
 check('taskFile:false withdraws on the second hinted streak', withdrawnAfter(4, { taskFile: false }) === true);
 
-/* (c) overlap refusal: coverage.covers() drives the guard; overlapRefusal builds the string */
+/* (c) coverage.covers(): a read inside an earlier one counts as a repeat */
 {
   const cov = createCoverage();
   const forty = Array.from({ length: 40 }, (_, i) => `const line${i + 1} = ${i + 1};`).join('\n');
   cov.add({ path: 'lib/x.js', start: 1, end: 40 }, `(lines 1-40 of 400)\n${forty}`);
   check('covers when inside an earlier read', cov.covers({ path: 'lib/x.js', start: 10, end: 20 }));
   check('covers not before the read', !cov.covers({ path: 'lib/y.js', start: 1, end: 5 }));
-  check('refusal string exact', overlapRefusal('lib/x.js', 10, 20) === 'error: lines 10-20 of lib/x.js were already read in this turn; edit or answer from what you have (do not re-read)');
 }
 
 /* (d) task-file token budget: min(opts.tokenBudget, 200000) when taskFile and budget 0/large */

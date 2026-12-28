@@ -2624,3 +2624,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 10:17 - roman
 
 > fix the done claim without write bug
+
+## 2026-12-28 10:19 - roman
+
+> fix the overlap read guard bug

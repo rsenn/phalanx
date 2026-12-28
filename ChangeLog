@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js (runToolLoop), lib/agent/loop-control.js
+	(overlapRefusal): Remove the overlap refusal, which never fired;
+	read_file already answers a covered range that is still in the
+	conversation with one line.
+	* tests/test-check-loop.js, tests/test-turn-guards.js: Test it.
+
 	* lib/agent/loop-control.js (claimsDone), lib/agent/tool-loop.js
 	(runToolLoop): A reply that says the work is done in a turn that only
 	read gets a warning.
