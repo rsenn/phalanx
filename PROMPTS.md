@@ -2548,3 +2548,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:35 - Roman Senn
 
 > [Image #10]  fix these errors
+
+## 2026-12-28 08:50 - Roman Senn
+
+> yes, add it to shish's sed with a test ... message the 'shish' session to do it
+
+## 2026-12-28 08:52 - Roman Senn
+
+> update doc/ TODO.md BUGS

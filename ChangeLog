@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md, TODO.md: The cleaning of native tool calls and
+	the hidden DSML tag are described; the live check of the chat-bridge fix
+	is an open item.
+
 	* lib/reply-trim.js (CALL_MARK): A lone DSML wrapper tag beside native
 	tool calls is no longer printed as reply text.
 

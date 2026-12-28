@@ -52,6 +52,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   and the 101-byte descriptor in the hex, then the hardware test (user)
 - [ ] deepseek through chat-bridge: the site answers "Send failed. Try again later.", the bridge reports a 504
   (queued in the qjs-lws-2 session)
+- [ ] (S, U) restart the running chat-bridge so it takes the DSML tool-call fix (qjs-lws `d7321f3`), then one
+  live deepseek turn with a tool call: tested there, never tried against the site
 - [ ] keep lfm3 warm with ollama `keep_alive` "30m": offered 2026-12-27, not decided
 - [ ] chat-bridge, in the qjs-lws-2 session (it takes both, after its upload work): reuse an open unused tab
   before creating one and close the other unused ones (keep 1 per provider); then switch between the 2 Google

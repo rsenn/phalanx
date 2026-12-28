@@ -187,7 +187,7 @@ restart snapshot of an installed copy keeps that shape: `snap/bin/phalanx`, `sna
 | `lib/clients/trace-chat.js` | `traceChat` | Wraps a client's `chat` to watch a call it does not own (used by `NetActivity.wrap` for clients without `onPhase`). |
 | `lib/count-arg.js` | `parseCount`, `parseAmount`, `isCount`: every number typed as a command argument goes through them (`64k` = 65536, `M` = 1024 * 1024; decided 2026-12-24). |
 | `lib/agent/tool-mode.js` | `toolMode`, `gradeOf`, `emulatedMessages`, `chatMessages` | Native, emulated (`<tool_call>` text) or no tools per model; `/tools`; see `doc/05_TOOL-MODES.md`. |
-| `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall` | Tool calls a model wrote as text (`qwen2.5-coder` style) turned into structured ones. |
+| `lib/clients/text-tool-calls.js` | `extractTextToolCalls`, `aliasToolCall`, `unwrapArgs`, `stripCallTags` | Tool calls a model wrote as text (XML, DSML, JSON) turned into structured ones; native ones cleaned. |
 
 **A reply with no text is a reply** (decided 2026-12-27). A client returns it
 with `meta.finish`, `meta.usage` and `reasoning`; it does not throw or drop
@@ -549,6 +549,9 @@ rule here first.
   `<why>` is the same calls repeated for N rounds, no new information for N rounds, or the round
   limit (N) reached (in that order when several hold). The nudge limit is announced when it is
   hit: `stopped: no change after N nudges, the model answered in prose`.
+  *Native calls are cleaned first* (`tool-loop.js`): arguments wrapped once more are unwrapped
+  (`{arguments: '{"command":"ls"}', name}` -> `{command: 'ls'}`, `unwrapArgs`), and DSML wrapper tags a
+  provider left in the reply text are removed (`stripCallTags`).
   *Text-call grace* (`ROUND_GRACE` = 3): when a guard withdrew the tools (round limit, repeats, stall)
   and the model still wrote a call as text (`<tool_call>`, XML or JSON form), that call runs and the
   limit moves up by one round, at most 3 times per loop; a note says which guard it overrides. After
@@ -556,7 +559,8 @@ rule here first.
   withdrawn): ● run_command command=...`. A call is never lost silently.
   *The XML block is not shown while streaming* (`callHider`, `lib/reply-trim.js`): from `<tool_call>` or
   `<function=NAME>` on, the reply text is not printed; the call then appears as a normal tool line
-  (or the "not run" note). JSON-fenced calls are shown, they may be real code. The token budget and a
+  (or the "not run" note). A DSML wrapper tag (`<｜｜DSML｜｜ calls>`) hides even with nothing after it.
+  JSON-fenced calls are shown, they may be real code. The token budget and a
   stop by the user already had their own lines. A call the model wrote as text on the withdrawn
   round gets a second line, `tool call not run (tools withdrawn): ● name args`.
 - *The `for_each` item retry.* An item whose loop wrote nothing is run again once in a fresh
