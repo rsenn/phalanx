@@ -2799,4 +2799,10 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 ## 2026-12-28 19:35 - roman
 
+> yes
+
+(explore: give the model the existing files the docs refer to, ranked by how many docs name them, about 50 lines)
+
+## 2026-12-28 19:35 - roman
+
 > in the TUI in the net sidepane , alt+up/down doesn't scroll the pane in 1-line steps, but it selects one of the connections in the pane.. it only begins to scroll as soon as you select a connection which is partially out of the screen..... selection is indicated by giving the connection a panel border or by some unicode art

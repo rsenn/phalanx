@@ -9,6 +9,13 @@
 	* lib/tui/keys-help.js, doc/22_MANUAL.md, tests/test-net-pane.js: The
 	same.
 
+	* lib/project/doc-refs.js (docRefList): New.
+	(scanDocRefs): Count the docs that name a path.
+	* lib/project/explore.js (exploreProject): Append the list to the root
+	listing the model gets.
+	* doc/17_ARCHITECTURE.md, tests/test-scan-doc-refs.js,
+	tests/test-explore.js: The same.
+
 	* lib/project/doc-refs.js: New; scanDocRefs() lists the files a
 	project's docs refer to. Absolute and ~ paths are skipped under a
 	relative root.

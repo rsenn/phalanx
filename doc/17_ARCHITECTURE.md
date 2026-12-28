@@ -2605,6 +2605,8 @@ recon when it fails. State files (`isStateFile`) stay out unless the `state` sec
 Explore: a small model calls tools well but stops early, so the harness steers it:
 
 - it lists the root and reads the top 3 documents (`pickDocs`) before the first round;
+- the root listing ends with the files the docs refer to (`docRefList`): only those that exist, the ones named by the
+  most docs first, at most 50, so a big project cannot fill the model's context with them;
 - a final answer before 3 files were read (fewer if there are fewer docs) is refused, at most 2 nudges;
 - at most 6 rounds, results cut to 4000 chars; after 2 rounds with nothing new the next one has no tools;
 - the brief is the harness-rendered tree plus the model's answer, cut to the size.

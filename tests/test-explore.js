@@ -30,6 +30,7 @@ const read = path => ({ content: '', toolCalls: [{ id: `read_file#${path}`, name
   check('lazy model: nudged twice, answer then taken', r && c.seen.length === 3 && /read at least/.test(c.seen[1].last.content) && r.brief.endsWith('it is a thing'));
   check('only the read-only tools are offered', c.seen[0].tools.join() === 'list_directory,read_file,grep');
   check('the harness listed the root first', c.seen[0].n === 4);
+  check('the listing ends with what the docs refer to', /Files the docs refer to[^]*\nlib\//.test(c.seen[0].last.content));
   check('brief has the harness tree', /Layout:\n/.test(r.brief) && /lib\//.test(r.brief));
   check('no reads counted', r.reads === 0);
 }
