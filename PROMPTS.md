@@ -2492,3 +2492,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 07:30 - Roman Senn
 
 > and also /reset should do it too
+
+## 2026-12-28 07:41 - Roman Senn
+
+> [Image: run_command call in a qjs-modules session] fix that "cannot read property 'trim' of undefined (check the arguments)"

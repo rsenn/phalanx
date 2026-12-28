@@ -75,3 +75,16 @@ console.log('test-run-command: detached ok');
   await runCommand('sleep 0.6');
   eq('background log', (await runCommand(`cat '${log}'; rm -f '${log}'`)).output, 'done-bg\n');
 }
+
+/* a call without a command says so and asks nobody */
+{
+  const { executeTool } = await import('../lib/agent/tool-requests.js');
+  let asked = 0;
+
+  for(const args of [{}, { command: '  ' }, { command: 7 }]) {
+    const out = await executeTool('run_command', args, '/tmp', async () => ++asked > 0);
+    if(!/^error: run_command needs "command"/.test(out)) throw new Error('no command: ' + out);
+  }
+  if(asked) throw new Error('asked to approve an empty command');
+  console.log('test-run-command: empty command ok');
+}

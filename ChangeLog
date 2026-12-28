@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-requests.js (runTool): A run_command call without a
+	command says that "command" is missing instead of failing on trim.
+	* tests/test-run-command.js: Test it.
+
 	* lib/commands/session.js (cmdClear, cmdReset): The changes pane
 	(Alt-1) is emptied too.
 	* tests/test-clear-watermark.js, README.md: Test and note.
