@@ -119,8 +119,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - no dialog tried in the web page
   - live takeover not proven: DeepSeek said "done" from memory (fixed, not retried, signed out); the Gemini
     retry passed but printed no "taking over" note, check which chat it used
-  - `chat=resume|new` (2026-12-28): phalanx side done. Open: chat-bridge confirms `new` + `x-session-name` becomes
-    the session's chat; the sidebar title search is not proven live
+  - `chat=resume|new` (2026-12-28): done on both sides (chat-bridge d5d7609). Open: no `chat=new` run tried from
+    phalanx; the sidebar title search is not proven live
 
 - [ ] **web planner build** (in progress, spec `doc/web-planner-ux.md`), in slices, each with its test:
   1. done 2026-12-26: `lib/planner/` pure parts (`/agent` options and parser, anchor check, reply fitting)

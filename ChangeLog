@@ -1,5 +1,7 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: chat=new is live in chat-bridge too.
+
 	* lib/tui/pager.js (Pager): full-screen text views are syntax
 	highlighted; h turns it off and on.
 	* lib/tui/keys-help.js, lib/commands/help-detail.js,
