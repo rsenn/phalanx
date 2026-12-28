@@ -52,5 +52,12 @@ const d = extractTextToolCalls(dsml, read);
 check('DSML, two calls', d.toolCalls?.map(c => c.args.path), ['a.js', 'b </tool_call> c']);
 check('DSML removed', d.content, '');
 
+/* a space after the mark and the wrapper `calls`, as deepseek-v4-flash sends it */
+const M = '\uff5c\uff5cDSML\uff5c\uff5c ';
+const spaced = `\n<${M}calls>\n<${M}invoke name="read_file">\n<${M}parameter name="path" string="true">a.js</${M}parameter>\n</${M}invoke>\n</${M}calls>`;
+const sp = extractTextToolCalls(spaced, read);
+check('spaced DSML', sp.toolCalls?.map(c => c.args.path), ['a.js']);
+check('spaced DSML removed', sp.content, '');
+
 check('attribute form, not offered', extractTextToolCalls('<invoke name="nope"></invoke>', read).toolCalls, undefined);
 console.log('ok');

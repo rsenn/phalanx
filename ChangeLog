@@ -1,5 +1,11 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/clients/text-tool-calls.js (extractTextToolCalls),
+	lib/reply-trim.js (CALL_MARK): A DSML tool call with a space after the
+	mark and the wrapper calls, as deepseek-v4-flash sends it, runs
+	instead of being shown as text.
+	* tests/test-text-tool-calls.js: Test it.
+
 	* lib/tui/session-ui.js (statusPane, routingLines),
 	lib/gateway/state.js (routePainter), lib/gateway/route-queue.js
 	(loadRouteQueue): The model names of the request, model and queue rows

@@ -2524,3 +2524,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:23 - Roman Senn
 
 > [Image #5] in the status sidepane under "request", "model" and "queue", also use the model strength color (when available) for all model names
+
+## 2026-12-28 08:29 - Roman Senn
+
+> [Image #7] what's happening here?
