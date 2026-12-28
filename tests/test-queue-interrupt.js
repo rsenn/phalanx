@@ -84,4 +84,12 @@ repl.handleCmd('/config ?');
 check('/config runs while busy', now.join() === '/config session noFailover on,/config ?' && !repl.queue.length && repl.busy);
 done.length = 0;
 
+/* /restart force names itself as what cancelled the request */
+done.length = 0;
+repl = mk();
+repl.handleCmd('work');
+repl.handleCmd('/restart force');
+check('restart force is the abort source', repl.abortSource === '/restart force');
+done.length = 0;
+
 console.log('test-queue-interrupt: ok');

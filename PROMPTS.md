@@ -2640,3 +2640,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 11:15 - roman
 
 > set up the long perf capture for the UI stalls
+
+## 2026-12-28 11:20 - roman
+
+> fix 1, 2 & 3

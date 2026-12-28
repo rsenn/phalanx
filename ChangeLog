@@ -1,5 +1,12 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (stopText), lib/planner/run.js (stopReason),
+	lib/tui/chat-repl.js (sendNow): A planner run cancelled by /restart
+	force says so, not "stopped by the user".
+	* tests/test-planner-session.js, tests/test-queue-interrupt.js: Test
+	it.
+	* BUGS: Drop restart-reads-as-stopped-by-user.
+
 	* lib/perf-stalls.js (sessionPids): New. Read /proc command lines from
 	an open file, std.loadFile() reads them as empty.
 	* tools/perf-stalls.js, tests/test-perf-stalls.js: Use it.

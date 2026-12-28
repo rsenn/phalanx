@@ -3,6 +3,7 @@ import { goalFiles } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
+import { stopReason } from '../lib/planner/run.js';
 import { createPlanSession, forbidden } from '../lib/planner/session.js';
 import { exit } from 'std';
 
@@ -179,6 +180,13 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   const s = setup([json({ calls: [{ tool: 'grep', pattern: 'x' }] }), json({ done: 'no' })], { recon: { call: async () => ((stop = true), { title: 't', variants: [{ text: 'partial' }], start: 0 }) }, stopped: () => stop });
   await s.session.run('goal');
   eq('a stopped call sends nothing more', s.sent.length, 1);
+}
+{
+  let stop = false;
+  const s = setup([new Error('cut')], { sleep: async () => {}, stopped: () => stop, stopText: () => stopReason('/restart force'), confirm: async () => ((stop = true), true) });
+  const end = await s.session.run('goal');
+  eq('the end names what stopped it', end.summary, 'stopped by /restart force');
+  eq('a key or nothing stays the user', [stopReason('Esc'), stopReason(null)], ['stopped by the user (Esc)', 'stopped by the user']);
 }
 {
   /* a correction: the planner stops the worker mid-run */
