@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (statusLinesNow): The served model in the
+	status bar has the same strength colour as in the status pane.
+	* tests/test-status-pane.js: Test it.
+
 	* lib/clients/text-tool-calls.js (extractTextToolCalls),
 	lib/reply-trim.js (CALL_MARK): A DSML tool call with a space after the
 	mark and the wrapper calls, as deepseek-v4-flash sends it, runs

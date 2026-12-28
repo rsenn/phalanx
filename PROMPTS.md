@@ -2528,3 +2528,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 08:29 - Roman Senn
 
 > [Image #7] what's happening here?
+
+## 2026-12-28 08:30 - Roman Senn
+
+> write everything about DeepSeek's tool-call markup to ~/Sources/qjs-lws/examples/chat-bridge/doc/DEEPSEEK-TOOLCALL.md
+
+## 2026-12-28 08:31 - Roman Senn
+
+> [Image #8] why is custom/DeepSeek-V4-Flash green in the statusbar, while  in the status sidepane it is violet/purple?

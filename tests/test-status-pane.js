@@ -22,6 +22,13 @@ for(const [what, last] of [['before a reply', null], ['after a reply', { model: 
 }
 console.log('ok test-status-pane: model colour');
 
+/* a served name spelled other than the scored one keeps the score of what was asked */
+if(isatty(1)) {
+  const served = bar({ model: 'BIG', routedVia: 'custom/BIG' });
+  if(!served.includes(JSON.stringify('\x1b[38;2;139;92;246mBIG').slice(1, -1))) throw new Error(`test-status-pane: served name not coloured: ${served}`);
+  console.log('ok test-status-pane: served name colour');
+}
+
 /* (the colours need a terminal: script -qec "qjsm tests/test-status-pane.js" /dev/null)
  * both model names in the same strength colour, the provider dim */
 if(isatty(1)) {
