@@ -2768,3 +2768,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 18:25 - roman
 
 > JSON should be colored in pastel island-carribean themed colors... use the bright tones or saturated colors for the JSON values
+
+## 2026-12-28 18:31 - roman
+
+> chat-bridge should name the chats not "cb-* <name>" , only "<name>" .. and it should never open the browser tab of a hoster it already has open
