@@ -1,5 +1,6 @@
 /* test-gateway-login.js: a gateway that does not answer is not a rejected token, and notes do not pile up. */
 import { setenv } from 'std';
+import { debugPorts, dashboardTokenFromBrowsers } from '../lib/gateway/cdp-token.js';
 import { Gateway } from '../lib/gateway/freellm.js';
 
 const check = (what, ok) => {
@@ -24,3 +25,27 @@ for(let i = 0; i < 2; i++) await gateway.login({ cdp: { host: '127.0.0.1', port:
 check(`said once: ${gateway.dashboardNote}`, gateway.dashboardNote.split('rejected').length === 2);
 
 console.log('test-gateway-login: ok');
+
+const PROCESSES = `11 chrome --remote-debugging-port=9223 --user-data-dir=/p
+12 chrome --type=renderer --remote-debugging-port=9223
+13 chrome --headless=new --remote-debugging-port=9335
+15 chrome --type=renderer --remote-debugging-port=9335
+14 bash -c pgrep -af remote-debugging-port`;
+check('ports of browsers with a window', JSON.stringify(debugPorts(PROCESSES)) === '[9223]');
+
+/* 9222 is closed, 9223 holds the token */
+const asked = [];
+const ask = async (origin, { port, open }) => {
+  asked.push(`${port}${open ? ' open' : ''}`);
+  if(port === 9222) throw new Error('no answer');
+  return open ? 'tok' : null;
+};
+const found = await dashboardTokenFromBrowsers('http://localhost:3001', { open: true, ask, running: () => [9223] });
+check(`the other browser: ${asked}`, found.token === 'tok' && found.answered.join() === '127.0.0.1:9223');
+check(`open tabs first: ${asked}`, asked.join() === '9222,9223,9222 open,9223 open');
+
+let thrown;
+await dashboardTokenFromBrowsers('http://localhost:3001', { ask, running: () => [] }).catch(e => (thrown = e.message));
+check('no browser at all', thrown === 'no answer');
+
+console.log('test-gateway-login: browsers ok');

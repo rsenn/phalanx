@@ -2423,3 +2423,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > [Image #28]  in the sidepane [Image #29] after " ✦ planners
 > agent-1  bridge:deepseek" there should come the chat name within chat-bridge: "  agent-1  bridge:deepseek  cb-81924a"
+
+## 2026-12-28 02:30 - Roman Senn
+
+> [Image #30] "/gateway login" should detect that there is a browser with CDP open on 9223 by using ```pgrep -af remote-debugging-port```
