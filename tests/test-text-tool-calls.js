@@ -68,5 +68,10 @@ check('unwrapped object', unwrapArgs({ name: 'grep', args: { arguments: { patter
 check('other name kept', unwrapArgs({ name: 'grep', args: wrapped.args }).args, wrapped.args);
 check('plain kept', unwrapArgs({ name: 'run_command', args: { command: 'ls' } }).args, { command: 'ls' });
 check('not JSON kept', unwrapArgs({ name: 'a', args: { arguments: 'x' } }).args, { arguments: 'x' });
+check(
+  'wrapped in a text call',
+  extractTextToolCalls('<invoke name="run_command"><parameter name="arguments">{"command": "ls"}</parameter><parameter name="name">run_command</parameter></invoke>', [{ name: 'run_command' }]).toolCalls[0].args,
+  { command: 'ls' },
+);
 check('tags stripped', stripCallTags('ok\n<\uff5c\uff5cDSML\uff5c\uff5c calls>'), 'ok');
 console.log('ok');

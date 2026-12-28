@@ -2564,3 +2564,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 09:00 - Roman Senn
 
 > in the sidepane under "queue" the model names get cut off on the right... [screenshots]
+
+## 2026-12-28 09:05 - Roman Senn
+
+> fix those error: run_command needs "command" bugs [screenshot]
