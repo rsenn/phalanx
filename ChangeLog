@@ -1,5 +1,9 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/scenario-handoff.js: New, a run as one markdown report.
+	* tools/scenario-bench.js, lib/project/scenarios.js: New option
+	--handoff FILE writes only that report.
+
 	* lib/project/scenarios.js (parseBenchArgs, BENCH_USAGE): "all" names every
 	scenario.
 	* lib/project/scenario-jobs.js (commit): The order follows the diff, before

@@ -29,3 +29,7 @@ Decisions:
 - shell: the script is untrusted. It sees `/usr` read-only and its own work directory, no network, 10 s.
 - The window is 16384, as the other local jobs use: another size makes ollama reload the model.
 - Full tool calls, `file:function` edits and fixed formats (XML, JSON) need no model and are not tested here.
+
+`--handoff FILE` writes one markdown file instead of the files in `--out`, to paste into a web chat: the
+setup and the question, a result table (passed runs per case), then for each failing case its first failing
+exchange, clipped. The home directory is written as `~`.

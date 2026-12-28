@@ -2676,3 +2676,8 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 14:09 - roman
 
 > tools/scenario-bench.js will have an alias "all" for all scenarios
+
+## 2026-12-28 14:20 - roman
+
+> could we use one of the tools in tools/ to condense scenario-bench/ into a handoff we can paste into deepseek web chat?
+> well, or simpler: let tools/scenario-bench.js have an output mode, where output file is 1 .md which is a handoff

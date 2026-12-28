@@ -5,11 +5,12 @@
  * On a terminal the exchange is shown as marked text; --verbose shows it raw,
  * --quiet not at all. --help lists the options.
  */
-import { loadFile, open, exit, getenv } from 'std';
+import { loadFile, open, popen, exit, getenv } from 'std';
 import { mkdir, realpath, isatty } from 'quickjs:os';
 import { SCENARIOS, BENCH_USAGE, parseBenchArgs, showMode } from '../lib/project/scenarios.js';
 import { colorJson } from '../lib/tui/rawcolor.js';
 import { exchangeView } from '../lib/project/scenario-view.js';
+import { handoffText } from '../lib/project/scenario-handoff.js';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
 
 let opt, names;
@@ -42,8 +43,11 @@ const save = (path, text) => {
   f.puts(text);
   f.close();
 };
-mkdir(opt.out, 0o755);
-const out = realpath(opt.out)[0];
+/* with --handoff nothing but that file stays */
+const scratch = opt.handoff ? `${opt.handoff}.work` : opt.out;
+mkdir(scratch, 0o755);
+const out = realpath(scratch)[0];
+const runs = [];
 const client = new OllamaClient({ host: opt.host, port: opt.port, model: opt.model, think: opt.think, numCtx: opt['num-ctx'], temperature: opt.temperature, timeoutSecs: opt.timeout });
 const rows = ['| scenario | case | pass | sec | note |', '|---|---|---|---|---|'];
 
@@ -52,8 +56,10 @@ const view = exchangeView({ color: opt.color || (isatty(1) && !getenv('NO_COLOR'
 
 /* the exchange of the case that runs, one JSON object per line */
 let raw = [];
+let sent = [];
 client.onRaw = (kind, data) => {
   raw.push(JSON.stringify({ [kind]: data }));
+  if(kind === 'request' && !sent.length) sent = data.messages.slice();
   if(mode === 'raw') console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${opt.color ? colorJson(JSON.stringify(data, null, 2)) : JSON.stringify(data, null, 2)}`);
   if(mode === 'pretty') console.log(view(kind, data));
 };
@@ -62,6 +68,7 @@ for(const name of names) {
   for(const c of casesOf(name)) {
     for(let n = 1; n <= opt.repeat; n++) {
       raw = [];
+      sent = [];
       if(mode !== 'none') console.log(`\n=== ${name} ${c.id} run ${n} ===`);
       const t = Date.now();
       let r;
@@ -73,11 +80,17 @@ for(const name of names) {
       rows.push(`| ${name} | ${c.id} | ${r.pass ? 'yes' : 'NO'} | ${Math.round((Date.now() - t) / 1000)} | ${r.note} |`);
       if(mode !== 'none') console.log(`--- result\n${r.out}`);
       console.log(rows.at(-1));
-      save(`${out}/${name}-${c.id}-${n}.txt`, r.out);
-      save(`${out}/${name}-${c.id}-${n}.jsonl`, `${raw.join('\n')}\n`);
-      save(`${out}/results.md`, `${rows.join('\n')}\n`);
+      if(opt.handoff) {
+        runs.push({ name, id: c.id, pass: r.pass, note: r.note, sent, out: r.out });
+        save(opt.handoff, handoffText({ opt, runs }).replaceAll(getenv('HOME'), '~'));
+      } else {
+        save(`${out}/${name}-${c.id}-${n}.txt`, r.out);
+        save(`${out}/${name}-${c.id}-${n}.jsonl`, `${raw.join('\n')}\n`);
+        save(`${out}/results.md`, `${rows.join('\n')}\n`);
+      }
     }
   }
 }
 client.destroy();
+if(opt.handoff) popen(`rm -rf '${out}'`, 'r').close();
 exit(0);

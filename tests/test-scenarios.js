@@ -3,6 +3,7 @@ import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, pa
 import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.js';
 import { stripAnsi } from 'terminal';
 import { logOf, checkTriage, checkPick, checkRepair, checkMessage, checkReview, commitDiff } from '../lib/project/scenario-jobs.js';
+import { handoffText } from '../lib/project/scenario-handoff.js';
 import { showMode } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
@@ -122,6 +123,13 @@ for(const k of cases('review')) {
 check('help describes every scenario', Object.keys(SCENARIOS).every(n => new RegExp(`^  ${n} +\\w`, 'm').test(BENCH_USAGE)) && !BENCH_USAGE.includes('undefined'));
 
 check('all', parseBenchArgs(['all']).names.join() === Object.keys(SCENARIOS).join());
+
+/* the handoff: every case in the table, only failures with their exchange */
+const run = (id, pass, out) => ({ name: 'repair', id, pass, note: pass ? '' : 'wrong: path', sent: [{ role: 'user', content: 'ask ' + id + ' ```x```' }], out });
+const md = handoffText({ opt: parseBenchArgs(['--handoff', 'h.md', 'repair']).opt, runs: [run('good', true, 'fine'), run('bad', false, 'B'.repeat(9000)), run('bad', true, 'x')] });
+check('handoff table', md.includes('| repair | good | 1/1 |  |') && md.includes('| repair | bad | 1/2 | wrong: path |'));
+check('handoff failures only', md.includes('## repair bad: wrong: path') && !md.includes('## repair good'));
+check('handoff clips and fences', md.includes('characters left out') && md.includes('````\n[user]\nask bad ```x```\n````') && md.length < 4000);
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');
