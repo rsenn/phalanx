@@ -84,6 +84,8 @@ const project = {
   recon = createRecon({ root: '/p', files: Object.keys(project), read: p => project[p] ?? null, realpath: p => (p.endsWith('link.txt') ? '/etc/passwd' : p) }),
   answer = (name, args) => fitReply([recon.call(name, args)], 4000).text;
 
+const rootList = args => answer('list', args).replace(/^.*\n/, '');
+eq('. and ./ are the root', [rootList({ in: './' }), rootList({ in: '.' })], [rootList({}), rootList({})]);
 eq('a secret file is not listed', recon.files.includes('.env'), false);
 eq('nor read', answer('file', { path: '.env' }).includes('not available'), true);
 eq('nor found', answer('grep', { pattern: 'f-secret' }).includes('TOKEN'), false);

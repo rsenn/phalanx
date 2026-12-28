@@ -9,4 +9,5 @@ check('cache on by default', gatewayHeadersFor('s', true, {})['x-freellm-cache']
 check('env off', !('x-freellm-cache' in gatewayHeadersFor('s', true, { PHALANX_FREELLM_CACHE: 'off' })));
 check('bridge: session id only', Object.keys(gatewayHeadersFor('s', false, {})).join() === 'x-session-id');
 check('task type kept', gatewayHeadersFor('s', true, {})['x-freellm-task-type'] === 'code');
+check('no compression of tool results', gatewayHeadersFor('s', true, {})['x-freellm-compress'] === 'off');
 console.log('test-gateway-headers: ok');

@@ -2452,3 +2452,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 03:55 - Roman Senn
 
 > a /say command with  a @<filename> reference would send that file upfront
+
+## 2026-12-28 04:15 - Roman Senn
+
+> fix the `./` bug and the gateway cutting file reads
