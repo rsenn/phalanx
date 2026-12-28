@@ -2,8 +2,8 @@
 import { parseAgent, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
-import { createRecon } from '../lib/planner/recon.js';
-import { projectList } from '../lib/planner/run.js';
+import { createRecon, projectRecon } from '../lib/planner/recon.js';
+import { listWithSubmodules } from '../lib/project/project-brief.js';
 import { exit } from 'std';
 import { exec } from 'os';
 
@@ -103,8 +103,20 @@ eq('unknown call', answer('constructor').includes('no such call'), true);
 {
   const dir = `/tmp/phalanx-test-list-${Date.now()}`;
   exec(['sh', '-c', `git init -q ${dir} && cd ${dir} && echo '*.o' >.gitignore && touch new.c skip.o`]);
-  eq('project list', (await projectList(dir)).sort(), ['.gitignore', 'new.c']);
+  eq('project list', (await listWithSubmodules(dir)).files.sort(), ['.gitignore', 'new.c']);
   exec(['rm', '-rf', dir]);
+}
+
+/* a submodule's files are listed, searched and read like the project's own */
+{
+  const tmp = `/tmp/phalanx-test-sub-${Date.now()}`;
+  exec(['sh', '-c', `git init -q ${tmp}/lib && cd ${tmp}/lib && echo needle >a.c && echo k >.env && echo '*.o' >.gitignore && git add -f . && git -c user.email=a@b -c user.name=a commit -qm a && git init -q ${tmp}/top && cd ${tmp}/top && git -c protocol.file.allow=always submodule --quiet add ../lib 'third party/lib' && touch 'third party/lib/new.c' 'third party/lib/skip.o' t.c`]);
+  const sub = await projectRecon(`${tmp}/top`),
+    read = (name, args) => sub.call(name, args).variants[0].text;
+  eq('submodule files', sub.files, ['.gitmodules', 't.c', 'third party/lib/.gitignore', 'third party/lib/a.c', 'third party/lib/new.c']);
+  eq('the root leaves submodules out, and says so', [read('list'), read('grep', { pattern: 'needle' })], ['.gitmodules\nt.c\nthird party/lib/ (submodule, 3 files: give it as "in")', '(no match)\nthird party/lib/ (submodule, 3 files: give it as "in")']);
+  eq('grep and file reach inside', [read('grep', { pattern: 'needle', in: 'third party' }).includes('a.c'), read('file', { path: 'third party/lib/a.c' })], [true, '1: needle\n2: ']);
+  exec(['rm', '-rf', tmp]);
 }
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');

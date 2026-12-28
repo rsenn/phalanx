@@ -279,6 +279,7 @@ with a new task.
 |---|---|
 | busy, rate limit | 3 times, as long as the site says |
 | the bridge lost its tab (503), prompt not yet typed | twice, after 5 s |
+| the bridge process is gone (ECONNREFUSED), it is being started again | 3 times, after 3 s |
 | the site wants a login (401) | 20 times, every 30 s; you log in, or `/stop` |
 
 A reply may take 900 s.

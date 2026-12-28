@@ -44,7 +44,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] (postponed, asked the user) BUGS `planner-blind-to-submodules`; a dead bridge process (ECONNREFUSED) is not restarted
+- [ ] why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now);
+  BUGS `planner-submodule-diff-commit`
 - [ ] (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the
   last run was stopped by a restart of all sessions at 22:33, before its first reply. Rules and tasks at the top

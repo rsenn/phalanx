@@ -69,10 +69,10 @@
 
     open /handoff with a blank after it, then tap the session button
 
-- planner-blind-to-submodules (lib/planner/run.js:86, lib/project/project-brief.js:54): git ls-files lists a submodule as one path, so a planner's list, grep and file calls find nothing inside it (qjs-sound third_party/LabSound: 1288 files, none visible)
-
-    start /agent in a project with a submodule and have the planner list third_party
-
 - overlap-read-guard-never-fires (lib/agent/tool-loop.js:531): the guard looks for args on tool messages, which only carry role, name, toolCallId and content, so prior is never found; its end test (e <= +m.args?.end || Infinity) is also always true; found by reading the code
 
     not reproducible from plain js, runToolLoop is needed
+
+- planner-submodule-diff-commit (lib/planner/run.js diff, commit): both run git from the project root, so a patch to a file in a submodule is shown to the planner as a whole new file and its commit fails; the git commands confirmed on a test repo
+
+    let a planner patch a file under third_party with may=commit

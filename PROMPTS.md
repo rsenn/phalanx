@@ -2456,3 +2456,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 04:15 - Roman Senn
 
 > fix the `./` bug and the gateway cutting file reads
+
+## 2026-12-28 04:33 - Roman Senn
+
+> fix the planner's submodule blindness and restart dead bridge processes

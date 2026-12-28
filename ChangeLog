@@ -1,5 +1,16 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/bridge-process.js (startBridge): A bridge that exits is
+	started again on the same port, at most 3 times a minute.
+	* lib/planner/session.js (retryPause): A refused connection is retried.
+	* lib/project/project-brief.js (listWithSubmodules): New.
+	* lib/planner/recon.js, lib/planner/run.js (projectList): The planner
+	reads inside submodules; calls with no "in" skip and name them.
+	projectList is gone.
+	* tests/test-bridge-command.js, tests/test-planner.js,
+	tests/test-planner-session.js, doc/17_ARCHITECTURE.md,
+	doc/web-planner-ux.md: Both, tests and notes.
+
 	* lib/gateway/gateway-headers.js (gatewayHeadersFor): The gateway no
 	longer compresses, it cut lines out of file reads.
 	* lib/planner/recon.js (under): list and grep in . or ./ find the files.

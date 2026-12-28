@@ -167,6 +167,11 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
     t = setup([typed, done]);
   await t.session.run('goal');
   eq('a typed prompt is not sent again', t.sent.length, 1);
+
+  const refused = new Error('OpenAI connection failed: conn fail: ECONNREFUSED'),
+    u = setup([refused, done]);
+  await u.session.run('goal');
+  eq('a refused connection is sent again', u.sent.length, 2);
 }
 {
   /* a correction: the planner stops the worker mid-run */

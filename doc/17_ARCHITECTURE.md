@@ -263,7 +263,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/usage-baseline.js` | `baseline`, `baselineText`, `errorClass`: the numbers of usage.jsonl (turns, failure runs, per platform); run by `usage-baseline.js`. |
 | `lib/agent/harness-error.js` | `isHarnessError`: an error of our own code, not rated against a model, classed apart by the baseline. |
 | `lib/gateway/cdp-token.js` | `dashboardTokenFromBrowser`: reads the dashboard session token over Chrome DevTools Protocol. |
-| `lib/gateway/bridge-process.js` | `startBridge`, `pickModel`: `--provider bridge`. |
+| `lib/gateway/bridge-process.js` | `startBridge` (restarts a bridge that exits), `pickModel`: `--provider bridge`. |
 | `lib/tui/net-activity.js` | `NetActivity`: in-flight HTTP requests with phases (feeds the net pane). |
 | `lib/project/resources.js` | `ownSockets`, `processInfo`, `PORT_NAMES`: this process's sockets: `LWSContext.sockets()` with the portable node:net counters `bytesRead`, `bytesWritten`, `writableLength` (decided 2026-12-09, asked by qjs-lws: they work on Bun too; `tcpInfo` is Linux-only and optional, it adds state and rtt) (state, bytes sent/received, rtt, buffered); `toEntry`. |
 
@@ -2228,8 +2228,17 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   `dropGutter` in `lib/planner/protocol.js` handles that shape; test a saved
   reply with `parseReply` when "I could not read your last reply" shows up.
 - **The planner's file list includes uncommitted files** (`projectList`,
-  `lib/planner/run.js`: `git ls-files --cached --others --exclude-standard`), so
-  their contents can be sent to the web chat. Ignore a file to keep it out.
+  `listWithSubmodules`, `lib/project/project-brief.js`), so their contents can
+  be sent to the web chat. Ignore a file to keep it out.
+- **The planner reads inside submodules; the brief does not**: `git ls-files`
+  names a submodule as one path, so a planner could open nothing in it. `/brief`
+  and explore keep `listFiles`, vendored trees would swamp them. A call with no
+  `in` (`list`, `grep`, `heads`, the opening index) skips submodules and names
+  them: qjs-sound has 8848 files with them, 402 without, a whole grep took 14 s.
+- **A dead bridge is started again on the same port** (`startBridge`), so no
+  client needs a new URL; the planner resends on ECONNREFUSED (nothing was
+  delivered) and the new bridge replays the history into a new chat. 3 restarts
+  a minute, then it stays down.
 - **A restored model must reach the client too** (`bootResume`): setting
   `opts.model` alone left the requests on the configured default, while the
   session list showed the restored one. Check the model in the turn row.
