@@ -3,7 +3,7 @@
 `qjsm tools/scenario-bench.js [--model lfm3] recon|shell|edit` runs the cases of `tools/scenarios/<name>.json`.
 Every check is mechanical.
 On a terminal the exchange is shown as text, ours marked `▶`, the model's `◀` (`--pretty` when piped, `--quiet`
-off). `--verbose` prints each request and reply as raw JSON instead; `--out` always keeps them as `*.jsonl`. `--help` lists the
+off); `--color` highlights the text too (JSON, XML, markdown, code), so markdown is shown rendered. `--verbose` prints each request and reply as raw JSON instead; `--out` always keeps them as `*.jsonl`. `--help` lists the
 options. The planner (`bridge:*`) is simulated: its queries are written into the case files.
 
 | Scenario | The model gets | It returns | Checked |

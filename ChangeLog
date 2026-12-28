@@ -1,5 +1,10 @@
 2026-12-28  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/scenario-bench.js, lib/project/scenario-view.js (colorText,
+	colorXml): New option --color highlights JSON, XML, markdown and code
+	in the exchange.
+	* tests/test-scenarios.js: Test it.
+
 	* lib/project/scenario-view.js: New. The exchange with the model as
 	text that marks what is sent and what is replied.
 	* tools/scenario-bench.js, lib/project/scenarios.js (showMode): Show it

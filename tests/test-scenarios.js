@@ -1,6 +1,7 @@
 /* test-scenarios.js: the scenario checks, with a scripted client */
 import { SCENARIOS, numberBlocks, applyRef, scriptOf, lineRefs, runSandboxed, parseBenchArgs } from '../lib/project/scenarios.js';
-import { exchangeView } from '../lib/project/scenario-view.js';
+import { exchangeView, colorXml, colorText } from '../lib/project/scenario-view.js';
+import { stripAnsi } from 'terminal';
 import { showMode } from '../lib/project/scenarios.js';
 import { loadFile, popen } from 'std';
 
@@ -71,10 +72,18 @@ const msgs = [{ role: 'system', content: 'be brief' }, { role: 'user', content: 
 const first = view('request', { messages: msgs });
 check('sent marked', first.includes('▶ we send: system\n┃ be brief') && !first.includes('tools offered'));
 const reply = view('response', { message: { content: 'a\x1b[2J', tool_calls: [{ function: { name: 'grep', arguments: { pattern: 'x' } } }] } });
-check('reply marked and clean', reply.includes('◀ model replies: text\n┃ a\\x1b[2J') && reply.includes('grep {"pattern":"x"}') && !reply.includes('\x1b'));
+check('reply marked and clean', reply.includes('◀ model replies: text\n┃ a\\x1b[2J') && reply.includes('tool call grep\n┃ {"pattern":"x"}') && !reply.includes('\x1b'));
 const next = view('request', { messages: [...msgs, { role: 'assistant', content: 'a' }, { role: 'tool', tool_name: 'grep', content: Array(30).fill('l').join('\n') }] });
 check('only the new, clipped', !next.includes('be brief') && next.includes('result of grep') && next.includes('10 more lines'));
 check('new conversation', view('request', { messages: msgs }).includes('be brief'));
+
+/* highlighting keeps the text */
+const xml = '<a b="1">t &amp; x</a>\n<!-- c\nd -->';
+check('xml', colorXml(xml).includes('\x1b[') && stripAnsi(colorXml(xml)) === xml);
+for(const [s, how] of [['{"a": [1, true]}'], [xml], ['if(x) return "y"; // z', { code: true }]]) check(`colored ${s.slice(0, 9)}`, colorText(s, how).includes('\x1b[') && stripAnsi(colorText(s, how)) === s);
+const lit = exchangeView({ highlight: true })('response', { message: { content: 'a\x1b[2J', tool_calls: [{ function: { name: 'grep', arguments: { pattern: 'x' } } }] } });
+check('highlighted, model escapes still shown', !lit.includes('\x1b[2J') && stripAnsi(lit).includes('{"pattern":"x"}'));
+check('--color', mode(['--color'], false) === 'pretty');
 
 popen(`rm -rf '${work}'`, 'r').close();
 console.log('test-scenarios: ok');

@@ -2656,3 +2656,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-28 13:20 - roman
 
 > in addition to raw output, also have a mode for tools/scenario-bench.js  that formats it prompt/response somehow, so its obvious which text is the one we send and which is the reply of the model....   this mode is active by default when the output is a tty
+
+## 2026-12-28 13:30 - roman
+
+> add an option --color to tools/scenario-bench.js , which will use our highlighteres for json/markdown/xml etc...

@@ -8,6 +8,7 @@
 import { loadFile, open, exit, getenv } from 'std';
 import { mkdir, realpath, isatty } from 'quickjs:os';
 import { SCENARIOS, BENCH_USAGE, parseBenchArgs, showMode } from '../lib/project/scenarios.js';
+import { colorJson } from '../lib/tui/rawcolor.js';
 import { exchangeView } from '../lib/project/scenario-view.js';
 import { OllamaClient } from '../lib/clients/ollama-client.js';
 
@@ -47,13 +48,13 @@ const client = new OllamaClient({ host: opt.host, port: opt.port, model: opt.mod
 const rows = ['| scenario | case | pass | sec | note |', '|---|---|---|---|---|'];
 
 const mode = showMode(opt, isatty(1));
-const view = exchangeView({ color: isatty(1) && !getenv('NO_COLOR') });
+const view = exchangeView({ color: opt.color || (isatty(1) && !getenv('NO_COLOR')), highlight: opt.color });
 
 /* the exchange of the case that runs, one JSON object per line */
 let raw = [];
 client.onRaw = (kind, data) => {
   raw.push(JSON.stringify({ [kind]: data }));
-  if(mode === 'raw') console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${JSON.stringify(data, null, 2)}`);
+  if(mode === 'raw') console.log(`${kind === 'request' ? '>>> request' : '<<< response'}\n${opt.color ? colorJson(JSON.stringify(data, null, 2)) : JSON.stringify(data, null, 2)}`);
   if(mode === 'pretty') console.log(view(kind, data));
 };
 
