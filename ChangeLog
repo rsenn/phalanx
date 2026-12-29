@@ -1,5 +1,18 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js (SLASH): /monitor can cap how much of a reply, tool
+	call, result and reasoning the monitor is sent.
+
+	* lib/planner/agent-options.js (parseMonitor, MONITOR_SIZES, OPTIONS):
+	replies=N, tools=N, results=N, reasoning=N and the monitor-*-max=
+	options.
+	* lib/planner/review-report.js (turnReport): takes the sizes; reasoning
+	is sent when its size is not 0.
+	* lib/planner/run.js (openPlanner): pass them, list the changed ones.
+	* lib/tui/complete-args.js, lib/commands/help-text.js, help-detail.js,
+	doc/22_MANUAL.md, doc/web-planner-design.md: describe them.
+	* tests/test-planner.js, test-planner-remember.js: cover them.
+
 	* BUGS: agent-unknown-model-opens-planner.
 
 	* web/commands.js (SLASH): New /monitor command has a planner watch the

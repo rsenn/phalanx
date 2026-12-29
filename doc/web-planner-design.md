@@ -417,7 +417,10 @@ is the only thing watched, so it is not named.
 - A word left out leaves that setting as it is (a new agent: show, turn, replies and tools).
 - Naming `replies` and/or `tools` sends only what is named.
 - Runs at once, also while a planner works. `/agent monitor` and `monitor=` stay.
-- Open: `fail` and `stop` triggers, `reasoning` and `edits` channels, `=N` size caps.
+- Size caps in characters: `replies=N` (4000), `tools=N` (a call's arguments, 200), `results=N` (800),
+  `reasoning=N` (0: not sent). A size changes only that limit; `reasoning=0` drops reasoning again. As
+  options: `monitor-reply-max=`, `monitor-args-max=`, `monitor-result-max=`, `monitor-reasoning-max=`.
+- Open: `fail` and `stop` triggers, an `edits` channel.
 
 ## Build order [P]
 

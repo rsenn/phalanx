@@ -2951,3 +2951,8 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 05:00 - Roman Senn
 
 > yes (build the /monitor command with what works today, plus docs and tests)
+
+## 2026-12-29 05:06 - Roman Senn
+
+> how do we cap tool call argument size, reasoning pane text length and reply length going to the monitor?
+> yes (add replies=N, tools=N, results=N, reasoning=N to /monitor, with docs and tests)

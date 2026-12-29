@@ -1,5 +1,6 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
 import { parseAgent, parseMonitor, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
+import { turnReport } from '../lib/planner/review-report.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon, projectRecon } from '../lib/planner/recon.js';
@@ -163,6 +164,12 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   if(!same('', [null, {}]) || !same('agent-1', ['agent-1', {}]) || !same('off', [null, { monitor: 'off' }])) throw new Error('/monitor: target');
   if(!same('ollama:lfm3 auto rounds:3', ['ollama:lfm3', { act: 'auto', on: 'rounds:3' }])) throw new Error('/monitor: act and on');
   if(!same('agent-1 tools', ['agent-1', { 'monitor-replies': 'off', 'monitor-tools': 'on' }])) throw new Error('/monitor: named channels only');
+  if(!same('replies=600 tools=50 results=90 reasoning=0', [null, { 'monitor-reply-max': '600', 'monitor-args-max': '50', 'monitor-result-max': '90', 'monitor-reasoning-max': '0' }])) throw new Error('/monitor: sizes');
+  for(const bad of ['replies=0', 'tools=x', 'results=', 'reasoning=-1', 'replies=1 replies=2']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
+  const turn = [{ role: 'assistant', content: 'c'.repeat(50), reasoning: 'r'.repeat(50), toolCalls: [{ id: '1', name: 'run', args: { command: 'a'.repeat(50) } }] }, { role: 'tool', toolCallId: '1', content: 'o'.repeat(50) }];
+  const cut = turnReport(turn, { max: { reply: 10, args: 11, result: 12, reasoning: 13 } });
+  for(const [c, n] of [['c', 10], ['a', 11], ['o', 12], ['r', 13]]) if(!cut.includes(c.repeat(n - 1)) || cut.includes(c.repeat(n + 1))) throw new Error(`report size of ${c}: ${cut}`);
+  if(turnReport(turn).includes('REASONING')) throw new Error('reasoning is sent only when sized');
   for(const bad of ['agent-1 agent-2', 'show auto', 'agent-1 off auto', 'agent-1 rounds:0', 'agent-1 act=auto']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
 }
 
