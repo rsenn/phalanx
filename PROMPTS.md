@@ -2984,3 +2984,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 14:30 - Roman Senn
 
 > the /view completion box should have colored line numbers, and a column with the message size and a column with the origin or recipient (main or agent-N)
+
+## 2026-12-29 14:34 - Roman Senn
+
+> and the view completion box should begin at the end (most recently showed view) when no number is yet on the command line

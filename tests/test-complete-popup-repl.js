@@ -63,4 +63,13 @@ for(const [text, want] of [
   check(`${text} -> ${repl.cmd}`, repl.cmd === want);
 }
 
+/* /view without a number: the box starts at the panel shown last */
+repl.argCompleter = () => ['1', '2', '3'];
+type('/view ');
+repl.handleKey('\t');
+repl.handleKey('\t');
+check('the box starts at the last panel', repl.compOpen && tui.overlay.lines[0].includes(' 3/3 '));
+repl.handleKey('\r');
+check(`Enter takes it (${repl.cmd})`, repl.cmd === '/view 3 ');
+
 console.log('test-complete-popup-repl: ok');

@@ -1,5 +1,9 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (showCompletions): The /view box starts at the
+	panel shown last.
+	* tests/test-complete-popup-repl.js: Test it.
+
 	* lib/tui/complete-args.js (argLabel): The /view box has coloured
 	numbers, a size column and a main or agent-N column.
 	* lib/session/state.js (keepPanel), lib/planner/run.js,
