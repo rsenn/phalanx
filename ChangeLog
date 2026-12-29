@@ -1,5 +1,13 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (argLabel): The /view box has coloured
+	numbers, a size column and a main or agent-N column.
+	* lib/session/state.js (keepPanel), lib/planner/run.js,
+	lib/tui/session-ui.js: A panel records who it is from or to.
+	* lib/tui/complete-popup.js, lib/tui/chat-repl.js: Keep the selection
+	colour in a coloured row; 90 columns for /view and /copy.
+	* tests/test-complete-popup.js, PROMPTS.md: Test and record it.
+
 	* lib/agent/chat-round.js (chatRoundOnce), lib/agent/tool-loop.js: A
 	reply of the model and a yield_control summary are kept for /view N.
 	* tests/test-emulated-round.js, doc/22_MANUAL.md, PROMPTS.md: Test and

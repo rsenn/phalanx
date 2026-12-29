@@ -2980,3 +2980,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 14:19 - Roman Senn
 
 > [screenshots] these replies from the main model which are not in a pane, they don't get a /view N number.... but they should too
+
+## 2026-12-29 14:30 - Roman Senn
+
+> the /view completion box should have colored line numbers, and a column with the message size and a column with the origin or recipient (main or agent-N)
