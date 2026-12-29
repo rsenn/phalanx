@@ -2916,3 +2916,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 03:08 - Roman Senn
 
 > from claude in chrome: [two pasted analyses of the /say not reaching Qwen] can you fix this?
+
+## 2026-12-29 03:19 - Roman Senn
+
+> do all 3... investigate Slow chat_ahead errors and Disconnects during a retry
