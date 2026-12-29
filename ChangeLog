@@ -1,5 +1,14 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/keep-loaded.js (keepLoaded): New. An agent on a local
+	model loads it when opened and keeps it loaded until the last one
+	is closed.
+	* lib/clients/ollama-client.js (load, release): New; keepAlive is
+	sent with chat requests.
+	* lib/planner/run.js (openPlanner): use them.
+	* tests/test-keep-loaded.js: New.
+	* doc/22_MANUAL.md, lib/INDEX.md: the above.
+
 	* lib/planner/command.js (open), lib/planner/agent-options.js
 	(OPTIONS): a new planner is the lowest free agent-N, or name=ID.
 	lib/planner/remember.js (lastAgentNumber): removed.

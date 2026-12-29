@@ -82,3 +82,7 @@
   with profiling and leaves gmon.out in the test project; seen 2026-12-28, also without local changes.
 
     qjsm tests/test-web-planner-e2e.js
+- close-says-web-chat-for-local-model (lib/planner/command.js:134): /agent close of an ollama agent says its web chat stays, though it has none; seen with ollama:lfm3.
+
+    /agent ollama:lfm3 name=x
+    /agent close x

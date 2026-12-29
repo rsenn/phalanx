@@ -1283,6 +1283,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). The
   report goes out in the background, so your next prompt does not wait; an "ok" is one dim line, anything else a
   panel. `mode=manual` still asks before each report
+- A planner on a local model (`/agent ollama:MODEL ...`) is loaded and warmed up in the background when it is
+  opened, and stays loaded (`keep_alive: -1`) while open. Closing the last agent on the model hands it back to
+  Ollama's 5 minutes. Quitting or `/restart` leaves it loaded, so it does not load again
 - A new planner is `agent-N` with the lowest number no open one has; `name=critic` gives it that id instead, for
   `/say`, `/review`, `/view` and `/agent`. A name already open is refused. A free number is used again, also one a
   closed planner had: its `/say` then means the new one
