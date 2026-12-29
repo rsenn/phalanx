@@ -2960,3 +2960,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 05:13 - Roman Senn
 
 > yes, accept system="text in quotes" or system=@file   and role="You watch a cod...." or role=@file
+
+## 2026-12-29 10:23 - Roman Senn
+
+> [Image #19] add this site to chat-bridge as site name "freellm"
