@@ -2908,3 +2908,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 02:48 - Roman Senn
 
 > yes .. and also: /agent always generates an agent-N with the lowest available number, unless name=<agent-name> is given...
+
+## 2026-12-29 03:00 - Roman Senn
+
+> [Image #14] nothing is happening in the qwen chat, can you help me debug it with claude in chrome?
