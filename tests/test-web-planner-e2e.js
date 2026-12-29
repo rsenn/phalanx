@@ -75,5 +75,16 @@ function scenario(file, options = 'mode=auto', more = '') {
   else console.log(`  kept ${r.work}`);
 }
 
+{
+  const before = failed,
+    r = scenario('planner-monitor.json', 'mode=auto monitor=on act=auto', 'what does greet do\\n');
+
+  ok('act=auto: the advice is shown', r.out.includes('add a test for greet'));
+  ok('act=auto: it becomes a prompt', r.requests.split('\n').some(l => l.includes('"model":"worker"') && l.includes('[monitor agent-1] add a test for greet')));
+  ok('act=auto: ok is one line', r.out.includes('agent-1 ✓ report 2'));
+  if(failed === before) r.drop();
+  else console.log(`  kept ${r.work}`);
+}
+
 console.log(failed ? `planner e2e: ${failed} failed` : 'planner e2e: all ok');
 exit(failed ? 1 : 0);

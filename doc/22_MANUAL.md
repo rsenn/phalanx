@@ -1280,10 +1280,16 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
 - `/agent MODEL monitor=on` - the planner is sent every turn of the main model once it is over: the prompt, the
-  replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). Its
-  answer is shown in a panel and does not reach the main model; Esc ends the wait
-- `/agent monitor agent-1 [on|off]` - switch that on an open planner; without `on` or `off` the other way round.
-  `monitor-replies=` and `monitor-tools=` can be changed the same way
+  replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). The
+  report goes out in the background, so your next prompt does not wait; an "ok" is one dim line, anything else a
+  panel. `mode=manual` still asks before each report
+- `act=show` (default) only shows the advice; `act=ask` proposes it as your next prompt (Enter sends it); `act=auto`
+  sends it itself, into the running turn if there is one, at most 3 times without a prompt of yours
+- `on=rounds:N` also reports every N tool rounds of a long turn; `on=turn` is the default
+- `/agent monitor` - who monitors and how. `/agent monitor agent-1 [on|off] [act=...] [on=...]` changes it on an
+  open planner (`act=` and `on=` switch it on; the id alone: the other way round)
+- `/agent list`, `show`, `monitor` and `close` run at once, also while a planner is at work. With one agent open,
+  `show`, `monitor` and `close` need no ID. Closing an agent cancels its run
 - Only one agent at a time per `bridge:SITE`: its web chat is named after the session, so a second one would
   write into it. `/agent bridge:SITE ...` replaces the agent that holds it: same id, the options as typed (those left
   out are back at their defaults), its queued tasks are gone; `chat=resume` (the default) stays in the web chat.

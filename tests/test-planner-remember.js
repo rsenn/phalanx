@@ -42,6 +42,13 @@ await cmdAgent('/agent bridge:gemini chat=new mode=manual', null);
 await cmdAgent('/agent bridge:gemini chat=new mode=auto', null);
 const before = lines.length;
 await cmdAgent('/agent list', null);
+/* agent-4, 5 and 6 are open: no guessing */
+await cmdAgent('/agent show', null);
+await cmdAgent('/agent close agent-4', null);
+await cmdAgent('/agent close agent-5', null);
+await cmdAgent('/agent monitor on', null);
+await cmdAgent('/agent monitor act=ask on=rounds:4', null);
+await cmdAgent('/agent monitor', null);
 console.log = log;
 
 const out = lines.join('\n');
@@ -52,8 +59,11 @@ eq('a new one comes after', out.includes('agent-5: planner some-model'), true);
 
 const listed = lines.slice(before).join('\n');
 eq('a held bridge is replaced under its id', out.includes('agent-6: replaced, planner bridge:gemini'), true);
-eq('one agent holds it', listed.match(/bridge:gemini/g)?.length, 1);
+eq('one agent holds it', listed.split('which agent?')[0].match(/bridge:gemini/g)?.length, 1);
 eq('with the new options', remembered('agent-6').values.mode, 'auto');
+eq('several agents: id needed', listed.includes('which agent? agent-4, agent-5, agent-6'), true);
+eq('one agent: id left out', listed.includes('agent-6: monitor on'), true);
+eq('who monitors', listed.includes('agent-6  bridge:gemini  monitor on  act=ask on=rounds:4'), true);
 
 exec(['rm', '-rf', dir]);
 if(!failed) console.log('test-planner-remember: ok');

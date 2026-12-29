@@ -5,6 +5,7 @@ import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
+import { createMonitor } from '../lib/planner/monitor.js';
 import { stopReason, withAbort } from '../lib/planner/run.js';
 import { createPlanSession, forbidden } from '../lib/planner/session.js';
 import { exit } from 'std';
@@ -415,10 +416,77 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   has('broken block: complaint', s.sent[1], 'not usable');
 }
 
+/* monitor: background reports and what becomes of the answer */
+{
+  const seen = [],
+    sent = [],
+    waiting = [];
+  let act = 'show',
+    every = 0,
+    text = 't1',
+    typed = true,
+    running = false;
+  const m = createMonitor({
+    id: 'agent-1',
+    collect: () => ({ text, typed }),
+    confirm: async t => t !== 'secret',
+    send: t => (sent.push(t), new Promise(resolve => waiting.push(resolve))),
+    act: () => act,
+    every: () => every,
+    ui: { ok: n => seen.push(`ok ${n}`), advice: a => seen.push(`advice ${a}`), propose: l => seen.push(`propose ${l}`), submit: l => seen.push(`submit ${l}`), turnRuns: () => running, capped: () => seen.push('capped'), failed: e => seen.push(e.message) },
+  });
+  const answer = async a => {
+    waiting.shift()(a);
+    for(let i = 0; i < 5; i++) await null;
+  };
+
+  await m.report();
+  eq('monitor: in the background', [m.busy, sent], [true, ['t1']]);
+  text = 't2';
+  await m.report();
+  text = 't3';
+  await m.report();
+  eq('monitor: one in flight', sent.length, 1);
+  await answer('OK.');
+  eq('monitor: ok is quiet, the rest goes together', [seen.splice(0), sent[1]], [['ok 1'], 't2\n\nt3']);
+  await answer('run the tests');
+  eq('monitor: show only', [seen.splice(0), m.busy], [['advice run the tests'], false]);
+
+  act = 'ask';
+  await m.report();
+  await answer('/clear\nnow');
+  eq('monitor: ask proposes, never a command', seen.splice(0)[1], 'propose [monitor agent-1] /clear now');
+
+  act = 'auto';
+  typed = false;
+  for(let i = 0; i < 4; i++) {
+    await m.report();
+    await answer('fix it');
+  }
+  const out = seen.splice(0).filter(s => !s.startsWith('advice'));
+  eq('monitor: auto, three in a row', out.map(s => s.split(' ')[0]), ['submit', 'submit', 'submit', 'capped', 'propose']);
+
+  typed = true;
+  running = true;
+  every = 2;
+  eq('monitor: first round waits', [await m.round(), m.busy], ['', false]);
+  await m.round();
+  eq('monitor: the second reports', m.busy, true);
+  await answer('look at b.js');
+  typed = false;
+  eq('monitor: auto steers the running turn', await m.round(), '[monitor agent-1] look at b.js');
+
+  text = 'secret';
+  await m.report();
+  eq('monitor: a refused report stays', m.busy, false);
+}
+
 /* /say does not wait in the queue */
 const openAgents = [{ id: 'agent-1', model: 'bridge:qwen' }, { id: 'agent-2', model: 'ollama:x' }];
 eq('one agent per bridge model', ['bridge:qwen', 'bridge:gemini', 'ollama:x'].map(m => bridgeHolder(m, openAgents) ?? null), ['agent-1', null, null]);
-eq('say: instant', ['/say agent-2 17', '/agent say agent-1 fix x', '/agent close agent-1'].map(isInstant), [true, true, false]);
+eq('say: instant', ['/say agent-2 17', '/agent say agent-1 fix x'].map(isInstant), [true, true]);
+eq('agent subcommands: instant', ['/agent list', '/agent show', '/agent monitor agent-1 off', '/agent close agent-1'].map(isInstant), [true, true, true, true]);
+eq('opening a planner waits', ['/agent', '/agent bridge:gemini', '/agent listen'].map(isInstant), [false, false, false]);
 
 /* Esc reaches the planner and what ran before it */
 {

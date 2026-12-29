@@ -18,7 +18,7 @@ const eq = (name, got, want) => {
 eq('bare /agent opens the dialog', parseAgent('').action, 'dialog');
 eq('start', parseAgent('bridge:deepseek role=planner feed=brief,turns:4 system="be short"').values, { role: 'planner', feed: 'brief,turns:4', system: 'be short' });
 eq('say', (({ id, text }) => [id, text])(parseAgent('say agent-1 look again')), ['agent-1', 'look again']);
-eq('close needs an id', parseAgent('close').ok, false);
+eq('close without an id: the only agent', [parseAgent('close').ok, parseAgent('close').id], [true, null]);
 eq('unknown, bad value, not name=value', parseAgent('m x=1 mode=slow word').errors.length, 3);
 eq('only main is a target', parseAgent('m watches=agent-1').ok, false);
 eq('drives excludes watches', parseAgent('m drives=main watches=main').ok, false);
@@ -151,6 +151,13 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   if(!on.ok || on.id !== 'agent-1' || on.values.monitor !== 'on' || on.values['monitor-tools'] !== 'off') throw new Error(`monitor on: ${JSON.stringify(on)}`);
   if(!bare.ok || Object.keys(bare.values).length) throw new Error(`bare monitor: ${JSON.stringify(bare)}`);
   if(bad.ok) throw new Error('monitor takes only its own options');
+
+  const noId = parseAgent('monitor off');
+  if(!noId.ok || noId.id !== null || noId.values.monitor !== 'off') throw new Error(`monitor without id: ${JSON.stringify(noId)}`);
+  const set = parseAgent('monitor act=ask on=rounds:5');
+  if(!set.ok || set.id !== null || set.values.act !== 'ask' || set.values.on !== 'rounds:5') throw new Error(`monitor act: ${JSON.stringify(set)}`);
+  if(parseAgent('monitor agent-1 on=failure').ok || parseAgent('monitor agent-1 act=now').ok) throw new Error('monitor: unknown act or on');
+  if(!parseAgent('show').ok || !parseAgent('close').ok || parseAgent('say').ok) throw new Error('only say needs an id');
 }
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');

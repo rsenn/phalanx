@@ -1,5 +1,36 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/monitor.js (createMonitor): New. A monitoring planner's
+	reports go out in the background, one at a time; an "ok" is one dim
+	line; act=ask proposes the advice as the next prompt, act=auto sends
+	it, 3 times at most without a typed prompt; on=rounds:N reports
+	during a turn.
+	* lib/planner/run.js (openPlanner), lib/planner/command.js
+	(monitorTurn, monitorRound, cmdAgent): use it; /agent monitor alone
+	lists who monitors.
+	* lib/agent/tool-loop.js (runToolLoop), lib/commands/run-line.js
+	(runLine): a hook after a tool round of the main model.
+	* lib/planner/agent-options.js (OPTIONS, parseAgent): act= is new,
+	monitor takes act= and on=.
+	* lib/planner/review-report.js (turnReport): asks for an instruction
+	when the answer may reach the model.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, lib/INDEX.md,
+	tests/test-planner.js, tests/test-planner-session.js,
+	tests/test-planner-remember.js, tests/test-web-planner-e2e.js,
+	tests/e2e/planner-monitor.json: follow.
+
+	* lib/tui/instant-commands.js (INSTANT): /agent list, show, monitor
+	and close run at once, beside a running planner.
+	* lib/planner/command.js (cmdAgent), lib/planner/agent-options.js
+	(parseAgent): show, monitor and close without an id mean the only
+	open agent.
+	* lib/planner/run.js (close): closing a planner at work cancels its
+	run.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, tests/test-planner.js, tests/test-planner-session.js,
+	tests/test-planner-remember.js: follow.
+
 	* lib/agent/watch.js (round, finish, judge), lib/agent/supervisor.js
 	(watchPrompt), lib/agent/tool-loop.js: the reviewer of a running task
 	is sent every round since it was last asked, with the worker's
