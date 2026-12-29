@@ -2878,3 +2878,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 - Roman Senn
 
 > configurations of "/agent <model>" are cached in the session cache... resp. session-specific settings... you can just /say agent-1 and it will spin up agent-1 with configuration you used last time
+
+## 2026-12-29 - Roman Senn
+
+> [Image #2: the planner's prose answer to `/say agent-3 what else in chat-bridge.js would you log` rejected as "not usable: no ```json block that parses"]

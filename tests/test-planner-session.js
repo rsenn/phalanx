@@ -397,6 +397,24 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   has('say: on top', s.sent[0].split('\n')[0], 'and this');
 }
 
+/* a prose answer to the user's words is no broken reply */
+{
+  const s = setup([json({ done: 'g' }), 'I would log the retries.', json({ done: 'ok' })]);
+  await s.session.run('g');
+  const r = await s.session.run('what would you log');
+
+  eq('prose: accepted', [r.ok, r.summary], [true, 'ok']);
+  has('prose: asked to go on', s.sent[2], 'Go on:');
+  lacks('prose: no complaint', s.sent[2], 'not usable');
+}
+
+/* a broken block still is one, also after words of the user */
+{
+  const s = setup(['{"done": "x",}', json({ done: 'ok' })]);
+  await s.session.run('g');
+  has('broken block: complaint', s.sent[1], 'not usable');
+}
+
 /* /say does not wait in the queue */
 const openAgents = [{ id: 'agent-1', model: 'bridge:qwen' }, { id: 'agent-2', model: 'ollama:x' }];
 eq('one agent per bridge model', ['bridge:qwen', 'bridge:gemini', 'ollama:x'].map(m => bridgeHolder(m, openAgents) ?? null), ['agent-1', null, null]);

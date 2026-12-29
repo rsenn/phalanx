@@ -1,5 +1,10 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js: a prose reply to words the user typed is
+	taken as the answer, not rejected as unreadable; the planner is
+	asked to go on.
+	* doc/17_ARCHITECTURE.md, tests/test-planner-session.js: follow.
+
 	* lib/planner/remember.js: New. The model and options of each agent
 	id are kept in the session.
 	* lib/planner/command.js (open, revive, cmdAgent, cmdSay,
