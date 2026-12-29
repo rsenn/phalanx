@@ -1271,7 +1271,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   project only through the harness, sends bounded tasks (files, `file:line` anchors, a check command), and gets the
   check result and the diff back to accept or redo. For a file too long to read whole it can ask to `condense` it, which the session's model does. `bridge:deepseek` / `bridge:gemini` is a web chat through
   chat-bridge, in its own Chrome on port 9223 (sign in there once). `mode=manual` (default) asks before every
-  message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner stop the worker. `may=write_tests,build,testsuite`
+  message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner watch a
+  running task (with `allow=` naming `interrupt`): every 4th round, and after errors, it gets the worker's reasoning,
+  replies and tool calls since the last time, and may steer or stop it. `may=write_tests,build,testsuite`
   by default; `install`, `commit`, `push` only when named. `cap=N` is the tokens one worker run may use (default
   100000, at most 1000000; a worker whose requests are 20k gets five with the default). Files named in `.phalanx-never-send` (globs, `=text`
   lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`. `style=readable` (default) keeps the web
@@ -1283,7 +1285,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/agent monitor agent-1 [on|off]` - switch that on an open planner; without `on` or `off` the other way round.
   `monitor-replies=` and `monitor-tools=` can be changed the same way
 - Only one agent at a time per `bridge:SITE`: its web chat is named after the session, so a second one would
-  write into it. `/agent`, `/planner` and `/review MODEL` refuse and name the agent that holds it
+  write into it. `/agent bridge:SITE ...` replaces the agent that holds it: same id, the options as typed (those left
+  out are back at their defaults), its queued tasks are gone; `chat=resume` (the default) stays in the web chat.
+  `/planner`, `/review MODEL` and `/say` of a closed agent refuse and name the holder
 - `/say` is never queued. A planner waiting for a reply gets the text at once, in place of that reply; one that runs
   a task gets it with its next message
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids

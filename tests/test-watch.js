@@ -96,4 +96,18 @@ out = await run(makeWatch({ reviewer: answers(['INTERRUPT: wrong approach']) }))
 check('a reviewer stop ends the run', out === 'stopped by the reviewer: wrong approach' && requests.length === 1, out);
 check('but not as a user stop', runtime.stopRequested === false);
 
+{
+  const sent = [];
+  const w4 = makeWatch({ every: 2, reviewer: { ask: async p => (sent.push(p), 'NONE') } });
+
+  await w4.round({ calls: [call('grep', { pattern: 'first' })], text: 'looking', reasoning: 'where is it' });
+  await w4.round({ calls: [call('grep', { pattern: 'second' })] });
+  check('the reviewer gets every round since it was last asked', ['WORKER THINKS: where is it', 'WORKER SAYS: looking', 'first', 'second'].every(t => sent[0].includes(t)), sent);
+  await w4.round({ calls: [] });
+  await w4.round({ calls: [] });
+  check('and each only once', !sent[1].includes('first'), sent[1]);
+  const long = watchPrompt({ rounds: Array.from({ length: 12 }, (_, i) => ({ text: `n${i} ${'x'.repeat(1400)}` })) });
+  check('the oldest go first when it gets long', !long.includes('n0 ') && long.includes('n11 '));
+}
+
 console.log('test-watch: ok');

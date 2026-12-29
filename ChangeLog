@@ -1,5 +1,14 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/watch.js (round, finish, judge), lib/agent/supervisor.js
+	(watchPrompt), lib/agent/tool-loop.js: the reviewer of a running task
+	is sent every round since it was last asked, with the worker's
+	reasoning and replies.
+	* lib/planner/command.js (open): /agent on a held bridge:SITE replaces
+	that agent under its id.
+	* doc/17_ARCHITECTURE.md, doc/19_TANDEM-TRIAD.md, doc/22_MANUAL.md,
+	tests/test-watch.js, tests/test-planner-remember.js: follow.
+
 	* lib/planner/session.js: a prose reply to words the user typed is
 	taken as the answer, not rejected as unreadable; the planner is
 	asked to go on.

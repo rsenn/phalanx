@@ -144,7 +144,7 @@ planner --spec--> reviewer (amends) --> worker (tools) <--steer/stop-- reviewer 
 |---|---|---|
 | watch over one worker run | `lib/agent/watch.js` (`makeWatch`), passed to `runToolLoop` as `opts.watch` | one per run, so budgets are per run |
 | before a call | `guard(call)` | a write outside `spec.files`/`create` is refused, not run (`run_command` is not checked) |
-| after a round | `round(view)` | checks without a model first (repeat, token cap, error streak); then the model: all calls with result excerpts, the worker's text, the task, the last steer |
+| after a round | `round(view)` | checks without a model first (repeat, token cap, error streak); then the model: every round since the last question: reasoning, reply, calls with result excerpts (newest 8000 chars); the task, the last steer |
 | a "done" answer | `finish(text)` | the reviewer may send the worker back |
 | reviewer's answer | one line | `NONE`, `NUDGE: x`, `AMEND: x` (changes the task, recorded for the planner), `INTERRUPT: x` |
 | stop | the watch's own | ends this worker run; the user's Esc still ends everything |
