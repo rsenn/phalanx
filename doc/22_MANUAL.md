@@ -1320,6 +1320,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   A web planner goes on in the chat titled with the session name (`chat=resume`, the default); `chat=new` starts
   another one, which is the session's chat from then on.
   `chat="TITLE"` or `chat=URL` takes over a web chat you made (by title it has to be open in the bridge's Chrome).
+  In such a chat the first `done` is doubted until the planner has looked at the project, except for a goal that
+  only asks for a reply (`hi! answer with BLAH`).
   Bare `/agent` is a dialog that writes the line.
 - `/undo` - restore every file the model changed while handling the last prompt
 - `/diff` - `git diff` of the project

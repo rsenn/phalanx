@@ -2934,3 +2934,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 - Roman Senn
 
 > can we accept PROMPT text to /brief ?   /brief explore "the /agent command, planner and monitor role"
+
+## 2026-12-29 - Roman Senn
+
+> y  (to: a goal that only asks for a reply finishes on the first done)

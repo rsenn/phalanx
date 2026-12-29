@@ -303,6 +303,17 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('taken over: then accepted', [r.ok, r.summary], [true, 'seen']);
 }
 
+/* a goal that only asks for a reply is done at once; a question is not such a goal */
+for(const [goal, replies] of [
+  ['hello agent! answer with BLAH', 1],
+  ['say which files', 2],
+  ['answer with BLAH and fix the bug', 2],
+]) {
+  const { session, sent } = setup([json({ done: 'a' }), json({ done: 'b' })], { takenOver: true });
+  await session.run(goal, { index: '' });
+  eq(`taken over: replies for "${goal}"`, sent.length, replies);
+}
+
 /* a red check cannot be accepted away */
 {
   const red = () => setup([json({ tasks: [task] }), json({ accept: true }), json({ redo: { ...task, anchors: [] } }), json({ accept: true }), json({ done: 'x' })], { worker: edit, checks: [{ ok: false, output: 'no' }] });
