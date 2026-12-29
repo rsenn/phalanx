@@ -2920,3 +2920,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 03:19 - Roman Senn
 
 > do all 3... investigate Slow chat_ahead errors and Disconnects during a retry
+
+## 2026-12-29 03:41 - Roman Senn
+
+> a "/agent ollama:model ..." with one of these modeles: [pasted `ollama list`: qwen2.5-coder, codegeex4, mimo-v2.6, lfm3, lfm3-audio,
+> lfm3-omni, lfm3-vl:2b, nemotron-3.5-bolt:e4b, gemma4:e4b, qwen3.5:9b, qwen3:4b-instruct] should be kept connected/warmed up....   i want to try
+> lfm3 as a monitor
