@@ -2888,3 +2888,15 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > [Image #81] [Image #82] the "agent-3 ━━▶ planner · #264"  "❯ » Checking on the worker while it works" should not only include tool call and results, we want also be able to include the previous replies and reasoning....    is that monitor=on?    [Image #83]  btw. if we do /agent bridge:gemini and we already have a bridge:gemini on agent-3 , then the /agent command ```/agent bridge:gemini tools=native role=planner  feed=turns:1 allow=prompt,interrupt,turn_spec,stop_when,status may=none monitor-replies=on monitor-tools=on drives=main on=turn mode=auto  style=terse  max-chars=20000   turns=100 chat=new monitor=on```   only update the properties/capabilities.. is this possible?
 
 > or we can "/agent ..." let replace the existing agent-3 in this case
+
+## 2026-12-29 - Roman Senn
+
+> [Image #10] make the Subcommands of /agent work, and they should immediately apply.....
+
+## 2026-12-29 - Roman Senn
+
+> build 1 & 2 , act=ask, auto and rounds:N
+
+## 2026-12-29 - Roman Senn
+
+> [Image #87] that "planner: planner is busy" statusline seems to have javascript and template strings in it ... where does the message come from? can you fix it?
