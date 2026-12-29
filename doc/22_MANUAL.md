@@ -924,6 +924,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `↑`, `↓`, `Ctrl-P`, `Ctrl-N` | earlier / later line of the history |
 | `Ctrl-R / Ctrl-S` | search the history backward / forward |
 | `Tab` | complete a command or a file name; on an empty line, take the dark grey suggested prompt |
+| `Shift-↑/↓`, `Space`, `Insert` | in the panel box of /copy and /say: select a range, add or remove one; Enter takes all marked |
 | `Backspace, Ctrl-H / Delete` | delete the character before / after the cursor |
 | `Ctrl-K / Alt-K` | delete to the end / to the start of the line |
 | `Alt-D` | delete the next word |
@@ -1316,7 +1317,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
   resumed. A new planner may take a closed one's number.
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
-  arrived; press Esc first if the planner is still waiting
+  arrived; press Esc first if the planner is still waiting. `/say agent-1 4 5 7` sends several panels in one message,
+  each under its title
 - `/review` - a form for the reviewer and what goes in: `history=all|none|N`, `include=prompts,calls,replies,reasoning,checks,output` (all but `reasoning` by default),
   `files=session|all`, `note="..."`, `mode=`, `max-chars=`; the diff is always in
 - `/review agent-1|MODEL [name=value ...] [FILE ...]` - the planner gets the turns in short, the checks and the
@@ -1362,7 +1364,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   - `/model GLOB` (a pattern with `*`, e.g. `qwen*`) - switch to the first matching model; repeating the same pattern cycles through the matches.
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.
 - `/copy [N|#N|ID]` - puts the raw text of panel N (the last one), or everything from planner ID, on the clipboard
-  without opening the pager.
+  without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
+  In the Tab box of `/copy` and `/say ID` several panels can be picked: Shift-↑/↓ selects a range, Space or Insert
+  adds or removes one, Enter takes all marked (✓) rows. Not Shift-Enter: most terminals send it as plain Enter.
 - `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory.
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).
 - `/compact [N]` - summarize the older turns now and keep the last `N` (default 3) verbatim, see [Compaction](#compaction).

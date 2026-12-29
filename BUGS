@@ -98,3 +98,7 @@
 - task-brief-hides-who-runs-the-gate (lib/agent/bounded-prompt.js:86): the worker brief names a gate command and asks for its result without saying the harness runs it, so a worker without run_command asks the planner for the tool.
 
     seen in a /planner run: a task with TOOLS lacking run_command and a DONE WHEN command.
+
+- planner-remember-test-fails (tests/test-planner-remember.js:91): 8 checks fail, /monitor on an agent the first, with and without local changes on 2026-12-29; cause not looked into
+
+    qjsm tests/test-planner-remember.js

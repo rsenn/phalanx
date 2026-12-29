@@ -33,6 +33,8 @@ eq('nothing shown yet', [await copied('/copy'), lines.at(-1)], [null, '(no panel
 panels.push({ title: 'agent-1 reply', text: 'one' }, { title: 'reasoning', text: 'two' });
 eq('the last one', await copied('/copy'), 'two');
 eq('by number', [await copied('/copy 1'), await copied('/copy #2')], ['one', 'two']);
+eq('several numbers', await copied('/copy 2 #1'), '── reasoning\ntwo\n\n── agent-1 reply\none');
+eq('several, one out of range', [await copied('/copy 1 9'), lines.at(-1)], [null, '(panels are 1-2)']);
 eq('a planner: its panels', await copied('/copy agent-1'), '── agent-1 reply\none');
 eq('out of range', [await copied('/copy 9'), lines.at(-1)], [null, '(panels are 1-2)']);
 

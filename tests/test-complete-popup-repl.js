@@ -72,4 +72,30 @@ check('the box starts at the last panel', repl.compOpen && tui.overlay.lines[0].
 repl.handleKey('\r');
 check(`Enter takes it (${repl.cmd})`, repl.cmd === '/view 3 ');
 
+/* /copy and /say ID take several panels */
+for(const cmd of ['/copy ', '/say agent-1 ']) {
+  repl.argCompleter = () => ['1', '2', '3', '4'];
+  type(cmd);
+  repl.handleKey('\t');
+  repl.handleKey('\t');
+  repl.handleKey('\x1b[1;2A');
+  repl.handleKey('\x1b[1;2A');
+  check(`${cmd}Shift-Up marks a range`, repl.compOpen && tui.overlay.lines[0].includes('3 marked'));
+  repl.handleKey('\x1b[1;2B');
+  check(`${cmd}Shift-Down shrinks it`, tui.overlay.lines[0].includes('2 marked'));
+  repl.handleKey('\x1b[A');
+  repl.handleKey('\x1b[A');
+  repl.handleKey(' ');
+  check(`${cmd}Space adds one`, tui.overlay.lines[0].includes('3 marked'));
+  repl.handleKey('\x1b[2~');
+  repl.handleKey('\x1b[2~');
+  repl.handleKey('\r');
+  check(`${cmd}Enter takes the marked (${repl.cmd})`, repl.cmd === `${cmd}1 3 4 `);
+}
+type('/view ');
+repl.handleKey('\t');
+repl.handleKey('\t');
+repl.handleKey(' ');
+check('/view takes one: Space closes the box and is typed', !repl.compOpen && repl.cmd === '/view  ');
+
 console.log('test-complete-popup-repl: ok');

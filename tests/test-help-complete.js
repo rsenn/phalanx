@@ -1,3 +1,4 @@
+import { panels } from '../lib/session/state.js';
 /* test-help-complete.js: /help COMMAND [SUB] resolves for every command, and Tab offers file names only for paths. */
 import { helpFor, commandNames, subcommandsOf, hasDetail } from '../lib/commands/help-detail.js';
 import { completeArgs } from '../lib/tui/complete-args.js';
@@ -85,6 +86,11 @@ runtime.planners = new Map([['agent-1', {}]]);
 const sites = ['deepseek', 'qwen', 'gemini', 'kimi', 'mistral', 'chatgpt', 'openrouter', 'duck', 'deepai'].map(s => `bridge:${s}`);
 for(const c of ['/agent', '/planner', '/review']) check(`${c} offers every bridge site`, sites.every(s => completeArgs(c, [], '').includes(s)));
 check('/say ID', completeArgs('/say', [], '').join() === 'agent-1');
+panels.push({ title: 'one', text: '1' }, { title: 'two', text: '2' });
+check('/say ID N: panel numbers', completeArgs('/say', ['agent-1'], '').join() === '1,2' && completeArgs('/say', ['agent-1', '1'], '').join() === '1,2');
+check('/say ID goal in words: none', completeArgs('/say', ['agent-1', 'fix'], '').length === 0);
+check('/copy N N', completeArgs('/copy', ['1'], '').join() === '1,2');
+panels.length = 0;
 runtime.planners = undefined;
 
 /* /agent monitor: explained, and completes the agent, then on|off and what it gets */

@@ -1,5 +1,17 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-popup.js (popupKey, popupSelect), lib/tui/
+	chat-repl.js: The box of /copy and /say ID takes several panels,
+	Shift-Up/Down selects a range, Space or Insert marks one.
+	* lib/tui/complete-args.js (completeArgs, argLabel): /say ID offers
+	the panel numbers, in the same columns as /view.
+	* lib/commands/view.js (cmdCopy), lib/planner/command.js (run),
+	lib/session/state.js (joinPanels): /copy and /say ID take several
+	numbers.
+	* BUGS: Note the failing planner-remember test.
+	* lib/tui/keys-help.js, lib/commands/help-detail.js, help-text.js,
+	doc/22_MANUAL.md, tests/, PROMPTS.md: Say and test it.
+
 	* lib/tui/chat-repl.js (showCompletions): The /view box starts at the
 	panel shown last.
 	* tests/test-complete-popup-repl.js: Test it.
