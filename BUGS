@@ -95,6 +95,3 @@
 - agent-unknown-model-opens-planner (lib/planner/command.js:54): /agent and /monitor open a planner for any word as a model name, so a mistyped word becomes an agent that fails only when it is first used.
 
     /monitor nosuchmodelxyz
-- agent-role-and-system-ignored (lib/planner/agent-options.js:34): role= and system= are parsed and documented as a role prompt, but nothing reads system= and role= only decides whether the agent watches, so no system prompt reaches the model.
-
-    /agent ollama:lfm3 role=monitor system="answer in German"

@@ -422,6 +422,12 @@ is the only thing watched, so it is not named.
   options: `monitor-reply-max=`, `monitor-args-max=`, `monitor-result-max=`, `monitor-reasoning-max=`.
 - Open: `fail` and `stop` triggers, an `edits` channel.
 
+`role=` and `system=` of an agent make its system prompt: the role's text, then the system text. Each is
+text (quoted when it has spaces) or `@FILE`; `role=` also takes a preset name (no text of its own) or a
+`*.md` path. A file is read from the project root, is refused when `.phalanx-never-send` names it, and is
+redacted like any message. The report's own instruction stays. A web chat gets the prompt only with the
+first message of a chat. `/monitor` takes both words.
+
 ## Build order [P]
 
 Each step is useful alone.

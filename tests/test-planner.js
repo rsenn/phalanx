@@ -1,5 +1,5 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
-import { parseAgent, parseMonitor, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
+import { parseAgent, parseMonitor, systemPrompt, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
 import { turnReport } from '../lib/planner/review-report.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
@@ -170,6 +170,14 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   const cut = turnReport(turn, { max: { reply: 10, args: 11, result: 12, reasoning: 13 } });
   for(const [c, n] of [['c', 10], ['a', 11], ['o', 12], ['r', 13]]) if(!cut.includes(c.repeat(n - 1)) || cut.includes(c.repeat(n + 1))) throw new Error(`report size of ${c}: ${cut}`);
   if(turnReport(turn).includes('REASONING')) throw new Error('reasoning is sent only when sized');
+  if(!same('system="answer in German" role=@r.md', [null, { system: 'answer in German', role: '@r.md' }])) throw new Error('/monitor: role and system');
+  if(!same('agent-1 role="You watch a coder."', ['agent-1', { role: 'You watch a coder.' }])) throw new Error('/monitor: quoted role');
+  for(const bad of ['role=monitr', 'system=', 'system="x', 'off system=x']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
+  const read = f => ({ 'r.md': 'from a file\n' })[f] ?? null;
+  if(systemPrompt('planner', undefined, read) !== '' || systemPrompt('@r.md', 'and this', read) !== 'from a file\n\nand this' || systemPrompt('r.md', '@r.md', read) !== 'from a file\n\nfrom a file') throw new Error('system prompt');
+  let missing = '';
+  try { systemPrompt('monitor', '@gone', read); } catch(e) { missing = e.message; }
+  if(missing !== 'system=: cannot read gone') throw new Error(`missing file: ${missing}`);
   for(const bad of ['agent-1 agent-2', 'show auto', 'agent-1 off auto', 'agent-1 rounds:0', 'agent-1 act=auto']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
 }
 

@@ -110,5 +110,11 @@ await send([user('one')]);
 eq('resume sends no chat header', headers[1], null);
 eq('the first reply says which chat', notes, ['started a new chat', "resumed this session's chat"]);
 
+const prompted = [];
+send = chatTransport({ chat: async m => (prompted.push(m), { content: 'ok' }) }, { system: () => 'be brief' });
+const turn = [user('one')];
+await send(turn);
+eq('the system prompt goes ahead, the turns keep without it', [prompted[0].map(m => `${m.role}:${m.content}`), turn.length], [['system:be brief', 'user:one'], 1]);
+
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);

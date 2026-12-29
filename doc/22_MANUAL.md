@@ -1297,7 +1297,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/monitor [MODEL | ID] [off] [show|ask|auto] [turn|rounds:N] [replies] [tools]` - the same in plain words:
   `/monitor ollama:lfm3` opens a monitoring planner, `/monitor agent-1 auto rounds:3` changes it, `/monitor agent-1
   off` stops. No ID: the only open agent. `replies`, `tools` send only what is named.
-  `replies=N` `tools=N` (arguments) `results=N` `reasoning=N` cap each part in characters: 4000, 200, 800, 0. `/monitor` alone lists
+  `replies=N` `tools=N` (arguments) `results=N` `reasoning=N` cap each part in characters: 4000, 200, 800, 0.
+  `role=` and `system=` (`"TEXT"` or `@FILE`, also on `/agent`) are the agent's system prompt; a web chat only
+  gets it with its first message `/monitor` alone lists
 - `/agent monitor` - who monitors and how. `/agent monitor agent-1 [on|off] [act=...] [on=...]` changes it on an
   open planner (`act=` and `on=` switch it on; the id alone: the other way round)
 - `/agent list`, `show`, `monitor` and `close` run at once, also while a planner is at work. With one agent open,

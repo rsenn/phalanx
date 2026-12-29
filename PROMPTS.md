@@ -2956,3 +2956,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > how do we cap tool call argument size, reasoning pane text length and reply length going to the monitor?
 > yes (add replies=N, tools=N, results=N, reasoning=N to /monitor, with docs and tests)
+
+## 2026-12-29 05:13 - Roman Senn
+
+> yes, accept system="text in quotes" or system=@file   and role="You watch a cod...." or role=@file
