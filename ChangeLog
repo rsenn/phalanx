@@ -1,5 +1,14 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js (SLASH): New /copy command puts a panel on the
+	clipboard.
+
+	* lib/commands/view.js (cmdCopy): New. /copy [N|#N|ID].
+	* lib/commands/index.js, help-text.js, help-detail.js, doc/22_MANUAL.md:
+	register and describe it.
+	* tests/test-copy-command.js: New. tests/test-commands-registry.js:
+	cover it.
+
 	* lib/tui/complete-args.js (argLabel): New. The completion box of /view
 	shows each panel's title and first words beside its number.
 	* lib/tui/chat-repl.js (showCompletions), lib/boot/repl.js: use it; what

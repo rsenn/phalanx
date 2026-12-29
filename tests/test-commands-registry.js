@@ -8,7 +8,7 @@ const check = (what, ok) => {
 const names = commands.map(c => c[0]);
 const at = n => names.indexOf(n);
 
-check('71 commands', names.length === 71);
+check('72 commands', names.length === 72);
 check('names are unique', new Set(names).size === names.length);
 const pick = p => commands.find(c => c[1](p))?.[0];
 check('limits and exit come first', at('limits') === 0 && at('exit') === 1);
@@ -18,6 +18,7 @@ check('contextTools before contextArg', at('contextTools') < at('contextArg'));
 check('contextAll after contextArg, excluded there', at('contextAll') > at('contextArg'));
 check('/usage history [DAYS] sums up earlier sessions', pick('/usage history') === 'usageHistory' && pick('/usage history 30') === 'usageHistory');
 check('/usage stays usage', pick('/usage') === 'usage' && pick('/usage week') === 'usage');
+check('/copy, bare too', pick('/copy') === 'copy' && pick('/copy 3') === 'copy');
 check('/monitor, bare too', pick('/monitor') === 'monitor' && pick('/monitor agent-1 off') === 'monitor');
 check('/say, bare too', pick('/say') === 'say' && pick('/say agent-1 go') === 'say');
 check('/model x', pick('/model x') === 'model' && pick('-m x') === 'model');
