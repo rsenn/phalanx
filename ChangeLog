@@ -1,5 +1,9 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (completeArgs, argLabel): /copy completes
+	and names panel numbers like /view does.
+	* tests/test-complete-popup.js: Test it.
+
 	* BUGS: Log that the worker brief does not say the harness runs the
 	gate.
 

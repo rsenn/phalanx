@@ -1,6 +1,6 @@
 /* test-complete-popup.js: the bounded completion box and its keys */
 import { popupKey, popupLines } from '../lib/tui/complete-popup.js';
-import { argLabel } from '../lib/tui/complete-args.js';
+import { argLabel, completeArgs } from '../lib/tui/complete-args.js';
 import { panels } from '../lib/session/state.js';
 
 const check = (what, ok) => {
@@ -26,10 +26,13 @@ check('a letter passes', popupKey('x', 3, 50).action === 'pass');
 const one = popupLines(['only'], { cursor: 0 });
 check('one item, three lines', one.height === 3);
 
+check('no kept panel, no number', completeArgs('/copy', [], '').length === 0 && completeArgs('/view', [], '').length === 0);
+
 panels.push({ title: 'reasoning', text: 'The user wants\n a \x1b[1mcopy\x1b[0m command' }, { title: 'x'.repeat(30), text: '' });
 const n = String(panels.length - 1);
 check('a panel number shows its kind and first words', argLabel('/view ', `${n} `).trim() === `${n}  reasoning  The user wants a copy command`);
 check('a long title is cut', argLabel('/view ', String(panels.length)).includes(`${'x'.repeat(19)}…`));
 check('other words and commands stay', argLabel('/view ', 'agent-1') === null && argLabel('/think ', n) === null && argLabel('/view ', '999') === null);
+check('/copy completes and labels like /view', completeArgs('/copy', [], '').join() === '1,2' && argLabel('/copy ', n) === argLabel('/view ', n));
 
 console.log('test-complete-popup: ok');
