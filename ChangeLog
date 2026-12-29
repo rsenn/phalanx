@@ -1,5 +1,7 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: agent-role-and-system-ignored.
+
 	* web/commands.js (SLASH): /monitor can cap how much of a reply, tool
 	call, result and reasoning the monitor is sent.
 
