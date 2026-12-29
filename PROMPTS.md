@@ -2976,3 +2976,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 13:54 - Roman Senn
 
 > [screenshot] starting another agent mustn't get queued
+
+## 2026-12-29 14:19 - Roman Senn
+
+> [screenshots] these replies from the main model which are not in a pane, they don't get a /view N number.... but they should too

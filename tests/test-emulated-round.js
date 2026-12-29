@@ -10,6 +10,7 @@ const { runtime } = await import('../lib/session/runtime.js');
 const { UsageStats } = await import('../lib/session/usage-stats.js');
 const { runToolLoop } = await import('../lib/agent/tool-loop.js');
 const { readTurns } = await import('../lib/session/persist.js');
+const { panels } = await import('../lib/session/state.js');
 
 const check = (what, ok) => {
   if(!ok) { console.log(`FAIL test-emulated-round: ${what}`); process.exit(1); }
@@ -65,6 +66,17 @@ const redone = await run('run the echo', { ...opts, tools: 'emulated' });
 check('asked again after an unreadable call', requests === 3 && /again/.test(String(redone)));
 check('the garbage is not sent back', !JSON.stringify(sent[1].messages).includes('DSML'));
 check('the model is told', /could not be read/.test(sent[1].messages.at(-1).content));
+
+/* a reply shown to the user gets a /view number, a yield summary too */
+panels.length = 0;
+replies = [{ content: 'Plain answer.', toolCalls: [] }];
+await run('say it', { ...opts, quiet: false });
+check('the reply is kept for /view', panels.some(p => p.title === 'reply fake-model' && p.text === 'Plain answer.'));
+
+panels.length = 0;
+replies = [{ content: '', toolCalls: [{ id: 'y1', name: 'yield_control', args: { summary: 'All done.', suggested_next_prompt: 'commit' } }] }];
+await run('do it', { ...opts, quiet: false });
+check('the yield summary is kept for /view', panels.some(p => p.title === 'summary fake-model' && p.text.startsWith('All done.')));
 
 console.log('test-emulated-round: ok');
 process.exit(0);

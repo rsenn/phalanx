@@ -1,5 +1,10 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/chat-round.js (chatRoundOnce), lib/agent/tool-loop.js: A
+	reply of the model and a yield_control summary are kept for /view N.
+	* tests/test-emulated-round.js, doc/22_MANUAL.md, PROMPTS.md: Test and
+	describe it.
+
 	* lib/tui/complete-args.js (completeArgs, argLabel): /copy completes
 	and names panel numbers like /view does.
 	* tests/test-complete-popup.js: Test it.
