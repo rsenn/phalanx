@@ -89,3 +89,6 @@
 - agent-name-prefix-refused (lib/planner/agent-options.js:48): name= refuses every id that only starts with a subcommand word, such as listener or onboard, because the pattern has no end anchor.
 
     /agent bridge:qwen name=listener
+- agent-name-option-defined-twice (lib/planner/agent-options.js:47): the option table has two name entries and the lookup keeps only the last, so the first is dead and its 32 character limit on an id is not enforced.
+
+    /agent ollama:lfm3 name=abcdefghijklmnopqrstuvwxyzabcdefghij
