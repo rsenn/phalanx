@@ -1,5 +1,5 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
-import { parseAgent, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
+import { parseAgent, parseMonitor, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon, projectRecon } from '../lib/planner/recon.js';
@@ -158,6 +158,12 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   if(!set.ok || set.id !== null || set.values.act !== 'ask' || set.values.on !== 'rounds:5') throw new Error(`monitor act: ${JSON.stringify(set)}`);
   if(parseAgent('monitor agent-1 on=failure').ok || parseAgent('monitor agent-1 act=now').ok) throw new Error('monitor: unknown act or on');
   if(!parseAgent('show').ok || !parseAgent('close').ok || parseAgent('say').ok) throw new Error('only say needs an id');
+
+  const same = (a, want) => JSON.stringify([parseMonitor(a).target, parseMonitor(a).values]) === JSON.stringify(want);
+  if(!same('', [null, {}]) || !same('agent-1', ['agent-1', {}]) || !same('off', [null, { monitor: 'off' }])) throw new Error('/monitor: target');
+  if(!same('ollama:lfm3 auto rounds:3', ['ollama:lfm3', { act: 'auto', on: 'rounds:3' }])) throw new Error('/monitor: act and on');
+  if(!same('agent-1 tools', ['agent-1', { 'monitor-replies': 'off', 'monitor-tools': 'on' }])) throw new Error('/monitor: named channels only');
+  for(const bad of ['agent-1 agent-2', 'show auto', 'agent-1 off auto', 'agent-1 rounds:0', 'agent-1 act=auto']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
 }
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');

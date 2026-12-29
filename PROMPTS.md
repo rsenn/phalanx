@@ -2942,3 +2942,12 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 04:42 - Roman Senn
 
 > [screenshot: /say agent-1 stopped with OpenAI HTTP 409, the chat has turns this conversation does not know]
+
+## 2026-12-29 05:00 - Roman Senn
+
+> agent has all these monitor= monitor-replies= monitor-tools= flags.. could we make it easier ?
+> /monitor <main|agent-N> <turn|fail|stop> [edits[=N]] [tools[=N]] [reasoning[=N]] [replies[=N]]
+
+## 2026-12-29 05:00 - Roman Senn
+
+> yes (build the /monitor command with what works today, plus docs and tests)

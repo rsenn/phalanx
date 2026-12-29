@@ -5,7 +5,7 @@ import { exit, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
 import { rememberAgent, remembered } from '../lib/planner/remember.js';
-import { cmdSay, cmdAgent } from '../lib/planner/command.js';
+import { cmdSay, cmdAgent, cmdMonitor } from '../lib/planner/command.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -54,8 +54,6 @@ await cmdAgent('/agent some-model name=critic', null);
 await cmdAgent('/agent bridge:gemini name=web', null);
 await cmdAgent('/agent some-model', null);
 await cmdAgent('/agent list', null);
-console.log = log;
-
 const out = lines.join('\n');
 eq('opened again', out.includes('agent-4: planner some-model'), true);
 eq('then open', out.includes('agent-4: already open'), true);
@@ -68,7 +66,7 @@ eq('one agent holds it', listed.split('which agent?')[0].match(/bridge:gemini/g)
 eq('with the new options', remembered('agent-2').values.mode, 'auto');
 eq('several agents: id needed', listed.includes('which agent? agent-4, agent-1, agent-2'), true);
 eq('one agent: id left out', listed.includes('agent-2: monitor on'), true);
-eq('who monitors', listed.includes('agent-2  bridge:gemini  monitor on  act=ask on=rounds:4'), true);
+eq('who monitors', listed.includes('agent-2  bridge:gemini  monitor on  ask rounds:4 replies tools'), true);
 
 const tail = lines.slice(named).join('\n');
 eq('a name is the id', tail.includes('critic: planner some-model'), true);
@@ -76,6 +74,22 @@ eq('a name in use is refused', tail.includes('critic is open'), true);
 eq('a name renames the holder', tail.includes('web: replaced, planner bridge:gemini'), true);
 eq('the freed number is taken again', tail.includes('agent-1: planner some-model'), true);
 eq('the name is not an option', remembered('critic').values, {});
+
+console.log = (...a) => lines.push(a.join(' '));
+const worded = lines.length;
+await cmdMonitor('/monitor critic auto rounds:2 tools', null);
+await cmdMonitor('/monitor critic off', null);
+await cmdMonitor('/monitor bridge:gemini ask', null);
+await cmdMonitor('/monitor agent-9', null);
+await cmdMonitor('/monitor', null);
+await cmdMonitor('/monitor other-model', null);
+console.log = log;
+const words = lines.slice(worded).join('\n');
+eq('/monitor on an agent', words.includes('critic: monitor on, auto rounds:2 tools'), true);
+eq('and off', words.includes('critic: monitor off'), true);
+eq('a model already open is that agent', words.includes('web: monitor on, ask'), true);
+eq('an unknown id opens nothing', words.includes('no open agent agent-9'), true);
+eq('a new model is opened monitoring', /other-model[^\n]*monitor on  show turn replies tools/.test(words), true);
 
 exec(['rm', '-rf', dir]);
 if(!failed) console.log('test-planner-remember: ok');

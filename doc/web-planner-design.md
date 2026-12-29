@@ -405,6 +405,20 @@ States: `priming → recon → planned → running → judging → done`, plus `
 | site terms | automated use of web chats may break them, and pages change: the manual path stays first class |
 | testing | chat-bridge's fake site plus a scripted planner endpoint; no live quota in tests |
 
+## The /monitor command [D]
+
+`/monitor [MODEL | agent-N] [off] [show|ask|auto] [turn|rounds:N] [replies] [tools]`
+
+Plain words instead of the `monitor=` options. The argument names the agent that monitors; the main model
+is the only thing watched, so it is not named.
+
+- MODEL opens a monitoring planner; a model an open agent already uses means that agent.
+- No target: the only open agent. No argument at all: who monitors and how.
+- A word left out leaves that setting as it is (a new agent: show, turn, replies and tools).
+- Naming `replies` and/or `tools` sends only what is named.
+- Runs at once, also while a planner works. `/agent monitor` and `monitor=` stay.
+- Open: `fail` and `stop` triggers, `reasoning` and `edits` channels, `=N` size caps.
+
 ## Build order [P]
 
 Each step is useful alone.

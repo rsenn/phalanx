@@ -1,5 +1,22 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: agent-unknown-model-opens-planner.
+
+	* web/commands.js (SLASH): New /monitor command has a planner watch the
+	main model, in plain words.
+
+	* lib/planner/agent-options.js (parseMonitor), lib/planner/command.js
+	(cmdMonitor): New. /monitor takes a model or agent id and the words
+	off, show, ask, auto, turn, rounds:N, replies, tools.
+	(listMonitors, switchMonitor): New. Shared with /agent monitor.
+	* lib/planner/run.js (monitorSettings): the same words, with what is
+	sent.
+	* lib/commands/index.js, help-text.js, help-detail.js,
+	lib/tui/complete-args.js, instant-commands.js: /monitor, run at once.
+	* doc/22_MANUAL.md, doc/web-planner-design.md: describe it.
+	* tests/test-planner.js, test-planner-remember.js,
+	test-commands-registry.js: cover it.
+
 	* BUGS: agent-name-option-defined-twice.
 
 	* BUGS: agent-name-prefix-refused.

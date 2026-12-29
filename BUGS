@@ -92,3 +92,6 @@
 - agent-name-option-defined-twice (lib/planner/agent-options.js:47): the option table has two name entries and the lookup keeps only the last, so the first is dead and its 32 character limit on an id is not enforced.
 
     /agent ollama:lfm3 name=abcdefghijklmnopqrstuvwxyzabcdefghij
+- agent-unknown-model-opens-planner (lib/planner/command.js:54): /agent and /monitor open a planner for any word as a model name, so a mistyped word becomes an agent that fails only when it is first used.
+
+    /monitor nosuchmodelxyz
