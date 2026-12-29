@@ -1,5 +1,13 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/project/brief-spec.js (parseBrief, sectionPrompt): /brief takes
+	a quoted focus text for explore and recon.
+	* lib/project/explore.js (exploreProject), lib/project/brief-recon.js
+	(reconFacts, focusWords): search for it and name it in the header.
+	* lib/commands/form-line.js, lib/commands/dialogs.js: a focus field.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, tests: the above.
+
 	* lib/planner/keep-loaded.js (keepLoaded): New. An agent on a local
 	model loads it when opened and keeps it loaded until the last one
 	is closed.

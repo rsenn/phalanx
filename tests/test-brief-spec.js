@@ -28,6 +28,11 @@ check('state=off wins', !parseBrief('only=state,desc state=off').state && parseB
 check('dashes are refused with the form to use', /name=value/.test(parseBrief('--ctx=1').error));
 check('from FILE CHARS', parseBrief('from a b.txt 900').file === 'a b.txt' && parseBrief('from x 900').chars === 900);
 for(const bad of ['typo', 'from', '--nope', 'only=xx', 'preload=a', 'state=maybe', 'explore now']) check(`"${bad}" is an error`, !!parseBrief(bad).error);
+const foc = parseBrief('explore "the /agent command, state=off" 4000');
+check('quoted focus', foc.focus === 'the /agent command, state=off' && foc.mode === 'explore' && foc.chars === 4000 && !foc.noState);
+check('focus without a mode', parseBrief("'monitor role'").focus === 'monitor role' && parseBrief("'monitor role'").mode === null);
+check('from keeps its quoted path', parseBrief('from "my docs.txt"').file === '"my docs.txt"' && parseBrief('from "my docs.txt"').focus === null);
+check('focus is for explore and recon', /explore or recon/.test(parseBrief('condense "x"').error) && !!parseBrief('"a" "b"').error);
 check('state files', ['TODO.md', 'doc/CHANGELOG.md', 'ChangeLog', 'STATUS.md', 'BUGS'].every(isStateFile) && !['src/status.c', 'changelog.js', 'README.md'].some(isStateFile));
 
 /* filtering */
@@ -49,6 +54,14 @@ const root = `${base}/proj`;
 await runCommand(`mkdir -p '${root}' && cd '${root}' && echo '# Demo' > README.md && echo 'int main(void){}' > main.c && echo 'secret task' > TODO.md && echo 'secret change' > CHANGELOG.md`);
 const facts = reconFacts(root, ['README.md', 'main.c', 'TODO.md', 'CHANGELOG.md'], d, 8000).text;
 check('no state: neither name nor content', !/TODO|CHANGELOG|secret/.test(facts) && facts.includes('# Demo'));
+
+/* focus: its words pick lines for recon, and both prompts carry it */
+writeFile(`${root}/notes.md`, 'alpha\nthe monitor watches the planner\nomega');
+const focused = parseBrief('"the monitor role"');
+check('recon: focus lines', reconFacts(root, ['README.md', 'notes.md'], focused, 8000).text.includes('Lines about "the monitor role":\nnotes.md:1'));
+let prompts = null;
+const about = await exploreProject(root, { size: 2000, spec: focused, preload: 0, client: { chat: async m => ((prompts ??= m.map(x => x.content)), { content: 'b' }) } });
+check('explore: focus in the prompts and the header', prompts[0].includes('Focus on: the monitor role') && prompts[1].includes('It is about: the monitor role') && about.brief.includes('focus: the monitor role'));
 
 /* explore: state files are not read, preloaded or listed */
 let got = null;

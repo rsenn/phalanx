@@ -56,6 +56,7 @@ eq('a bad value is not taken', await optionDialog(spec(), bad), {});
 eq('and said', bad.said.length, 1);
 
 eq('brief', [briefLine({}), briefLine({ source: 'recon', size: '4000', state: 'off' }), briefLine({ source: 'from', file: 'a b.txt', size: '900' })], ['/brief', '/brief recon 4000 state=off', '/brief from a b.txt 900']);
+eq('brief focus', briefLine({ source: 'explore', focus: 'monitor role' }), '/brief explore "monitor role"');
 eq('brief line parses', parseBrief('recon 4000 state=off refresh').error, undefined);
 eq('handoff', handoffLine({ local: 'on', size: '900', text: 'keep the plan' }), '/handoff local=on size=900 keep the plan');
 

@@ -2930,3 +2930,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 03:43 - Roman Senn
 
 > excuse me , i want the lfm3 as monitor
+
+## 2026-12-29 - Roman Senn
+
+> can we accept PROMPT text to /brief ?   /brief explore "the /agent command, planner and monitor role"

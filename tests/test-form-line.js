@@ -68,6 +68,8 @@ const MAY = ['build', 'commit', 'none'];
 eq('none stands alone', [joinList(['build', 'none'], ['build'], MAY), joinList(['build', 'none'], ['none'], MAY)], ['none', 'build']);
 eq('nothing ticked grants nothing', writeForm('/agent bridge:x', 'may', joinList([], ['build'], MAY)), '/agent bridge:x may=none');
 eq('no sections clears the option', writeForm('/brief only=arch', 'only', joinList([], ['arch'], ['desc', 'arch'])), '/brief');
+eq('focus', pick('/brief explore "the /agent command" 900', 'source', 'focus', 'size'), ['explore', 'the /agent command', '900']);
+eq('focus written and dropped', [writeForm('/brief recon', 'focus', 'monitor role'), keptLine('/brief recon "monitor role"')], ['/brief recon "monitor role"', '/brief recon']);
 eq('one-time words are not kept', [keptLine('/handoff local=on replace=on keep it'), keptLine('/brief 900')], ['/handoff local=on', '/brief 900']);
 
 /* options without a field (role=, feed=) and unknown ones */
