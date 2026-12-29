@@ -2900,3 +2900,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 - Roman Senn
 
 > [Image #87] that "planner: planner is busy" statusline seems to have javascript and template strings in it ... where does the message come from? can you fix it?
+
+## 2026-12-29 02:53 - Roman Senn
+
+> [Image #11] [Image #12] make chat-bridge detect the "thinking complete" elements ... talk with the 'chat-bridge' session to imlement them
