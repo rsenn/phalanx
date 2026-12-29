@@ -1,5 +1,11 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (argLabel): New. The completion box of /view
+	shows each panel's title and first words beside its number.
+	* lib/tui/chat-repl.js (showCompletions), lib/boot/repl.js: use it; what
+	is inserted stays the number.
+	* tests/test-complete-popup.js: cover it.
+
 	* web/commands.js (SLASH): role= and system= now give an agent its
 	system prompt, as quoted text or @file.
 

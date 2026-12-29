@@ -2964,3 +2964,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 10:23 - Roman Senn
 
 > [Image #19] add this site to chat-bridge as site name "freellm"
+
+## 2026-12-29 11:56 - Roman Senn
+
+> [screenshot] show the view type and first few words of the content in the view-number completion panel
