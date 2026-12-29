@@ -497,7 +497,8 @@ const openAgents = [{ id: 'agent-1', model: 'bridge:qwen' }, { id: 'agent-2', mo
 eq('one agent per bridge model', ['bridge:qwen', 'bridge:gemini', 'ollama:x'].map(m => bridgeHolder(m, openAgents) ?? null), ['agent-1', null, null]);
 eq('say: instant', ['/say agent-2 17', '/agent say agent-1 fix x'].map(isInstant), [true, true]);
 eq('agent subcommands: instant', ['/agent list', '/agent show', '/agent monitor agent-1 off', '/agent close agent-1'].map(isInstant), [true, true, true, true]);
-eq('opening a planner waits', ['/agent', '/agent bridge:gemini', '/agent listen'].map(isInstant), [false, false, false]);
+eq('another agent never waits', ['/agent bridge:gemini tools=emulated', '/agent ollama:x', '/planner bridge:qwen fix x'].map(isInstant), [true, true, true]);
+eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(isInstant), [false, false, false]);
 
 /* Esc reaches the planner and what ran before it */
 {

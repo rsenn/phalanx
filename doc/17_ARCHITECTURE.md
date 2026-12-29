@@ -1384,7 +1384,9 @@ A slash command touches up to six places:
    `/sessions`, `/env`, `/model skip|unskip|health|list`. Every form of `/config` is instant
    (decided 2026-12-28). `/say` and `/agent say` are never queued either, though they send to a model
    (decided 2026-12-28): to a planner that waits for a reply the text replaces the awaited message; during its
-   worker or check it goes on top of the next one. Still queued: `/clear /reset /undo /compact /handoff
+   worker or check it goes on top of the next one. Starting another agent is never queued (decided 2026-12-29):
+   `/agent MODEL ...` and `/planner MODEL GOAL` run beside the running turn; the bare `/agent` (its form) still waits.
+   An id is reserved while its planner opens, so two opens in flight do not take the same one. Still queued: `/clear /reset /undo /compact /handoff
    /brief NAME /each /js /skill NAME /restart /exit` (they change the conversation or the process), `/model explore`
    and `/model sweep` (they load the gateway with probes while a request runs).
 5. **`completeArgs(cmd, args, word)`** (Tab completion), plus the `case '/x':` list.

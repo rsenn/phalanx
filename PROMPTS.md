@@ -2972,3 +2972,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 13:36 - Roman Senn
 
 > commit and push
+
+## 2026-12-29 13:54 - Roman Senn
+
+> [screenshot] starting another agent mustn't get queued

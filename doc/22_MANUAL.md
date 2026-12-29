@@ -872,8 +872,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   replaces the old copy). A loaded skill is part of the conversation: it
   survives `/restart` and is summarized by a compaction like any message.
 - While the model works, a line you type is queued behind it - except the
-  commands that only flip a flag or show something, which act at once and
-  print beside the running reply: `/verbose`, `/proxy` (show, on, off),
+  commands that only flip a flag, show something or open a planner, which act at once and
+  print beside the running reply: `/agent ...`, `/planner`, `/verbose`, `/proxy` (show, on, off),
   `/mode`, `/help`, `/status`, `/usage`, `/last`, `/requests`, `/tools`,
   `/about`, `/uptime`, `/gateway` (the reports), `/standby` (show, off), `/delegate`
   (show, on, off), `/config` (every form), `/skill` (list, loaded), `/rename`. Their
@@ -1302,7 +1302,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   gets it with its first message `/monitor` alone lists
 - `/agent monitor` - who monitors and how. `/agent monitor agent-1 [on|off] [act=...] [on=...]` changes it on an
   open planner (`act=` and `on=` switch it on; the id alone: the other way round)
-- `/agent list`, `show`, `monitor` and `close` run at once, also while a planner is at work. With one agent open,
+- Every `/agent ...` line and `/planner MODEL GOAL` run at once, also while the model or a planner is at work (the
+  bare `/agent` form waits). With one agent open,
   `show`, `monitor` and `close` need no ID. Closing an agent cancels its run
 - Only one agent at a time per `bridge:SITE`: its web chat is named after the session, so a second one would
   write into it. `/agent bridge:SITE ...` replaces the agent that holds it: same id, the options as typed (those left

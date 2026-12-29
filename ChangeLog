@@ -1,5 +1,12 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/instant-commands.js (INSTANT): /agent MODEL and /planner
+	MODEL GOAL run beside a running turn instead of being queued.
+	* lib/planner/command.js (open): an agent id and a bridge model are
+	reserved while their planner opens.
+	* tests/test-planner-session.js, doc/17_ARCHITECTURE.md,
+	  doc/22_MANUAL.md: the rule.
+
 	* web/commands.js (SLASH): New /copy command puts a panel on the
 	clipboard.
 
