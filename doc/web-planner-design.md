@@ -160,7 +160,7 @@ limit, login) is false and is typed again), `error.param`, `error.retry_after` w
 | `page_changed` | 502 | input or reply element not found | pause; the site entry is outdated |
 | `chat_not_found` | 404 | the bound chat is not at its URL or in the loaded sidebar | pause; offer start over |
 | `chat_mismatch` | 409 | found, but its last reply differs from the saved one | offer start over |
-| `chat_ahead` | 409 | found, with newer turns; `error.turns` is `[{role, content}]` | read them in, guided asks, resend |
+| `chat_ahead` | 409 | found, with newer turns; `error.turns` is `[{role, content}]` | guided asks, then resend with the chat's last reply as the request's last reply |
 | `context_length_exceeded` (exists) | 400 | the chat is full | offer start over |
 | `rate_limit_exceeded` (exists) | 429 | quota | pause until the reset |
 | `reply_timeout`, `reply_truncated` | 504, 502 | no reply, or a cut off one (`truncated`: bound requests) | read again, never retype |

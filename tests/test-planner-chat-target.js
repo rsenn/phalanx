@@ -63,6 +63,27 @@ eq('a chat of its own is not taken over', await thrown(() => chatTransport(c)([u
 c = { chat: async () => Promise.reject(Object.assign(new Error('typed into'), ahead)) };
 eq('a later chat_ahead stops', await thrown(() => chatTransport(c, { existing: true })([user('one'), user('two'), user('three')])), 'typed into');
 
+/* turns typed by hand into the chat of a running conversation */
+const history = [user('one'), { role: 'assistant', content: 'mine' }, user('two')];
+const typedInto = () => {
+  const sent = [];
+  return {
+    sent,
+    async chat(messages) {
+      sent.push(messages.map(m => m.content));
+      if(sent.length === 1) throw Object.assign(new Error('typed into'), ahead);
+      return { content: 'ok' };
+    },
+  };
+};
+
+c = typedInto();
+await chatTransport(c)(history);
+eq('goes on after the chat\'s last reply', c.sent, [['one', 'mine', 'two'], ['one', 'old', 'two']]);
+
+c = typedInto();
+eq('unless told not to', await thrown(() => chatTransport(c, { goOn: async () => false })(history)), 'typed into');
+
 /* chat=new: the header goes with the requests up to the first reply */
 const headers = [],
   notes = [],

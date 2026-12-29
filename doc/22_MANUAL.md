@@ -1283,6 +1283,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). The
   report goes out in the background, so your next prompt does not wait; an "ok" is one dim line, anything else a
   panel. `mode=manual` still asks before each report
+- Turns typed by hand into a planner's web chat do not stop it: the next message goes on after the chat's last
+  reply (`mode=manual` asks first). A task asked for in such a reply is not run
 - A planner on a local model (`/agent ollama:MODEL ...`) is loaded and warmed up in the background when it is
   opened, and stays loaded (`keep_alive: -1`) while open. Closing the last agent on the model hands it back to
   Ollama's 5 minutes. Quitting or `/restart` leaves it loaded, so it does not load again

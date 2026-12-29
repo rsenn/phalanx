@@ -1,5 +1,12 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/chat-target.js (chatTransport): a web chat typed into
+	by hand no longer stops the planner; it goes on after the chat's
+	last reply.
+	* lib/planner/run.js (openPlanner): mode=manual asks first.
+	* doc/22_MANUAL.md, doc/web-planner-design.md,
+	tests/test-planner-chat-target.js: the above.
+
 	* lib/planner/session.js (createPlanSession): in a taken over chat, a
 	goal that only asks for a reply is done on the first done.
 	* tests/test-planner-session.js: the above.
