@@ -1,5 +1,7 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: agent-name-prefix-refused.
+
 	* lib/planner/chat-target.js (chatTransport): a web chat typed into
 	by hand no longer stops the planner; it goes on after the chat's
 	last reply.
