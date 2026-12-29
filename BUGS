@@ -95,3 +95,6 @@
 - agent-unknown-model-opens-planner (lib/planner/command.js:54): /agent and /monitor open a planner for any word as a model name, so a mistyped word becomes an agent that fails only when it is first used.
 
     /monitor nosuchmodelxyz
+- task-brief-hides-who-runs-the-gate (lib/agent/bounded-prompt.js:86): the worker brief names a gate command and asks for its result without saying the harness runs it, so a worker without run_command asks the planner for the tool.
+
+    seen in a /planner run: a task with TOOLS lacking run_command and a DONE WHEN command.
