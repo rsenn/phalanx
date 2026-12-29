@@ -2912,3 +2912,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 03:00 - Roman Senn
 
 > [Image #14] nothing is happening in the qwen chat, can you help me debug it with claude in chrome?
+
+## 2026-12-29 03:08 - Roman Senn
+
+> from claude in chrome: [two pasted analyses of the /say not reaching Qwen] can you fix this?
