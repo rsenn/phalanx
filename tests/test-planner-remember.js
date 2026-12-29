@@ -4,7 +4,7 @@
 import { exit, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
-import { rememberAgent, remembered, lastAgentNumber } from '../lib/planner/remember.js';
+import { rememberAgent, remembered } from '../lib/planner/remember.js';
 import { cmdSay, cmdAgent } from '../lib/planner/command.js';
 
 let failed = 0;
@@ -26,7 +26,6 @@ Object.assign(runtime, { cacheKey: 'remember', agent: { messages: [] }, opts: { 
 rememberAgent('agent-4', 'some-model', { mode: 'auto', chat: 'new' });
 eq('kept, without chat=new', remembered('agent-4'), { model: 'some-model', values: { mode: 'auto' } });
 eq('a chat by title stays', (rememberAgent('agent-2', 'bridge:qwen', { chat: 'x' }), remembered('agent-2').values), { chat: 'x' });
-eq('highest number', lastAgentNumber(), 4);
 
 const lines = [],
   log = console.log;
@@ -42,28 +41,41 @@ await cmdAgent('/agent bridge:gemini chat=new mode=manual', null);
 await cmdAgent('/agent bridge:gemini chat=new mode=auto', null);
 const before = lines.length;
 await cmdAgent('/agent list', null);
-/* agent-4, 5 and 6 are open: no guessing */
+/* agent-4, 1 and 2 are open: no guessing */
 await cmdAgent('/agent show', null);
 await cmdAgent('/agent close agent-4', null);
-await cmdAgent('/agent close agent-5', null);
+await cmdAgent('/agent close agent-1', null);
 await cmdAgent('/agent monitor on', null);
 await cmdAgent('/agent monitor act=ask on=rounds:4', null);
 await cmdAgent('/agent monitor', null);
+const named = lines.length;
+await cmdAgent('/agent some-model name=critic', null);
+await cmdAgent('/agent some-model name=critic', null);
+await cmdAgent('/agent bridge:gemini name=web', null);
+await cmdAgent('/agent some-model', null);
+await cmdAgent('/agent list', null);
 console.log = log;
 
 const out = lines.join('\n');
 eq('opened again', out.includes('agent-4: planner some-model'), true);
 eq('then open', out.includes('agent-4: already open'), true);
 eq('unknown id', out.includes('no agent agent-9'), true);
-eq('a new one comes after', out.includes('agent-5: planner some-model'), true);
+eq('a new one takes the lowest free number', out.includes('agent-1: planner some-model'), true);
 
 const listed = lines.slice(before).join('\n');
-eq('a held bridge is replaced under its id', out.includes('agent-6: replaced, planner bridge:gemini'), true);
+eq('a held bridge is replaced under its id', out.includes('agent-2: replaced, planner bridge:gemini'), true);
 eq('one agent holds it', listed.split('which agent?')[0].match(/bridge:gemini/g)?.length, 1);
-eq('with the new options', remembered('agent-6').values.mode, 'auto');
-eq('several agents: id needed', listed.includes('which agent? agent-4, agent-5, agent-6'), true);
-eq('one agent: id left out', listed.includes('agent-6: monitor on'), true);
-eq('who monitors', listed.includes('agent-6  bridge:gemini  monitor on  act=ask on=rounds:4'), true);
+eq('with the new options', remembered('agent-2').values.mode, 'auto');
+eq('several agents: id needed', listed.includes('which agent? agent-4, agent-1, agent-2'), true);
+eq('one agent: id left out', listed.includes('agent-2: monitor on'), true);
+eq('who monitors', listed.includes('agent-2  bridge:gemini  monitor on  act=ask on=rounds:4'), true);
+
+const tail = lines.slice(named).join('\n');
+eq('a name is the id', tail.includes('critic: planner some-model'), true);
+eq('a name in use is refused', tail.includes('critic is open'), true);
+eq('a name renames the holder', tail.includes('web: replaced, planner bridge:gemini'), true);
+eq('the freed number is taken again', tail.includes('agent-1: planner some-model'), true);
+eq('the name is not an option', remembered('critic').values, {});
 
 exec(['rm', '-rf', dir]);
 if(!failed) console.log('test-planner-remember: ok');

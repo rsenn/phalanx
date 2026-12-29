@@ -2904,3 +2904,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-29 02:53 - Roman Senn
 
 > [Image #11] [Image #12] make chat-bridge detect the "thinking complete" elements ... talk with the 'chat-bridge' session to imlement them
+
+## 2026-12-29 02:48 - Roman Senn
+
+> yes .. and also: /agent always generates an agent-N with the lowest available number, unless name=<agent-name> is given...

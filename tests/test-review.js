@@ -47,6 +47,14 @@ const bare = reviewMessage({ messages, files: ['a.js'], patch: '+p', history: 0,
 
 eq('the diff alone', [bare.includes('## turns'), bare.includes('## checks'), bare.includes('+p')], [false, false, true]);
 
+/* reasoning is opt-in; the newest reply goes whole */
+const long = `first line\n${'x'.repeat(900)} end`;
+const talk = [{ role: 'user', content: 'q', request: 'why?' }, { role: 'assistant', content: long, reasoning: 'because of y' }];
+
+eq('no reasoning by default', reviewMessage({ messages: talk, files: ['a.js'], patch: '+p' }).includes('because of y'), false);
+const why = reviewMessage({ messages: talk, files: ['a.js'], patch: '+p', ...parseReview(['agent-1', 'include=replies,reasoning']).how });
+for(const part of ['REASONING:\nbecause of y', `REPLY:\n${long}`]) has('asked for', why, part);
+
 /* the reviewer's answers */
 async function review(replies, more = {}) {
   const sent = [];

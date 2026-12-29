@@ -1,5 +1,18 @@
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/command.js (open), lib/planner/agent-options.js
+	(OPTIONS): a new planner is the lowest free agent-N, or name=ID.
+	lib/planner/remember.js (lastAgentNumber): removed.
+	lib/commands/view.js (cmdView): /view takes a named id.
+	* lib/planner/review-report.js (condenseTurns, reviewMessage),
+	lib/planner/review-options.js, lib/commands/form-line.js: /review
+	include=reasoning; the newest reply goes whole.
+	* lib/agent/tool-loop.js (runToolLoop), lib/agent/turn.js: keep the
+	reasoning on the assistant message.
+	* lib/commands/help-text.js, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md, tests/test-review.js,
+	tests/test-planner-remember.js: the above.
+
 	* lib/planner/monitor.js (createMonitor): New. A monitoring planner's
 	reports go out in the background, one at a time; an "ok" is one dim
 	line; act=ask proposes the advice as the next prompt, act=auto sends

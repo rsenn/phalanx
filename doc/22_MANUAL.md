@@ -1283,6 +1283,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). The
   report goes out in the background, so your next prompt does not wait; an "ok" is one dim line, anything else a
   panel. `mode=manual` still asks before each report
+- A new planner is `agent-N` with the lowest number no open one has; `name=critic` gives it that id instead, for
+  `/say`, `/review`, `/view` and `/agent`. A name already open is refused. A free number is used again, also one a
+  closed planner had: its `/say` then means the new one
 - `act=show` (default) only shows the advice; `act=ask` proposes it as your next prompt (Enter sends it); `act=auto`
   sends it itself, into the running turn if there is one, at most 3 times without a prompt of yours
 - `on=rounds:N` also reports every N tool rounds of a long turn; `on=turn` is the default
@@ -1299,13 +1302,14 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
-  resumed. New planners are numbered after the remembered ones.
+  resumed. A new planner may take a closed one's number.
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
   arrived; press Esc first if the planner is still waiting
-- `/review` - a form for the reviewer and what goes in: `history=all|none|N`, `include=prompts,calls,replies,checks,output`,
+- `/review` - a form for the reviewer and what goes in: `history=all|none|N`, `include=prompts,calls,replies,reasoning,checks,output` (all but `reasoning` by default),
   `files=session|all`, `note="..."`, `mode=`, `max-chars=`; the diff is always in
 - `/review agent-1|MODEL [name=value ...] [FILE ...]` - the planner gets the turns in short, the checks and the
-  diff of the files the session wrote (or FILE ...), and approves with a commit message the harness commits, or says
+  diff of the files the session wrote (or FILE ...); the newest turn's reply goes whole, its reasoning (when
+  asked for) up to 4000 characters, and approves with a commit message the harness commits, or says
   what to fix
 - a goal that names `@FILE` sends the file along, whole (not a secret or never-sent one)
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
