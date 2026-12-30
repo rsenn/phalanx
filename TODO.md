@@ -6,6 +6,9 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 `BUGS`; facts behind the health work in `doc/16_HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/10_GATEWAY-PROPOSALS.md`
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
+Handed to smaller models, one file each in `handoff/` (untracked), the numbers stay taken: N5, N6, N14, N8,
+H10, H12.2, J13.1, J13.2, J13.3, J13.4, J13.6, Y27.3, N15, N16, N17, N18, N19, N20, N21, N22, N23.
+
 ## Task IDs: what each letter has in common
 
 Every item with a tick box has an ID, `<LETTER><number>[.<sub-task>]` (rule: `CLAUDE.md`, "Task IDs in
@@ -26,13 +29,13 @@ decision or data first (partly), or a live session, model, terminal or another r
 | E | proxy, Tor and the exit address | 1 | S-M | H | real address changes, a second model for `/proxy keyless fix` | no |
 | F | exploration and rating: probing models, identity, tiers, rating weights | 3 | S-M (F8 M) | H, U | F8 weeks of `turns.jsonl`; F1 and F10/F12 a user decision or a look; probes spend quota | partly |
 | G | events, statistics and persistence (quota history, `/events`) | 1 | S | H, U | G2 waits on B3/B4; G1 and G6 need one look in a session | partly |
-| H | terminal UI: panes, popovers, keys, layout | 5 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
+| H | terminal UI: panes, popovers, keys, layout | 4 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
 | I | files, context and compaction: attaching, takeover, prompt budget, Context view | 2 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
 | J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 9 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
 | K | chat-bridge parity: what the bridge sites lack compared with real providers | 5 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
 | M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 1 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
-| N | open bugs, numbered as in `BUGS` | 10 | M | H | profiling a live session (`perf record -g -p PID`) | no |
+| N | open bugs, numbered as in `BUGS` | 7 | M | H | profiling a live session (`perf record -g -p PID`) | no |
 | R | review of recent runs: re-check something that already landed (cancel paths, triage fixes, lag) | 9 | S | U, H | a real session; R6/R7 need `perf` during a stall | no |
 | S | shell and small additions: shish gaps, the shell AST, the progress bar | 1 | S | H, U | S1 needs days of `shish-gaps.jsonl`; S2 a live shell turn | partly |
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
@@ -42,76 +45,10 @@ decision or data first (partly), or a live session, model, terminal or another r
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
-## Bug batch 2026-12-30 (entries of `BUGS`, planned)
-
-One commit per bug, in this order (small and self-contained first). Each bug ends the same way: its test passes,
-its entry is removed from `BUGS`, a `ChangeLog` entry, `cmake` build + install + `sudo -n sv restart phalanxd`,
-commit (files by name), push to `origin` and `local`. Anchors are function names and quoted text, not line
-numbers. Another session may have edits in the tree: look at `git status` first, stage only your own hunks.
-
-### N5. rename-keeps-old-cache-key (M)
-
-Rule: after `/rename` moved the directory, nothing of the running session reads or writes the old one.
-Open file handles (`SessionLog`, `Transcript`) survive the move; stored path strings and captured `cacheKey`
-constants do not.
-
-- [ ] **N5.1** `tests/test-brief-rename.js`: after `cmdRename('/rename one')`, `runtime.cacheKey === 'one'`, and a save that
-  follows (a `saveSession` calling `saveSessionState(runtime.cacheKey, ...)`) does not recreate the old directory.
-- [ ] **N5.2** `lib/commands/session.js`, `cmdRename`: set `runtime.cacheKey` to the new key right after `rename()` gives 0,
-  before the `brief.json` move and `saveSession`; `markRunning` the new key (see `lib/boot/session.js`).
-- [ ] **N5.3** Boot captures: in `lib/boot/resume.js` (`rememberModel`, `usageSession`), `lib/boot/client.js` (`logUsage`)
-  and `lib/boot/repl.js` read `runtime.cacheKey` at call time instead of the destructured `cacheKey`.
-  Add any new read to `tests/test-boot-late-values.js` if its table asks for it.
-- [ ] **N5.4** Stored paths: list them (`grep -rn "sessionFile(\|sessionDir(" lib repl.js`) and move each that outlives the
-  call: `agent.store` (`lib/session/session-store.js`, private `#path`: add a setter), the `diffs` directory of
-  `agent.resetFiles`, the REPL history file, `suggestFile`, `.path` of the log and the journal. One function in
-  `lib/commands/session.js` or `lib/boot/resume.js` does all of them; a test case per holder.
-- [ ] **N5.5** `lib/session/session-cache.js`, the other rename (`cannot move`): find who calls it and check it can never
-  move the running session's own directory; if it can, route it through the same function.
-- [ ] **N5.6** Live check: `/rename other`, then `/brief`: the form is kept and the old directory stays gone.
-
-### N6. shared-cache-lost-updates (M)
-
-Rule: a write merges into what is on disk; an instance only overrides the models it has changed itself.
-
-- [ ] **N6.1** `tests/test-persist.js`: `loadCooldowns`, then another writer adds a learned model and a shadow block with
-  `updateProvider`, then `recordCooldownEvent` on a third model and `saveCooldowns`: all entries are in the file
-  (fails now). Also: the other writer's newer value of a model we only loaded stays.
-- [ ] **N6.2** `lib/gateway/availability.js`: keep a set of the model keys changed here (filled in `recordCooldownEvent`);
-  `saveCooldowns` reads `readProvider(...).cooldowns`, lays only those keys over `learned`, and per model keeps the
-  shadow block with the later `until` (expired ones dropped). Nothing removes a block early today, so none comes back.
-- [ ] **N6.3** `lib/session/provider-files.js`, `updateProvider`: temporary file `${path}.${getpid()}.tmp`, so two
-  processes never write one file. No lock: the read-to-rename window that stays is accepted, say so in the header.
-- [ ] **N6.4** Look, do not fix: other keys of the provider files and other shared cache files rewritten from memory;
-  each one found becomes its own `BUGS` entry.
-
-### N14. planner-patch-masked-text (M, asked by the `shish` session 2026-12-30)
-
-The planner sees masked text (`<[email]>`, `[redacted]`), `runPatch` compares it with the real file and finds
-nothing. Masking stays: the fix is local, nothing hidden is sent.
-
-Rules: an exact match is tried first. Else lines are compared as `outbound.clean(line)`, and there has to be one
-such place. Unchanged lines keep the file's real text. In an added line `[email]` becomes the file's address only
-if the file has exactly one; an added `[redacted]` is refused, as are both in a new file (`WRITE_FILE`).
-
-- [ ] **N14.1** `tests/test-planner-session.js`: a patch whose context and added lines hold `<[email]>`, on a
-  ChangeLog with two headers, is applied with the real address; two different addresses: refused; added
-  `[redacted]`: refused; a file that holds the literal `[email]` is patched as is (the first test fails now).
-- [ ] **N14.2** `lib/planner/outbound.js`: `matchMasked(text, old, to)`, next to `clean`, pure, returning
-  `{ text }` or `{ error }` by the rules above. A multi-line private key is not matched line by line: it fails.
-- [ ] **N14.3** `lib/planner/session.js`, `runPatch`: use it where it says `"old" has to occur exactly once`, and
-  check new-file content for the two placeholders.
-- [ ] **N14.4** the same place, messages: `"old" is not in the file` or `occurs N times, add context`; with a
-  placeholder in `old`, add that the text was masked before it was sent. Every message goes through `clean`.
-- [ ] **N14.5** task anchors have the same fault: `checkAnchor` as called in `session.js` (`anchors.map`) compares
-  with the real line. Match the cleaned line there too; a test with an anchor on an e-mail line.
-- [ ] **N14.6** `lib/planner/protocol.js`, `primingText`: the priming says `must not: ... commit`, not that a check
-  holding it is rejected (`check: commit is not permitted`). Say: a check must not hold `git commit`, `git push`
-  or an install unless permitted. A test in `tests/test-planner-session.js`.
-- [ ] **N14.7** a goal that asks for a commit without `may=commit`: one warning to the user at the start
-  (`lib/planner/run.js`, where `permissions` is built), so the run does not end on it.
-
 ## Open right now
+
+- [ ] **N5** (rest) after `handoff/N5.md`: live check, `/rename other`, then `/brief`: the form is kept and the old
+  directory stays gone.
 
 ### Image generation and editing (Y23-Y29, from the review of 2026-12-30)
 
@@ -130,7 +67,6 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
 - [ ] **Y27** (H, S-M each) TUI
   - [ ] **Y27.1** pick the model from a list with edit/mask; complete ids after `--model` and `/model image`
   - [ ] **Y27.2** edit an attached or pasted picture (today it is only a reference)
-  - [ ] **Y27.3** `-e last` survives a restart
   - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can
 - [ ] **Y28** (H, S-M each) both
   - [ ] **Y28.1** size/aspect and variant count (the gateway takes `size`, `n` up to 4)
@@ -159,9 +95,6 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
   - [ ] **H9.2** compact tool-call lines are clickable too (today only their result line)
 - [ ] **Y15** selectors as one concept (`lib/selector.js`, `lib/selector/`): design in `doc/25_SELECTORS.md`, **waiting for
   approval**, nothing to be built before it.
-- [ ] **H10** model selector follow-up: tab completion does not offer `+cap -cap` words or provider lists.
-- [ ] **N8** tests failing on a clean HEAD (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
-  `test-planner-remember` and `test-theme-sample` (NET_RAW_IN, NET_RAW_OUT missing).
 
 - [ ] **K5** shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.
@@ -416,7 +349,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **H12** TUI performance (H, S each; numbers and method in `doc/21_TUI-PERF.md`, 2026-12-27; the user picks
   which of the rest to fix):
   - [ ] **H12.1** lws share with the pane open (`lwsjs_log_user_line`, `cclosure_call`)
-  - [ ] **H12.2** `gradientRule` once per width
   - [ ] **H12.3** `scrollBy`: do not filter the whole history per event
   - [ ] **H12.4** resize: cap panel text before rendering; why two redraws per resize
   - [ ] **H12.5** pane: redraw per scrolled line (1 MB for a 10 kB reply)
@@ -452,21 +384,13 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   `lib/gateway/state.js` by owner; the import cycles with `lib/tui/session-ui.js`.
 - [ ] **J13** split the 3 biggest files (plan of 2026-12-28, nothing moved yet). Targets: tool-requests.js ~250 lines
   (now 1159), tui.js ~450 (1360), chat-repl.js ~650 (1908). One commit per step, its tests green before the next.
-  - [ ] **J13.1** tools: fix `extract-js-crashes-on-constructor` (`BUGS`). `move-function.js` does not re-export: after each
-    move repoint the importers, tests included (`grep -rn "tool-requests.js" lib tests`); no facade `export from`.
   - `lib/agent/tool-requests.js` (move-function, `--dry` first, then `--move`, reviewed picks into
     `tools/dest-map.json`; the destinations extract-js proposes for it are mostly wrong, give them by hand):
-    - [ ] **J13.2** `tool-schemas.js`: READ_FILE_BOUNDED, TOOLS, DONE_TOOL, withDoneTool, unboundedTools (~300)
-    - [ ] **J13.3** `file-edit.js`: writablePath, journal, writeCount, writeFile, nearLines, snippet, anchorLines, insertAbove,
-      nearDuplicates, editFile, editFileMany (~260); writeCount stays with writeFile (live binding, tool-loop.js)
-    - [ ] **J13.4** `tool-read.js`: listFiles, isListable, resolveBase, normalizePath, readRanges + liveRead, covered,
-      nearEntries, inSubdirs, looksLikeTranscript, readFile (~220)
     - [ ] **J13.5** clipMiddle, clipLines, capLines, TIMEOUT_HINT to `command-output.js`; then cut the run_command and grep
       branches out of runTool (191 lines) with `extract-js --list-branches` / `--split-branch`, or by hand
   - `lib/tui/tui.js` (class methods: the tools do not move them). Each block becomes a class that owns its
     #fields and gets the Tui as host (`live()`, `write()`); Tui keeps one-line delegates and getters, so callers
     and tests stay. No prototype mixins: they cannot reach `#` fields.
-    - [ ] **J13.6** `ansi.js`: CSI constants, goto, expandTabs, clip (move-function)
     - [ ] **J13.7** `tui-pane.js`: paneWidthFor .. #paintOverlay (lines 232-481, ~250)
     - [ ] **J13.8** `transcript.js`: history arrays, write (155 lines), panels, shown lines, scrollBy, #drawHistory
       (~420; if over 500, panels go to `panels.js`)

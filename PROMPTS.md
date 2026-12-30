@@ -3297,3 +3297,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 09:47 - roman
 
 > the new sextant spinner should have a bit more variation... also 2 and more sextant chars could be shown at the same time and it should look like a snake in the game snake ... :-)
+
+## 2026-12-30 10:00 - roman
+
+> all tasks from TODO.md and BUGS that could be done by a weaker model like qwen3.8-27b or another <30b model you  make a handoff for in handoff/<task-id>.md  remove it from TODO.md already

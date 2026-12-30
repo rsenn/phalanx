@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: the tasks a smaller model can do are handed off, one file
+	each in handoff/, and listed by number only; bugs without a number got
+	N15 to N23.
+
 	* lib/tui/spinner-anim.js (snakeRun): the snake spinner plays the game
 	on five cells instead of circling three, and is the default.
 	* tests/test-sextant.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: cover
