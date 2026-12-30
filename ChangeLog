@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (gradientRule): cache the rule by cols and label, empty
+	the cache when the theme changes.
+	* tests/test-look-gradient.js: New.
+
 	* lib/agent/bounded-prompt.js (renderBoundedPrompt): when the worker's
 	tools lack run_command, say the harness runs the gate after the report.
 	* tests/test-bounded-task.js: say the harness runs a gate when the tools lack run_command.
