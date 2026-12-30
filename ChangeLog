@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/theme-sample.js (sampleLines): add NET_RAW_IN and NET_RAW_OUT
+	so the sample shows every palette entry.
+
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/tui/session-ui.js (runningAgentLines, subAgentLines),
