@@ -47,6 +47,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [✓] **H17** every command that needs nothing from the main model runs at once, also
+  while a request runs (`lib/tui/instant-commands.js`); a test makes each command of `/help` say which
+  it is.
+- [ ] **J17** get the open tasks of `handoff/status.md` done by any route (`/agent`, `spawn_agent`, a
+  main model: deepseek, glm, qwen, nemotron, gpt), and note which routes work. Running now:
+  `handoff/RUN2.md` in session `phalanx`, agnes planning, `deepseek-v4-flash` sub-agents. Other models
+  go into their own sessions and git worktrees, so nothing collides. N5 is not in that run.
 - [✓] **Y30** every command works for a `phalanx-ctl` sender: `/export FILE`, then each command
   run over the control socket; what needs the terminal answers as an `ask` or says why not.
 - [ ] **Y31** (in progress) `to=<agent-name>` on the generating commands (`/brief`, `/report`, `/handoff` and

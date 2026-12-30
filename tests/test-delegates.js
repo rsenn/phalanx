@@ -3,6 +3,7 @@ import { Delegates, DELEGATE_NOTES, discoverGateway } from '../lib/agent/delegat
 import { peerAnswer } from '../lib/agent/peer.js';
 import { getenv } from 'std';
 import { remove } from 'quickjs:os';
+import { toolsForSubAgent } from '../lib/agent/delegate-tools.js';
 
 
 const check = (what, ok) => {
@@ -47,6 +48,11 @@ const gateway = { dashboard: false, models: async () => [{ id: 'auto', execution
 check('discovery skips auto, exhausted and excluded', (await discoverGateway(gateway, null, { exclude: ['p'] })).join() === 'x');
 
 check('a peer answer loses spinner, echo, mark and timing lines', peerAnswer('[remote]> x\nsifting the ooze...   \n≋≈☼ PONG\n\n\nPlundered in 3.2s - auto -> kilo/x (A), 3.2s\n') === 'PONG');
+
+/* a sub-agent that may write can, also without a kind of its own */
+check('kind other writes', ['edit_file', 'run_command'].every(n => toolsForSubAgent('other', false).includes(n)));
+check('other read-only does not', !toolsForSubAgent('other', true).includes('edit_file'));
+check('summary stays read-only', !toolsForSubAgent('summary', false).includes('edit_file'));
 
 remove(path);
 console.log('test-delegates ok');

@@ -1450,18 +1450,14 @@ A slash command touches up to six places:
 4. **`INSTANT`** regex list in `lib/tui/instant-commands.js`: commands that may run
    while a request is running (read-only views, flags). `GATEWAY_VIEW` routes
    `/gateway ...` to `reportLine` → `gatewayView` → `backgroundReport` (non-blocking).
-   **Rule (decided 2026-12-04): a command is instant when it does not send anything to the model, does not change
-   the conversation (messages, undo stack, summary) and does not end the process;** it then must not wait for the
-   running request or for a stalled connection (what it needs from the network is asked asynchronously). Instant
-   because of that: `/theme` (the full-screen editor holds the streamed output and replays it on close),
-   `/sessions`, `/env`, `/model skip|unskip|health|list`. Every form of `/config` is instant
-   (decided 2026-12-28). `/say` and `/agent say` are never queued either, though they send to a model
-   (decided 2026-12-28): to a planner that waits for a reply the text replaces the awaited message; during its
-   worker or check it goes on top of the next one. Starting another agent is never queued (decided 2026-12-29):
-   `/agent MODEL ...` and `/planner MODEL GOAL` run beside the running turn; the bare `/agent` (its form) still waits.
-   An id is reserved while its planner opens, so two opens in flight do not take the same one. Still queued: `/clear /reset /undo /compact /handoff
-   /brief NAME /each /js /skill NAME /restart /exit` (they change the conversation or the process), `/model explore`
-   and `/model sweep` (they load the gateway with probes while a request runs).
+   **Rule (decided 2026-12-30): a command waits only when it needs the main model, changes the conversation
+   (messages, undo stack, summary) or ends the process.** Everything else runs at once, settings included
+   (`/delegate`, `/mode`, `/think`, `/limits`, `/route`); what it needs from the network is asked asynchronously.
+   Waiting: `/clear /reset /undo /compact /handoff /brief [NAME] /each /goal TEXT /task run|check /system TEXT
+   /skill NAME|off /restart /provider NAME /tools probe /proxy keyless fix /tandem run /triage handoff
+   /report by=`, and the bare forms `/agent /review /image` (a form takes the keyboard). `/say` and `/agent MODEL`
+   send to another model, so they run at once too. `tests/test-instant-commands.js` fails for a command of
+   `/help` that is in neither list. An id of an agent is reserved while its planner opens.
 5. **`completeArgs(cmd, args, word)`** (Tab completion), plus the `case '/x':` list.
 6. **`doc/22_MANUAL.md` and `TODO.md`** (project rule: update the subproject `TODO.md`
    whenever work changes the state of what it describes).

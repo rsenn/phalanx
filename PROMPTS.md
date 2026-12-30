@@ -3413,3 +3413,23 @@ Relayed by the chat-bridge session:
 > [Image #14] make /export and all other commands work over remote
 
 > many generating commands like /brief, /report, /handoff and more which make sense will have a to=<agent-name> argument... when the command is done it will send its output to that agent
+
+## 2026-12-30 12:00 - roman
+
+> do a triage of the last 24hr and try to find all problems or tunings that can be made and just do them   ... then go on an drive phalanx in the phalanx-ctl -s phalanx session.. it has to work off the tasks in handoff/
+
+## 2026-12-30 12:20 - roman
+
+> [Image #23] this is not the right model for an executing subagent
+
+## 2026-12-30 12:28 - roman
+
+> send the harness the right /delegate configuration
+
+## 2026-12-30 12:32 - roman
+
+> find out how the harness can get the tasks in handoff/status.md  done.. i don't care how, all methods should work /agent, /delegate (spawn_agent by the model) or with the main-model itself (try deepseek*, glm*, qwen*, nemotron*, *gpt*)
+
+## 2026-12-30 12:36 - roman
+
+> [Image #26] /delegate models (any maybe also other sub-commands and commands) shouldn't have to wait on the main model..... make all commands which need nothing from the main-model apply immediately
