@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (Y23.3): The FLUX.2 edit waits for the daily allowance.
+
 	* doc/10_GATEWAY-PROPOSALS.md (4.5): Note the proxy bypass for
 	Cloudflare that works around it.
 

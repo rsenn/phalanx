@@ -85,6 +85,8 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
     (one `Image generation timed out`, one no answer within 900s). The mask question is still open.
     A FLUX.2 klein edit failed inside the gateway (`doc/10_GATEWAY-PROPOSALS.md` 4.5): the edit path waits for that
     fix or for aihorde.
+    With Cloudflare bypassing the proxy a FLUX.2 picture was made; the edit then hit the daily neuron allowance
+    (429). Send it again on a later day.
 - [x] **Y24** (H, M) web: see results and send references (2026-12-30, `doc/28_IMAGES.md`).
 - [x] **Y25** (H, M) web: Edit, Reference, Retry on a result, and the mask painter.
 - [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Not tried
