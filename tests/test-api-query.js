@@ -1,5 +1,6 @@
 /* test-api-query.js: /gateway api builds the provider's own completion and model list calls. */
-import { apiText } from '../lib/gateway/api-query.js';
+import { apiText, findTarget, providerApi } from '../lib/gateway/api-query.js';
+import { directPlan, ownTarget } from '../lib/commands/model-api.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-api-query: ${what}`);
@@ -41,5 +42,19 @@ check('current model, keyless', free.includes('kilo/free-one') && free.includes(
 check('no url', run(['cloudflare/@cf/x']).startsWith('error:'));
 check('unknown', run(['nosuch-model']).startsWith('error:'));
 check('no model', run([]).startsWith('error: usage'));
+
+/* /model api: the session's own provider */
+const own = (opts, client) => providerApi(ownTarget(opts, client, 'm1'));
+check('openai family', own({ provider: 'openai', label: 'cerebras', apiKeyEnv: 'CEREBRAS_API_KEY' }, { baseUrl: 'https://api.cerebras.ai/v1' }).includes('Bearer $CEREBRAS_API_KEY'));
+const ollama = own({ provider: 'ollama' }, { host: 'localhost', port: 11434 });
+check('ollama', ollama.includes('http://localhost:11434/api/chat') && ollama.includes('/api/tags') && !ollama.includes('Authorization'));
+check('gemini', own({ provider: 'gemini' }, {}).includes('x-goog-api-key: $GEMINI_API_KEY'));
+
+/* /model direct */
+const plan = arg => directPlan(findTarget(arg, data, idOf).first);
+const g = plan('groq/qwen/q-32b');
+check('direct groq', g.provider === 'openai:groq' && g.keyName === 'GROQ_API_KEY' && g.urlName === 'GROQ_API_URL' && g.model === 'qwen/q-32b');
+check('direct google is gemini', plan('google/gemini-x').provider === 'gemini');
+check('key id is kept', findTarget('groq/qwen/q-32b', data, idOf).first.keyId === 1);
 
 console.log('test-api-query: ok');

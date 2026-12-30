@@ -3255,3 +3255,7 @@ Relayed by the chat-bridge session:
 > could phalanx for image generation steered by claude code through phalanx-ctl already? identify the gaps for that
 
 > do 1,2,4,3,7,5
+
+## 2026-12-30 08:32 - roman
+
+> try to find out if we can determine gemini's image quota... in chat-bridge try to making it learn about when gemini resets

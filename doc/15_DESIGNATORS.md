@@ -64,6 +64,22 @@ and the model list call.
 - Several providers: the first with an enabled key in full, the rest one line
   each.
 
+## `/model api` and `/model direct`
+
+`/model api [MODEL] [curl|fetch]` is `/gateway api` for the session's own
+provider: openai family, gemini, ollama, bridge. On freellm it is
+`/gateway api`.
+
+`/model direct [PROVIDER/MODEL]` (default: the model in use) restarts the
+session on the provider itself, keeping the conversation:
+
+- google runs as `--provider gemini`, the others as `--provider
+  openai:PLATFORM` with `PLATFORM_API_URL` from the gateway.
+- The key is the variable if set, else the gateway's `POST
+  /api/keys/:id/reveal` with `FREELLMAPI_PASSWORD`. It is never shown or
+  logged; it goes to the session's `env.json` (0600) like any provider key.
+- `/provider freellm` goes back.
+
 ## `/model PROVIDER/MODEL` (step 3, done)
 
 The provider is checked against the gateway's rows (`MODEL is not served by PROVIDER` otherwise) and then dropped: the

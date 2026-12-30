@@ -1,5 +1,18 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model-api.js (modelApi, modelDirect): New. /model api
+	for the session's provider; /model direct restarts a gateway model on
+	its provider, the key from the variable or revealed by the gateway.
+	* lib/gateway/api-query.js (providerApi, findTarget): split off from
+	apiText; an ollama dialect.
+	* lib/clients/openai-client.js (fetchJSON): extra headers, and secret
+	keeps a request out of the logs.
+	* lib/session/restart.js (prepareRestart): a model given with a new
+	provider.
+	* lib/commands/model.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/tui/complete-args.js: offer them.
+	* tests/test-api-query.js, doc/15_DESIGNATORS.md: cover it.
+
 	* lib/gateway/api-query.js (apiText, envName): New. A provider's own
 	API for a model: URL, headers, completion query as curl or fetch, and
 	the model list call; the key stays a variable.

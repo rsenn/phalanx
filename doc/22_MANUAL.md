@@ -371,6 +371,8 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/gateway forecast` | Request quotas the providers reported, low balance, reset time |
 | `/gateway quota [FILTER]` | Per-model quota windows (requests/min, requests/day, tokens/min used vs limit) and monthly token budget, the models used today first (needs a dashboard session, see below) |
 | `/gateway api [MODEL] [curl\|fetch]` | The provider's own API for a model (default: the one in use): URL, headers, a completion query and the model list call, with the key as `$PROVIDER_API_KEY` (needs a dashboard session) |
+| `/model api [MODEL] [curl\|fetch]` | The same for the session's own provider (openai family, gemini, ollama, bridge); on freellm it is `/gateway api` |
+| `/model direct [PROVIDER/MODEL]` | Restarts on the provider itself, conversation kept (default: the model in use). The key is `PLATFORM_API_KEY`, else revealed by the gateway with `FREELLMAPI_PASSWORD`; `/provider freellm` goes back |
 | `/gateway models [FILTER]` | Models a request can use right now, with context window |
 | `/gateway media [image\|video\|tts\|stt] [FILTER] [all]` | Models that make images, video or speech, or transcribe it (not chat models); usable ones, `all` adds the rest. |
 | `/status` | Also the last route and the session's token totals |
