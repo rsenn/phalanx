@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/clients/cache-watch.js (createCacheWatch): New.  A "cache" event
+	says when a request cannot use the provider's prompt cache, is sent
+	again, or comes back mostly uncached.
+	* lib/clients/openai-client.js (chat, chatStream), lib/boot/client.js,
+	lib/events.js: feed and show it.
+	* lib/agent/context-trim.js (elideToBudget), lib/agent/turn.js: nothing
+	is cut while the history fits, so that a new prompt keeps the cache.
+	* lib/agent/tool-loop.js, lib/agent/loop-control.js (createReadStreak):
+	withdrawn reads are refused when called; the tool list stays as it is.
+	* tests/test-cache-watch.js: New.  tests/test-boot-late-values.js: own
+	cache directory.
+
 	* lib/planner/primed.js (chatPrimed, primedIn): New.  Read from the
 	chat's history whether it holds the planner's rules.
 	* lib/planner/run.js (openPlanner), lib/planner/session.js

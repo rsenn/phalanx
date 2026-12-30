@@ -455,11 +455,18 @@ One file, in this order (use the names to navigate):
 
 ## 7. The life of a prompt
 
+**Prompt cache (decided 2026-12-30).** What was sent once is sent again unchanged, so the provider's cache holds: no
+rewriting of earlier messages, and the tool list stays the same in every round (a withdrawn read tool is refused when
+called; the closing round says `tool_choice: none` with the tools listed, except on a local Ollama, which ignores it).
+When a request cannot be a continuation (history changed, tools changed, model changed, sent again after an error) or
+comes back mostly uncached, a `cache` event says so in the TUI and the web (`lib/clients/cache-watch.js`, main client).
+
 **Context trimming (decided 2026-12-09, `lib/agent/context-trim.js`).** The cost of a task is the history re-sent every
 round, so tool results are cut to a stub (`(output elided to save context: N chars - run the tool again if needed)`):
-(1) `elideOldTurns` at each new prompt: results of every turn before the last completed one (the last stays for a
-`continue`); (2) `elideToBudget` before each request: over min(window, 24k tokens) the oldest results go down to 70%
-of the budget, the newest 4 stay (70%: each cut changes the prefix a provider caches, so cut rarely and much).
+(1) nothing is cut while the history fits, not at a new prompt either (decided 2026-12-30: each cut makes the provider
+read everything after it again, uncached); (2) `elideToBudget` before each request: over min(window, budget) the results
+of turns before the last completed one go first (`elideOldTurns`), then the oldest results down to 70% of the budget,
+the newest 4 stay (cut rarely and much).
 The fixed load (system prompt, user messages with their attached files and `/skill`, `load_skill` results) is never
 cut and does not count against the 24k (decided 2026-12-28): counted, a 24 KB task file alone left no room and
 models re-read until the repeat guard stopped them. It does count against the window.

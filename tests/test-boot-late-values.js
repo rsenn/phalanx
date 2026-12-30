@@ -1,5 +1,6 @@
 /* test-boot-late-values.js: a boot phase may not copy out of runtime what a later phase makes; its
  * closures would keep undefined for the whole session, without an error. */
+import './own-cache.js';
 import { loadFile, exit } from 'std';
 import { runtime } from '../lib/session/runtime.js';
 import { bootClient } from '../lib/boot/client.js';
