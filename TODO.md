@@ -6,9 +6,8 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 `BUGS`; facts behind the health work in `doc/16_HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/10_GATEWAY-PROPOSALS.md`
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
-Handed to smaller models, one file each in `handoff/` (untracked), the numbers stay taken: N5, N6, N14, N8,
-H10, H12.2, J13.1, J13.2, J13.3, J13.4, J13.6, Y27.3, N15, N16, N17, N18, N19, N20, N21, N22, N23.
-Second batch: N24-N29, H9.2, H12.3, H12.4, Y28.3, J13.5, J13.10, J13.11, J13.12.
+Handed to smaller models, one file each in `handoff/` (untracked), still open there: N5, N18, J13.2, J13.3,
+J13.4, J13.5, H9.2, H12.3, H12.4, Y28.3.
 
 ## Task IDs: what each letter has in common
 
@@ -399,9 +398,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
       (~420; if over 500, panels go to `panels.js`)
     - [ ] **J13.9** `tui-status.js`: rule, progress, activity, status line, input area (896-1256, ~200)
   - `lib/tui/chat-repl.js` (same pattern; overrides of REPL methods stay as delegates). Easiest first:
-    - [ ] **J13.10** queue (369-450, pendingText) into `prompt-queue.js`
-    - [ ] **J13.11** shells (1387-1425) into `shells-pane.js`, forms dock (1279-1375) into `form-view.js`
-    - [ ] **J13.12** menu and event debug (463-555) into `menu.js`, `event-debug.js`
     - [ ] **J13.13** openPager, openSessionBrowser, openThemeEditor into `pager-host.js`
     - [ ] **J13.14** linePrompt, confirm, ask, askSecret, choose, #drawDialog into `prompt-dialogs.js`
     - [ ] **J13.15** completion, ghost, #comp* into `completion.js`

@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: the finished handoff tasks and J13.10 to J13.12 are gone.
+
 	* web/app.js, web/image-ui.js (New), web/image-lines.js (New),
 	web/console.html, web/style.css: Pictures show up in the web app, with
 	edit, mask, retry and a gallery.  Pictures can be attached whatever

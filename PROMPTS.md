@@ -3547,3 +3547,7 @@ Relayed by the chat-bridge session:
 > "a brief sent to a planner is treated as its goal, as we saw with ChatGPT"
 >
 > a brief is not a goal. Fix that too
+
+## 2026-12-30 18:53 - Roman Senn
+
+> update handoff/ and clean it (remove done tasks anf their prompts)
