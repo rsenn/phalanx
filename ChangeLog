@@ -2,6 +2,17 @@
 
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/goal.js (cmdGoal): New. /goal TEXT prompts turn after
+	turn until a reply ends with GOAL MET; stops on Esc, a failed turn, a
+	repeated reply or 100 turns.
+	* lib/commands/index.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js: register it.
+	* tests/test-goal.js: New.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md:
+	describe it, close J16.
+
+2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/delegate-tools.js (subAgentClientPlan, bridgeSubClient,
 	providerPrefix), lib/agent/provider-prefix.js: New. A sub-agent,
 	supervisor or architect model may name another provider in front

@@ -2,6 +2,7 @@
 Task -> files:
 - slash commands: commands/index.js, commands/*.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
+- /goal, turns until the goal is met: commands/goal.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js

@@ -47,8 +47,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **J16** `/goal TEXT`: the session keeps working until the goal is met, e.g.
-  `/goal every task in handoff/ is done, all ticked in handoff/status.md`.
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
 
