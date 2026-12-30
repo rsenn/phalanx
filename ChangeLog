@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/shells-pane.js (ShellsDock): New. The open panel and its
+	timer, out of lib/tui/chat-repl.js (ChatREPL); behaviour unchanged.
+	tests/test-shells-pane.js.
+
 	* lib/tui/prompt-queue.js (PromptQueue): New. The queue of
 	lib/tui/chat-repl.js (ChatREPL), which keeps one-line delegates;
 	behaviour unchanged. tests/test-prompt-queue.js.

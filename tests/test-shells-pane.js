@@ -4,7 +4,7 @@ import { open, getenv } from 'std';
 import { stripAnsi } from 'terminal';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
-import { ShellsPanel } from '../lib/tui/shells-pane.js';
+import { ShellsDock, ShellsPanel } from '../lib/tui/shells-pane.js';
 import { exitQuestion, EXIT_OPTIONS } from '../lib/tui/exit-shells.js';
 import { BackgroundShells } from '../lib/agent/background-shells.js';
 import { WAKE_LINE, wakeOnShellExit } from '../lib/agent/shell-turn.js';
@@ -24,6 +24,22 @@ const a = shells.start('echo first-output; sleep 30', { cwd: '/tmp' });
 const b = shells.start('sleep 31', { cwd: '/tmp' });
 const fg = shells.beginFg('make -j8 all', '/tmp');
 await until('output in the tail', () => shells.get(a).tailBuffer.includes('first-output'));
+
+/* the dock: open draws and reports, a second open is refused, Esc closes */
+const seen = [];
+const dock = new ShellsDock({
+  tui: () => ({ cols: 80, rows: 30, drawInput: () => seen.push('draw'), showCursor: () => seen.push('cursor') }),
+  on: () => true,
+  shells: () => shells,
+  stop: () => {},
+  shown: v => seen.push(`shown ${v}`),
+  render: () => seen.push('render'),
+});
+check('dock opens', dock.open() && dock.isOpen && seen.join() === 'shown true,draw');
+check('dock is opened once', !dock.open());
+seen.length = 0;
+dock.key('\x1b');
+check('Esc closes the dock', !dock.isOpen && seen.join() === 'shown false,cursor,render');
 
 /* the list */
 const pane = new ShellsPanel({ shells, onStop: id => shells.stop(id) });

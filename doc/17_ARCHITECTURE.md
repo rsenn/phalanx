@@ -311,7 +311,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/agent/shell-events.js` | `formatShellEvents` (the user message), `deliverShellEvents`, `formatWait`, `shellsStatus`. |
 | `lib/agent/shell-turn.js` | `runShellExitTurn` (the turn an exit starts), `wakeOnShellExit` (the idle wake-up), `WAKE_LINE`. |
 | `lib/commands/bg.js` | `/bg list|logs|stop|wait|prune` and the internal `/bg --notify`. |
-| `lib/tui/shells-pane.js` | `ShellsPanel`: the bottom panel (list, details with a source-mode ScrollView). |
+| `lib/tui/shells-pane.js` | `ShellsDock` (the panel in the input rows of `ChatREPL`, host as callbacks); `ShellsPanel`: the bottom panel (list, details with a source-mode ScrollView). |
 | `lib/tui/exit-shells.js` | `exitQuestion`, `EXIT_OPTIONS`: the 3-way question when the session ends with jobs running. |
 | `lib/tui/ip-pane.js` | `ipGroups`, `ipChangeParts`, `ipChangePanel`: the old/new exit address pane with the models that could work again (§14). |
 | `lib/ansi.js` | `piped` (stdout is not a tty), `red`, `yellow`, ... |
