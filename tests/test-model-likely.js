@@ -2,6 +2,7 @@
 import { exit } from 'std';
 import { likelyCommand } from '../lib/commands/model-key.js';
 import { runtime } from '../lib/session/runtime.js';
+import { modelName } from '../lib/gateway/state.js';
 
 let failed = 0;
 const check = (name, ok) => {
@@ -12,6 +13,7 @@ const check = (name, ok) => {
 
 const said = [],
   log = console.log;
+let raw = '';
 
 async function run(arg) {
   said.length = 0;
@@ -21,7 +23,8 @@ async function run(arg) {
   } finally {
     console.log = log;
   }
-  return said.join('\n').replace(/\x1b\[[\d;]*m/g, '');
+  raw = said.join('\n');
+  return raw.replace(/\x1b\[[\d;]*m/g, '');
 }
 
 check('a bad N', (await run('likely x')).includes('usage: /model likely [N]'));
@@ -40,6 +43,7 @@ runtime.deepFor = () => () => 0;
 
 const two = await run('likely 2');
 check(`N rows: ${two}`, two.includes('likely routes · 2 best rated') && ids.filter(id => two.includes(id)).length === 2);
+check('names in their strength colour (in a terminal)', raw && raw.includes(modelName('alpha')));
 check('8 without N', (await run('likely')).includes('likely routes · 3 best rated'));
 
 console.log(failed ? `${failed} failed` : 'ok');
