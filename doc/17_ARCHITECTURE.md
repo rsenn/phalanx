@@ -1052,6 +1052,8 @@ Joins `/v1/models`, `/api/models`, the rate-limit and token-usage tables, the
 penalty inspector and `/api/keys` into `av.byModel: Map<id, entry>` with
 `{blocked, permanent, until, approx, kinds[], blocks[], platforms[], status,
 intelligence}`. `kinds`: `rpm tpm rpd month cap cooldown ip credit tier scope key exhausted`.
+`intelligence` is the best score of the same weights under any spelling
+(`vendor/` and `:free` ignored): the gateway scores one provider's copy lower.
 The gateway reports exhausted-ness, not recovery times: `until` is computed
 (minute window ≤ 60 s, key cooldown expiry, next UTC month, daily window ≤ 24 h
 marked `approx`). `IP_ERROR` (regex over the last upstream errors) relabels a

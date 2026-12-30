@@ -86,6 +86,22 @@ check('bridge: a ready site is free, a login site is not blocked but not ready',
 check('bridge: the site is its own provider', b('qwen').platforms.join() === 'qwen');
 check('bridge: the learned budget shows as the day window', bv.rate.get('qwen').rpd.limit === 30 && bv.budget.get('qwen').used === 12000);
 
+/* the same weights under another spelling lend their better score */
+{
+  const spelled = {
+    origin: 'http://fake-spelling',
+    models: async () => ['nemo-9b', 'nvidia/nemo-9b', 'other'].map(id => ({ id, execution_status: 'ready' })),
+    api: async p =>
+      p === '/api/fallback/routing'
+        ? { scores: [{ modelId: 'nvidia/nemo-9b:free', displayName: 'Nemo 9B (A)', intelligence: 0.29 }, { modelId: 'nvidia/nemo-9b', displayName: 'Nemo-9 B (B)', intelligence: 0.67 }] }
+        : data[p],
+  };
+  const sv = await loadAvailability(spelled);
+  const i = id => sv.byModel.get(id).intelligence;
+  check('the bare id takes the best score of its weights', i('nemo-9b') === 0.67 && i('nvidia/nemo-9b') === 0.67);
+  check('an unscored model stays without one', i('other') === null);
+}
+
 console.log('test-availability ok');
 
 /* concurrent loads share one load; a caller that changed gateway state asks for a fresh one after it */

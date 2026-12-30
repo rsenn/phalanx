@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/availability.js (weightsOf, availabilityFrom),
+	tests/test-availability.js, doc/17_ARCHITECTURE.md: a model takes the
+	best intelligence score of its weights under any spelling.
+
+	* BUGS (intelligence-split-by-spelling): Fixed, removed.
+
 	* BUGS (intelligence-split-by-spelling): New.
 
 	* lib/tui/life.js, tests/test-life.js: New. Conway's Game of Life with

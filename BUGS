@@ -92,7 +92,3 @@
 - proxy-routing-gateway-stall-is-loud (lib/gateway/auto-proxy.js:autoProxy): one /api/keys request that runs into the 10 s metadata timeout while the gateway's event loop is stalled is shown as a red failure, though the next round just succeeds; no backoff as autoExit has.
 
     seen 2026-12-30 12:14 and 12:26, during the gateway's key health check
-
-- intelligence-split-by-spelling (lib/gateway/availability.js, availabilityFrom): the score is looked up by model id as spelled, so nemotron-3-ultra-550b-a55b, served by nagaai only, gets its 0.29 (yellow, tier 7) though nvidia/nemotron-3-ultra-550b-a55b has 0.67 from the other providers; this also lowers its rating.
-
-    /model likely, or compare the rows of /api/fallback/routing for nemotron-3-ultra
