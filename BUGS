@@ -78,10 +78,6 @@
 
     qjsm tests/test-planner-remember.js
 
-- planner-patch-masked-text (lib/planner/session.js runPatch): the planner is sent masked text, and a patch holding [email] or [redacted] never matches the real file; the message says exactly once even for no match. seen in a shish planner run on a changelog.
-
-    PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
-
 - task-file-cap-counts-session (lib/agent/tool-loop.js:258, lib/agent/loop-control.js taskFileBudget): the 200k token cap of a task-file turn is compared with the tokens of the whole session, so after a long session a prompt naming a task-*.txt file is refused before any request. seen as task-file token cap reached: 689k of 200k.
 
     after more than 200k tokens in a session: finish the task in task-N4.txt

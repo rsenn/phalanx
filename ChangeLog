@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/outbound.js (matchMasked): replace a patch's old text that
+	the planner saw masked (an e-mail) by its real line, write back the file's
+	one address for an added [email], and refuse a masked secret or a new file
+	that holds a placeholder.
+	* lib/planner/session.js (runPatch, runNext): match a patch or an anchor
+	against the cleaned line and keep the real line for the worker.
+	* lib/planner/protocol.js (primingText): a check must not hold git commit,
+	git push or an install unless permitted.
+	* lib/planner/run.js (run): warn up front when the goal asks for a commit
+	without may=commit.
+	* tests/test-planner-session.js: the masked patch and anchor cases.
+
 	* tools/apply-reply.js, lib/planner/apply-reply.js (planReply,
 	lastBlockReply): New.  Apply the WRITE_FILE: and PATCH_FILE: blocks of a
 	reply phalanx missed, from a chat URL through chat-bridge or from a file;

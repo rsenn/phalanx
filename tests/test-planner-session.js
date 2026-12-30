@@ -261,7 +261,7 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   await s.session.run('g');
   eq('patched', s.fs['greet.js'], "export const greet = () => 'hi';\n");
   has('patch report', s.sent[1], 'REPORT p1');
-  has('patch refused', s.sent[2], 'exactly once');
+  has('patch refused', s.sent[2], 'is not in the file');
   has('probe is read only', s.sent[3], 'no no yes');
   has('question', s.sent[4], 'which name?');
   has('brief sent', s.sent[5], 'BRIEF e');
@@ -510,5 +510,38 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   eq('abort chain', [hit, ref.current === outer], [['planner', 'main'], true]);
 }
 
+/* N14: a patch or anchor holds masked text the planner saw; the real address is written back, or it is refused */
+{
+  /* matchMasked, pure */
+  const one = '## 2026-01-01  Alice  <alice@home.com>\n',
+    two = '## 2026-01-01  Alice  <alice@home.com>\n## 2026-01-02  Bob  <bob@work.org>\n',
+    m = makeOutbound({ root: '/p', home: '/h', neverSend: [] });
+  eq('masked old matched', m.matchMasked(one, '## 2026-01-01  Alice  <[email]>', '## 2026-01-01  Alice  <new@home.com>').text, '## 2026-01-01  Alice  <new@home.com>\n');
+  eq('added [email] is the one address', m.matchMasked(one, '## 2026-01-01  Alice  <alice@home.com>', '## 2026-01-01  Alice  <alice@home.com>\n## 2026-01-02  Eve  <[email]>').text, '## 2026-01-01  Alice  <alice@home.com>\n## 2026-01-02  Eve  <alice@home.com>\n');
+  has('two addresses: refused', m.matchMasked(two, '## 2026-01-02  Bob  <[email]>', '## 2026-01-02  Bob  <[email]> new').error ?? '', 'which one');
+  eq('added [redacted]: refused', m.matchMasked(one, '## 2026-01-01  Alice  <alice@home.com>', 'secret [redacted]').error, 'the added text holds a masked secret');
+  eq('new file with a placeholder: refused', m.matchMasked('', '', 'x [email]\n', { newFile: true }).error, 'a new file holds a masked placeholder');
+  has('multi-line masked old: fails', m.matchMasked('one\nsecret\n', 'secret\nmore', 'x').error ?? '', 'not in the file');
+}
+{
+  /* a patch with a masked old applied to a file that holds the real address */
+  const changelog = '## 2026-01-01  Alice  <alice@home.com>\n';
+  const s = setup([json({ patch: [{ path: 'ChangeLog', old: '## 2026-01-01  Alice  <[email]>', new: '## 2026-01-01  Alice  <new@home.com>' }] }), json({ done: 'x' })], { files: { 'ChangeLog': changelog } });
+  await s.session.run('g');
+  eq('patch masked old applied', s.fs['ChangeLog'], '## 2026-01-01  Alice  <new@home.com>\n');
+}
+{
+  /* an anchor on an e-mail line matches its masked text, and the worker gets the real line */
+  const s = setup([json({ tasks: [{ goal: 'change it', files: ['greet.js'], check: 'true', anchors: ['greet.js:1 | export const greet = () => \'hello\';'] }] }), json({ done: 'x' })], { worker: edit, files: { 'greet.js': "export const greet = () => 'hello'; // <a@b.c>\n" } });
+  await s.session.run('g');
+  eq('anchor on a line: runs', s.runs.length, 1);
+}
+{
+  /* N14.6: the priming says a check must not hold a commit or push unless permitted */
+  const s = setup([json({ done: 'x' })], { permissions: {} });
+  await s.session.run('g');
+  has('priming gates a check that commits', s.sent[0], 'a check must not hold git commit');
+  has('priming gates push', s.sent[0], 'git push');
+}
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);
