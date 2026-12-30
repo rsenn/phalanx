@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
+- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Next: Y20. N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -211,22 +211,13 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
      DeepSeek and Gemini web chats and an agnes-2.5-flash worker (`HANDOFF-web-planner.md`)
      - not built: status and context panes, `/context agent-1`, watch and goal typed in the browser, resume of a web
        chat after a restart
-  - [ ] **Y18.6** real chat-bridge: contract agreed 2026-12-26 (`~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`),
-     `qjs-lws-2` is building it: watch, delete, `/v1/limits`, errors, fake page. phalanx side: send
-     `model=SITE`, never fail over on 429, store the watch cursor after handling (watch with `keepAlive:false`)
-     - browser choice (only its own Chrome profile, next free port) handed to `qjs-lws-2`; check whether
-       `lib/gateway/bridge-process.js` passes a CDP port
-  - [ ] **Y18.7** WebUI and TUI option dialogs: `/model`, `/agent`, `/config`, `/brief`, `/handoff` (proposed: `/limits`,
-     `/delegate`, `/tandem`); make the `OPTIONS` table shape of `agent-options.js` general per command
   - decided 2026-12-26: `patch`, `probe`, `ask_planner` are in; agents drive or watch only main; mixed log, status
     pane above sub-agents, context pane with turns loaded, `/context` for an agent; close never deletes a chat
   - the user has not tried it yet
   - decided: the report after a task is sent by itself in auto mode, answered `ACCEPT` or `REDO`
-  - open: rest of step 6 (lessons, resume, after a crash), a per-project never-send file list
-
-- [ ] **Y19** web planner UX walkthrough (in progress, `doc/web-planner-ux.md`): step by step, testable end to end.
-  Done: 1 open and prime, 2 goal, 3 exploration round. 4 task and permissions, 5 run and observer. Open: 6 report, close, resume. Also written: the general `/agent` command, options and dialog.
-  Also open: maximum message size per site; chat-bridge needs a chat watch and a site delete. Nothing built.
+  - open: lessons kept between runs; `/context agent-1` and an agent in the context pane; a goal typed in the web chat
+    is read only when the agent is opened again, not watched live; dialogs for `/limits`, `/delegate`, `/tandem`
+    (proposed, your decision)
 
 - [ ] **Y20** web planner helper (designed, nothing built): a planner model, kept as sub-agent `agent-N` (web chat
   through chat-bridge, ollama or freellm, or a peer session), recons and plans; the primary model executes.
@@ -444,8 +435,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
   2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
   `items?scroll=0` on qwen). Nothing built; in this order:
-  - [ ] **K10.7** `DELETE /v1/conversations/{id}/chat?confirm=SITE_CHAT_ID[&force=true]`: deletes the chat on
-    the site, ask the user first; `delete_unsupported` on qwen, chatgpt, mistral, deepai
 - [ ] **K1** (with K2-K4) (H) bridge work, only when chat-bridge resumes.
 - [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/17_ARCHITECTURE.md` true; a new slash command touches the six places of
   section 16; update this file when a task closes.

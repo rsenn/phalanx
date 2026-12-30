@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/site-chat.js (deleteSiteChat): New.
+	* lib/planner/run.js, lib/planner/command.js, lib/planner/agent-options.js:
+	/agent delete ID deletes the chat on the site after asking, then closes
+	the agent (K10.7).
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	lib/commands/form-line.js: delete.
+
 	* lib/planner/bridge-limits.js (siteLimits): New; a learned or site
 	message size sets max-chars at open, a held back site is said.
 	* lib/planner/session.js (send): a message the site cut is sent once

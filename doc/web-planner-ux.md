@@ -392,3 +392,10 @@ planner: STOP, third run of the same failing test.  "Read tests/test-watch.js:40
 
 **Test checks:** a scripted worker loops, the scripted planner says STOP; manual waits, auto sends; the worker's next
 request holds the correction; a late one is dropped.
+
+## Step 6: report, close, resume **[D]**
+
+- after a task the report goes to the planner (see "The report after a task"); `done` ends the run.
+- `/agent close` closes the agent and keeps the web chat. `/restart`, and `/say` of a closed agent, open it again in
+  the same chat, and replies it missed are acted on.
+- `/agent delete ID` also deletes the chat on the site, only after a question that defaults to no.
