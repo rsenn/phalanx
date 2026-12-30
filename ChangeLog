@@ -1,5 +1,13 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdExport, cmdPlannerHandoff),
+	lib/session/replay.js (renderToolExport), lib/planner/handoff.js
+	(plannerHandoff, projectHandoff): New.  /export tools gives the tool
+	calls with their results, as text or as openai messages, and /handoff
+	for=planner builds a planner chat's first message without a model call.
+	* lib/commands/help-text.js, doc/22_MANUAL.md,
+	doc/web-planner-design.md, tests/test-export.js: Both commands.
+
 	* lib/planner/site-chat.js (deleteSiteChat): New.
 	* lib/planner/run.js, lib/planner/command.js, lib/planner/agent-options.js:
 	/agent delete ID deletes the chat on the site after asking, then closes

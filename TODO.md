@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Next: Y20. N26 and N29 are committed (`2e2a51d`,
+- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Next: Y23-Y29, image docs. N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -219,15 +219,11 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
     is read only when the agent is opened again, not watched live; dialogs for `/limits`, `/delegate`, `/tandem`
     (proposed, your decision)
 
-- [ ] **Y20** web planner helper (designed, nothing built): a planner model, kept as sub-agent `agent-N` (web chat
-  through chat-bridge, ollama or freellm, or a peer session), recons and plans; the primary model executes.
-  `doc/web-planner-design.md`, requirements in `doc/web-planner-requirements.txt`. Includes keeping sub-agents alive
-  (`spawn_agent` drops the conversation today). Build order is in the doc; first: `/export tools` and
-  `/handoff for=planner`. Bridge work, handed to session `qjs-lws-2` on 2026-12-25 (spec: the design's "web chat is bound" and "Failures" sections), in the qjs-lws checkout (`examples/chat-bridge/`): reopen and verify a
-  recorded chat, never replay a bound one, wire `chats.js` into `serve`, pin, gemini rename, and find out why
-  `chats.json` records have no id or title (the user sees a new chat every time).
-  Also handed over: `GET /v1/chats?model=`, then `/v1/conversations` over the cached records.
-
+- [ ] **Y20** web planner helper (`doc/web-planner-design.md`, requirements `doc/web-planner-requirements.txt`).
+  Exists: `/agent` and `/planner` (kept planners, web chats bound, restored after `/restart`), `/monitor`, `/review`,
+  `/export tools`, `/handoff for=planner`. Open, by the design's build order: `/plan-take` for a pasted reply (2),
+  `spawn_agent keep: true` (4), the triggered reports and per model lessons of the loop (6), the `peer:` backend and
+  pin (7), `/gates` (8). The bridge work handed to `qjs-lws-2` (2026-12-25) is checked there, not here.
 - [ ] **R9** session-analysis M1-M5, L1, C1-C3, D1-D3, implemented 2026-12-25. Open: a live check in daily use (the nudge
   and the card with a gateway model; C3: Esc checked live on a local Ollama turn, the other sources not).
 
@@ -432,9 +428,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   turn under `--shell-ui`; the visitor only blocks `rm -r /` and `/*`.
   Skipped in the batch of 2026-12-24: the guard is `src/harness/harness_run.c` in the shish repository, and what
   else it blocks is your decision (`~`, `$HOME`, the project root, `/usr`, `/etc`?).
-- [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
-  2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
-  `items?scroll=0` on qwen). Nothing built; in this order:
 - [ ] **K1** (with K2-K4) (H) bridge work, only when chat-bridge resumes.
 - [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/17_ARCHITECTURE.md` true; a new slash command touches the six places of
   section 16; update this file when a task closes.

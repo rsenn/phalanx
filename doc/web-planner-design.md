@@ -303,24 +303,29 @@ Answer to the amendments' question: what goes to an OpenAI endpoint is **not NDJ
 results are messages with `role: "tool"` and `tool_call_id`, after the assistant message holding `tool_calls`
 (arguments as a JSON string). A streamed *reply* is SSE (`data:` lines, `[DONE]`). NDJSON is Ollama's native stream.
 
-**[P]** `/export tools [N] [as=text|openai|chat] [to=clip|FILE]`
+Built 2026-12-30: `/export tools [N] [as=text|openai] [-|clip|FILE]` (the positional destination of `/export`; `to=ID`
+already means an agent).
 
 | `as=` | Gives |
 |---|---|
 | `text` (default) | `=== run_command grep -n foo lib/a.js ===` then the output; for a web chat by hand |
 | `openai` | the `messages` array: each assistant `tool_calls` message with its results (a result alone is invalid) |
-| `chat` | what chat-bridge types: the fenced call and `[tool result]` blocks (json or xml format) |
 
-`/export` matches only the bare word today; the command table has to change. Results are taken as the model got them,
+Not built: `as=chat` (what chat-bridge types, the fenced call and `[tool result]` blocks).
+
+Without N it is every call since the last user message. Results are taken as the model got them,
 cut ones say so.
 
 ## Handoff mode [D]
 
 `/handoff` already has the model write a document for another assistant and offers clipboard or file. A planner
-handoff is different: rules first, then this project. **[P]** `/handoff for=planner [to=clip|FILE]
-[transport=manual|text|tools] [GOALS]` = base text + transport part + facts of the project (the brief of `/brief`) + goals + lessons for the
-executor + the first recon request. No model call is needed, so it also works with no model at all.
-It is a `key=value` option like `local=on`, so free text keeps its meaning.
+handoff is different: rules first, then this project. Built 2026-12-30: `/handoff for=planner [out=clip|FILE|-]
+[GOALS]` = rules + the project's short file list + goals + lessons for the worker model + the first recon request.
+No model call, so it also works with no model at all. `key=value`, so free text keeps its meaning; `out=` because
+`to=ID` means an agent.
+
+Rules: `~/.config/phalanx/planner-handoff.md` if present, else built in. No `transport=` yet: the text and tool
+transports are what `/agent` primes its own chats with; this document is for the manual one.
 
 ## Control levels [D range, P shape]
 
