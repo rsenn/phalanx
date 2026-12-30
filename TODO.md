@@ -8,6 +8,7 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 
 Handed to smaller models, one file each in `handoff/` (untracked), the numbers stay taken: N5, N6, N14, N8,
 H10, H12.2, J13.1, J13.2, J13.3, J13.4, J13.6, Y27.3, N15, N16, N17, N18, N19, N20, N21, N22, N23.
+Second batch: N24-N29, H9.2, H12.3, H12.4, Y28.3, J13.5, J13.10, J13.11, J13.12.
 
 ## Task IDs: what each letter has in common
 
@@ -142,6 +143,12 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
   - [x] **N10.1** `shells-pane-tail-stops` (83cfda5)
   - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: `tools/perf-stalls.js` runs (24 h or 20 slices, pid in `~/.cache/phalanx/perf-stalls/pid`); read its `*.txt`, then fix
   - [ ] **N10.3** `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): not reproduced over TLS/h2, no code change, waits for a real drop
+- [ ] **N24** `tests-red-on-head` (`BUGS`): make the three tests that fail on a clean checkout pass. In `handoff/N24.md`.
+- [ ] **N25** `planner-remember-test-fails` (`BUGS`): fix tests/test-planner-remember.js. In `handoff/N25.md`.
+- [ ] **N26** `doc-refs-missing-files` (`BUGS`): remove doc references to files that are not here. In `handoff/N26.md`.
+- [ ] **N27** `diff-outside-git` (`BUGS`): /diff says so outside a git repository. In `handoff/N27.md`.
+- [ ] **N28** `proxy-routing-gateway-stall-is-loud` (`BUGS`): one gateway stall is no red failure. In `handoff/N28.md`.
+- [ ] **N29** `closed-terminal-spins` (`BUGS`): a session with a closed terminal ends. In `handoff/N29.md`.
 - [ ] **N11** why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] **L9** (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the

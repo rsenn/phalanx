@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: N24-N29 for the open BUGS without an id; lists the second
+	batch handed to smaller models.
+
 	* lib/agent/tool-loop.js (runToolLoop): a spawn_agent call without "task"
 	is answered with an error instead of ending the turn with a TypeError.
 	* tests/test-loop-stop-halt.js: checks it.
