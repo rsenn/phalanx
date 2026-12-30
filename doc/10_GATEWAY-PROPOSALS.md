@@ -83,3 +83,5 @@ body fails on a proxied route: FLUX.2 images and edits, and by the same path oth
 
 Proposal: serialize first, e.g. `const r = new Response(init.body)`, then write `Buffer.from(await r.arrayBuffer())`
 with its `content-type`. In the harness: nothing; use a model with a JSON body, or no proxy for that provider.
+Workaround in use since 2026-12-30: `cloudflare` is in the gateway's proxy bypass list; a FLUX.2 klein picture
+is made that way.
