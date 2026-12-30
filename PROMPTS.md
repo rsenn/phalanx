@@ -3326,6 +3326,10 @@ Relayed by the chat-bridge session:
 
 > [Image #12] triage the session and improve phalanx harness so errors like these (the path should have been scratchpad or project root, but not only this error, also all the others you find during triage)  don't happen again
 
+## 2026-12-30 10:55 - roman
+
+> [Image #13] when mousewheel is used above a pane that shows "N more lines..." then it will be scrolled
+
 ## 2026-12-30 11:30 - roman
 
 > [Image #13] instead of "more characters" can we show the end of the JSON payload instead inf RAW mode?
@@ -3333,3 +3337,54 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 11:40 - roman
 
 > yeah well we see so much model info when its over freellm gateway, the other info drowns in it resp. isn't shown because of the "more characters" abbreviation.. somehow i'd like to filter this out
+
+## 2026-12-30 11:42 - roman
+
+> [Image #15] in a case like this (the harness has missed the WRITE_FILE: tool call...)
+> we must be able to let the harness (the TUI) read out the web-chat history throuch chat-bridge and execute the tool call again....
+> how would we best do this?
+>   -> gemini has done some proposals, i will paste you them first, but then i have further requirements..
+
+## 2026-12-30 11:44 - roman
+
+> In the screenshot, phalanx is driving Qwen Web (chat.qwen.ai/c/be5bbaa2-91fa-46cc-9a20-5be670d1e30f) via bridge:qwen for the paco-paco planner, and Qwen just emitted WRITE_FILE: src/race/terrain.js inside a fenced javascript block while the TUI transcript (/home/roman/.config/phalanx/planner/paco-paco-1798626498658.md) didn't capture or execute it.
+>
+> Treat web-chat DOM extraction as a recovery/replay path, not a replacement for the normal bridge response parser—browser UIs change selectors and truncate long code blocks in the viewport.
+>
+> 1. Add a Bridge Readback Command (Chat-Bridge / CDP Side)
+> Expose a read-only history fetch on the bridge:qwen / chat-bridge side (matching the chat= URL already passed to /agent):
+>
+> Target the active conversation tab: Match by chat URL (chat.qwen.ai/c/<id>) over your existing CDP/extension bridge (--remote-debugging-port=9222 or bridge daemon socket).
+>
+> Extract the last N assistant turns structurally:
+>
+> Walk assistant message containers in DOM order (data-testid / role attributes with fallback to last message block).
+>
+> For each assistant turn, reconstruct both prose and fenced code blocks in order—do not rely on innerText alone, because Qwen/web UIs often virtualize or clip code bodies or omit language tags until copy/DOM traversal reads <pre><code>.
+>
+> If a code block is collapsed or virtualized, click/expand or scroll that turn into view first, then snapshot { index, role, text, blocks: [{ lang, code }], capturedAt }.
+>
+> Persist a raw replay artifact: Save the scraped turns under the session/planner dir (alongside paco-paco-1798626498658.md, e.g. bridge-turns-<convId>.jsonl) with a content hash so replays are idempotent.
+>
+> 2. Replay Through the Existing WRITE_FILE / PATCH_FILE Executor
+> Feed the scraped assistant turn back into phalanx's tool/artifact parser (not back into the planner LLM):
+>
+> Add a TUI command, e.g. /bridge pull [n] (fetch last n turns, default 1) and /bridge replay [--turn N] [--dry-run] [--file path].
+>
+> Normalize before execution:
+>
+> Match explicit WRITE_FILE: <path> + fenced block pairs.
+>
+> Handle the Qwen/web failure mode in the screenshot: prose says WRITE_FILE: src/race/terrain.js followed by a fenced javascript block without an END_FILE sentinel. Pair the header with the immediately following fenced block if END_FILE is absent, and validate the path stays inside the repo root (paco-paco).
+>
+> Reuse the exact same WRITE_FILE / PATCH_FILE applier and post-check hook (CHECK: / test runner) used by normal planner turns, plus /undo tracking.
+>
+> Verify: Confirm src/race/terrain.js exists, matches the scraped block's line count/hash, and passes the task's check command before marking the planner step accepted.
+>
+> 3. Guard Against Silent Drops During Live Runs
+> Transcript + hash check on every bridge poll: Compare the last assistant turn hash against what was already dispatched to the executor. If a turn contains WRITE_FILE: / PATCH_FILE: / CHECK: and zero file mutations occurred, flag it in the TUI ([bridge: unapplied write]) with a one-key replay trigger instead of silently advancing.
+>
+> Fallback when DOM scraping is incomplete: If CDP returns truncated code (common on long files), fall back to a clipboard/export capture (--from-clipboard or --from-file) into the same replay parser so the TUI still executes the exact WRITE_FILE deterministically.
+>
+> Quick Sanity Check on the Screenshot Command Too
+> Notice the /agent line in the terminal also errored once on turn=100 (unknown option turn=) before succeeding; keeping replay/pull as standalone /bridge subcommands avoids coupling recovery to /agent flag parsing.

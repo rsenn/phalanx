@@ -320,6 +320,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
 | `lib/content-kind.js` | guesses what a message holds (markdown, code, files, tool calls), for a folded panel's line. |
 | `lib/tui/tool-card.js` | `toolCard`, `toolBox`: the compact view's tool lines that a click opens and closes. Test: `tests/test-tool-card.js`. |
+| `lib/tui/line-window.js` | `lineWindow`: a panel longer than its height shows a window of its lines, which the wheel moves (`Tui.onPanelRender`, `render.scroll`). Every cut panel of the transcript uses it, so a new one must too. Test: `tests/test-panel-wheel.js`. |
 | `lib/tui/collapse.js` | which panels are folded (Alt-R, Alt-A) and their one line. |
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |

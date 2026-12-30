@@ -98,7 +98,7 @@ check('and is kept for /view', panels.at(-1).title === 'agent-4 done after 3 rep
 /* a long block is kept whole */
 const long = Array.from({ length: 60 }, (_, i) => `row ${i + 1}`).join('\n');
 printed('harness', long, 'agent-3');
-check('the footer names the panel', tui.transcript.some(l => strip(l).includes(`36 more lines · /view ${panels.length} shows all`)));
+check('the footer names the panel', tui.transcript.some(l => strip(l).includes(`36 more lines · wheel scrolls · /view ${panels.length}`)));
 
 let paged = null;
 runtime.repl = { openPager: (title, text) => (paged = [title, text]) };

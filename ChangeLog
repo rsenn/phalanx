@@ -21,6 +21,18 @@
 	* tests/test-persist.js: the other writer's learned model and shadow block
 	are kept, and the models changed here override.
 
+	* lib/tui/line-window.js (lineWindow): New.  The mouse wheel scrolls
+	every box that shows "more lines", not only the live ones.
+	* lib/tui/tui.js (Tui.onPanelRender): New.
+	(Tui.foldPanel, Tui.prependHistory): an open box and a replayed verbose
+	result scroll.
+	* lib/tui/session-ui.js (livePanel, showPanel, emitReport),
+	lib/tui/tool-card.js (toolBox, toolCard), lib/planner/run.js (boxed),
+	lib/session/replay.js (replayBox, render): use lineWindow.
+	* tests/test-panel-wheel.js: the window, a static panel, a tool box.
+	* tests/test-planner-block.js: the new hint.
+	* TODO.md (K9): New.  Recover a missed web chat tool call.
+
 	* web/style.css (#middle > h2): with the session chooser open, raise its
 	heading above a command form or popup, so the chooser is not drawn under it.
 

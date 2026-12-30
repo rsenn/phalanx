@@ -32,7 +32,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | H | terminal UI: panes, popovers, keys, layout | 4 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
 | I | files, context and compaction: attaching, takeover, prompt budget, Context view | 2 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
 | J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 9 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
-| K | chat-bridge parity: what the bridge sites lack compared with real providers | 5 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
+| K | chat-bridge parity: what the bridge sites lack compared with real providers | 6 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
 | M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 1 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
 | N | open bugs, numbered as in `BUGS` | 7 | M | H | profiling a live session (`perf record -g -p PID`) | no |
@@ -46,6 +46,14 @@ decision or data first (partly), or a live session, model, terminal or another r
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
 ## Open right now
+
+- [ ] **K9** (in progress: collecting requirements, nothing built) recover a tool call the harness missed in a web
+  chat reply: the TUI reads the chat's history back through chat-bridge and runs the call (`WRITE_FILE:`) again. Seen
+  with `bridge:qwen` planning paco-paco: the fenced block after `WRITE_FILE: src/race/terrain.js` was not executed
+  (transcript `~/.config/phalanx/planner/paco-paco-1798626498658.md`). Gemini's proposal is in `PROMPTS.md`
+  (2026-12-30): `/bridge pull`, `/bridge replay`, a warning on an unapplied write. The user has further requirements;
+  wait for them, then record the decision in `doc/` before coding. Parser side: `lib/planner/file-blocks.js`,
+  `protocol.js`; chat-bridge is in the qjs-lws checkout.
 
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
