@@ -3050,3 +3050,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:45 - roman
 
 > the 'phalanx' session [Image #3] got this prompt by mistake... i would like to have the means to edit the session/context... this needs changes:  in the sidepane context view, the messages  should be  clickable and selectable (mouse and keyboard-only with alt-up/down + shift for rangeselect and something else for toggling a message) and also searchable... and filterable by time-span ... it will be similar to a provider-model specifier+filter that can also be assembled onto the command line... (for /export, /handoff, /copy, /say, /clear, /compact etc. commands.. every command which has to do with context basically)... ask the phalanx-y about these specifiers and tell it of our new session/context concept
+
+## 2026-12-30 03:55 - roman
+
+> time filter: messages without timestamps are all included,   ah, panels and messages don't have the same numbers....   i can't /view messages from the context?    removing messages: okay, remove tool calls as pairs

@@ -40,8 +40,9 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 
 - A message gets a stable id and a timestamp where it is added, saved with the session. The id is the number shown;
   nothing renumbers after a removal or a compaction.
-- A message without a timestamp matches no time filter; the result says how many were skipped.
-- A removal takes the whole assistant call with all its results, and the expanded set is shown before it happens.
+- A message without a timestamp matches every time filter: it is included (decided by the user, 2026-12-30).
+- A removal takes tool calls as pairs, the assistant call with all its results (decided by the user, 2026-12-30), and
+  the expanded set is shown before it happens.
 - Removed messages are kept, `/undo` puts them back.
 - The selection works on any message list, so an agent's too (`/context` for an agent, `TODO.md`).
 
@@ -55,5 +56,6 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 
 ## Open
 
-- How `/copy` spells a message: `/copy N` means panel N and does not change silently.
+- Panels and messages have separate numbers. `/view N` and `/copy N` mean panel N; `/context N` shows message N and
+  `/context copy N` copies it. Whether `/view` and `/copy` also take `msg:N`.
 - What `/compact SELECTION` does.

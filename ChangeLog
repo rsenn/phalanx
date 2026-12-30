@@ -4,7 +4,7 @@
 	the context with a message specifier.
 	* TODO.md, doc/INDEX.md: Point at it.
 	* doc/24_CONTEXT-SELECTION.md: Specifier grammar, editing rules and
-	module layout.
+	module layout; the user's decisions on time filters and removal.
 
 	* lib/content-kind.js: New. Guesses what a message holds: markdown,
 	JSON, code per language, diff, tool calls, files.
