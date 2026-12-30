@@ -3524,3 +3524,8 @@ Relayed by the chat-bridge session:
 > also add more functionality than just open an agent on the overlay GUI the userscript provides... talk to the main model and control the harness...
 
 > The tampermonkey extension is not used on the phalanx UI... its used on the sites chat-bridge targets (gemini, qwen etc. Chats)
+
+## 2026-12-30 17:35 - Roman Senn
+
+> I clicked update.. can we check it with chatgpt and the phalanx session?
+> We'll connect an agent to chatgpt web chat and let it receive a brief that the harness prepares and sends
