@@ -1348,7 +1348,8 @@ phalanx-ctl -s alpha ping '{"job":7}'  # out-of-band ping (JSON or text): shown 
 ```
 A `send` to a busy session is queued behind the running turn (`list` shows `busy, N queued`). `ctl` says so on
 stderr and waits until the session reads the prompt, then prints the reply as usual. What the running turn prints
-meanwhile is left out, and a question it asks is shown but does not end the wait. A prompt dropped from the queue
+meanwhile is left out, and a question it asks is shown but does not end the wait. While a question is open, a sent
+line that starts with `/` is a command, not its answer: answer with `reply`. A prompt dropped from the queue
 (`/queue drop`, `/stop`, Up into the input line) ends `ctl` with status 1. `steer` and `restart` wait the same way.
 
 
@@ -1557,6 +1558,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   adds or removes one, Enter takes all marked (✓) rows. Not Shift-Enter: most terminals send it as plain Enter.
 - `/export msg:SELECTION` - the same for those messages only.
 - `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory. Esc exports nothing.
+- `/export FILE [msg:SELECTION]` - write the transcript to FILE, without a dialog (relative to the working directory, `~` works).
 - `/export - [msg:SELECTION]` - print the transcript, without a dialog: `phalanx-ctl -s SESSION send '/export -'` returns it (`/context all` returns a one-line-per-message dump).
 - `/report [N|all] [by=local|main|MODEL] [full] [json] [-|copy|save[=FILE]]` - a report of the last `N` turns (default 1): the task, each turn's tool calls and replies, files written, time and tokens, and an overview. The overview needs no model: it is the last reply when that already reads as a report, else a count of what was done; `by=` has the local model, the model in use or a named gateway model write it. `-` prints the plain markdown (`phalanx-ctl -s SESSION send '/report -'`). While `/report` is being typed, the side pane (80 columns or more) shows the synopsis, what was found and chosen, and a preview; it goes when the line does. `/report ask [off|main|workers|all] [sections=done,changed,checks,open,task,decisions,next]` has the models end their turns with a report in that format (off by default; `main` is your prompts, `workers` sub-agents and tandem/planner workers), which `/report` then shows as the overview. Without `by=` it runs at once, during a turn too, and `phalanx-ctl send` gets the text back. The report also lists sub-agent runs, planner runs and what is open. `/agent say ID report:[N|all] TEXT` sends it to a planner with `TEXT`, `/handoff` gives it to its writer, and `/brief report [N|all]` keeps it as the brief's "Recent work" section, without a model. The data model: [26_REPORT.md](26_REPORT.md).
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).

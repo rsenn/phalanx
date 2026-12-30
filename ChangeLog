@@ -17,6 +17,18 @@
 	* tests/test-cache-watch.js: New.  tests/test-boot-late-values.js: own
 	cache directory.
 
+	* web/commands.js (/export): /export takes a file name.
+	* lib/commands/session.js (cmdExport, saveExport), lib/commands/index.js,
+	lib/commands/help-text.js: /export FILE writes the transcript there
+	without a dialog, so that a ctl sender can name the file; such a line
+	no longer ends as an unknown command.
+	* lib/tui/chat-repl.js (ChatREPL.handleCmd): a remote line that starts
+	with / no longer answers an open dialog, where it picked the last option
+	and was lost.
+	* tests/test-export.js, tests/test-queue-interrupt.js, doc/22_MANUAL.md:
+	test and describe it.
+	* TODO.md: Y30 and Y31; BUGS: diff-outside-git.
+
 	* lib/planner/primed.js (chatPrimed, primedIn): New.  Read from the
 	chat's history whether it holds the planner's rules.
 	* lib/planner/run.js (openPlanner), lib/planner/session.js

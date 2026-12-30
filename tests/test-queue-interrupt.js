@@ -127,4 +127,19 @@ repl.handleCmd('/restart force');
 check('restart force is the abort source', repl.abortSource === '/restart force');
 done.length = 0;
 
+/* a dialog is open: a remote command does not answer it, a number does */
+let picked = null;
+repl = new ChatREPL('m', async () => void (picked = await repl.choose('export?', ['Copy', 'Save'])), '/tmp', () => true, `${process.env.TMPDIR ?? '/tmp'}/phalanx-test-qi-dlg-${Date.now()}.hist`);
+/* only a TUI has dialogs: this one draws nothing */
+repl.tui = new Proxy({ active: true, rows: 50, cols: 80, width: 80, top: 40 }, { get: (o, k) => (k in o ? o[k] : k === 'clickText' ? s => s : () => {}) });
+repl.handleCmd('/export');
+await tick();
+repl.handleCmd('/theme', 'remote');
+await tick();
+check('a remote command leaves the dialog open', picked === null && repl.queue.join() === '/theme');
+repl.clearQueue?.();
+repl.handleCmd('1', 'remote');
+await tick();
+check('a remote answer picks', picked === 0);
+
 console.log('test-queue-interrupt: ok');

@@ -3407,3 +3407,9 @@ Relayed by the chat-bridge session:
 > i did the /agent say , but it first prompted it new for the role... somehow we must know from our own context or from
 > the chat-bridge history that we have prompted for the role already...  and when an /agent say  initiates an
 > chat-bridge session, then the /agent say message and the role-prompt need to be merged into one message
+
+## 2026-12-30 12:30 - roman
+
+> [Image #14] make /export and all other commands work over remote
+
+> many generating commands like /brief, /report, /handoff and more which make sense will have a to=<agent-name> argument... when the command is done it will send its output to that agent

@@ -94,5 +94,5 @@ const SLASH = [
   ["/files", "/files", "this session's file exchange"],
   ["/context", "/context [all|tools|show N|save N FILE|copy N]", "where the context window goes", ["all", "tools", "show", "save", "copy", "usage"]],
   ["/log", "/log [tools]", "the conversation so far", ["tools"]],
-  ["/export", "/export", "copy or save the conversation"],
+  ["/export", "/export [-|FILE] [msg:SEL]", "copy or save the conversation"],
 ];
