@@ -1,7 +1,7 @@
 /* test-image.js: /image against a mock Images API, and the linked pictures of a chat reply */
 import './own-cache.js';
 import { serve, Response } from 'serve';
-import { exit, getenv, loadFile, setenv } from 'std';
+import { exit, getenv, loadFile, setenv, unsetenv } from 'std';
 import { getpid, mkdir, readdir } from 'os';
 import { exec } from 'quickjs:os';
 import { answerImage, base64, imageExt, imageRequest, linkedImages, parseImageArgs } from '../lib/image/request.js';
@@ -66,11 +66,13 @@ const seen = [];
 const gets = [];
 let posted = null;
 let pictures = null;
+let auth = null;
 const server = serve({
   hostname: '127.0.0.1',
   port: 0,
   fetch: async req => {
     const { pathname: path, search, origin } = new URL(req.url);
+    auth = req.headers.get('authorization');
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
     const version = n => ({ id: n, parent: n - 1 || null, op: n > 1 ? 'edit' : 'generate', prompt: `v${n}`, width: 4, height: 2, file: `${origin}/v1/images/ab12/versions/${n}/file`, refs: [`${origin}/v1/images/ab12/versions/${n}/refs/1`], ...(n === 2 ? { composite: { file: `${origin}/v1/images/ab12/versions/2/file?composite=1` } } : {}) });
     const image = { id: 'ab12', url: 'https://gemini.google.com/app/ab12', prompt: 'a gauge', created: '2026-12-30T10:00:00Z', updated: '2026-12-30T11:00:00Z' };
@@ -175,6 +177,16 @@ eq('its answer is saved and named', [readBytes(`${tmp}/ab12-v3.png`)?.byteLength
 const sent = seen.length;
 await quiet(() => cmdImage('/image refine ab12 -m missing.png x'));
 eq('a missing mask sends nothing', seen.length, sent);
+
+/* a gateway session names the variable its key is in, opts.apiKey stays empty */
+setenv('MY_GATEWAY_KEY', 'gateway-key');
+setenv('OPENAI_API_KEY', 'another-key');
+unsetenv('PHALANX_IMAGE_URL');
+Object.assign(runtime, { opts: { root: tmp, apiKeyEnv: 'MY_GATEWAY_KEY' }, client: { baseUrl: url }, gateway: { enabled: true } });
+await quiet(() => cmdImage('/image --model freellm/flux -o gw.png a tree'));
+eq('the session key is sent to its gateway', auth, 'Bearer gateway-key');
+Object.assign(runtime, { opts: { root: tmp }, client: null, gateway: null });
+setenv('PHALANX_IMAGE_URL', url);
 
 /* jobs: the sender of a line is told how it ended */
 const events = [];
