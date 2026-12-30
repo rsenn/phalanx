@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/lamp.js: New.  lib/tui/session-ui.js (statusLinesNow,
+	setPhase): the last status row starts with a gradient lamp saying idle,
+	thinking, tool-call or responding, which swells 3 times when it changes.
+	* tests/test-lamp.js: New.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md: describe it.
+
 	* lib/tui/session-ui.js (watchNet), tests/test-shared-spinner.js:
 	exploration and standby probes start no spinner and set no phase.
 	doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: say so.

@@ -315,6 +315,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
+| `lib/tui/lamp.js` | the status bar's activity lamp: `lampState`, `updateLamp`, `paintLamp`. |
 | `lib/tui/paste.js` | `splitPaste`: a bracketed paste that starts with /commands (or !commands) runs them line by line (one line each, so /system is always a single line); the first other line starts the prompt, which takes all following lines and is sent last; a block of only commands leaves the last in the input line; text that starts with a non-command is one multi-line prompt (decided 2026-12-09: the base editor inserted the whole block as one line). `ChatREPL#pasteChar` applies it. |
 
 ### Files, sessions, config
@@ -2483,6 +2484,19 @@ quip was picked from the phase of every frame, so the text jumped. Rules now:
   instead of showing two in a row;
 - the facts (phase text, rates) are rebuilt twice a second at most, and the rule is written only when its text changed;
 - `setPhase` redraws the status pane at most every 80 ms (leading edge at once, one trailing redraw).
+
+### Activity lamp (decided 2026-12-30)
+
+The last status row starts with a lamp: black text on a vivid gradient, one width in every state.
+
+| lamp | phases |
+|---|---|
+| idle | none and no turn running; `you` (waiting for the user) |
+| thinking | sending, waiting, headers, reasoning; a running turn between two requests |
+| responding | streaming, receiving |
+| tool-call | tool-call, tool, sub-agent |
+
+On a change the background swells towards white 3 times in 1.5 s, redrawn every 80 ms, then rests (no timer at rest).
 
 ### An updated install (decided 2026-12-30)
 

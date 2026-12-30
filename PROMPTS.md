@@ -3147,3 +3147,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:45 - roman
 
 > the spinner "─ 🬃 The model is in the Scumm Bar, back soon… · waiting for the model, upstream through the proxy 25s" will not run when its only exploration that is running...  show this only when waiting for a response from a model or when response is coming (streamed) in... it needs an active main-model or agent connection.. and a turn or transfer needs to be in progress
+
+## 2026-12-30 06:00 - roman
+
+> in the lower status bar there should be an indicator which is like a lamp (vivid background color, maybe gradient) , it will show "idle", "thinking", "tool-call", "responding"   (the latter 3 are conditions on which we also seen the spinner) ...
+
+## 2026-12-30 06:08 - roman
+
+> the background of this indicator could swell on and off when it changes for like 2-3 cycles..

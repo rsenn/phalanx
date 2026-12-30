@@ -439,6 +439,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   a turn or a command waits for a model or reads its reply. Exploration and standby probes run without it.
 - After a `cmake --install` that changed the code, `⟳ /restart` stands in the last status row instead of `/help`, and
   the next command you type asks whether to restart first. A click on `/restart` or `/help` there runs it.
+- The last status row starts with a lamp saying `idle`, `thinking`, `tool-call` or `responding`; its background
+  swells three times when it changes.
 - The status rows:
   - the mode as a badge and the project directory;
   - the model that actually answered, as the provider reported it, with
