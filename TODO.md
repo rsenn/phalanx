@@ -51,16 +51,16 @@ numbers. Another session may have edits in the tree: look at `git status` first,
 
 ### N2. agent-name-option-defined-twice (S)
 
-- [ ] **N2.1** `tests/test-planner.js`: `parseAgent` refuses a `name=` of 33 characters and takes one of 32 (fails now).
-- [ ] **N2.2** `lib/planner/agent-options.js`, `OPTIONS`: merge the two `{ name: 'name', ... }` rows into one: test
+- [x] **N2.1** `tests/test-planner.js`: `parseAgent` refuses a `name=` of 33 characters and takes one of 32 (fails now).
+- [x] **N2.2** `lib/planner/agent-options.js`, `OPTIONS`: merge the two `{ name: 'name', ... }` rows into one: test
   `/^[A-Za-z][\w-]{0,31}$/` plus the existing reserved-word test, help `'the id, default the lowest free agent-N'`.
   Leave the reserved-word regex as is (it is `agent-name-prefix-refused`, not in this batch).
 
 ### N3. planner-transcript-hidden-name (S)
 
-- [ ] **N3.1** `tests/test-planner.js`: a `transcriptName(root, now)` gives `NAME-now.md` for `.`, `./`, `/a/proj/`
+- [x] **N3.1** `tests/test-planner.js`: a `transcriptName(root, now)` gives `NAME-now.md` for `.`, `./`, `/a/proj/`
   (NAME is the real directory's name) and `root-now.md` for `/` (fails: no such function).
-- [ ] **N3.2** `lib/planner/run.js`: export `transcriptName`, built from the real path (`root` when `osRealpath` gives an error: it returns `''`), trailing slashes
+- [x] **N3.2** `lib/planner/run.js`: export `transcriptName`, built from the real path (`root` when `osRealpath` gives an error: it returns `''`), trailing slashes
   dropped, `'root'` when nothing is left; `openPlanner` uses it for `transcript` (now `root.split('/').pop()`).
 
 ### N4. reviewer-refusal-read-as-none (M)

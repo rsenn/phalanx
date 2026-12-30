@@ -70,10 +70,6 @@
 
     open /handoff with a blank after it, then tap the session button
 
-- planner-transcript-hidden-name (lib/planner/run.js:142): with a root of "." the planner transcript is named .-TIME.md, a hidden file, since the last part of the path is the dot
-
-    qjsm repl.js --root . then /planner bridge:qwen hello; ls -a ~/.config/phalanx/planner
-
 - raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
   level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
 
@@ -90,9 +86,6 @@
 - agent-name-prefix-refused (lib/planner/agent-options.js:48): name= refuses every id that only starts with a subcommand word, such as listener or onboard, because the pattern has no end anchor.
 
     /agent bridge:qwen name=listener
-- agent-name-option-defined-twice (lib/planner/agent-options.js:47): the option table has two name entries and the lookup keeps only the last, so the first is dead and its 32 character limit on an id is not enforced.
-
-    /agent ollama:lfm3 name=abcdefghijklmnopqrstuvwxyzabcdefghij
 - agent-unknown-model-opens-planner (lib/planner/command.js:54): /agent and /monitor open a planner for any word as a model name, so a mistyped word becomes an agent that fails only when it is first used.
 
     /monitor nosuchmodelxyz

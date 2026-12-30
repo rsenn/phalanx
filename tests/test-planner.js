@@ -6,7 +6,8 @@ import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon, projectRecon } from '../lib/planner/recon.js';
 import { listWithSubmodules } from '../lib/project/project-brief.js';
 import { exit } from 'std';
-import { exec, setTimeout } from 'os';
+import { exec, realpath as osRealpath, setTimeout } from 'os';
+import { transcriptName } from '../lib/planner/run.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -27,6 +28,8 @@ eq('expand braced model', expandModel('bridge:{gemini,deepseek,qwen}'), ['bridge
 eq('plain model unchanged', expandModel('bridge:gemini'), ['bridge:gemini']);
 eq('braced parses as start', parseAgent('bridge:{a,b} turns=60').action, 'start');
 eq('chat= needs a bridge', parseAgent('ollama/qwen chat=new').ok, false);
+eq('name of 33 characters is refused', parseAgent('ollama:lfm3 name=' + 'a'.repeat(33)).ok, false);
+eq('name of 32 characters is accepted', parseAgent('ollama:lfm3 name=' + 'a'.repeat(32)).ok, true);
 eq('recommended', resolveOptions({}).mode, { value: 'manual', from: 'recommended' });
 eq('typed beats remembered', resolveOptions({ mode: 'manual' }, { mode: 'auto' }).mode.from, 'typed');
 eq('remembered', resolveOptions({}, { mode: 'auto' }).mode, { value: 'auto', from: 'remembered' });
@@ -179,6 +182,14 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   try { systemPrompt('monitor', '@gone', read); } catch(e) { missing = e.message; }
   if(missing !== 'system=: cannot read gone') throw new Error(`missing file: ${missing}`);
   for(const bad of ['agent-1 agent-2', 'show auto', 'agent-1 off auto', 'agent-1 rounds:0', 'agent-1 act=auto']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);
+}
+
+{
+  const real = osRealpath('.')[0].split('/').pop();
+  eq('transcriptName for .', transcriptName('.', 5), `${real}-5.md`);
+  eq('transcriptName for ./', transcriptName('./', 5), `${real}-5.md`);
+  eq('transcriptName for /a/proj/', transcriptName('/a/proj/', 5), 'proj-5.md');
+  eq('transcriptName for /', transcriptName('/', 5), 'root-5.md');
 }
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');

@@ -64,6 +64,14 @@
 	are expanded, so a diff of a TAB-indented file keeps its right border in
 	line.
 
+	* lib/planner/run.js (transcriptName): new exported function.
+	(openPlanner): use transcriptName for the transcript file name.
+	* tests/test-planner.js: test transcriptName with various roots.
+
+	* lib/planner/agent-options.js (OPTIONS): one name row with a 32
+	character limit, so an id longer than 32 characters is refused;
+	* tests/test-planner.js: parseAgent refuses a 33 character name=.
+
 	* lib/agent/tool-loop.js (loopBody), lib/agent/turn.js (runPromptTurn):
 	the conversation is saved before each request and after a stopped turn,
 	not only when a turn ends.
