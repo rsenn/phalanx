@@ -1147,6 +1147,37 @@ asciinema play demo.cast
 Everything shown goes into the cast, keys and file contents on screen included: look before you share it. Output a
 foreground child process writes past the harness is not recorded.
 
+### Images
+
+**`/image [options] PROMPT`** makes a picture through the OpenAI Images API (`/v1/images/generations` and
+`/v1/images/edits`), saves it and shows it. The options come first; everything after them is the prompt, as typed.
+
+| option | what it does |
+|---|---|
+| `-p FILE` | the prompt from a file (text after the options is added to it) |
+| `-r FILE` | a reference image for style, repeatable |
+| `-e FILE`, `-e last` | edit that picture, or the last one made in this session |
+| `-m MASK.png` | with `-e`: edit only the region the mask's see-through pixels mark |
+| `-o FILE` | where to save; without it `PROMPTFILE.png` or `image.png` here, or beside the edited picture |
+| `--model NAME` | default `$PHALANX_IMAGE_MODEL`, else `gemini-image` |
+| `--open` | open the picture in the desktop's viewer as well |
+
+```
+/image -p doc/cockpit-prompts/01_cockpit_dash.txt -r art/style.png -o art/dash.png
+/image -e last make the needle red
+/image -e art/dash.png -m art/dials-mask.png chrome dials
+```
+
+- No file is ever overwritten: `dash.png`, then `dash-2.png`, `dash-3.png`. The extension follows the content.
+- `gemini-image` is served by chat-bridge, which is found or started; any other model is asked of the session's
+  provider (an OpenAI compatible one). `PHALANX_IMAGE_URL` (with `PHALANX_IMAGE_KEY`) overrides both.
+- A request is sent once, never repeated by the harness: the quota is small. With the TUI on, it runs beside the
+  session.
+- The bridge marks a mask region only in the chat that made the picture: the file must be one it returned,
+  unchanged. It picks the size itself.
+- The preview needs `timg`.
+- When the session's model is `gemini-image` itself, the picture a reply links to is saved as `image.png` (numbered).
+
 ## Coding work
 
 Tools the model has: `list_directory`, `read_file` (optional line range, or
@@ -1449,6 +1480,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.
 - `/screenshot [FILE]`, `/record [FILE|off]` - the screen as text, the terminal as a cast, see
   [Screenshot and recording](#screenshot-and-recording).
+- `/image [options] PROMPT` - makes or edits a picture, see [Images](#images).
 - `/copy [N|#N|ID|msg:SEL]` - puts the raw text of panel N (the last one), or everything from planner ID, on the clipboard
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;

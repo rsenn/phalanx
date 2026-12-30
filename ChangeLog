@@ -1,5 +1,20 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/image/request.js, lib/image/save.js, lib/commands/image.js: New.
+	/image makes and edits pictures through the OpenAI Images API
+	(gemini-image of chat-bridge by default): prompt files, reference
+	images, a mask for a region; saved without replacing a file and shown
+	with timg. A linked picture in a chat reply is saved too.
+	* lib/clients/openai-client.js (send): New. A request with a body sent
+	as it is, or a file to get; the key goes only to the endpoint's host.
+	* lib/agent/turn.js (runPromptTurn): save the pictures a reply links.
+	* lib/commands/index.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/tui/complete-args.js,
+	doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, INDEX.md, lib/INDEX.md,
+	TODO.md: cover it.
+	* tests/test-image.js: New.
+	* tests/test-commands-registry.js: one command more.
+
 	* lib/session/report.js (buildReport, renderReport, workRecord): list
 	sub-agent runs, planner runs and open items; a plain-text record of the
 	work for another model.
