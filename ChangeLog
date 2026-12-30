@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS (gateway-view-empty-through-ctl): New.
+
 	* lib/planner/remember.js (saveChat, loadChat, dropChat),
 	lib/planner/session.js (createPlanSession), lib/planner/run.js
 	(openPlanner), lib/planner/command.js (cmdAgent), doc/22_MANUAL.md,

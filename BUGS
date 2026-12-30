@@ -97,3 +97,7 @@
 
         missedReplies over a journal of a cut turn followed by a whole one returns no replies, every time
 
+
+- gateway-view-empty-through-ctl (lib/commands/gateway-view.js:gatewayView): /gateway media image sent with phalanx-ctl to a --listen session with the TUI exits 0 and prints nothing, while /model image replies and a --no-tui run prints the table.
+
+        phalanx-ctl -s paco-paco send "/gateway media image"
