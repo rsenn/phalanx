@@ -550,5 +550,13 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   has('priming gates a check that commits', s.sent[0], 'a check must not hold git commit');
   has('priming gates push', s.sent[0], 'git push');
 }
+{
+  /* an earlier conversation goes on: no priming again, ids go on, an unanswered message is left out */
+  const restored = { taskNo: 4, messages: [{ role: 'user', content: 'old' }, { role: 'assistant', content: 'reply' }, { role: 'user', content: 'lost' }] };
+  const s = setup([json({ done: 'x' })], { restored });
+  await s.session.run('next');
+  eq('restored history', s.session.messages.map(m => m.content.split('\n')[0]).slice(0, 3), ['old', 'reply', 'NEXT GOAL']);
+  eq('the task counter goes on', s.session.taskNo, 4);
+}
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

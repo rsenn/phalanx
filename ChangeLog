@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/remember.js (saveChat, loadChat, dropChat),
+	lib/planner/session.js (createPlanSession), lib/planner/run.js
+	(openPlanner), lib/planner/command.js (cmdAgent), doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md, tests/test-planner-reopen.js,
+	tests/test-planner-session.js: an API or local planner opened again
+	goes on with its conversation; /agent close forgets it.
+
+	* TODO.md (J18): done.
+
 	* lib/tui/complete-args.js (completeArgs), lib/commands/model-caps.js
 	(modelCaps), lib/commands/help-detail.js, doc/22_MANUAL.md,
 	tests/test-help-complete.js, tests/test-model-caps.js: Tab completes

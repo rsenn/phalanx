@@ -51,8 +51,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [✓] **H17** every command that needs nothing from the main model runs at once, also
   while a request runs (`lib/tui/instant-commands.js`); a test makes each command of `/help` say which
   it is.
-- [ ] **J18** (decide) an `/agent` open again after `/restart` starts without its conversation when it is an API
-  planner (a web planner resumes its chat). Keep the planner's messages in the session too? (`lib/planner/session.js`)
+- [x] **J18** an `/agent` open again after `/restart` goes on with its conversation when it is an API or local
+  planner (decided and done 2026-12-30).
 - [ ] **J17** get the open tasks of `handoff/status.md` done by any route (`/agent`, `spawn_agent`, a
   main model: deepseek, glm, qwen, nemotron, gpt), and note which routes work. Running now:
   `handoff/RUN2.md` in session `phalanx`, agnes planning, `deepseek-v4-flash` sub-agents. Other models

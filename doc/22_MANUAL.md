@@ -1474,7 +1474,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/say` is never queued. A planner waiting for a reply gets the text at once, in place of that reply; one that runs
   a task gets it with its next message
 - An agent stays part of the session until `/agent close`: after `/restart`, or a later start in a terminal, it is
-  open again with its model, options and monitor setting. A web planner resumes its chat; an API planner starts fresh.
+  open again with its model, options and monitor setting. A web planner resumes its chat; an API or local planner
+  goes on with its conversation. `/agent close` forgets it.
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
