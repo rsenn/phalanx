@@ -11,7 +11,7 @@
 	* tests/test-delegates.js: check it.
 	* doc/17_ARCHITECTURE.md, TODO.md: the rule; H17, J17.
 
-* lib/planner/agent-options.js (OPTIONS): a name= that only starts with a
+	* lib/planner/agent-options.js (OPTIONS): a name= that only starts with a
 	subcommand word, such as listener or onboard, is accepted again: the
 	refusal pattern is now end-anchored, so a bare subcommand word (list, on)
 	is still refused.
