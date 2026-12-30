@@ -1,5 +1,16 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tool-card.js: New.  In the compact view a click on a tool line
+	opens the call and its result, a second click closes it.
+	* lib/tui/tui.js (panelOf, foldPanel, prependHistory): a panel of
+	printed lines that a click opens and closes.
+	* lib/agent/tool-loop.js (loopBody), lib/session/replay.js
+	(replayEntries), lib/boot/start.js: tool lines are such panels, live
+	and resumed.
+	* tests/test-tool-card.js: New.
+	* lib/tui/keys-help.js (KEY_SECTIONS), doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: document it.
+
 	* lib/tui/net-pane.js (clickCard): a second click on the pinned
 	connection closes its traffic view.
 	* tests/test-net-pane.js, doc/22_MANUAL.md: cover it.
