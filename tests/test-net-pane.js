@@ -137,6 +137,13 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   const row = t => out.find(l => strip(l).includes(t));
   check('sent is yellow-orange', row('sent-text').includes('38;2;251;191;36'));
   check('received is light blue', row('got-text').includes('38;2;125;211;252'));
+  log.body(`long-${'x'.repeat(200)}`);
+  const long = netPaneLines(60, sockets, [], 5000).filter(l => strip(l).includes('xxx'));
+  check('a long line is cut, not wrapped', long.length === 1 && strip(long[0]).length <= 60 && strip(long[0]).endsWith('…'));
+  log.response(200, 'OK', {});
+  log.body('next-reply');
+  const next = strip(netPaneLines(60, sockets, [], 5000).join('\n'));
+  check('a new response clears the dump', next.includes('next-reply') && !next.includes('got-text') && !next.includes('sent-text'));
   check('a closed connection stays', strip(netPaneLines(60, [], [], 5000).join('\n')).includes('p:1'));
   check('again: back, scroll restored', pinCard(tui) && pin.key === null && tui.paneOff === 3);
   selection.key = null;

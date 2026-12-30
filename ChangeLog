@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js (WireLog.traffic), tests/test-net-pane.js: the
+	traffic of a pinned connection is cut at the pane's width instead of
+	wrapped, and starts over when a new response begins.
+
 	* lib/commands/session.js (cmdRestart), lib/commands/help-text.js
 	(REPORT_COMMANDS): /restart shows its note at once and names the check
 	it runs first. As a report command its output was held until it

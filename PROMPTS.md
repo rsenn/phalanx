@@ -3127,3 +3127,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:27 - roman
 
 > yes, show the note immediately and add a test
+
+## 2026-12-30 05:19 - roman
+
+> [Image: edit_file panel] fix that broken right border on the edit_file panel
+
+## 2026-12-30 05:26 - roman
+
+> [Image: network pane showing a traffic dump] in the network pane when traffic is shown using alt+enter, don't linewrap it if lines get very long.... and clear the traffic dump as soon a new response begins
