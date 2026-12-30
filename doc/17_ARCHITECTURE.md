@@ -289,6 +289,7 @@ window still throws; the error carries thinking and token counts.
 
 | File | Exports / role |
 |---|---|
+| `lib/tui/ansi.js` | ANSI escape helpers: `expandTabs`, `clip`, `goto`, CSI constants. |
 | `lib/tui/tui.js` | `Tui`: layout, history with kinds, panels, split pane, status/input rows. §15. |
 | `lib/tui/chat-repl.js` | `ChatREPL extends REPL`: line editor, queue, dialogs (`choose`, `confirm`, `ask`), pager host, shortcut keys. §15. |
 | `lib/tui/help-pane.js` | `helpRows`: the boxed help pane above the typed line while the setting `dialogs` is off. |

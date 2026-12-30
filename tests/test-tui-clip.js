@@ -1,5 +1,5 @@
 /* test-tui-clip.js: a TAB in a row of the transcript or the pane is expanded, so the row cannot run past its width and wrap */
-import { clip, expandTabs } from '../lib/tui/tui.js';
+import { clip, expandTabs } from '../lib/tui/ansi.js';
 import { stringWidth } from 'terminal';
 
 const check = (what, ok) => {

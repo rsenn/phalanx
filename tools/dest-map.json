@@ -28,5 +28,13 @@
   "oneLine": "lib/tui/abbreviate.js",
   "parentPid": "lib/agent/peer.js",
   "waitUntil": "lib/failover/wait.js",
-  "backoff": "lib/failover/wait.js"
+  "backoff": "lib/failover/wait.js",
+  "expandTabs": "lib/tui/ansi.js",
+  "clip": "lib/tui/ansi.js",
+  "goto": "lib/tui/ansi.js",
+  "ESC": "lib/tui/ansi.js",
+  "CSI": "lib/tui/ansi.js",
+  "SAVE": "lib/tui/ansi.js",
+  "RESTORE": "lib/tui/ansi.js",
+  "ANSI_AT": "lib/tui/ansi.js"
 }

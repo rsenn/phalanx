@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/ansi.js: New. The ANSI escape helpers moved out of
+	`lib/tui/tui.js` (expandTabs, clip, goto, ESC, CSI, SAVE, RESTORE,
+	ANSI_AT); behaviour unchanged. lib/look.js and lib/tui/collapse.js
+	(repointed), tests/test-tui-clip.js, tools/dest-map.json,
+	doc/17_ARCHITECTURE.md, lib/INDEX.md updated.
+
 	* lib/planner/remember.js (rememberSendAll), lib/planner/run.js
 	(openPlanner), lib/planner/command.js (open, revive): "Yes, and stop
 	asking" holds for an agent opened again after a restart, and after a
