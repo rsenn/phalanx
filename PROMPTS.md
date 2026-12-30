@@ -3533,3 +3533,17 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 18:26 - Roman Senn
 
 > don't change the handoff prompts.. read them and execute the tasks in them
+
+## 2026-12-30 18:28 - Roman Senn
+
+> Do K10, K9, Y18-Y20 and N24-N29
+
+## 2026-12-30 18:30 - Roman Senn
+
+> Also do Y23-Y29 and document image generation features in doc/
+
+## 2026-12-30 18:35 - Roman Senn
+
+> "a brief sent to a planner is treated as its goal, as we saw with ChatGPT"
+>
+> a brief is not a goal. Fix that too

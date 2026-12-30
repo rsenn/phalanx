@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js (SLASH): /image, /goal and /report are in the command
+	popup of the web input.
+
 	* lib/tui/menu.js (ContextMenu), lib/tui/event-debug.js
 	(EventDebugBox): New. The open menu and the event popover, out of
 	lib/tui/chat-repl.js (ChatREPL); behaviour unchanged.

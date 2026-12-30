@@ -48,6 +48,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **N24** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". Order: N24, N25, N27, N28,
+  then K10.4, K10.1-K10.3 with K9, K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
+  `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
+  commit, push.
+  Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
+  Added 18:35, right after N24: a brief sent to a planner is not its goal (seen with ChatGPT).
 - [✓] **H17** every command that needs nothing from the main model runs at once, also
   while a request runs (`lib/tui/instant-commands.js`); a test makes each command of `/help` say which
   it is.
