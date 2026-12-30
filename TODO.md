@@ -38,7 +38,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
 | W | the web console: activity stream, spinner, installable console, net panes | 1 | S | H, Q | a browser and a phone; W2/W3 touch qjs-modules (Q) | no |
 | X | triage of overnight and task-file runs (failure rates, spirals, stalls) | 1 | S-M | H | the next overnight run | no |
-| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 12 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
+| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 13 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
@@ -159,6 +159,9 @@ if the file has exactly one; an added `[redacted]` is refused, as are both in a 
 
 ## Open right now
 
+- [ ] **Y22** `/report` follow-ups (the command is in: `lib/session/report.js`, `lib/commands/report.js`,
+  `doc/26_REPORT.md`): a live `by=local` and `by=main` run (ollama did not answer on 2026-12-30, only the stubbed
+  test ran); a report of a session that is not running; `msg:SELECTION` as a range.
 - [ ] **Y21** capability probes from inside phalanx: `tools/modality-probe.js` with the saved dashboard login, and
   a probe from a slash command (`/model caps`, `/gateway media` are in).
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The

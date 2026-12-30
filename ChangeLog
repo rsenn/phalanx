@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/report.js (buildReport, renderReport, looksLikeReport):
+	New.  The turns of a conversation as data and as markdown.
+	* lib/commands/report.js (cmdReport, parseReportArgs, overviewBy): New.
+	/report [N|all] [by=local|main|MODEL] [full] [json] [-|copy|save]; a
+	model that fails leaves the model-less overview.
+	* lib/commands/index.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/tui/complete-args.js: register it.
+	* tests/test-report.js: New.
+	* tests/test-commands-registry.js: 75 commands.
+	* doc/26_REPORT.md: New.  The data model and the rules.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, doc/INDEX.md, TODO.md: add it.
+
 	* lib/gateway/capabilities.js (capsOfEntry, capsOfOllama, noteModelCaps,
 	learnCaps): New.  Read the capability tags from a model list, from
 	Ollama and from the gateway catalog; +tools now reads supports_tools.

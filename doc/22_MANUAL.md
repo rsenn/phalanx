@@ -1474,6 +1474,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/export msg:SELECTION` - the same for those messages only.
 - `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory. Esc exports nothing.
 - `/export - [msg:SELECTION]` - print the transcript, without a dialog: `phalanx-ctl -s SESSION send '/export -'` returns it (`/context all` returns a one-line-per-message dump).
+- `/report [N|all] [by=local|main|MODEL] [full] [json] [-|copy|save[=FILE]]` - a report of the last `N` turns (default 1): the task, each turn's tool calls and replies, files written, time and tokens, and an overview. The overview needs no model: it is the last reply when that already reads as a report, else a count of what was done; `by=` has the local model, the model in use or a named gateway model write it. `-` prints the plain markdown (`phalanx-ctl -s SESSION send '/report -'`). The data model: [26_REPORT.md](26_REPORT.md).
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).
 - `/compact msg:SELECTION` - replace only those messages with one summary, the rest stays; asked first, `/undo` undoes it.
 - `/compact [N]` - summarize the older turns now and keep the last `N` (default 3) verbatim, see [Compaction](#compaction).

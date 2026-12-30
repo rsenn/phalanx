@@ -1,0 +1,84 @@
+/* test-report: a conversation as report data and markdown, and /report's arguments */
+import * as std from 'std';
+import { buildReport, renderReport, looksLikeReport } from '../lib/session/report.js';
+import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
+
+const check = (what, ok) => {
+  /* a throw after an await would end qjsm with status 0 */
+  if(!ok) {
+    console.log(`FAIL test-report: ${what}`);
+    std.exit(1);
+  }
+};
+const call = (id, name, args) => ({ id, name, args });
+const result = (id, name, content) => ({ role: 'tool', toolCallId: id, name, content });
+
+const messages = [
+  { role: 'user', content: '(automatic project scan) …' },
+  { role: 'assistant', content: 'Got it' },
+  { role: 'user', content: 'fix the parser\n\n<file>…</file>', request: 'fix the parser', attachedFiles: [{ path: 'p.js' }] },
+  { role: 'assistant', content: 'I read it first.', reasoning: 'where is the bug', toolCalls: [call('1', 'read_file', { path: 'p.js' })] },
+  result('1', 'read_file', 'const a = 1;'),
+  { role: 'assistant', content: '', toolCalls: [call('2', 'edit_file', { path: 'p.js' }), call('3', 'run_command', { command: 'make test' })] },
+  result('2', 'edit_file', 'ok'),
+  result('3', 'run_command', '(exit 2)\nfailed'),
+  { role: 'user', content: '(you changed code that no test has checked)' },
+  { role: 'assistant', content: 'Fixed, but the test fails.' },
+  { role: 'user', content: 'summarize', request: 'summarize' },
+  { role: 'assistant', content: '', toolCalls: [call('4', 'done', { summary: '## Done\n- a\n- b' })] },
+  result('4', 'done', 'done: the turn ends'),
+];
+
+const rows = [{ task: 'fix the parser', ms: 65000, requests: 3, tokens: { prompt: 4000, completion: 100 }, models: ['m1'], stop: 'ok', check: { state: 'failed' } }];
+
+const one = buildReport(messages, { rows, session: 's' });
+check('last turn only', one.range.shown === 1 && one.range.total === 2 && one.turns[0].n === 2);
+check('a done summary is the reply', one.turns[0].reply === '## Done\n- a\n- b');
+check('its report is the overview', one.overview.by === 'reply');
+
+const all = buildReport(messages, { last: Infinity, rows, session: 's' });
+const [first] = all.turns;
+check('two turns', all.turns.length === 2);
+check('the task without attachments', first.task === 'fix the parser' && first.attached[0] === 'p.js');
+check('nudge is a note, not a turn', first.notes.length === 1);
+check('files', first.files.written.join() === 'p.js' && first.files.read.join() === 'p.js');
+check('command', first.commands[0].cmd === 'make test' && first.commands[0].exit === 2);
+check('stats matched', first.stats.ms === 65000 && all.turns[1].stats === null);
+check(`totals: ${JSON.stringify(all.totals)}`, all.totals.calls === 4 && all.totals.failed === 1 && all.totals.tokens === 4100);
+
+const md = renderReport(all);
+check('markdown', ['## Task', 'fix the parser', '✗ `run_command` make test (exit 2)', '✓ `edit_file` p.js', 'Fixed, but the test fails.', '1m 5s'].every(s => md.includes(s)));
+check('full has reasoning', renderReport(all, { full: true }).includes('where is the bug'));
+
+const digest = buildReport(messages.slice(0, 10), { session: 's' });
+check(`digest: ${digest.overview.text}`, digest.overview.by === 'digest' && digest.overview.text.includes('make test') && digest.overview.text.includes('p.js'));
+
+check('nothing yet', renderReport(buildReport([], {})).includes('Nothing was asked yet'));
+
+const compacted = buildReport([{ role: 'user', content: '[compacted] earlier work' }, { role: 'assistant', content: 'Understood' }, ...messages.slice(10)], {});
+check('the summary is not a turn', compacted.earlier.startsWith('[compacted]') && compacted.range.total === 1);
+
+const old = buildReport([{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }, { role: 'user', content: '(nudge)' }], {});
+check('unmarked messages', old.range.total === 1 && old.turns[0].task === 'hi' && old.turns[0].reply === 'hello');
+
+const shell = buildReport([{ role: 'user', content: '!ls', typed: true }, result('!-user', 'run_command', 'a b'), { role: 'assistant', content: 'two files' }], {});
+check('shell turn', shell.turns[0].kind === 'shell' && shell.turns[0].commands[0].cmd === 'ls');
+
+check('report look', looksLikeReport('## Result') && looksLikeReport('1. a\n2. b\n3. c') && !looksLikeReport('done.'));
+
+const args = parseReportArgs('/report 3 by=local full save=r.md');
+check('args', args.last === 3 && args.by === 'local' && args.full && args.to === 'save' && args.file === 'r.md');
+check('all, raw', parseReportArgs('/report all -').last === Infinity && parseReportArgs('/report -').raw);
+check('unknown', !!parseReportArgs('/report nope').error);
+
+const written = await overviewBy(one, 'm2', { ask: async () => ({ content: 'all good' }) });
+check('a model overview', written.overview.by === 'm2' && written.overview.text === 'all good');
+
+const kept = await overviewBy(one, 'm2', {
+  ask: async () => {
+    throw new Error('429');
+  },
+});
+check('a failed model leaves the report', kept.overview.by === 'reply');
+
+console.log('test-report: ok');

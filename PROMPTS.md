@@ -3211,3 +3211,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 07:05 - roman
 
 > we need to have commands to be able to explore these and find models by these capabilites.. /gateway commands and commands unrelated to freellm gateway
+
+## 2026-12-30 07:30 - roman
+
+> i want a "/report" flexible command.. the goal of it is to write a report about the previous turn(s) of a session.. report contains the initial prompt or task specification, a breakdown of activities (tool calls), the reasoning/reply history , just overview over the turns up to the last reply of the model....  maybe the model has included itself a report... or the report has to be aggregated from the context... (with the main-model or local model or model-less)  it should be flexible and compile something any in case... maybe let's have a data-model of what a report consists...

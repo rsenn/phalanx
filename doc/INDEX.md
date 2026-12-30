@@ -28,6 +28,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [07_TURN-DATA.md](07_TURN-DATA.md) | what is recorded per turn and how to use it |
 | [08_PROPOSAL-gateway-hold.md](08_PROPOSAL-gateway-hold.md) | the freellmapi reasoning hold: diagnosis and proposal |
 | [09_MODALITIES.md](09_MODALITIES.md) | which gateway models take images and audio |
+| [26_REPORT.md](26_REPORT.md) | `/report`: its data model and rules |
 | [10_GATEWAY-PROPOSALS.md](10_GATEWAY-PROPOSALS.md) | gateway changes the harness cannot make, and its mitigations |
 | [11_DRAFT-gemini-qwen-recovery.md](11_DRAFT-gemini-qwen-recovery.md) | draft: evidence on recovering Gemini and Qwen turns |
 | [12_TRIAGE.md](12_TRIAGE.md) | why the guardrails are shaped as they are |
