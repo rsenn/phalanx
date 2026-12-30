@@ -75,12 +75,6 @@
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
 
-- tests-red-on-head (tests/test-emulated-round.js, tests/test-shells-pane.js,
-  tests/test-web-commands.js:14): fail on a clean checkout of 779e8a7; cause not
-  looked into.
-
-    qjsm tests/test-emulated-round.js
-
 - diff-outside-git (lib/commands/session.js, cmdDiff): in a root that is no git repository /diff prints a hundred lines of git's usage text instead of saying so.
 
         phalanx --root /some/plain/dir, then /diff

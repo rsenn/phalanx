@@ -1,6 +1,8 @@
 /* test-shells-pane.js: the shells panel (list, details, keys), Down at an empty prompt, the exit prompt.
    Headless: the Tui draws into a file. Needs a terminal (ChatREPL): script -qec "qjsm tests/test-shells-pane.js" /dev/null */
+import * as std from 'std';
 import { open, getenv } from 'std';
+import { piped } from '../lib/ansi.js';
 import { stripAnsi } from 'terminal';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
@@ -99,6 +101,13 @@ await until('second line follows', () => /two/.test(plain(p4.lines(80, 30))), 30
   const out = plain(p.lines(80, 30)).split('Output')[1];
   check('only the tail, each line once', !out.includes('L11') && out.match(/L33/g)?.length === 1 && out.match(/L44/g)?.length === 1);
   small.killAll();
+}
+
+/* the rest types into a ChatREPL, which needs a terminal */
+if(piped) {
+  shells.killAll();
+  console.log('test-shells-pane: ok (no terminal: the prompt keys and the exit dialog skipped)');
+  std.exit(0);
 }
 
 /* Down at an empty prompt opens it; the exit prompt */
