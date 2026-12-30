@@ -115,7 +115,3 @@
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
 
-- about-doubled-provider (lib/session/about-rows.js:23): a session started
-  with --model freellm/NAME shows the model row as freellm/freellm/NAME.
-
-    phalanx --model freellm/agnes-2.5-flash, then /about

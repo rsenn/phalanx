@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/about-rows.js (aboutRows): avoid doubling provider prefix
+	in model row when opts.model already includes provider.
+
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
 	* tests/test-commands-registry.js: count and pick /goal.
