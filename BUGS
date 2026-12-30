@@ -112,3 +112,7 @@
 - planner-patch-masked-text (lib/planner/session.js runPatch): the planner is sent masked text, and a patch holding [email] or [redacted] never matches the real file; the message says exactly once even for no match. seen in a shish planner run on a changelog.
 
     PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
+
+- status-asked-after-model-switch (lib/tui/session-ui.js statusLinesNow): after /model switches, the status row shows the previous model's reply as the answer to the new one, as in Qwen3.8-Flash-Next (asked gemini-3.6-flash), until the new model replies. seen in a session.
+
+    /model gemini-3.6-flash, then look at the status row before the reply
