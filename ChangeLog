@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (K10): New. Adopt the new chat-bridge features.
+
+	* BUGS (missed-replies-stalls-on-a-cut-turn): New.
+
 	* lib/gateway/availability.js (weightsOf, availabilityFrom),
 	tests/test-availability.js, doc/17_ARCHITECTURE.md: a model takes the
 	best intelligence score of its weights under any spelling.

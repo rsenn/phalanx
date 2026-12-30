@@ -33,7 +33,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | H | terminal UI: panes, popovers, keys, layout | 4 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
 | I | files, context and compaction: attaching, takeover, prompt budget, Context view | 2 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
 | J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 9 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
-| K | chat-bridge parity: what the bridge sites lack compared with real providers | 6 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
+| K | chat-bridge parity: what the bridge sites lack compared with real providers | 7 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
 | M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 1 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
 | N | open bugs, numbered as in `BUGS` | 7 | M | H | profiling a live session (`perf record -g -p PID`) | no |
@@ -458,6 +458,27 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   turn under `--shell-ui`; the visitor only blocks `rm -r /` and `/*`.
   Skipped in the batch of 2026-12-24: the guard is `src/harness/harness_run.c` in the shish repository, and what
   else it blocks is your decision (`~`, `$HOME`, the project root, `/usr`, `/etc`?).
+- [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
+  2405867 and 828d0a0; contract `examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
+  `items?scroll=0` on qwen). Nothing built; in this order:
+  - [ ] **K10.1** run no block of a cut reply: `complete: false` on watch and items turns; take `blocks`
+    (`type`, `lang`, `text`, `closed`) instead of own fence parsing. Open: a completion says nothing about a
+    reply cut by the timeout (`finish_reason` stays `stop`), asked of the chat-bridge session
+  - [ ] **K10.2** read without moving the page: `?scroll=0` on watch and items (`scroll=1` reads all again);
+    handle `behind: true` and `x-chat-bridge-warning`; use the full chat id
+  - [ ] **K10.3** keep `chat_bridge.chat.id` and `turns.cursor` of each completion, the cursor is the next
+    `after=`; 410 `cursor_expired` gives `error.cursor` (with Y18.6 and K9; see `BUGS`
+    `missed-replies-stalls-on-a-cut-turn`)
+  - [ ] **K10.4** errors: `too_fast` (429 `retry_after`, or send `x-chat-bridge-wait: SEC`);
+    `verification_required` (403: tell the user to solve it in the tab, no retry);
+    `context_length_exceeded` (`error.max_chars`: split or shorten); `rate_limit_exceeded`
+    (`error.reset_at`, unix s; today retried three times as busy)
+  - [ ] **K10.5** completion notices: `chat_bridge.model` (site switched), `chat_bridge.sent.truncated` (prompt
+    cut: resend shorter); watched turns flag `model_switched`, `truncated`
+  - [ ] **K10.6** `GET /v1/limits[?model=SITE]` for the message size (today a fixed 12000) and the next send;
+    `start` values are not enforced, learned ones only with `x-chat-bridge-chat`
+  - [ ] **K10.7** `DELETE /v1/conversations/{id}/chat?confirm=SITE_CHAT_ID[&force=true]`: deletes the chat on
+    the site, ask the user first; `delete_unsupported` on qwen, chatgpt, mistral, deepai
 - [ ] **K1** (with K2-K4) (H) bridge work, only when chat-bridge resumes.
 - [ ] **M3** (continuous) keep `README.md`, `/help` and `doc/17_ARCHITECTURE.md` true; a new slash command touches the six places of
   section 16; update this file when a task closes.

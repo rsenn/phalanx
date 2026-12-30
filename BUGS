@@ -92,3 +92,8 @@
 - proxy-routing-gateway-stall-is-loud (lib/gateway/auto-proxy.js:autoProxy): one /api/keys request that runs into the 10 s metadata timeout while the gateway's event loop is stalled is shown as a red failure, though the next round just succeeds; no backoff as autoExit has.
 
     seen 2026-12-30 12:14 and 12:26, during the gateway's key health check
+
+- missed-replies-stalls-on-a-cut-turn (lib/planner/missed-replies.js:missedReplies): an assistant turn with complete false or the flag truncated (the site cut the prompt) keeps that mark in the bridge journal, so the returned cursor stops before it on every call and no later reply is reached; found by reading the code, the module is not wired in yet.
+
+        missedReplies over a journal of a cut turn followed by a whole one returns no replies, every time
+
