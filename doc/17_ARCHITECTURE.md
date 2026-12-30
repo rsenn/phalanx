@@ -352,6 +352,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/commands/task.js`, `ledger.js` | `/task`, `/ledger` |
 | `lib/commands/goal.js` | `/goal`: turns until a reply ends with `GOAL MET` |
 | `lib/commands/send-to.js` | `to=ID` on `/brief`, `/export`, `/handoff`, `/report`, `/triage` (`SENDS`): `sendResult` runs the command without its dialog and gives the text to the agent. `takeTo` (`form-line.js`) reads the word. |
+| `lib/agent/tool-exception.js` | `toolThrew`: a tool call that threw. The TUI shows the exception; the model only learns that one happened and to try another call. Interrupts go on up. |
 | `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash` (all but list/show), `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
 | `lib/agent/attach-files.js` | `namedFiles` (whole files), `namedSlices` (`path:A-B` ranges, numbered) put into the first request. Tests: `tests/test-attach-files.js`, `tests/test-at-file-refs.js`. |
 | `lib/failover/breaker.js` | `createBreaker`, `routeBreaker`: a model with over 20% 429/5xx or a median over 30 s in its last 20 requests is skipped for 10 min (`skipModel` in `repl.js`). Test: `tests/test-breaker.js`. |

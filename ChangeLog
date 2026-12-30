@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-exception.js (toolThrew): New.  A tool call that
+	throws is shown in the TUI; the model only learns that an exception
+	happened and to try another call.
+	* lib/agent/tool-loop.js (loopBody): every call of a round is guarded,
+	not only what runs inside executeTool; the turn goes on.
+	* lib/agent/tool-requests.js (executeTool): answer with toolThrew.
+	* tests/test-loop-stop-halt.js: check both.
+	* lib/INDEX.md, doc/17_ARCHITECTURE.md: name the new file.
+
 	* TODO.md: N24-N29 for the open BUGS without an id; lists the second
 	batch handed to smaller models.
 

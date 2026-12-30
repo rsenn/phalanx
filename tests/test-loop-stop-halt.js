@@ -84,6 +84,11 @@ await runToolLoop(client, bare, opts, log, async () => true, async () => 'answer
 check(`spawn without task: 2 requests (${requests})`, requests === 2);
 check('spawn without task: error result', bare.some(m => m.role === 'tool' && /^error: spawn_agent needs "task"/.test(m.content)));
 
+/* executeTool answers the same way when the tool itself throws */
+const { executeTool } = await import('../lib/agent/tool-requests.js');
+const toolError = await executeTool('read_file', Object.defineProperty({}, 'path', { enumerable: true, get: () => { throw new TypeError('secret-detail'); } }), `${dir}/proj`);
+check(`executeTool throws (${toolError})`, /^error: the read_file call raised an internal exception/.test(toolError) && !toolError.includes('secret-detail'));
+
 /* 3. an interrupt ends the turn and is recorded; nothing else is asked */
 replies = [];
 requests = 0;
