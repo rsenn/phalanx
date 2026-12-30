@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: J15 delegation across providers, J16 /goal.
+
 	* TODO.md: L11, analyze the triage of the handoff run later.
 
 	* lib/commands/model-pin.js (modelPin): a bare /model pin takes the whole
