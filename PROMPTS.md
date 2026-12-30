@@ -3264,6 +3264,10 @@ Relayed by the chat-bridge session:
 
 > try to find out if we can determine gemini's image quota... in chat-bridge try to making it learn about when gemini resets
 
+## 2026-12-30 08:48 - roman
+
+> organize the right-click context menu a bit better... make it more context aware... (view/message related)
+
 ## 2026-12-30 08:50 - roman
 
 > note to CLAUDE.md that you always finish the turn (in which you made modifications) with a report summary  which files were changed and the changelog entry and if you commited or not

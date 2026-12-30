@@ -2204,6 +2204,19 @@ pager / session browser / theme editor, the dialogs) and the manual. They are co
   other raw keys through `handleKey` as if typed. The items are built when it opens (`running` = a request is in
   flight); a resize drops the box and with it the menu (`menuOpen` notices). `tests/test-menu-open.js` drives it headless. The drawing code is generic and goes to qjs-modules'
   `terminal/widgets` if it turns out so.
+- **Context (decided 2026-12-30).** The menu offers what applies to the thing under the pointer;
+  `lib/tui/menu-context.js` `contextItems` builds it. An item that does not apply is left out, not greyed.
+  Order, a separator between: running request, the block or pane under the pointer, view, side pane, application.
+  The title names the block (`prompt`, `reply`, `panel #3`, `tool #7`, `side pane`), else `phalanx`.
+
+  | under the pointer | its own items |
+  |---|---|
+  | prompt, reply | open it, copy it |
+  | panel | open it, copy it |
+  | tool line or box | open or close the box, view, copy |
+  | side pane | the views, previous / next, off |
+
+  A block says what it is by a `target` property on its click action (`fn.target = { kind, n, text }`).
 
 `XDG_CACHE_HOME`/`XDG_CONFIG_HOME` override the bases (tests set them to a temp dir).
 All JSON writes use `writeConfigFile` (write + rename). Persisted data survives

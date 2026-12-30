@@ -5,7 +5,9 @@ import { stripAnsi } from 'terminal';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
 import { menuItems } from '../lib/tui/keys-help.js';
-import { availableItems, menuModel } from '../lib/tui/menu.js';
+import { menuModel } from '../lib/tui/menu.js';
+import { contextItems } from '../lib/tui/menu-context.js';
+import { messageClick } from '../lib/tui/open-message.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-menu-open: ${what}`);
@@ -41,15 +43,13 @@ check('a click outside closes', !repl.menuOpen);
 click(2, 10, tui.top);
 check('a right click on the rule or input does not open it', !repl.menuOpen);
 
-/* choosing: while idle the first item that can be chosen is "Quit" (cancel and send-now need a request), a hotkey runs at once */
+/* choosing: while idle cancel and send-now are not offered; "Quit" is the first of the last group, a hotkey runs at once */
 repl.handleKey('\x1bm');
 check('keys go to the menu, not the line', repl.menuOpen);
-repl.handleKey('\x1b[B');
-repl.handleKey('\x1b[A');
-repl.handleKey('\r');
-check('Enter runs the item and closes', !repl.menuOpen && ran.length === 1 && ran[0] === '/quit');
+const hotkey = label => menuModel(contextItems(menuItems()).items).items.find(i => i.label === label).hotkey;
+repl.handleKey(hotkey('Quit'));
+check('a hotkey runs the item and closes', !repl.menuOpen && ran.length === 1 && ran[0] === '/quit');
 
-const hotkey = label => menuModel(availableItems(menuItems(), { running: false })).items.find(i => i.label === label).hotkey;
 repl.handleKey('\x1bm');
 repl.handleKey(hotkey('Theme editor'));
 check('a hotkey runs the item', !repl.menuOpen && ran.length === 2 && ran[1] === '/theme');
@@ -74,11 +74,23 @@ repl.handleMouse('\x1b[<64;5;5M');
 check('the wheel is ignored', repl.menuOpen);
 repl.closeMenu();
 
-/* the items that need a request are greyed out while idle (no hotkey runs them) */
-repl.handleKey('\x1bm');
-repl.handleKey('\x1b[A'); // cancel is disabled: wraps to the last
-repl.handleKey('\x1b');
-check('nothing ran by accident', ran.length === 3);
+/* what is offered depends on the state */
+const labels = ctx => contextItems(menuItems(), ctx).items.map(it => it.label);
+const has = (ctx, label) => labels(ctx).includes(label);
+check('cancel only while running', !has({}, 'Cancel the request') && labels({ running: true })[0] === 'Cancel the request');
+check('raw view items only in it', !has({}, 'Raw view: colors') && has({ raw: true }, 'Raw view: colors') && !has({ raw: true }, 'Fold reasoning'));
+check('pane closed: one item to open it', has({}, 'Open the side pane') && !has({}, 'Pane off') && !has({}, 'Pane: git'));
+check('over the pane: its views', has({ pane: true, onPane: true }, 'Pane: git') && !has({ pane: true, onPane: true }, 'Fold reasoning'));
+check('a panel', contextItems(menuItems(), { open: Object.assign(() => {}, { target: { kind: 'panel', n: 3 } }) }).title === 'panel #3');
+
+/* a right click on a reply offers it first */
+tui.write(tui.clickText('a reply line\n', messageClick('assistant', 'a reply line')));
+let y = 1;
+while(y < tui.top && tui.clickAt(1, y)?.target?.kind !== 'assistant') y++;
+click(2, 60, y);
+const text = tui.overlay.lines.map(stripAnsi).join('\n');
+check('right of the text on its row finds the reply', text.includes(' reply ') && text.indexOf('Copy the reply') > 0 && text.indexOf('Open the reply') < text.indexOf('Verbose'));
+repl.closeMenu();
 
 tui.close();
 console.log('test-menu-open: ok');

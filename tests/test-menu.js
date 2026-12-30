@@ -1,26 +1,25 @@
 /* test-menu.js: the context menu's pure functions (lib/tui/menu.js): model, box, placing, hit testing, keys */
 import { stringWidth, stripAnsi } from 'terminal';
 import { menuItems } from '../lib/tui/keys-help.js';
-import { availableItems, drawBox, firstEnabled, menuHit, menuKey, menuLines, menuModel, placeMenu } from '../lib/tui/menu.js';
+import { drawBox, firstEnabled, menuHit, menuKey, menuLines, menuModel, placeMenu } from '../lib/tui/menu.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-menu: ${what}`);
 };
 
 const items = [
-  { label: 'Cancel the request', shortcut: 'Esc', group: 'a', when: 'running' },
+  { label: 'Cancel the request', shortcut: 'Esc', group: 'a', disabled: true },
   { label: 'Clear the transcript', shortcut: 'C-l', group: 'a' },
   { label: 'Quit', group: 'b', run: '/quit' },
   { label: 'Theme editor', group: 'b' },
 ];
 
 /* the model: a separator where the group changes, hotkeys unique and taken from the labels */
-const model = menuModel(availableItems(items, { running: false }));
+const model = menuModel(items);
 check('items', model.items.length === 4 && model.items.map(i => i.index).join() === '0,1,2,3');
 check('separator between groups', model.rows.map(r => (r.separator ? '-' : 'i')).join('') === 'ii-ii');
 check('hotkeys', model.items.map(i => i.hotkey).join() === 'c,t,q,e' && new Set(model.items.map(i => i.hotkey)).size === 4);
-check('disabled while idle', model.items[0].disabled && !model.items[1].disabled && firstEnabled(model) === 1);
-check('enabled while running', !menuModel(availableItems(items, { running: true })).items[0].disabled);
+check('a disabled item is skipped', model.items[0].disabled && !model.items[1].disabled && firstEnabled(model) === 1);
 check('the action is passed through', model.items[2].run === '/quit');
 
 /* the box: every line the same width, one line per row plus the border, a title in the top line */
@@ -72,7 +71,7 @@ const none = menuModel(items.map(i => ({ ...i, disabled: true })));
 check('nothing to choose', firstEnabled(none) === -1 && menuKey(none, -1, '\x1b[B').cursor === -1);
 
 /* the real items of the key table make a menu that fits a small screen */
-const real = menuModel(availableItems(menuItems(), { running: false }));
+const real = menuModel(menuItems());
 const rb = menuLines(real, { cursor: firstEnabled(real), title: 'phalanx', maxWidth: 40 });
 check('real menu', real.items.length === menuItems().length && rb.width <= 40 && rb.lines.every(l => stringWidth(stripAnsi(l)) === rb.width));
 check('real hotkeys unique', new Set(real.items.map(i => i.hotkey).filter(Boolean)).size === real.items.filter(i => i.hotkey).length);

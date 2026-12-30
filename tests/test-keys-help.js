@@ -65,7 +65,8 @@ check('a continuation is indented under the description', narrow.split('\n').som
 const items = menuItems();
 check('menu has items', items.length >= 12 && items.every(it => it.group && it.label));
 check('menu actions', items.every(it => (typeof it.run === 'string' ? /^\/\w/.test(it.run) : typeof it.run?.key === 'string' && it.run.key.length > 0)));
-check('menu when', items.every(it => it.when === undefined || it.when === 'running' || it.when === 'idle'));
+check('menu when', items.every(it => [undefined, 'running', 'text', 'raw', 'pane', 'onpane', 'nopane'].includes(it.when)));
+check('menu area', items.every(it => ['request', 'view', 'pane', 'app'].includes(it.area)));
 check('menu labels are unique', new Set(items.map(it => it.label)).size === items.length);
 check('menu skips editing keys', !items.some(it => it.group === 'Input line'));
 

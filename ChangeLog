@@ -1,5 +1,19 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/menu-context.js (contextItems): New. The context menu offers
+	what applies to the block or pane under the pointer first and leaves out
+	what does not apply.
+	* lib/tui/keys-help.js (KEY_SECTIONS): area and when on the menu items;
+	copy what is shown and open the side pane.
+	* lib/tui/chat-repl.js (openMenu): use them, title the menu by the block.
+	* lib/tui/menu.js (availableItems): removed.
+	* lib/tui/open-message.js (messageClick): New. A message's click action
+	says what it is; lib/tui/tui.js (clickAt, foldPanel),
+	lib/tui/session-ui.js, lib/tui/tool-card.js, lib/agent/chat-round.js,
+	lib/session/replay.js: likewise for panels and tool boxes.
+	* tests/test-menu.js, tests/test-menu-open.js, tests/test-keys-help.js,
+	doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: cover it.
+
 	* lib/commands/model-api.js (modelApi, modelDirect): New. /model api
 	for the session's provider; /model direct restarts a gateway model on
 	its provider, the key from the variable or revealed by the gateway.
