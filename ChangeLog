@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/session-ui.js (runningAgentLines, subAgentLines),
+	lib/agent/spawn-agent.js (spawnAgent), lib/agent/state.js: a running
+	sub-agent is listed at the top of the status pane with id, model, time
+	and task; only finished ones stay further down.
+	* tests/test-subagent-pane.js: New.
+	* doc/22_MANUAL.md: say so.
+
 	* lib/session/about-rows.js (aboutRows): avoid doubling provider prefix
 	in model row when opts.model already includes provider.
 

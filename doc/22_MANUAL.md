@@ -530,7 +530,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   turn; `status` the live state - the phase, the current request (route,
   bytes out and in, chunks, time to headers and first token, proxied),
   the TCP sockets of the process's lws contexts with the traffic over each (kernel TCP_INFO through lws.so, no `ss`), memory
-  and descriptors, plus a `local work` section while a brief, compaction or exploration runs (no bar), refreshed every second while a request runs, every 3 s otherwise; `quota` (Alt-5) the gateway's month budget and a meter per model and limit window; `context` (Alt-6) where the window goes and the messages in it. `/split` alone toggles.
+  and descriptors, the running sub-agents at the top (id, model, time, task), plus a `local work` section while a brief, compaction or exploration runs (no bar), refreshed every second while a request runs, every 3 s otherwise; `quota` (Alt-5) the gateway's month budget and a meter per model and limit window; `context` (Alt-6) where the window goes and the messages in it. `/split` alone toggles.
 - `/proxy` reports the socks proxy the gateway sends upstream requests
   through (here the anon service): its settings, bypassed platforms,
   per-key proxies, the latency it adds and the time to first byte per

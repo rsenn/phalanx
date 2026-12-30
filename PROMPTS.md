@@ -3317,3 +3317,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 10:41 - roman
 
 > i want a "/goal" in phalanx so we could say /goal every task in handoff/ is done all crossed in handoff/status.md
+
+## 2026-12-30 10:39 - roman
+
+> [Image #12] when the main model did a spawn_agent call, then that agent also has to appear in the status side-pane
