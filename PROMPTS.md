@@ -3074,3 +3074,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 - roman
 
 > phalanx needs to detect that it was updated (show an indicator in the bottom status bar [Image #109], instead of the /help show /restart , make them both clickable)    and the next time the user issues a /command a dialog pane that asks if we should restart first will appear..
+
+## 2026-12-30 04:12 - roman
+
+> fix the bug status-repl-captured-early .. then show me all the bugs which would make something fail silently with the likelyhood of me not noticing it

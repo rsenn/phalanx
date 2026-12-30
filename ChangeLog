@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/boot/client.js (bootClient), lib/boot/state.js, models.js,
+	start.js: Read what a later boot phase makes from runtime when it is
+	used; replies are rated, refresh the gateway and the context window
+	again, and the status row shows busy and queued.
+	* tests/test-boot-late-values.js: New.
+	* BUGS: status-repl-captured-early is fixed.
+
 	* lib/session/update.js: New. Notices an install that changed the code.
 	* lib/tui/status-click.js: New. The command under a column of the
 	status row.

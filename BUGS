@@ -109,7 +109,3 @@
     run /model explore in one session, then in another that started earlier: the first ones entries are gone
 
 - reviewer-refusal-read-as-none (lib/agent/supervisor.js parseDecision, lib/agent/watch.js judge): a reply that is no verdict counts as NONE without a word, so a web planner that refuses the monitor prompt ("I'm having a hard time fulfilling your request", bridge:gemini) leaves the worker unwatched for that round. Repro: a reviewer whose ask() resolves to that line; judge() returns {} and nothing is shown.
-
-- status-repl-captured-early (lib/boot/start.js:53): bootstart takes repl out of runtime before bootrepl creates it, so the status closure and onresize see undefined: no busy hint or queued count in the status row and a resize does not reset the editor columns; found by reading the boot order.
-
-    start a prompt and look at the third status row: it keeps the idle hint instead of esc cancels
