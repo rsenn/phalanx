@@ -90,8 +90,6 @@
 
     PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
 
-- progress-rule-counts-escapes (lib/tui/tui.js:drawRule): the progress bar is measured by its string length with escape sequences in it, so the rule after it is filled short. found by reading the code.
-
 - status-asked-after-model-switch (lib/tui/session-ui.js statusLinesNow): after /model switches, the status row shows the previous model's reply as the answer to the new one, as in Qwen3.8-Flash-Next (asked gemini-3.6-flash), until the new model replies. seen in a session.
 
     /model gemini-3.6-flash, then look at the status row before the reply

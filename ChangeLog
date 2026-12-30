@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (drawRule): measure the progress bar by its visible
+	width, not its string length with the escapes, so the rule after it is
+	not filled short.
+	* tests/test-screenshot.js: the rule spans cols with a progress bar.
+
 	* lib/tui/complete-args.js (completeArgs): a word starting with + or -
 	in a selector completes to the cap words with that sign; a model list
 	completes the last provider or model of the comma list.

@@ -34,6 +34,13 @@ runtime.tui = tui;
 await runSlashCommand(`/screenshot ${base}.txt`);
 check('file written', loadFile(`${base}.txt`)?.includes('second line'));
 
+/* a progress bar has escapes in it: the rule must still span the full width */
+tui.cols = 60;
+tui.setProgress('download', 50);
+const rule = tui.screenText().split('\n').find(l => l.includes('50%'));
+check('the rule with a progress bar spans cols', rule.length === tui.cols && rule.endsWith('─'));
+tui.clearProgress();
+tui.cols = 100;
 tui.write('third line\n');
 await runSlashCommand(`/screenshot ${base}.txt`);
 check('an existing file is left alone', !loadFile(`${base}.txt`).includes('third line'));
