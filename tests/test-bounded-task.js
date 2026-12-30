@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { renderBoundedPrompt } from '../lib/agent/bounded-prompt.js';
 import { composeBoundedTask, RUNTIME_NUDGE, createBoundedInterceptor } from '../lib/agent/loop-control.js';
 
 /* a throw after a top-level await is swallowed by qjsm (exit 0, no output), so fail loudly */
@@ -86,4 +87,9 @@ check('tests/ file exempt from budget', i2({ name: 'read_file', args: { path: 't
 i2({ name: 'edit_file', args: { path: 'repl.js' } }, 1);
 check('edit resets the read budget', i2({ name: 'read_file', args: { path: 'repl.js', start: 200, end: 210 } }, 2).allow === true);
 
+// 7. a worker without run_command is told the harness runs the gate, not the worker
+const noRun = renderBoundedPrompt({ id: 'x', goal: 'g', files: ['a.js'], tools: ['edit_file'], gate: 'qjsm tests/t.js', tokenCap: 10000 });
+check('gate says the harness runs it when run_command is absent', noRun.includes('harness') && noRun.includes('runs') && !noRun.includes('result of the gate'));
+const withRun = renderBoundedPrompt({ id: 'x', goal: 'g', files: ['a.js'], tools: ['edit_file', 'run_command'], gate: 'qjsm tests/t.js', tokenCap: 10000 });
+check('gate asks for its result when run_command is present', withRun.includes('result of the gate') && !withRun.includes('harness runs'));
 console.log('test-bounded-task: ok');

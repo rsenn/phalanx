@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/bounded-prompt.js (renderBoundedPrompt): when the worker's
+	tools lack run_command, say the harness runs the gate after the report.
+	* tests/test-bounded-task.js: say the harness runs a gate when the tools lack run_command.
+
 	* tests/test-web-planner-e2e.js (scenario): keep gmon.out out of git status
 	by excluding it in the project's .git/info/exclude.
 
@@ -32,10 +36,19 @@
 	* tests/test-subagent-pane.js: New.
 	* doc/22_MANUAL.md: say so.
 
+	* lib/tui/session-ui.js (runningAgentLines, subAgentLines),
+	lib/agent/spawn-agent.js (spawnAgent), lib/agent/state.js: a running
+	sub-agent is listed at the top of the status pane with id, model, time
+	and task; only finished ones stay further down.
+	* tests/test-subagent-pane.js: New.
+	* doc/22_MANUAL.md: say so.
+
 	* lib/session/about-rows.js (aboutRows): avoid doubling provider prefix
 	in model row when opts.model already includes provider.
 
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
+	* tests/test-commands-registry.js: count and pick /goal.
 
 	* tests/test-commands-registry.js: count and pick /goal.
 
@@ -50,7 +63,28 @@
 	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md:
 	describe it, close J16.
 
+	* lib/commands/goal.js (cmdGoal): New. /goal TEXT prompts turn after
+	turn until a reply ends with GOAL MET; stops on Esc, a failed turn, a
+	repeated reply or 100 turns.
+	* lib/commands/index.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js: register it.
+	* tests/test-goal.js: New.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md:
+	describe it, close J16.
+
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/delegate-tools.js (subAgentClientPlan, bridgeSubClient,
+	providerPrefix), lib/agent/provider-prefix.js: New. A sub-agent,
+	supervisor or architect model may name another provider in front
+	(gemini:, freellm:, openai:, groq:, ollama:, bridge:SITE); it then uses
+	that provider's endpoint and key.
+	* lib/agent/spawn-agent.js, lib/agent/supervisor-client.js,
+	lib/agent/architect-client.js, lib/agent/tool-requests.js: use it.
+	* lib/commands/project.js (cmdDelegate), lib/planner/run.js
+	(plannerClient): such a model is its own delegate key; export.
+	* tests/test-delegate-providers.js: New.
+	* doc/22_MANUAL.md, TODO.md: describe it, close J15.
 
 	* lib/agent/delegate-tools.js (subAgentClientPlan, bridgeSubClient,
 	providerPrefix), lib/agent/provider-prefix.js: New. A sub-agent,
@@ -83,6 +117,13 @@
 	on five cells instead of circling three, and is the default.
 	* tests/test-sextant.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: cover
 	it.
+
+	* lib/planner/agent-options.js (modelFault): a model word that no list
+	the session knows has is refused; a null or empty list accepts.
+	* lib/planner/command.js (checkModels): a model is checked against the
+	ollama and remote lists before a planner opens: /agent start, /monitor,
+	/planner and /review on a new agent; a remembered agent is not checked.
+	* tests/test-planner.js: modelFault's lines with an unknown word.
 
 	* TODO.md: drop N2, N3, N4 (done) and N7 (not done, stays in BUGS).
 
