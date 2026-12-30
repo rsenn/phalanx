@@ -100,3 +100,12 @@
 - remote-command-opens-picker (lib/commands/model-explore.js:modelHealth): /brief, /model health, /model caps or /view N sent with phalanx-ctl opens a form or pager at the session terminal; the sender gets no text, /brief hangs it, and later lines queue behind the picker.
 
         phalanx-ctl send "/model health"
+
+- planner-done-without-writes (lib/planner/session.js): a planner replied with a tasks object and file blocks, then done: "Created ...", may=none; no file was written and the done was accepted; cause not checked (the file blocks nested WRITE_FILE and END_FILE lines).
+
+    open a planner with may=none and ask it to write task files that themselves contain WRITE_FILE blocks
+
+- planner-retries-exhausted-quota (lib/planner/session.js): a bridge site answering 429 "You've reached the limit ... Quota resets: Dec 31" is taken for busy and retried after 300 s.
+
+    a bridge:qwen planner whose daily quota is used up
+
