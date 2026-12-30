@@ -30,6 +30,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [09_MODALITIES.md](09_MODALITIES.md) | which gateway models take images and audio |
 | [26_REPORT.md](26_REPORT.md) | `/report`: its data model and rules |
 | [27_OVERLAY.md](27_OVERLAY.md) | the userscript panel on the web chats: relay through a console tab, install, use |
+| [28_IMAGES.md](28_IMAGES.md) | picture generation and editing: `/image`, the web panel, mask, gallery, events |
 | [10_GATEWAY-PROPOSALS.md](10_GATEWAY-PROPOSALS.md) | gateway changes the harness cannot make, and its mitigations |
 | [11_DRAFT-gemini-qwen-recovery.md](11_DRAFT-gemini-qwen-recovery.md) | draft: evidence on recovering Gemini and Qwen turns |
 | [12_TRIAGE.md](12_TRIAGE.md) | why the guardrails are shaped as they are |

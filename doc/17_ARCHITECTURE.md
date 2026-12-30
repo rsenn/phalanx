@@ -1591,6 +1591,13 @@ of a report command (`REPORT_COMMANDS`) goes to the web and the control socket a
 only until the command's first await: the stream of the running turn writes through the same `stdout.puts`.
 Test: `tests/test-report-busy.js`.
 
+### Web pictures (2026-12-30)
+
+`web/image-ui.js` draws the `image` and `image_job` events and the picture panel; it only writes `/image` lines into
+the input (`web/image-lines.js`), nothing is sent from there. `web/server.js` serves `/pictures` and `/picture` through
+`web/pictures.js`: only files the history names or uploads. Design: `doc/28_IMAGES.md`. Test:
+`tests/test-web-pictures.js`.
+
 ### Web slash popup (2026-12-11)
 
 `web/commands.js` (`SLASH`: name, synopsis, description, argument words) feeds the popup that opens above the web input

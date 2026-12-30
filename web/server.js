@@ -9,6 +9,7 @@
 import fs from "fs";
 import { loadHistory } from "./history.js";
 import { MAX_IMAGE, uploadDir, saveUpload, isUpload } from "./upload.js";
+import { readPictures, pictureType, maySee } from "./pictures.js";
 import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken } from "./auth.js";
 import { dashboardTokens, fetchWithTokens } from "./dashboard-token.js";
 
@@ -619,7 +620,8 @@ function input(ws, id, data, files = []) {
   /* images: the session reads the saved files and puts [Image #N] labels in the line (same as phalanx-ctl send --attach) */
   const own = (Array.isArray(files) ? files : []).filter(f => isUpload(uploadDir(), f)).slice(0, 8);
 
-  if(own.length && !line.startsWith("/")) return void sock.write(`${JSON.stringify({ type: "submit", line: line.replaceAll("\n", " "), files: own })}\n`);
+  /* /image takes attached pictures as references */
+  if(own.length && /^(?!\/)|^\/image\s/.test(line)) return void sock.write(`${JSON.stringify({ type: "submit", line: line.replaceAll("\n", " "), files: own })}\n`);
 
   sock.write(`${data.replace(/\n+$/, "").replaceAll("\n", " ")}\n`);
 }
@@ -663,6 +665,22 @@ async function upload(req) {
 
   log("  upload", name, r.error ?? r.path);
   return json(r, r.error ? 400 : 200);
+}
+
+/* GET /picture?path=/p/a.png[&dl]: one picture of the history or an upload */
+function picture(url) {
+  const path = url.searchParams.get("path") ?? "";
+
+  if(!maySee(path, readPictures(undefined, 2000), uploadDir())) return new Response("not found", { status: 404 });
+
+  try {
+    const name = path.split("/").pop().replace(/[^\w.-]+/g, "_");
+    const headers = { "content-type": pictureType(path), "x-content-type-options": "nosniff", ...(url.searchParams.has("dl") ? { "content-disposition": `attachment; filename="${name}"` } : {}) };
+
+    return new Response(fs.readFileSync(path), { headers });
+  } catch {
+    return new Response("not found", { status: 404 });
+  }
 }
 
 const server = Bun.serve({
@@ -718,6 +736,9 @@ const server = Bun.serve({
       return srv.upgrade(req, { data: { socks: new Map(), mock: false, confirming: false, verbose: false, pending: new Map(), asking: new Set() } })
         ? undefined
         : new Response("upgrade failed", { status: 400 });
+
+    if(path == "/pictures") return new Response(JSON.stringify(readPictures()), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    if(path == "/picture") return picture(new URL(req.url));
 
     if(path == "/quota.json") return new Response(JSON.stringify(await quotaJson()), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 

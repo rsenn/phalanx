@@ -244,6 +244,13 @@ eq('history', [/sd  twins/.test(log.at(-1)), log.at(-1).includes(`${tmp}/two-2.p
 await quiet(() => cmdImage('/image -n 2 x'));
 eq('the bridge takes no count', /no --size, no -n/.test(log.at(-1)), true);
 
+/* the web app is told of jobs and pictures */
+const told = [];
+runtime.control = { event: e => told.push(e) };
+await quiet(() => cmdImage('/image --model sd -o web.png shown'));
+eq('control events', [told.map(e => [e.type, !!e.done]), told.find(e => e.type === 'image').files], [[['image_job', false], ['image', false], ['image_job', true]], [`${tmp}/web.png`]]);
+runtime.control = null;
+
 /* a gateway model that takes no source picture is refused before sending */
 const sent0 = seen.length;
 runtime.gateway = { enabled: true, api: async () => ({ models: [{ modality: 'image', modelId: 'flux', platform: 'nvidia' }, { modality: 'image', modelId: 'horde', platform: 'aihorde' }] }) };

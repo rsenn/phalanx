@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js, web/image-ui.js (New), web/image-lines.js (New),
+	web/console.html, web/style.css: Pictures show up in the web app, with
+	edit, mask, retry and a gallery.  Pictures can be attached whatever
+	the chat model reads, for /image lines.
+	* web/server.js, web/pictures.js (New): Serve the pictures that the
+	history names, behind the login.
+	* web/sw.js (SHELL): The new files.
+	* lib/commands/image.js (post, paint): New events image and image_job.
+	* tests/test-web-pictures.js (New), tests/test-image.js,
+	doc/28_IMAGES.md (New), doc/INDEX.md, web/INDEX.md,
+	doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: All of the above.
+
 	* lib/image/request.js, lib/image/history.js (New),
 	lib/image/library.js, lib/commands/image.js (checkEdit): /image takes
 	a size and a count, says which model drew and how often today, keeps a

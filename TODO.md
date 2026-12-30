@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Next: Y23-Y29, image docs. N26 and N29 are committed (`2e2a51d`,
+- [x] **K10** batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Y24-Y28 and the image docs done; open: Y23.3, Y27.4, Y29 (needs C15). N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -82,12 +82,10 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
   waits for the live check.
   - [ ] **Y23.3** live check, ask before sending: one edit and one masked edit. Open: which mask pixels aihorde
     repaints (`-m` means the see-through ones)
-- [ ] **Y24** (H, M) web: see results and send references. A route that serves a generated picture, shown in the
-  transcript with download; attached pictures go with `/image`; attach, paste and drop whatever the chat model
-  reads; `/image` in `web/commands.js`.
-- [ ] **Y25** (H, M) web: on a result Edit this, Use as reference, Retry; then a mask painter (finger).
-- [ ] **Y26** (H, M) web: `/image` form (model, references, size), running jobs with time and cancel, a gallery
-  over `/image list` with versions.
+- [x] **Y24** (H, M) web: see results and send references (2026-12-30, `doc/28_IMAGES.md`).
+- [x] **Y25** (H, M) web: Edit, Reference, Retry on a result, and the mask painter.
+- [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Not tried
+  against a live session yet.
 - [ ] **Y27** (H, S-M each) TUI
   - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can. Not done: the transcript rewraps
     and redraws its lines, which breaks those escape sequences; needs picture support in the TUI first.

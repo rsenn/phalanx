@@ -1205,6 +1205,8 @@ foreground child process writes past the harness is not recorded.
 - A source picture or `-m` is refused before sending when the gateway's list says the model takes none
   (`/gateway media image`, column `edit`).
 - Bare `/model image` in the TUI offers the gateway's image models; Tab completes their ids after `--model`.
+- The web app shows each picture with Download, Edit, Reference, Mask and Retry, and has a picture panel (🎨) with
+  a gallery (`doc/28_IMAGES.md`).
 - `/image jobs` lists the requests that run, `/image cancel JOB` closes one. Cancelling does not give quota back:
   the bridge may still finish, `/image list` then shows the picture. A restart waits for the jobs:
   `/restart force` drops them.
