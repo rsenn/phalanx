@@ -79,6 +79,8 @@ const SLASH = [
   ["/planner", "/planner MODEL [name=value ...] GOAL", "a second model (bridge:SITE is a web chat) plans bounded tasks, the session's model does them"],
   ["/agent", "/agent MODEL [name=value ...] | say ID GOAL | monitor ID [on|off] | list | show ID | close ID", "a planner that stays open", ["say", "list", "show", "close", "monitor"]],
   ["/copy", "/copy [N|#N|ID]", "copy a panel, or everything from one planner, to the clipboard"],
+  ["/screenshot", "/screenshot [FILE]", "the screen as plain text, to the clipboard or FILE"],
+  ["/record", "/record [FILE|off]", "record the terminal as an asciinema .cast file"],
   ["/monitor", "/monitor [MODEL|ID] [off|show|ask|auto|turn|rounds:N|replies|tools|results=N|reasoning=N|role=|system=]", "have a planner watch the main model"],
   ["/say", "/say ID GOAL|N", "give a planner a goal, or send /view panel N to it again"],
   ["/review", "/review [ID|MODEL [name=value ...] [FILE ...]]", "let a planner review the changes and commit what it approves; alone opens a form"],

@@ -3,6 +3,7 @@ import { loadFile, open } from 'std';
 import { Tui } from '../lib/tui/tui.js';
 import { runtime } from '../lib/session/runtime.js';
 import { runSlashCommand } from '../lib/commands/index.js';
+import { completeArgs } from '../lib/tui/complete-args.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-screenshot: ${what}`);
@@ -32,6 +33,13 @@ check('pane beside the transcript', rows[0].startsWith('first ✓') && rows[0].e
 runtime.tui = tui;
 await runSlashCommand(`/screenshot ${base}.txt`);
 check('file written', loadFile(`${base}.txt`)?.includes('second line'));
+
+tui.write('third line\n');
+await runSlashCommand(`/screenshot ${base}.txt`);
+check('an existing file is left alone', !loadFile(`${base}.txt`).includes('third line'));
+await runSlashCommand(`/screenshot "${base} quoted.txt"`);
+check('quoted name', loadFile(`${base} quoted.txt`)?.includes('third line'));
+check('Tab: file names', completeArgs('/screenshot', [], '') === null);
 
 tui.close();
 console.log('test-screenshot: ok');

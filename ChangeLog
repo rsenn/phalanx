@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js (SLASH): /screenshot and /record are in the command
+	popup.
+
 	* lib/wire/wire-log.js (WireLog, toggleRawView), lib/tui/chat-repl.js,
 	lib/boot/repl.js, lib/tui/tui.js (drawRule): in the raw view Alt-W
 	turns line wrapping off and on and Alt-C the colours.

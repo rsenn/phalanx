@@ -287,7 +287,8 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/help-pane.js` | `helpRows`: the boxed help pane above the typed line while the setting `dialogs` is off. |
 | `lib/tui/prompt-queue.js` | pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
 | `lib/tui/instant-commands.js` | `INSTANT`, `isInstant`: the commands that run beside a running request. |
-| `lib/tui/recorder.js` | `startRecording`, `stopRecording` (`/record`), over `record()` of `terminal/capture`. |
+| `lib/tui/recorder.js` | `startRecording`, `stopRecording`, `recordingBadge`: taps `ttyWrite`, one cast line per write. §15. |
+| `lib/commands/capture.js` | `cmdScreenshot`, `cmdRecord`. |
 | `lib/tui/screenshot.js` | `screenText`: the screen rows as plain text (`/screenshot`, `Tui.screenText`). |
 | `lib/tui/pager.js` | `Pager`: full-screen scrolling view, optionally a selectable list with column filters. |
 | `lib/palette.js` | Every colour of the TUI as a `#rrggbb` string (`STOPS`, `ACCENT`, `REPLY`, `TOOL_COLORS`, the raw-content colours, ...); `look.js` and `rawcolor.js` take their colours from here. |
@@ -1309,6 +1310,11 @@ input rows (grow with text); status rows (3). Everything printed with
   time between polls, so the interval does not change their meaning.
 - Drawing: `drawRule`, `drawStatus`, `drawInput`/`drawEditor`, `ensureInputRows`,
   `suspend()`/`resume()` around the pager (alternate screen).
+
+**Screenshot and recording.** The terminal is never read back. `Tui.screenText()` rebuilds the screen from what was
+drawn (history rows, and the kept pane, rule, input and status rows), so a new screen area must keep its rows there
+too. The recorder taps `ttyWrite` (`terminal/internal`), so output must go through it to be recorded; `record()` of
+`terminal/capture` is not used because it holds the whole cast in memory until the end.
 
 ### `lib/tui/chat-repl.js` `ChatREPL extends REPL`
 

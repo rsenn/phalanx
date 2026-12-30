@@ -1112,6 +1112,36 @@ model clients' traffic; a long body keeps its head and tail. Scroll with PgUp/Pg
 - On a terminal without the TUI (`--no-tui`) tool results are coloured the
   same way; piped output stays plain.
 
+### Screenshot and recording
+
+Both capture what is on the terminal, both run while the model works, and neither overwrites a file that is there.
+`FILE` may start with `~`, may be quoted, and completes with Tab.
+
+**`/screenshot [FILE]`** takes the screen as it is: transcript (at the scrolled position), right-hand pane, the line
+above the input, input and status rows. The result is plain Unicode text: no colours, no escape sequences, no
+trailing blanks. Without `FILE` it goes to the clipboard (wl-copy, xclip, xsel or pbcopy). The line that ran the
+command may be part of the picture; scrollbars and a box drawn over the screen (the context menu) are not.
+
+```
+/screenshot
+/screenshot ~/shots/failing-run.txt
+phalanx-ctl -s SESSION send '/screenshot /tmp/now.txt'   # look at a session from outside
+```
+
+**`/record [FILE]`** records the terminal as an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) file,
+colours and timing included; without `FILE` it is `TIME.cast` in the working directory. The status bar shows
+`● rec` while it runs. `/record off` ends it, so do exit and `/restart` (the restarted harness does not go on
+recording). Each write goes to the file at once: a killed process leaves a cast that plays up to there.
+
+```
+/record demo.cast
+/record off
+asciinema play demo.cast
+```
+
+Everything shown goes into the cast, keys and file contents on screen included: look before you share it. Output a
+foreground child process writes past the harness is not recorded.
+
 ## Coding work
 
 Tools the model has: `list_directory`, `read_file` (optional line range, or
@@ -1411,11 +1441,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   - `/model skip [PATTERN]` / `/model unskip [PATTERN]` - put the model in use (or the one the gateway last routed to, or every model matching `PATTERN`; `kilo/qwen*` takes a provider, and skips only models no other provider serves) on a 10 minute cooldown and switch to the next best model that is not skipped; `unskip` lifts it. Skipped models are left out of automatic selection. When a gateway answers "All models exhausted" (429 routing_exhausted) or that every route failed upstream (502 upstream_failed, empty completions), the round does this by itself and asks again (up to four skips a round).
   - `/model GLOB` (a pattern with `*`, e.g. `qwen*`) - switch to the first matching model; repeating the same pattern cycles through the matches.
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.
-- `/screenshot [FILE]` - the screen as it is now (transcript, pane, rule, input and status rows) as plain Unicode
-  text, colours stripped: on the clipboard, or in `FILE`.
-- `/record [FILE|off]` - records the terminal as asciicast v2 (`asciinema play FILE`), by default to
-  `TIME.cast` in the working directory. The file is written by `/record off`, exit or `/restart`; a killed
-  process leaves it empty. Everything shown goes into it, secrets included.
+- `/screenshot [FILE]`, `/record [FILE|off]` - the screen as text, the terminal as a cast, see
+  [Screenshot and recording](#screenshot-and-recording).
 - `/copy [N|#N|ID|msg:SEL]` - puts the raw text of panel N (the last one), or everything from planner ID, on the clipboard
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;
