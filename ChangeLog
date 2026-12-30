@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model-pin.js (findMatch): a pin that is a model's full
+	name takes it also without native tool calling; the tools are then
+	written as text.
+	* tests/test-model-pin.js: checks it.
+
 	* lib/tui/chat-repl.js (termReadHandler), lib/tui/resume-picker.js: a
 	read of 0 or EIO means the terminal is gone; the session ends instead
 	of spinning on an input that stays readable.

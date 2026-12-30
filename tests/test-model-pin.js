@@ -114,6 +114,17 @@ check('a typo refuses the whole list', runtime.opts.failoverMask === 'lightning,
 await modelPin('pin groq/lightning', listed);
 check('wrong provider refused', runtime.opts.failoverMask === 'lightning,ultra');
 
+/* a model without native tool calling: pinned by its full name, not picked for a glob */
+runtime.opts = { provider: 'openai', model: 'ultra' };
+runtime.availability = null;
+const plain = { remote: [{ name: 'flash-1017', tools: false, available: true }, { name: 'flash-2', available: true }] };
+const offers = { listModels: async () => plain.remote };
+let target = await modelPin('pin flash-1017', { ...plain, client: offers });
+check(`full name pins a model without tools (${target})`, target === 'flash-1017' && runtime.opts.failoverMask === 'flash-1017');
+runtime.opts = { provider: 'openai', model: 'ultra' };
+target = await modelPin('pin flash*', { ...plain, client: offers });
+check(`a glob takes the one with tools (${target})`, target === 'flash-2');
+
 /* /model a,b: ':' in a list, the model in use stays */
 runtime.opts = { provider: 'openai', model: 'ultra' };
 runtime.cacheKey = 'test-model-pin';
