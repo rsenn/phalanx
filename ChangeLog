@@ -1,5 +1,18 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/recorder.js: New.  One asciicast v2 recording of what is
+	written to the terminal, over terminal's record().
+	* lib/commands/view.js (cmdRecord), lib/commands/index.js,
+	lib/tui/tui.js (fd), lib/tui/complete-args.js: /record [FILE|off];
+	exit and /restart save an open recording.
+	* lib/tui/instant-commands.js (INSTANT): /record and /screenshot run
+	beside a request.
+	* lib/commands/help-text.js, lib/commands/help-detail.js: help of
+	/record, and the detailed help /screenshot lacked.
+	* tests/test-record.js: New.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, INDEX.md, TODO.md (H15
+	done): /record.
+
 	* lib/tui/screenshot.js: New.  The screen rows as plain Unicode text.
 	* lib/tui/tui.js (screenText, drawInput, drawEditor, #drawRuleLine,
 	#paneFrame): keep what is drawn and hand it out.

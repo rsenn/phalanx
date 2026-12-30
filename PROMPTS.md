@@ -3187,3 +3187,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:48 - roman
 
 > implement /screenshot
+
+## 2026-12-30 06:52 - roman
+
+> implement /record

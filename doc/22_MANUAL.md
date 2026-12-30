@@ -1410,6 +1410,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.
 - `/screenshot [FILE]` - the screen as it is now (transcript, pane, rule, input and status rows) as plain Unicode
   text, colours stripped: on the clipboard, or in `FILE`.
+- `/record [FILE|off]` - records the terminal as asciicast v2 (`asciinema play FILE`), by default to
+  `TIME.cast` in the working directory. The file is written by `/record off`, exit or `/restart`; a killed
+  process leaves it empty. Everything shown goes into it, secrets included.
 - `/copy [N|#N|ID|msg:SEL]` - puts the raw text of panel N (the last one), or everything from planner ID, on the clipboard
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;
