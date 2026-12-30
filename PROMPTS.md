@@ -3479,3 +3479,8 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 19:05 - roman
 
 > all commands hat would show an interactive TUI viewer like  /model health should just show the raw text table if used over phalanx-ctl
+
+## 2026-12-30 14:42 - Roman Senn
+
+> [Image #41] we get a weird response here... also the initial handoff (which follows after the :) is wayyy tooo big... among other problems it has a huge unfiltered file list... please make a proposal to optimize this:
+> [pasted: the planner's first message, rules and project file list]
