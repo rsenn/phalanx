@@ -3441,3 +3441,15 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 13:05 - roman
 
 > agents created with /agent are persisted in the session and survive across a /restart
+
+## 2026-12-30 13:40 - roman
+
+> [Image #28] fix this, i want to be able to use this model
+
+## 2026-12-30 13:45 - roman
+
+> try to find other models than agnes and those we usually use...
+
+## 2026-12-30 13:50 - roman
+
+> help it to steer clear from endless loops and unneccessary token usage
