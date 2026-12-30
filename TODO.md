@@ -48,8 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **N24** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". Order: N24, N25, N27, N28,
-  then K10.4, K10.1-K10.3 with K9, K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
+- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: K10.4, K10.1-K10.3 with K9, K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -151,12 +150,6 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
   - [x] **N10.1** `shells-pane-tail-stops` (83cfda5)
   - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: `tools/perf-stalls.js` runs (24 h or 20 slices, pid in `~/.cache/phalanx/perf-stalls/pid`); read its `*.txt`, then fix
   - [ ] **N10.3** `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): not reproduced over TLS/h2, no code change, waits for a real drop
-- [ ] **N24** `tests-red-on-head` (`BUGS`): make the three tests that fail on a clean checkout pass. In `handoff/N24.md`.
-- [ ] **N25** `planner-remember-test-fails` (`BUGS`): fix tests/test-planner-remember.js. In `handoff/N25.md`.
-- [ ] **N26** `doc-refs-missing-files` (`BUGS`): remove doc references to files that are not here. In `handoff/N26.md`.
-- [ ] **N27** `diff-outside-git` (`BUGS`): /diff says so outside a git repository. In `handoff/N27.md`.
-- [ ] **N28** `proxy-routing-gateway-stall-is-loud` (`BUGS`): one gateway stall is no red failure. In `handoff/N28.md`.
-- [ ] **N29** `closed-terminal-spins` (`BUGS`): a session with a closed terminal ends. In `handoff/N29.md`.
 - [ ] **N11** why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] **L9** (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
   read the model in the worker's first turn row). Planner bridge:qwen, its code blocks read since 449a6d0; the

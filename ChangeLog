@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-planner-remember.js passes again; its BUGS entry and the
+	handoff items N24 to N29 are removed from TODO.md.
+
 	* lib/commands/send-to.js (sendResult), lib/planner/command.js (sayTo),
 	lib/planner/run.js (tell), lib/planner/protocol.js (briefingText): a brief
 	sent with to= is background for the agent, not its goal.
