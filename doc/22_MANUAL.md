@@ -1360,7 +1360,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/model [NAME|list]` - show the model in use; `NAME` switches to another installed model (`ollama list`; never pulls one) and keeps the conversation, the prompt and `phalanx-ctl list` follow; `list` shows the installed ones. Also works over `--listen`.
 - `/model pin [MASK]` - automatic switches (skip, standby, takeover, failover) go only to matching models, even
   with `--no-failover`: without `MASK` the model in use under any provider, else a name, a glob (`qwen*`) or a comma list of them (`skip`, `unskip`, `when` and
-  `explore` take lists too); a
+  `explore` take lists too). A pattern narrows by capability: `deepseek* -tools +image` (`+tools`, `+img`, `+aud`,
+  `+vid`, `+emb`, `+dec`, `+srch`, `+fus`; `-` is the opposite), also in `/model PATTERN`, `/model a,b`, `skip`,
+  `unskip`, `list` and `explore`; under a pin that says `-tools` no tools are offered to the model; a
   model that does not match is switched away from. Saved with the session; `/model unpin` lifts it.
 - `/config session noFailover on|off` - stop or allow all automatic switching in this session, at once.
   - `/model list` - table of the available models: number, name (coloured by strength tier, violet strongest to green weakest or unknown; on a gateway the strength column is the gateway's intelligence score in percent, else guessed from the name), provider, strength label, advertised token limits and status. Models on cooldown are left out until it ends.

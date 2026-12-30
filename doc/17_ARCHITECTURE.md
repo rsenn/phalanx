@@ -223,6 +223,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/gateway/routing-health.js` | `routingHealth`: the one-line "gateway running dry" status. |
 | `lib/gateway/latency.js` | `recordLatency`, `isDegraded`, `latencyReport`. |
 | `lib/attach/attachments.js`, `lib/attach/clipboard.js` | attachments on a user message: labels, store, per-wire parts; clipboard/file reading (Ctrl-V, pasted path). |
+| `lib/gateway/capabilities.js` | the `+cap -cap` words of a model specifier (`doc/15_DESIGNATORS.md`). |
 | `lib/gateway/modalities.js` | which models take images/audio: dashboard `supportsVision`, speech lists, probe; cache `modalities.json` (`doc/09_MODALITIES.md`). |
 
 ### Model choice (gateway intelligence)

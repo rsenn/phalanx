@@ -1,7 +1,7 @@
 /* test-attach-command.js: the capability filter of /model list, and /attach putting a label in the line */
 import './own-cache.js';
 import { writeFileSync, rmSync } from 'fs';
-import { parseListFilter } from '../lib/gateway/modalities.js';
+import { splitSpec } from '../lib/gateway/capabilities.js';
 import { runtime } from '../lib/session/runtime.js';
 import { AttachStore } from '../lib/attach/attachments.js';
 import { cmdAttach } from '../lib/commands/view.js';
@@ -10,10 +10,10 @@ const check = (what, ok, got) => {
   if(!ok) throw new Error(`FAIL test-attach-command: ${what} ${JSON.stringify(got) ?? ''}`);
 };
 
-const f = parseListFilter('qwen* +img +aud');
-check('tags and name', f.name === 'qwen*' && f.tags.join() === 'img,aud', f);
-check('a name alone', parseListFilter('qwen 3').name === 'qwen 3' && !parseListFilter('').tags.length);
-check('unknown tag', /\+nope: not a capability/.test(parseListFilter('+nope').error));
+const f = splitSpec('qwen* +img +aud');
+check('tags and name', f.name === 'qwen*' && f.need.join() === 'img,aud', f);
+check('a name alone', splitSpec('qwen 3', '').name === 'qwen 3' && !splitSpec('', '').need.length);
+check('unknown tag', /\+nope: not a capability/.test(splitSpec('+nope').error));
 
 const png = `${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../.scratch-attach-${Date.now()}.png`;
 writeFileSync(png, 'not really a png');

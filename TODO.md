@@ -44,6 +44,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [in progress] **Model selector** `[providers/]models [filters]`: one parser, matcher and generator
+  (`lib/gateway/selector.js`) for every command that names models; `/model next` can build one. Builds on the
+  `+cap -cap` words of `lib/gateway/capabilities.js` (done 2026-12-30).
+- **Probe tool call cut off** (BUGS probe-tool-args-truncated-reads-as-failed-model): fix proposed, waiting for a yes.
+- **Tests failing on a clean HEAD** (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
+  `test-emulated-round` (the reply is not kept for /view).
+
 - Shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.
 

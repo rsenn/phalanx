@@ -88,3 +88,27 @@ key to the models the mask names; `parseKeyScope` reads the syntax, `resolveKeyS
 3. Move callers one by one: `/model NAME` pin, `/model skip`, key scope, `/route`, `/tandem` roles; each keeps its
    behaviour (same tests) and loses its own parsing.
 4. Names in events, status and turn rows use the same `provider/model` text.
+
+## Capability filters: `PATTERN +cap -cap` (2026-12-30)
+
+A model specifier may end in capability words. They narrow what the name part matches.
+
+```
+/model pin deepseek* -tools +image    deepseek models without tool calls that read images
+/model pin +image                     no name part reads as *
+/model skip qwen* -tools, glm*        each comma item has its own filters
+```
+
+| Word | Has it when |
+|---|---|
+| `tools` | the gateway's catalog says so, or a probe saw a tool call |
+| `img` (`image`) | `capabilitiesOf` (dashboard or probe) |
+| `aud` (`audio`), `vid` (`video`), `emb`, `dec`, `srch`, `fus` | `capabilitiesOf` |
+
+- `+cap` needs a known capability; `-cap` is its exact opposite, so a model nothing is known about passes `-cap`.
+- Words are separated by spaces: `-` is part of model names.
+- Read by `lib/gateway/capabilities.js`, used by `/model PATTERN`, `/model a,b`, `pin`, `skip`, `unskip`, `list` and
+  `explore`.
+- A pin is stored with its filters, so every automatic switch applies them.
+- A pin whose items all say `-tools` also lets tool-less models be picked, and no tools are offered to the model
+  while it holds.

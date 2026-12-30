@@ -1,5 +1,20 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/capabilities.js: New. +cap -cap words narrow a model
+	specifier: /model pin deepseek* -tools +image.
+	* lib/commands/model.js (cmdModel), model-pin.js, model-skip.js,
+	model-list.js, model-explore.js, lib/failover/failover-mask.js
+	(matchesMask): Take them.
+	* lib/agent/tool-loop.js, start-control.js, lib/failover/standby.js:
+	A pin that says -tools offers no tools and picks tool-less models.
+	* lib/gateway/modalities.js (parseListFilter): Removed.
+	* lib/gateway/model-status.js, lib/commands/model-list.js: The
+	capabilities column lists tools too.
+	* lib/commands/help-text.js, doc/15_DESIGNATORS.md, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md: Record it.
+	* tests/test-capability-filter.js: New.
+	* tests/test-attach-command.js: Use splitSpec.
+
 	* BUGS: Record probe-tool-args-truncated-reads-as-failed-model.
 
 	* lib/commands/model-skip.js (scopedTitle): New. The model choosers of

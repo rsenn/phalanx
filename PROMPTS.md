@@ -3018,3 +3018,15 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:10 - roman
 
 > [Image #107]  investigate where expecting '}' happened in exploration... check if its a bug in phalanx
+
+## 2026-12-30 03:15 - roman
+
+> we want to be able to choose models with filters.. and have cabability designator in a model specifier (can be a pattern) ... e.g. /model pin deepseek* -tools +image  (only use non-tool-capable and image capable models)...
+
+## 2026-12-30 03:20 - roman
+
+> [Image #108] why is "tools" only in the probe column and not in the "Capabilities"?
+
+## 2026-12-30 03:22 - roman
+
+> we want a unified parser, filter and generator (e.g. the /model next modal lets you create one) for a "model selector", which consists of: [<a provider pattern or list>/]<list of model patterns...> [filter specs...]
