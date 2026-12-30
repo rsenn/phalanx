@@ -71,10 +71,6 @@
 
 - form-row-overdraw (lib/tui/form-view.js): a black box and white bar cover part of the mode and may rows
   of the /agent form under the line; seen in a screenshot, not reproduced, may be the terminal.
-- e2e-clean-gmon-out (tests/test-web-planner-e2e.js:43): happy: clean fails when some program of the run is built
-  with profiling and leaves gmon.out in the test project; seen 2026-12-28, also without local changes.
-
-    qjsm tests/test-web-planner-e2e.js
 - close-says-web-chat-for-local-model (lib/planner/command.js:134): /agent close of an ollama agent says its web chat stays, though it has none; seen with ollama:lfm3.
 
     /agent ollama:lfm3 name=x

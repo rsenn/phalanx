@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-web-planner-e2e.js (scenario): keep gmon.out out of git status
+	by excluding it in the project's .git/info/exclude.
+
 	* lib/agent/tool-requests.js (writablePath, pathError, writeFile,
 	executeTool), lib/session/scratchpad.js (bareTmpWrite): the write tools
 	take paths in the session scratchpad, run_command refuses to write other

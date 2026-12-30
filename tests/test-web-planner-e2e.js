@@ -17,6 +17,8 @@ function scenario(file, options = 'mode=auto', more = '') {
   const p = popen(`ANSWERS='${more}' '${here}e2e/planner-run.sh' '${here}e2e/${file}' '' '${options}'`, 'r');
   const work = p.readAsString().trim().split('\n').pop();
   p.close();
+  /* a profiling build may leave gmon.out in the project; keep it out of git status */
+  popen(`printf 'gmon.out\n' >> '${work}/project/.git/info/exclude'`, 'r').close();
 
   return {
     work,
