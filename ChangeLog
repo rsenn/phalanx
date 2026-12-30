@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (createPlanSession): New option wasCut; a cut
+	reply runs nothing and is asked for again, shorter.
+	* lib/planner/run.js, lib/clients/openai-client.js (#bodyMeta): a reply
+	is cut when chat_bridge.complete is false or it ends for length.
+	* lib/planner/missed-replies.js (missedReplies): a cut turn is listed in
+	cut and passed over, it no longer stops the cursor for good.
+
 	* lib/planner/session.js (retryPause, failureText, send): the planner
 	reads chat-bridge error codes; a used up quota or a verification stops
 	with what to do, a too long message is cut and sent once more.

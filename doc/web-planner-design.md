@@ -474,7 +474,8 @@ then never run. chat-bridge journals each chat and serves `GET /v1/conversations
 - a missed reply goes through the planner loop as if it had just arrived: the same parser, confirmations and
   permissions. Manual mode asks, auto runs. Nothing about it is sent to the chat again.
 - several are handled in order, their results go to the planner in one message.
-- a turn that is not complete (`complete: false`, flag `truncated`) is never run and the cursor stays before it.
+- a turn with `complete: false` is never run; the cursor moves past it, and chat-bridge sends a reply that grew
+  later again as a new turn (`replaces`). The flag `truncated` marks a cut prompt, not a cut reply.
 - the cursor moves only after a turn was handled, so a crash gives it again (at least once).
 - an expired cursor (410) is reported; phalanx goes on from the current one and runs nothing by itself.
 
@@ -486,6 +487,13 @@ A planner opened again on a chat (new session, restart, `chat=URL`) must not sen
   (`.../items`). No local record, so it holds across sessions and machines.
 - found: the next goal or `/agent say` goes alone, as `NEXT GOAL`. Not found, or the history cannot be read: the
   rules and the goal go in one message, as before.
+
+## A cut reply runs nothing (K10.1, decided 2026-12-30)
+
+- cut means `chat_bridge.complete: false` or `finish_reason: "length"` on a completion, `complete: false` on a turn.
+- no block of it runs, whole ones included: the planner is told it was cut and to send it again, shorter. The
+  fourth unusable reply in a row ends the run, as for one that cannot be read.
+- the planner keeps one parser for live and read-back replies; a completion has no `blocks` to take instead.
 
 ## chat-bridge refusals (K10.4, decided 2026-12-30)
 

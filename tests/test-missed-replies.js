@@ -18,11 +18,10 @@ let r = await missedReplies({ ...where, after: 'c_3', get: p.get });
 check('assistant turns of every page', r.replies.map(x => x.text).join() === 'text 5,text 6' && r.cursor === 'c_6');
 check('asked from the cursor', p.asked[0] === 'http://b/v1/conversations/conv_1/watch?after=c_3&wait=0' && p.asked[1].includes('after=c_5'));
 
-for(const bad of [{ complete: false }, { flags: ['truncated'] }]) {
-  p = pages([page([turn(5, 'assistant'), turn(7, 'assistant', bad)], 'c_7')]);
-  r = await missedReplies({ ...where, get: p.get });
-  check('a cut turn is not run, the cursor stays before it', r.replies.length === 1 && r.cursor === 'c_6');
-}
+p = pages([page([turn(5, 'assistant', { complete: false }), turn(7, 'assistant', { flags: ['truncated'] })], 'c_7')]);
+r = await missedReplies({ ...where, get: p.get });
+check('a cut reply is listed, not run', r.cut.join() === 'turn_5');
+check('later turns are reached, a cut prompt is not a cut reply', r.replies.map(x => x.seq).join() === '7' && r.cursor === 'c_7');
 
 p = pages([{ status: 410, body: { error: { cursor: 'c_90' } } }]);
 r = await missedReplies({ ...where, after: 'c_1', get: p.get });

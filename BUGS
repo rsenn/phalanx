@@ -71,10 +71,6 @@
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
 
-- missed-replies-stalls-on-a-cut-turn (lib/planner/missed-replies.js:missedReplies): an assistant turn with complete false or the flag truncated (the site cut the prompt) keeps that mark in the bridge journal, so the returned cursor stops before it on every call and no later reply is reached; found by reading the code, the module is not wired in yet.
-
-        missedReplies over a journal of a cut turn followed by a whole one returns no replies, every time
-
 - planner-done-without-writes (lib/planner/session.js): a planner replied with a tasks object and file blocks, then done: "Created ...", may=none; no file was written and the done was accepted; cause not checked (the file blocks nested WRITE_FILE and END_FILE lines).
 
     open a planner with may=none and ask it to write task files that themselves contain WRITE_FILE blocks

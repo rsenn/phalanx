@@ -460,9 +460,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
   2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
   `items?scroll=0` on qwen). Nothing built; in this order:
-  - [ ] **K10.1** run no block of a cut reply: `complete: false` on watch and items turns; take `blocks`
-    (`type`, `lang`, `text`, `closed`) instead of own fence parsing. Open: a completion says nothing about a
-    reply cut by the timeout (`finish_reason` stays `stop`), asked of the chat-bridge session
   - [ ] **K10.2** read without moving the page: `?scroll=0` on watch and items (`scroll=1` reads all again);
     handle `behind: true` and `x-chat-bridge-warning`; use the full chat id
   - [ ] **K10.3** keep `chat_bridge.chat.id` and `turns.cursor` of each completion, the cursor is the next

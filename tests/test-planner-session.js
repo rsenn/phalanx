@@ -600,6 +600,23 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   eq('restored history', s.session.messages.map(m => m.content.split('\n')[0]).slice(0, 3), ['old', 'reply', 'NEXT GOAL']);
   eq('the task counter goes on', s.session.taskNo, 4);
 }
+/* a cut reply runs nothing, whole blocks included */
+{
+  let n = 0;
+  const s = setup(['WRITE_FILE: new.js\n```js\n1;\n```\nEND_FILE\n', json({ done: 'whole' })], { wasCut: () => ++n === 1 });
+  const r = await s.session.run('g');
+  has('cut: the planner is told', s.sent[1], 'cut off');
+  eq('cut: nothing ran', [s.runs.length, s.commands.length, r.summary], [0, 0, 'whole']);
+}
+{
+  const s = setup(Array(4).fill(json({ done: 'x' })), { wasCut: () => true });
+  eq('cut: four in a row end the run', (await s.session.run('g')).ok, false);
+}
+{
+  let n = 0;
+  const s = setup([json({ calls: [{ read: 'commit', message: 'half' }] }), json({ calls: [{ read: 'commit', message: 'all of it' }] })], { wasCut: () => ++n === 1 });
+  eq('cut: a review is asked again', await s.session.review('diff'), { approved: true, message: 'all of it' });
+}
 /* a brief is background: the goal that follows it still opens the run */
 {
   const s = setup(['noted', json({ done: 'x' })]);
