@@ -1,5 +1,20 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/report.js (buildReport, renderReport, workRecord): list
+	sub-agent runs, planner runs and open items; a plain-text record of the
+	work for another model.
+	* lib/session/session-report.js (sessionReport): New.
+	* lib/planner/command.js (run): log each run to turns.jsonl; the goal
+	report:[N|all] TEXT sends TEXT and that report.
+	* lib/failover/handoff.js (handoffNow, buildKnowledge): the writer gets
+	the record.
+	* lib/project/brief-spec.js, lib/commands/project.js (cmdBrief,
+	placeBrief): /brief report [N|all] keeps the record in the brief.
+	* lib/commands/report.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/tui/complete-args.js: use and show it.
+	* tests/test-report.js, doc/26_REPORT.md, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: cover it.
+
 	* lib/tui/instant-commands.js (INSTANT), lib/commands/help-text.js
 	(REPORT_COMMANDS): /report without by= runs beside a turn and replies
 	to the control client that sent it.

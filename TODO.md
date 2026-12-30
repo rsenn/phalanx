@@ -383,6 +383,10 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this
   edit"`, read each row's `models`, not `requested`; update the report. No limit/rating/breaker changes.
   Check whether other boot modules destructure `runtime` at load time (the `prefillHook` class of bug).
+- [ ] **C13** (U/H, S) `/image` against the real Gemini web (quota: about 3 pictures a day, ask before sending):
+  one generation with a reference, `-e last`, `-e last -m MASK.png`, and a `--model gemini-image` chat turn.
+  Tested only against mocks and chat-bridge's `imageApi` with a faked page. Postponed: an image tool the model
+  can call itself, and showing the pictures in the web console.
 - [ ] **C6** (U/H, M) one sitting in a real terminal: pager filter and multi-select, colours, long reasoning panel, Ctrl-O.
 - [ ] **C12** (H, S-M each) live checks, was C1 rest, C2-C5, D5, C8, C9, L1/L2. Every failure becomes a `BUGS` entry.
   - [ ] **C12.1** the give-up panel

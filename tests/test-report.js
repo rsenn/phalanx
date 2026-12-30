@@ -1,6 +1,6 @@
 /* test-report: a conversation as report data and markdown, and /report's arguments */
 import * as std from 'std';
-import { buildReport, renderReport, looksLikeReport } from '../lib/session/report.js';
+import { buildReport, renderReport, looksLikeReport, workRecord } from '../lib/session/report.js';
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
 import { ReportPane, typedArgs, isReportLine } from '../lib/tui/report-pane.js';
 import { setTimeout } from 'quickjs:os';
@@ -8,6 +8,7 @@ import { reportBusy } from '../lib/tui/session-ui.js';
 import { runSlashCommand } from '../lib/commands/index.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 import { runtime } from '../lib/session/runtime.js';
+import { parseBrief } from '../lib/project/brief-spec.js';
 import { reportRequest, withReportRequest, reportStart } from '../lib/agent/report-request.js';
 
 const check = (what, ok) => {
@@ -137,5 +138,34 @@ const got = [];
 await reportBusy('/report -', runSlashCommand, ev => got.push(ev));
 runtime.turnRunning = false;
 check('the client gets the report', got[0]?.type === 'output' && got[0].text.includes('summarize') && got[1]?.phase === 'panel');
+
+/* delegated and planner runs, open items and the record made of them */
+const delegating = [
+  { role: 'user', content: 'split it', request: 'split it' },
+  { role: 'assistant', content: '', toolCalls: [call('a', 'spawn_agent', { task: 'write docs' }), call('b', 'spawn_agent', { task: 'bg job', background: true })] },
+  result('a', 'spawn_agent', 'Sub-agent (m1, docs, 12s) completed task "write docs":\n\nDocs written.\n\n(A weaker model did this: check it before relying on it.)'),
+  result('b', 'spawn_agent', 'bg1 started in the background; its result arrives as a message when it is done.'),
+  { role: 'user', content: '[harness] background sub-agent bg1 (build, 3s) did not finish the task "bg job":\n\nSub-agent failed (m2): no memory' },
+  { role: 'assistant', content: 'Done.\n\n## Report\n### Done\n- split\n### Open\n- the manual\n' },
+];
+const agentRows = [{ type: 'agent-run', at: 5, agent: 'agent-1', model: 'bridge:x', goal: 'review it', ok: false, replies: 2, summary: 'no reply', files: ['a.js'] }];
+const work = buildReport(delegating, { last: 1, rows: agentRows });
+const [ran, failed] = work.turns[0].delegated;
+check('a sub-agent run', ran.model === 'm1' && ran.ok && ran.secs === 12 && ran.report === 'Docs written.' && ran.task === 'write docs');
+check('a background one that failed', failed.kind === 'build' && !failed.ok && failed.task === 'bg job' && !work.turns[0].notes.length);
+check('planner runs and open items', work.agents.length === 1 && work.open.join('|') === 'the manual|sub-agent failed: bg job|agent-1 stopped: review it');
+const shownWork = renderReport(work);
+check('rendered', shownWork.includes('## Planner runs') && shownWork.includes('### Delegated') && shownWork.includes('✗ agent-1'));
+const record = workRecord(work);
+check('the record', record.includes('Asked:\n- split it') && record.includes('Delegated:') && record.includes('Open:\n- the manual') && workRecord(buildReport([])) === '');
+check('planner runs without a turn', renderReport(buildReport([], { rows: agentRows })).includes('agent-1'));
+
+/* /brief report */
+check('brief report parses', parseBrief('report').turns === Infinity && parseBrief('report 3').turns === 3 && !!parseBrief('report x').error);
+Object.assign(runtime, { agent: { messages: delegating.slice(), baseMessageCount: 0 }, opts: { root: `/tmp/test-report-brief-${Date.now()}` }, saveSession: () => {} });
+await runSlashCommand('/brief report');
+await runSlashCommand('/brief report');
+const brief = runtime.agent.messages[0].content;
+check('the brief has the recent work once', brief.startsWith('(project brief') && brief.split('## Recent work').length === 2 && brief.includes('split it') && runtime.agent.baseMessageCount === 2);
 
 console.log('test-report: ok');

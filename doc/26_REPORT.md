@@ -45,12 +45,15 @@ Report
   overview   { by, text }              by: 'digest' | 'reply' | a model name
   totals     { turns, calls, failed, written[], commands, ms, requests, tokens, models[] }
   turns[]    Turn
+  agents[]   { at, agent, model, goal, ok, replies, summary, files }    planner runs in range
+  open[]     string
 Turn
   n          position in the conversation, 1 first
   kind       'prompt' | 'shell' (a !command) | 'background' (a background shell ended)
   task       the typed request, without what was attached to it
   attached[] files attached to the request
   steps[]    { say, reasoning, calls[] { name, target, ok, exit, result } }    one per model round
+  delegated[] { model, kind, task, ok, secs, report }    sub-agent runs of the turn
   notes[]    what the harness or a reviewer put in mid-turn (nudges, steering)
   reply      the last text, or the summary given to done / yield_control; '' when there is none
   files      { written[], read[] }
@@ -90,6 +93,25 @@ While the input line is `/report` or `/report …`, the side pane shows what Ent
 A `/report` that calls no model (no `by=`; `ask` and its settings included) runs at once, beside the request, also
 when `phalanx-ctl send` delivers it, and the text is the reply to that client. It reports the running turn as far as
 it got and says so; `send` ends with that reply (the session says `ran`). With `by=` it waits its turn like a prompt.
+
+## With /delegate, /agent, /handoff and /brief
+
+One record of the work, made without a model, is shared by them.
+
+| Command | What goes where |
+|---|---|
+| `/delegate`, `spawn_agent` | each sub-agent run of a turn, background ones too, is listed under it: model, kind, task, outcome, and its report |
+| `/agent`, `/planner`, `/say` | every planner run is logged to `turns.jsonl` (`type: 'agent-run'`) and listed in the report |
+| `/agent say ID report:[N\|all] [TEXT]` | `TEXT` and the report of those turns are the planner's message, as `msg:` sends messages |
+| `/handoff` | the writer gets the record as facts; with `local=on` it is a section of the document |
+| `/brief report [N\|all]` | the record replaces the `## Recent work` section of the project brief; no model |
+
+- `report.open[]`: the `### Open` lines of the last asked report, sub-agents that failed and planner runs that
+  stopped.
+- A planner run has no turn: it is listed when it is newer than the first reported turn began; when that time is
+  unknown, only with all turns reported.
+- The record (`workRecord`) is plain text, at most about 4000 characters: asked, files written, the last result of
+  each command, delegated and planner runs, open.
 
 ## Not done
 

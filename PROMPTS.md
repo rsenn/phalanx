@@ -3231,3 +3231,9 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 07:48 - roman
 
 > make a model-less (doesn't need to wait on main-model) or configuration-only /report command apply immeditately... (apply and reply over phalanx-ctl too)
+
+## 2026-12-30 07:55 - roman
+
+Relayed by the paco-paco session:
+
+> Task from the user: make phalanx able to use chat-bridge's image model (display and save generated pictures, send images in). ... the phalanx harness adopts image generation through chat-bridge, using the standard OpenAI API protocol for sending and receiving images, as for any other image-generating model. That means: generate from a prompt file, pass reference images, re-edit (whole image or region), and receive the result as a saved file that is also shown, without overwriting earlier versions.
