@@ -3219,3 +3219,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 08:00 - roman
 
 > while we are typing in /report on the command line there should open a report pane already with the synopsis first, and then will dynamically appear what it gathers, based on what's detected automatically or specified as arguments...
+
+## 2026-12-30 08:20 - roman
+
+> find functionality where the main-model or any other model is prompted as a worker/executor ... we must append it to the  prompt that after tasks are done / the turn is over  it should deliver a report in a specific format ... and /report will also configure this...   report can either be commanded upfront, or it could be collected without using the model ...

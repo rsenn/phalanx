@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/report-request.js: New.  /report ask has a model end its
+	turn with a report in a set format; off by default.
+	* lib/agent/turn.js, lib/agent/spawn-agent.js, lib/agent/tandem-run.js,
+	lib/planner/run.js: append the request to the main and worker prompts.
+	* lib/commands/report.js (parseReportArgs, cmdAsk),
+	lib/session/session-cache.js: the setting, saved with the session.
+	* lib/session/report.js: the asked report is the overview.
+	* lib/tui/report-pane.js, lib/tui/complete-args.js,
+	lib/commands/help-detail.js, lib/boot/repl.js: show and complete it.
+	* tests/test-report.js, doc/26_REPORT.md, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: cover it.
+
 	* lib/tui/report-pane.js (ReportPane, reportPaneLines, typedArgs): New.
 	While /report is typed the side pane shows the synopsis, then what was
 	found and chosen and a preview; no model is called and nothing written.

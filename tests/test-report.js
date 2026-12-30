@@ -4,6 +4,7 @@ import { buildReport, renderReport, looksLikeReport } from '../lib/session/repor
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
 import { ReportPane, typedArgs, isReportLine } from '../lib/tui/report-pane.js';
 import { setTimeout } from 'quickjs:os';
+import { reportRequest, withReportRequest, reportStart } from '../lib/agent/report-request.js';
 
 const check = (what, ok) => {
   /* a throw after an await would end qjsm with status 0 */
@@ -111,5 +112,18 @@ pane.update('/report all save=x.md by=local');
 check('the arguments show', /turns +2 of 2/.test(drawn) && drawn.includes('file x.md') && drawn.includes('the local model, on Enter'));
 pane.update('');
 check('the line gone, the view back', !pane.open && restored === 1);
+
+/* asking a model for the report */
+check('off by default', reportRequest({}, 'main') === '' && withReportRequest('x', {}, 'workers') === 'x');
+check('by role', !!reportRequest({ reportAsk: 'main' }, 'main') && !reportRequest({ reportAsk: 'main' }, 'workers') && !!reportRequest({ reportAsk: 'all' }, 'workers'));
+const asked = withReportRequest('do it', { reportAsk: 'all', reportSections: 'open,done' }, 'main');
+check('format', asked.startsWith('do it\n\n') && asked.indexOf('### Open') < asked.indexOf('### Done') && !asked.includes('### Changed'));
+check('ask arguments', parseReportArgs('/report ask on').ask.to === 'all' && parseReportArgs('/report ask main sections=done').ask.sections === 'done' && !!parseReportArgs('/report ask sections=nope').error && parseReportArgs('/report ask').ask.to === '');
+check('report start', reportStart('a\n## Report\nb') === 2 && reportStart('no') === -1);
+const own = buildReport([{ role: 'user', content: asked, request: 'do it' }, { role: 'assistant', content: 'Some words.\n\n## Report\n### Done\n- it' }]);
+check('the asked report is the overview', own.turns[0].task === 'do it' && own.overview.text.startsWith('## Report') && renderReport(own).includes('### Reply\n\nSome words.'));
+pane.update('/report ask workers');
+check('the pane shows the request', drawn.includes('asked of  workers') && drawn.includes('Report'));
+pane.update('');
 
 console.log('test-report: ok');

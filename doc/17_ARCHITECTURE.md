@@ -350,6 +350,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/replay.js` | `replayEntries`, `replayChunks`: the saved messages as transcript entries; a resumed session (and a restart) draws the newest screenful into the scrollback, the rest on scrolling up. Test: `tests/test-replay.js`. |
 | `lib/session/report.js` | `buildReport`, `renderReport`: the turns as data and markdown for `/report` (`lib/commands/report.js`, `doc/26_REPORT.md`). Test: `tests/test-report.js`. |
 | `lib/tui/report-pane.js` | `ReportPane`, `reportPaneLines`: the side pane that follows a typed `/report` (wired in `lib/boot/repl.js` through `ChatREPL.onLineDrawn`). Test: `tests/test-report.js`. |
+| `lib/agent/report-request.js` | `reportRequest`, `withReportRequest`, `reportStart`: the report a model is asked for (`/report ask`), appended in `turn.js`, `spawn-agent.js`, `tandem-run.js`, `planner/run.js`. A new path that prompts a worker calls it too. |
 | `lib/config.js` | `SETTINGS`, `globalSettings`, `setSetting`, `loadEnvFile`, `userSystemPrompt`, `writeConfigFile` (atomic write). |
 | `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota` (history only), `trimLogs`. |
 | `lib/project/context-files.js`, `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; unchanged copies still in the conversation are skipped; `File: path` blocks in a reply are written; diffs of what was exchanged. |

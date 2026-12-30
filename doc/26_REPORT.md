@@ -16,6 +16,25 @@ conversation in memory and `turns.jsonl`, without a model.
 | `json` | the data model below instead of markdown |
 | `copy`, `save`, `save=FILE` | to the clipboard or a file; without them (or with `-`) it is printed |
 
+## Asking the model for a report
+
+A report is either asked for up front, or collected afterwards without a model (the rest of this document).
+`/report ask` sets the first:
+
+```
+/report ask [off|main|workers|all|on] [sections=done,changed,checks,open,task,decisions,next]
+```
+
+- Default `off`: nothing is added to any prompt. `on` is `all`. `/report ask` alone shows the setting and the
+  exact text that would be added. Both values are saved with the session.
+- `main`: a typed prompt. `workers`: sub-agents (`spawn_agent`), the `/tandem run` worker and the planner's worker.
+- The request is appended to the message the model gets, never to the system prompt (that stays cached) and never
+  to `request`, so the report's task is still what was typed (`lib/agent/report-request.js`).
+- It asks for a `## Report` section with the chosen `###` parts, at the end of the last reply or of the
+  `done` / `yield_control` summary; a turn that only answered a question needs none.
+- `/report` takes that section as the overview. A model that left it out changes nothing: the report is collected
+  as usual.
+
 ## Data model
 
 ```
