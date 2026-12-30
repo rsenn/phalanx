@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/resume-picker.js (ResumePicker): A running session is marked
+	in bold yellow.
+	* tests/test-resume-picker.js, doc/17_ARCHITECTURE.md: Test and record
+	it.
+
 	* lib/tui/resume-picker.js (ResumePicker, pickSession), lib/boot/
 	resume-id.js (resolveResume): New.  -r, --resume [ID] continues a
 	saved session; without ID it is picked from a searchable list.

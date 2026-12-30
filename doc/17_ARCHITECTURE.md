@@ -1855,10 +1855,11 @@ model's by a gutter, the main agent's lines stay as they are.
 
 - A value that names no session but is a file is the state file `/restart` passes (unchanged).
 - The session goes on in its last directory (`pickRoot`) unless `--root` is given; one that runs elsewhere is refused.
-- Picker: two lines per session (name and title; age, project, size), newest first, typing searches. It starts with the
-  sessions of this directory (all when there are none); Ctrl-A switches. Space previews (with an empty search), Enter
-  resumes, Ctrl-R renames, Ctrl-D then `y` deletes, Esc clears the search, then closes. Sessions without a saved
-  conversation are not listed. No branch or worktree filters: sessions do not record a branch.
+- Picker: two lines per session (name and title; age, project, size), newest first, typing searches. A running one
+  is marked in bold yellow. It starts with the sessions of this directory (all when there are none); Ctrl-A switches.
+  Space previews (with an empty search), Enter resumes, Ctrl-R renames, Ctrl-D then `y` deletes, Esc clears the
+  search, then closes. Sessions without a saved conversation are not listed. No branch or worktree filters: sessions
+  do not record a branch.
 - Without a terminal and without ID the saved sessions are printed and the exit status is 1.
 
 ### Session browser (decided 2026-11-26)
