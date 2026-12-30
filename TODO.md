@@ -459,7 +459,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   Skipped in the batch of 2026-12-24: the guard is `src/harness/harness_run.c` in the shish repository, and what
   else it blocks is your decision (`~`, `$HOME`, the project root, `/usr`, `/etc`?).
 - [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
-  2405867 and 828d0a0; contract `examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
+  2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
   `items?scroll=0` on qwen). Nothing built; in this order:
   - [ ] **K10.1** run no block of a cut reply: `complete: false` on watch and items turns; take `blocks`
     (`type`, `lang`, `text`, `closed`) instead of own fence parsing. Open: a completion says nothing about a

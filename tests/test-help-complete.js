@@ -54,6 +54,10 @@ const offers = (line, want) => {
 for(const [line, want] of [
   ['/model qwen', 'kilo/qwen3'],
   ['/model QWE', 'kilo/qwen3'],
+  ['/model caps im', 'img'],
+  ['/model caps qwe', 'kilo/qwen3'],
+  ['/model caps img to', 'tools'],
+  ['/model caps +im', '+img'],
   ['/model groq/llama,qwe', 'groq/llama,kilo/qwen3'],
   ['/model skip kilo/', 'kilo/*'],
   ['/fallback glm', 'kilo/glm'],

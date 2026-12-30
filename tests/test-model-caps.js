@@ -31,6 +31,10 @@ const lines = [];
 modelCaps('+img', ['cap-x', 'cap-y'], 'ollama', t => lines.push(t));
 check('filtered summary', [lines[0], lines.some(l => /img .*reads images .*1 +cap-x/.test(l))], ['Capabilities of 1 ollama model(s):', true]);
 
+lines.length = 0;
+modelCaps('img', ['cap-x', 'cap-y'], 'ollama', t => lines.push(t));
+check('a bare tag filters', lines[0], 'Capabilities of 1 ollama model(s):');
+
 const rows = [
   { modelId: 'flux-1', platform: 'cloudflare', modality: 'image', enabled: true, keyCount: 1 },
   { modelId: 'flux-2', platform: 'nvidia', modality: 'image', enabled: true, keyCount: 0 },

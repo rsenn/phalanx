@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (completeArgs), lib/commands/model-caps.js
+	(modelCaps), lib/commands/help-detail.js, doc/22_MANUAL.md,
+	tests/test-help-complete.js, tests/test-model-caps.js: Tab completes
+	tags and models after /model caps, and a bare tag there filters like
+	+tag.
+
 	* TODO.md (K10): New. Adopt the new chat-bridge features.
 
 	* BUGS (missed-replies-stalls-on-a-cut-turn): New.
