@@ -206,6 +206,10 @@ execute_process(COMMAND chmod 700 \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalan
   endif()
   # svlogd does not create its directory: without it the log service exits and restarts every second
   install(CODE "file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${PHALANXD_SERVICE_DIR}/phalanxd/log/main\")")
+  # a running server takes the new files at once; last, so everything is in place
+  install(CODE "if(\"\$ENV{DESTDIR}\" STREQUAL \"\")
+  execute_process(COMMAND sh \"${CMAKE_CURRENT_SOURCE_DIR}/cmake/restart-phalanxd.sh\" \"${CMAKE_INSTALL_PREFIX}/share/phalanx/web/server.js\")
+endif()")
 endif()
 
 # ---- chat-bridge: the shared bridge as a runit service, installed disabled -----------------------------------

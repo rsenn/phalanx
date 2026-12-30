@@ -3054,3 +3054,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:55 - roman
 
 > time filter: messages without timestamps are all included,   ah, panels and messages don't have the same numbers....   i can't /view messages from the context?    removing messages: okay, remove tool calls as pairs
+
+## 2026-12-30 - roman
+
+> can we make that "make install" restarts the phalanxd service in case there is one? .. oh well, it would require sudo

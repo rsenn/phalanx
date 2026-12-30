@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* cmake/restart-phalanxd.sh: New. Stops the web server that runsv
+	supervises, so that runsv starts the installed one.
+	* CMakeLists.txt: Run it at the end of an install, no sudo needed.
+	* tests/test-restart-phalanxd.js: New.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: Describe it.
+
 	* doc/24_CONTEXT-SELECTION.md: New. Proposal for selecting and editing
 	the context with a message specifier.
 	* TODO.md, doc/INDEX.md: Point at it.

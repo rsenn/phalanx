@@ -1242,7 +1242,7 @@ It is `web/server.js` run by qjsm (no Bun needed), as a runit service. Loopback 
 cmake -S . -B build && cmake --install build   # puts the service in /var/service/phalanxd and the web files in share/phalanx/web
 sudo ln -s /var/service/phalanxd /etc/service/phalanxd   # enable it (runsvdir watches /etc/service)
 sv status phalanxd                              # state
-sv restart phalanxd                             # after a change under web/
+sv restart phalanxd                             # by hand; `cmake --install` already restarts a running one
 ```
 
 - Options of the install (`cmake -D`): `PHALANXD_SERVICE_DIR` (empty: web files only, no service), `PHALANXD_USER`

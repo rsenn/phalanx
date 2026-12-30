@@ -2489,6 +2489,9 @@ quip was picked from the phase of every frame, so the text jumped. Rules now:
 - Installing only puts the directory in `/var/service`; runsvdir watches `/etc/service` (-> /etc/runit/runsvdir/current),
   where each service is a symlink, so enabling is `sudo ln -s /var/service/phalanxd /etc/service/phalanxd` (root).
   A restart of the server is `sv restart phalanxd`.
+- The install restarts a running server without root (decided 2026-12-30): `cmake/restart-phalanxd.sh` terminates the
+  `qjsm` of this install whose parent is `runsv`, which starts it again. It runs as the service user, so no sudo; a
+  server started by hand is left alone. Skipped with `DESTDIR` set.
 - `log/main` is created by the install: svlogd does not, and the log service restarts every second without it.
 - The run script sets `XDG_RUNTIME_DIR=/run/user/<uid>`: runsv has none, and the sessions' control sockets are there.
 
