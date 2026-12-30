@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (clickCard): a second click on the pinned
+	connection closes its traffic view.
+	* tests/test-net-pane.js, doc/22_MANUAL.md: cover it.
+	* lib/tui/keys-help.js (KEY_SECTIONS): say so.
+
 	* lib/tui/sextant.js, lib/tui/spinner-anim.js: New.  The spinner is
 	drawn from a sextant bit matrix, with 12 patterns and 7 colour sweeps.
 	* lib/tui/session-ui.js (tuiSpinner, plainSpinner), lib/session/state.js

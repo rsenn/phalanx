@@ -3167,3 +3167,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:18 - roman
 
 > quota limit... establish a path that it is doable with sending it a /context all (context dump) or an /export or /copy command...  phalanx-ctl must be able to get the response of such a command
+
+## 2026-12-30 06:30 - roman
+
+> clicking a second time on the connection in the network pane will close the traffic view (clicking toggles it )

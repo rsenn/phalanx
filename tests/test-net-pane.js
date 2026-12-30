@@ -161,8 +161,10 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('a click on the header is not taken', !clickCard(tui, 1) && pin.key === null);
   tui.paneOff = 2;
   check('a click on a card of a scrolled pane pins it', clickCard(tui, at + 1 - 2) && pin.key === 'c:2');
-  check('pinned: a click is not taken', !clickCard(tui, 3) && pin.key === 'c:2');
-  pinCard(tui);
+  netPaneLines(60, sockets, [], 5000);
+  const rowsOfCard = pin.card.length;
+  check('pinned: a click on the header or under the card is not taken', !clickCard(tui, 1) && !clickCard(tui, 2 + rowsOfCard) && pin.key === 'c:2');
+  check('a second click on the card closes the traffic', clickCard(tui, 2) && pin.key === null && tui.paneOff === 2);
   selection.key = null;
 }
 

@@ -607,7 +607,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   one row per line, cut at the pane's width. It is the HTTP of the model
   clients, as in the Ctrl-W raw view; connections to the same port share it.
   The view follows the newest line unless you scroll up (wheel, Alt-↑/↓).
-  Alt-Enter goes back.
+  Alt-Enter goes back, and so does a second click on the card.
 - **Network pane (`/split net`).** A column on the right, no line art: every
   TCP connection of the process is a rectangle on a background colour by its
   type (model, sub-agent, standby, exploration, compaction, CDP, http, tcp;
@@ -1008,7 +1008,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
 | `Alt-↑`, `Alt-↓` | scroll the pane one line up / down; in the net view pick the connection above / below (framed), up from the first picks none |
-| `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back. A click on a connection pins it too |
+| `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back. A click on a connection pins it, a second click lets it go |
 | `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
 | `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
