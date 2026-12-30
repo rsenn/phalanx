@@ -3556,3 +3556,8 @@ Relayed by the chat-bridge session:
 
 > [screenshot of the phone home screen, the app icon circled]
 > Could me make the app icon look better? Same motif but make it look cleaner and better on the phone
+
+## 2026-12-30 19:10 - Roman Senn
+
+> The violet background is better. .
+> And the minigun looks skeleton like.  It must have an opaque filled background, do you know how i mean?

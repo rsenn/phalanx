@@ -3,7 +3,7 @@
  * Pages and scripts are network-first (a new install shows at once); the
  * cache answers only when the server is unreachable. /ws is never touched.
  */
-const CACHE = "phalanx-shell-8";
+const CACHE = "phalanx-shell-9";
 const SHELL = ["./", "login.html", "app.js", "commands.js", "command-form.js", "image-ui.js", "image-lines.js", "style.css", "quips.js", "manifest.webmanifest", "icon-app.svg", "icon-app-192.png", "icon-app-512.png"];
 
 self.addEventListener("install", e => {

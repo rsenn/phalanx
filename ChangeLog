@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/icon-app.svg, web/icon-app-192.png, web/icon-app-512.png: The app
+	icon is violet, and the minigun is solid steel instead of see-through.
+	* web/sw.js (CACHE), web/INDEX.md: Bumped.
+
 	* web/icon-app.svg, web/icon-app-192.png, web/icon-app-512.png (New): A
 	cleaner app icon that reads well on the phone.  Same eagle and minigun,
 	larger, on a plain shield with a dark background.
