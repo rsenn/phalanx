@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (repliesTo, reportLine, reportBusy,
+	emitReport), lib/commands/run-line.js (isTurn, backgroundReport,
+	runLineNow): the output of a slash command sent by a control client goes
+	to that client only.
+	* lib/agent/control-socket.js, lib/tui/chat-repl.js, lib/boot/repl.js:
+	hand the client's reply down to the command.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: describe it.
+	* tests/test-remote-reply.js: New.
+
 	* web/commands.js (SLASH): /screenshot and /record are in the command
 	popup.
 

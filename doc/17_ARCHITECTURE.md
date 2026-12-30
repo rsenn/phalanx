@@ -1372,6 +1372,11 @@ buffer (1000), `/events`, and — through `setSink` — to the transcript tagged
 **verbose-only**. `decorateExplore` gives explore lines emoji/colour; `setNamer`
 colours model ids by strength.
 
+**Replies to remote commands (decided 2026-12-30).** The output of a slash command sent by a control client (ctl,
+web) goes to that client only: not to the main panel, the transcript or the other clients. The terminal still shows
+the echo line, so the user sees who asked. Prompts, `!` shell lines, `/restart` and commands that start model work
+(`isTurn`, lib/commands/run-line.js) show as typed ones do. `reportLine`/`reportBusy` take the client's `reply`.
+
 **Raw view (Ctrl-W, TUI).** The transcript area shows the wire instead: request and status lines with their
 headers, one JSON value per line, XML, binary as hex. The three model clients record it (`lib/wire/wire-log.js`,
 a `RequestLogger`); authorization, api key, cookie and token values are never recorded. It is a capped buffer in

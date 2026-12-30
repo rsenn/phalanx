@@ -500,6 +500,10 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   "for the rest of this session" stops asking for that tool (or for every
   command). A line sent over the control socket answers a dialog the same
   way (a number, y or n).
+- A slash command sent by `phalanx-ctl` or the web console is answered to
+  that client only; the main panel shows just the line it sent. Prompts,
+  `!` lines, `/restart` and commands that start model work show as typed
+  ones do.
 - Shift-Tab (or Alt-Tab, if the window manager passes it on) cycles the
   mode: plan, auto, manual, edits. `/mode NAME` and `--mode NAME` set it.
 

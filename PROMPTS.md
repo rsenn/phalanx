@@ -3196,6 +3196,10 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > [Image #7] add a key combination to toggle line-wrapping and colors in raw view
 
+## 2026-12-30 06:58 - roman
+
+> [Image #8] if some remote command is done, then send the reply only to the remote requesting it, don't log/output it to the main panel...
+
 ## 2026-12-30 07:00 - roman
 
 > document and perfect both features, then commit and push
