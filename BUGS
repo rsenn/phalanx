@@ -90,10 +90,6 @@
 
     PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
 
-- status-asked-after-model-switch (lib/tui/session-ui.js statusLinesNow): after /model switches, the status row shows the previous model's reply as the answer to the new one, as in Qwen3.8-Flash-Next (asked gemini-3.6-flash), until the new model replies. seen in a session.
-
-    /model gemini-3.6-flash, then look at the status row before the reply
-
 - task-file-cap-counts-session (lib/agent/tool-loop.js:258, lib/agent/loop-control.js taskFileBudget): the 200k token cap of a task-file turn is compared with the tokens of the whole session, so after a long session a prompt naming a task-*.txt file is refused before any request. seen as task-file token cap reached: 689k of 200k.
 
     after more than 200k tokens in a session: finish the task in task-N4.txt

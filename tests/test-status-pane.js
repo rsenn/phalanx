@@ -3,6 +3,21 @@ import { statusPane, statusLinesNow } from '../lib/tui/session-ui.js';
 import { isatty } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
 import { phase } from '../lib/session/state.js';
+import { replyForModel } from '../lib/tui/session-ui.js';
+
+/* replyForModel: does the last reply answer the current /model, so the status row may show it */
+const yes = (what, last, model) => {
+  if(!replyForModel(last, model)) throw new Error(`test-status-pane: ${what}`);
+};
+const no = (what, last, model) => {
+  if(replyForModel(last, model)) throw new Error(`test-status-pane: ${what}`);
+};
+no('a reply older than the model switch', { model: 'small', requested: 'small' }, 'big');
+yes('a normal reply to the current model', { model: 'big', requested: 'big' }, 'big');
+yes('a failover reply to the current prompt', { model: 'small', requested: 'big' }, 'big');
+yes('the current model reached by a failover before the switch', { model: 'big', requested: 'small' }, 'big');
+no('an error is not a reply', { model: 'big', requested: 'big', error: 'boom' }, 'big');
+console.log('ok test-status-pane: replyForModel');
 
 for(const name of ['idle', 'you', 'tool', 'sub-agent']) {
   phase.name = name;
@@ -20,7 +35,13 @@ const stats = last => ({ totals: () => ({ requests: 0, total: 0, prompt: 0, comp
 for(const [what, last] of [['before a reply', null], ['after a reply', { model: 'big', routedVia: 'x/big:free' }]]) {
   if(!bar(last).includes(JSON.stringify(violet).slice(1, -1))) throw new Error(`test-status-pane: model not coloured ${what}: ${bar(last)}`);
 }
-console.log('ok test-status-pane: model colour');
+
+/* a reply older than the /model switch shows (no reply yet); a failover reply to the current prompt does not */
+if(bar({ model: 'small', requested: 'small' }).includes('(no reply yet)')) throw new Error('test-status-pane: a stale reply is not hidden');
+if(bar({ model: 'small', requested: 'small' }).includes('(asked')) throw new Error('test-status-pane: a stale reply shows (asked)');
+if(!bar({ model: 'small', requested: 'small' }).includes('small')) throw new Error('test-status-pane: the new model name is not shown');
+if(bar({ model: 'small', requested: 'big' }).includes('(no reply yet)')) throw new Error('test-status-pane: a failover reply to the current prompt is hidden');
+console.log('ok test-status-pane: stale reply hidden');
 
 /* a served name spelled other than the scored one keeps the score of what was asked */
 if(isatty(1)) {
