@@ -4,7 +4,8 @@
 import { exit, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
-import { rememberAgent, rememberSendAll, remembered } from '../lib/planner/remember.js';
+import { rememberAgent, rememberSendAll, remembered, keepCursor, keptCursor } from '../lib/planner/remember.js';
+import { parseAgent } from '../lib/planner/agent-options.js';
 import { cmdSay, cmdAgent, cmdMonitor } from '../lib/planner/command.js';
 import { sendResult } from '../lib/commands/send-to.js';
 
@@ -31,6 +32,12 @@ eq('a chat by title stays', (rememberAgent('agent-2', 'bridge:qwen', { chat: 'x'
 rememberSendAll('agent-2');
 eq('stop asking is kept', remembered('agent-2').sendAll, true);
 eq('not for an unknown id', (rememberSendAll('agent-8'), remembered('agent-8')), undefined);
+
+/* the cursor of a chat, and the chat a session had on a site */
+keepCursor('qwen', 'remember', { chat: 'be5', cursor: 'c_6' });
+eq('cursor: by the session', keptCursor('qwen', 'remember'), { chat: 'be5', cursor: 'c_6' });
+eq('cursor: another chat or site', [keptCursor('qwen', 'remember', 'other'), keptCursor('gemini', 'remember')], [null, null]);
+eq('replay args', [parseAgent('replay agent-1 2'), parseAgent('replay 3'), parseAgent('replay agent-1 x')].map(r => [r.ok, r.id, r.text]), [[true, 'agent-1', '2'], [true, null, '3'], [false, 'agent-1', 'x']]);
 
 /* a brief sent with to= is said to be one, anything else is a goal */
 const said = [];

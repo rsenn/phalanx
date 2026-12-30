@@ -617,6 +617,19 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   const s = setup([json({ calls: [{ read: 'commit', message: 'half' }] }), json({ calls: [{ read: 'commit', message: 'all of it' }] })], { wasCut: () => ++n === 1 });
   eq('cut: a review is asked again', await s.session.review('diff'), { approved: true, message: 'all of it' });
 }
+/* replies read back from the chat: handled in order, one message with what
+   they gave, prose among them passed over */
+{
+  const s = setup([json({ done: 'finished' })]);
+  const r = await s.session.replay(['WRITE_FILE: a.js\n```js\n1;\n```\nEND_FILE\n', 'just talk', 'WRITE_FILE: b.js\n```js\n2;\n```\nEND_FILE\n']);
+  eq('replay: both written', [s.fs['a.js'], s.fs['b.js'], r.summary], ['1;\n', '2;\n', 'finished']);
+  eq('replay: one message', s.sent.length, 1);
+  has('replay: no rules', [s.sent[0].includes('REPLY FORMAT')].join(), 'false');
+}
+{
+  const s = setup([]);
+  eq('replay: prose alone sends nothing', [(await s.session.replay(['hello'])).ok, s.sent.length], [true, 0]);
+}
 /* a brief is background: the goal that follows it still opens the run */
 {
   const s = setup(['noted', json({ done: 'x' })]);

@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: K10.4, K10.1-K10.3 with K9, K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
+- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -67,22 +67,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   planner and monitor agents (`lib/planner/run.js`), the retry and failover notes of `lib/agent/chat-round.js`
   (kept there on purpose, they explain why a turn waits), takeover cards; a sub-agent's tool line in the agents view
   cannot be opened by a click; one view per agent; a mark in the conversation view when status has something new.
-
-- [ ] **K9** (in progress: `lib/planner/missed-replies.js` built and tested; wiring into
-  `session.js`, `run.js`, `command.js` waits for another session's commit; design: `doc/web-planner-design.md`; by hand meanwhile:
-  `tools/apply-reply.js`; the rules are sent once per chat: `primed.js`, only for a chat named with `chat=`) recover a tool call the harness missed in a web
-  chat reply: the TUI reads the chat's history back through chat-bridge and runs the call (`WRITE_FILE:`) again. Seen
-  with `bridge:qwen` planning paco-paco: the fenced block after `WRITE_FILE: src/race/terrain.js` was not executed
-  (transcript `~/.config/phalanx/planner/paco-paco-1798626498658.md`). Gemini's proposal is in `PROMPTS.md`
-  (2026-12-30): `/bridge pull`, `/bridge replay`, a warning on an unapplied write. The user has further requirements;
-  wait for them, then record the decision in `doc/` before coding. Parser side: `lib/planner/file-blocks.js`,
-  `protocol.js`; chat-bridge is in the qjs-lws checkout.
-  Further requirements (user): chat-bridge keeps each open chat's history, answers queries about it, and replays on
-  reconnect what phalanx missed; missed tool calls are asked about or executed. chat-bridge already has
-  `GET /v1/conversations/{id}/watch?after=c_N` over a per-chat journal on disk (chat-bridge's PLANNER.md section 1),
-  which phalanx does not call. Proposed there, not decided: `blocks` and `complete` on each turn; phalanx stores
-  `{conv, cursor}`, runs the tool calls of new turns, then advances. Open: was the paco-paco reply cut short or
-  did the parser reject it (the named transcript is not on disk).
 
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
@@ -460,11 +444,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
   2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
   `items?scroll=0` on qwen). Nothing built; in this order:
-  - [ ] **K10.2** read without moving the page: `?scroll=0` on watch and items (`scroll=1` reads all again);
-    handle `behind: true` and `x-chat-bridge-warning`; use the full chat id
-  - [ ] **K10.3** keep `chat_bridge.chat.id` and `turns.cursor` of each completion, the cursor is the next
-    `after=`; 410 `cursor_expired` gives `error.cursor` (with Y18.6 and K9; see `BUGS`
-    `missed-replies-stalls-on-a-cut-turn`)
   - [ ] **K10.5** completion notices: `chat_bridge.model` (site switched), `chat_bridge.sent.truncated` (prompt
     cut: resend shorter); watched turns flag `model_switched`, `truncated`
   - [ ] **K10.6** `GET /v1/limits[?model=SITE]` for the message size (today a fixed 12000) and the next send;

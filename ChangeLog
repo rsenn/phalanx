@@ -1,5 +1,15 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/run.js (openPlanner), lib/planner/command.js: Replies of
+	a web chat that never reached the harness are read back when its agent
+	is opened and acted on; /agent replay ID [N] does it by hand.
+	* lib/planner/session.js (replay): New, one message for all of them.
+	* lib/planner/remember.js (keepCursor, keptCursor): New.
+	* lib/planner/missed-replies.js: scroll=0, returns behind.
+	* lib/planner/primed.js (chatId): New.
+	* lib/planner/agent-options.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/commands/form-line.js: replay.
+
 	* lib/planner/session.js (createPlanSession): New option wasCut; a cut
 	reply runs nothing and is asked for again, shorter.
 	* lib/planner/run.js, lib/clients/openai-client.js (#bodyMeta): a reply

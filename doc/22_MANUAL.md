@@ -1476,6 +1476,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - An agent stays part of the session until `/agent close`: after `/restart`, or a later start in a terminal, it is
   open again with its model, options and monitor setting. A web planner resumes its chat; an API or local planner
   goes on with its conversation. `/agent close` forgets it.
+- Replies a web chat holds that never reached the harness (disconnect, restart) are read back when its agent is
+  opened and acted on as if they had just arrived: same confirmations, results sent in one message. A cut reply
+  is never run. `/agent replay agent-1 [N]` does it by hand with the chat's last `N` replies (default 1)
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is

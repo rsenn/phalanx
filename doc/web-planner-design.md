@@ -478,6 +478,10 @@ then never run. chat-bridge journals each chat and serves `GET /v1/conversations
   later again as a new turn (`replaces`). The flag `truncated` marks a cut prompt, not a cut reply.
 - the cursor moves only after a turn was handled, so a crash gives it again (at least once).
 - an expired cursor (410) is reported; phalanx goes on from the current one and runs nothing by itself.
+- cursors are per chat, not per session: `~/.config/phalanx/planner/cursors.json`, with the chat each session
+  name last had on a site. A completion's `chat_bridge.turns.cursor` is kept once its reply was handled.
+- watch is asked with `scroll=0`, the user looks at the tab; `behind: true` is said. `items`, used for "are the
+  rules in the chat", scrolls as it needs: a partial history would send the rules twice.
 
 ## The planner's rules are sent to a chat once (decided 2026-12-30, K9)
 
