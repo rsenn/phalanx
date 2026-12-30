@@ -93,14 +93,6 @@
 
         missedReplies over a journal of a cut turn followed by a whole one returns no replies, every time
 
-- remote-output-lost-beside-turn (lib/tui/session-ui.js:reportBusy): a slash command sent with phalanx-ctl while a turn runs sends back only what it prints before its first await, so one that asks the network or runs a program first replies with nothing.
-
-        phalanx-ctl send "/usage"   (while the session is busy)
-
-- remote-command-opens-picker (lib/commands/model-explore.js:modelHealth): /brief, /model health, /model caps or /view N sent with phalanx-ctl opens a form or pager at the session terminal; the sender gets no text, /brief hangs it, and later lines queue behind the picker.
-
-        phalanx-ctl send "/model health"
-
 - planner-done-without-writes (lib/planner/session.js): a planner replied with a tasks object and file blocks, then done: "Created ...", may=none; no file was written and the done was accepted; cause not checked (the file blocks nested WRITE_FILE and END_FILE lines).
 
     open a planner with may=none and ask it to write task files that themselves contain WRITE_FILE blocks
@@ -109,3 +101,10 @@
 
     a bridge:qwen planner whose daily quota is used up
 
+- test-review-report-reply (tests/test-review.js:32): the test expects the text REPLY: done, the report puts a newline after REPLY:, so it prints FAIL; it still exits 0.
+
+    qjsm tests/test-review.js
+
+- js-result-escapes-capture (lib/commands/project.js:578): /js captures stdout.puts, but the quickjs repl prints results with ttyWrite, so the result goes to the terminal only, /js says no output yet, view and copy have nothing and phalanx-ctl gets nothing.
+
+    phalanx-ctl send "/js 1+1"

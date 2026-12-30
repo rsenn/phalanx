@@ -3471,3 +3471,11 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 18:00 - roman
 
 > "/gateway media image sent through phalanx-ctl prints nothing"   fix this... and find other commands which only print through the TUI
+
+## 2026-12-30 19:00 - roman
+
+> "While the session is busy, a command that has to wait for the network or another program still loses its output"   make it wait until we get the output....    if a command is received from phalanx-ctl then never open a form or pager at the session's terminal...    find out why sana ignored the prompt
+
+## 2026-12-30 19:05 - roman
+
+> all commands hat would show an interactive TUI viewer like  /model health should just show the raw text table if used over phalanx-ctl

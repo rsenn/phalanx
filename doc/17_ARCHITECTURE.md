@@ -1419,7 +1419,11 @@ colours model ids by strength.
 **Replies to remote commands (decided 2026-12-30).** The output of a slash command sent by a control client (ctl,
 web) goes to that client only: not to the main panel, the transcript or the other clients. The terminal still shows
 the echo line, so the user sees who asked. Prompts, `!` shell lines, `/restart` and commands that start model work
-(`isTurn`, lib/commands/run-line.js) show as typed ones do. `reportLine`/`reportBusy` take the client's `reply`.
+(`isTurn`, lib/commands/run-line.js) show as typed ones do, as do the slash commands that ask a model (`/brief`,
+`/compact`, `/handoff`, `by=`): capturing one for its whole run would swallow the output of commands beside it.
+**A client's command opens no form, pager or viewer at the terminal** (decided 2026-12-30): while `runtime.remote`
+counts one, `/view`, `/model health`, `/sessions`, `/js view` print their text. Questions (`choose`) still open: a
+client answers them (`ask_open`). `reportLine`/`reportBusy` take the client's `reply`.
 So a command prints with `console.log`; it opens no panel when `runtime.remote` is set, and a late report
 (`backgroundReport`) settles after its reply, because the client leaves once the line is done.
 

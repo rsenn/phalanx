@@ -42,7 +42,7 @@ check('other clients get nothing', !others.length && !shown.length, others);
 await run(reportBusy, '/status', say('busy\n'), reply);
 check('beside a running request too', !shown.length && sent[0]?.text === 'busy\n', { shown, sent });
 
-for(const line of ['fix the bug', '!ls', '/say qwen hi', '/restart']) {
+for(const line of ['fix the bug', '!ls', '/say qwen hi', '/restart', '/brief', '/compact', '/report by=qwen']) {
   await run(reportLine, line, reply, say('x\n'));
   check(`${line} stays on the main panel`, shown.length === 1 && !sent.length, { shown, sent });
 }
@@ -63,6 +63,14 @@ runtime.tui = null;
 /* beside a running request only what is printed before the first await is sent */
 await run(reportBusy, '/uptime', runLineNow, reply);
 check('a command after the slash table replies too', sent[0]?.text.includes('since'), sent);
+
+/* a client's command opens no form or pager, before and after it waits */
+for(const fn of [reportLine, reportBusy]) {
+  let seen;
+  await run(fn, '/view', ...(fn === reportLine ? [reply] : []), async () => (await new Promise(r => os.setTimeout(r, 10)), (seen = runtime.remote)), ...(fn === reportBusy ? [reply] : []));
+  check(`${fn.name}: still a client's command after an await`, seen > 0, seen);
+  check(`${fn.name}: and over afterwards`, !runtime.remote, runtime.remote);
+}
 
 console.log('test-remote-reply: ok');
 std.exit(0);

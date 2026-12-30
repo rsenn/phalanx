@@ -1,5 +1,21 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (asClient, reportLine, reportBusy),
+	lib/commands/view.js (page, cmdView), lib/commands/model-explore.js
+	(modelHealth), lib/commands/session.js (cmdSessions),
+	lib/commands/project.js (cmdJs): A command sent by phalanx-ctl opens no
+	pager or viewer at the terminal; its sender gets the text.
+	tests/test-remote-reply.js.
+
+	* lib/tui/session-ui.js (repliesTo): /brief, /compact, /handoff and
+	by= show as typed lines do, so their long run no longer swallows the
+	output of commands sent beside them.
+
+	* BUGS (remote-output-lost-beside-turn, remote-command-opens-picker):
+	Removed, fixed.
+
+	* BUGS (test-review-report-reply, js-result-escapes-capture): New.
+
 	* BUGS: A planner's done without the writes, and retries on a used up
 	bridge quota.
 
