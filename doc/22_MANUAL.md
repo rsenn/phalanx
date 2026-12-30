@@ -370,6 +370,7 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/gateway providers` | Health of every upstream platform (healthy, rate limited, cooldown end, invalid key), the heaviest used first, with the month's recorded tokens (share of all, meter) and requests |
 | `/gateway forecast` | Request quotas the providers reported, low balance, reset time |
 | `/gateway quota [FILTER]` | Per-model quota windows (requests/min, requests/day, tokens/min used vs limit) and monthly token budget, the models used today first (needs a dashboard session, see below) |
+| `/gateway api [MODEL] [curl\|fetch]` | The provider's own API for a model (default: the one in use): URL, headers, a completion query and the model list call, with the key as `$PROVIDER_API_KEY` (needs a dashboard session) |
 | `/gateway models [FILTER]` | Models a request can use right now, with context window |
 | `/gateway media [image\|video\|tts\|stt] [FILTER] [all]` | Models that make images, video or speech, or transcribe it (not chat models); usable ones, `all` adds the rest. |
 | `/status` | Also the last route and the session's token totals |

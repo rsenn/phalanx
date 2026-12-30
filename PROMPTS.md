@@ -3246,6 +3246,10 @@ Relayed by the chat-bridge session:
 
 > Rules from the user: don't spend Gemini image quota while developing or testing (test against mocks; ask the user before any live generation or edit), never generate single-item images (use packed sprite sheets), and never overwrite saved images.
 
+## 2026-12-30 08:24 - roman
+
+> if we're logged in to the gateway i want to be able to query a model's API url (its headers, and a working query for the completions api in either curl or fetch), the providers model listing API call
+
 ## 2026-12-30 08:40 - roman
 
 > could phalanx for image generation steered by claude code through phalanx-ctl already? identify the gaps for that

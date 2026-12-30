@@ -1,5 +1,13 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/api-query.js (apiText, envName): New. A provider's own
+	API for a model: URL, headers, completion query as curl or fetch, and
+	the model list call; the key stays a variable.
+	* lib/commands/gateway-view.js, lib/commands/gateway.js,
+	lib/commands/help-text.js, lib/commands/help-detail.js,
+	lib/tui/complete-args.js, lib/tui/instant-commands.js: /gateway api.
+	* tests/test-api-query.js, doc/15_DESIGNATORS.md: cover it.
+
 	* lib/image/jobs.js: New.  The picture requests that run now.
 	* lib/commands/image.js (cmdImage, post, paint, attached, show):
 	every request is a job whose sender is told how it ended; /image jobs

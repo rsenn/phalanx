@@ -50,6 +50,20 @@ So `kilo/*` is refused for a pin ("name one model"), accepted for a skip or a lo
 
 Both return the same row shape: `{ provider, modelId, catalogId, keyIds }`.
 
+## `/gateway api [MODEL] [curl|fetch]`
+
+The provider's own API for a model (default: the one in use), from the
+`apiUrl` of the gateway's `/api/keys` rows: URL, headers, a completion query
+and the model list call.
+
+- The key is always the variable `$<PLATFORM>_API_KEY`: the gateway reveals a
+  key only after the password is typed again, and a panel may be recorded.
+- Headers the API does not list are a table in `lib/gateway/api-query.js`.
+- Google is shown with its native `generateContent`, the others
+  OpenAI-compatible.
+- Several providers: the first with an enabled key in full, the rest one line
+  each.
+
 ## `/model PROVIDER/MODEL` (step 3, done)
 
 The provider is checked against the gateway's rows (`MODEL is not served by PROVIDER` otherwise) and then dropped: the
