@@ -3392,3 +3392,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 11:47 - roman
 
 > chat-bridge (talk to the claude session 'chat-bridge') should support having the history of a chat it has open present in its memory and we should be able to query past history through its API... and it also should feature a kind of "replay"...   (if phalanx was connected to chat bridge and it got chat messages 1-3,   then it was disconnected and in the meantime there were messages 4-6, the on reconnection phalanx should get these tooo... and if they are tool calls they should get asked for resp. executed)
+
+## 2026-12-30 11:55 - roman
+
+> all those exploration and other gateway messages and stuff that doesn't belong to the conversation/session must either go out, into a separate status tab (the main scrolling pane could be a switchable one, switch between: status, main-model, agents.... )

@@ -324,6 +324,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/collapse.js` | which panels are folded (Alt-R, Alt-A) and their one line. |
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
+| `lib/tui/views.js` | `views`, `toView`, `nextView`: the status and agents logs the main pane switches to (Alt-V). Test: `tests/test-views.js`. |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
 | `lib/tui/sextant.js`, `lib/tui/spinner-anim.js` | the sextant bit matrix generator; the spinner's patterns and colour sweeps. |
 | `lib/tui/lamp.js` | the status bar's activity lamp: `lampState`, `updateLamp`, `paintLamp`. |
@@ -1397,6 +1398,10 @@ In the raw view Alt-W turns line wrapping off and on (off: one row per line, cut
 (decided 2026-12-30). Both start on, last for the session and do nothing outside the raw view.
 Only the chat exchange is shown; other requests (model lists, a gateway's admin API, which would drown it) are kept
 but hidden until Alt-H, and are the first to leave the buffer (decided 2026-12-30).
+
+**Views (Alt-V, TUI).** The main pane holds the conversation only. Gateway events, exploration and probe messages go
+to a status view, a sub-agent's lines to an agents view (`toView(name, text)`; without a TUI they are printed as
+before). Something new that is not part of the conversation goes into a view, not `console.log` (decided 2026-12-30).
 
 ### Status bar (`statusLines`)
 

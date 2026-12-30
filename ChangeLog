@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/views.js (ViewLog, toView, nextView): New.  Gateway, exploration
+	and sub-agent messages are no longer in the conversation: Alt-V shows them
+	in a status view and an agents view.
+	* lib/session/state.js (setSink), lib/gateway/explore-run.js (explored,
+	onExplore): events, probe cards and exploration panels go to status.
+	* lib/agent-colors.js (agentConsole), lib/agent/tool-loop.js,
+	lib/tui/tool-card.js (toolBox): a sub-agent's lines go to agents.
+	* lib/wire/wire-log.js (toggleRawView), lib/tui/tui.js, lib/tui/chat-repl.js,
+	lib/tui/keys-help.js, lib/boot/repl.js: Alt-V, and Ctrl-W from a view.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, lib/INDEX.md, TODO.md: views.
+	* tests/test-views.js: New.  tests/test-keys-help.js: Alt-V.
+
 	* lib/planner/outbound.js (matchMasked): replace a patch's old text that
 	the planner saw masked (an e-mail) by its real line, write back the file's
 	one address for an added [email], and refuse a masked secret or a new file

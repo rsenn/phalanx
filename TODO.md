@@ -47,6 +47,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **H16** views of the main pane (Alt-V, `lib/tui/views.js`), still in the conversation: the boxed panels of
+  planner and monitor agents (`lib/planner/run.js`), the retry and failover notes of `lib/agent/chat-round.js`
+  (kept there on purpose, they explain why a turn waits), takeover cards; a sub-agent's tool line in the agents view
+  cannot be opened by a click; one view per agent; a mark in the conversation view when status has something new.
+
 - [ ] **K9** (in progress: `lib/planner/missed-replies.js` built and tested; wiring into
   `session.js`, `run.js`, `command.js` waits for another session's commit; design: `doc/web-planner-design.md`; by hand meanwhile:
   `tools/apply-reply.js`) recover a tool call the harness missed in a web
