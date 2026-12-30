@@ -77,6 +77,17 @@ Goal: `repl.js` stays a thin entry/harness around `lib/`: target about 1000 line
 The global rule "Track detours" applies. Here the task list is `TODO.md` in this directory: put the entries at the top
 of "Open right now", mark the one in progress, and say what is postponed. Update them as they close.
 
+## Task IDs in TODO.md
+
+Always classify every `TODO.md` item as `<LETTER><number>[.<sub-task>]`: `H9`, `H9.2`.
+
+- every line with a tick box has one, in bold right after the box: `- [ ] **H9** transcript scrollbar`.
+- the letter is the kind of work, from the table in `TODO.md`; a new kind gets a new letter and a row there.
+- a new item takes the next free number of its letter: check `TODO.md`, `BUGS`, `ChangeLog` and `doc/` first. A
+  number is never reused or renumbered.
+- sub-tasks are `.1`, `.2` under their item, one level only.
+- an item covering several old IDs takes one and names the others: `**B3** (with B4, B5)`.
+
 ## "Where is X?" answers
 
 Every time the user asks where a facility or functionality of this project is located:

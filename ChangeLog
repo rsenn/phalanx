@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* CLAUDE.md, TODO.md: Every item of TODO.md has an ID, a letter, a
+	number and an optional sub-task number.
+
 	* TODO.md: A plan for six entries of BUGS, one section each with
 	bounded tasks.
 
