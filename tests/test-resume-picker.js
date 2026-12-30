@@ -38,7 +38,7 @@ const make = (o = {}) =>
 let p = make();
 let screen = strip(p.lines(60e3).join('\n'));
 check('this project first', screen.includes('(1 of 2)') && !screen.includes('beta') && !screen.includes('empty'));
-check('entry', screen.includes('❯ alpha  fix the parser') && screen.includes('60s ago · /nowhere/a · 2KB') && screen.includes('running in pid 77'));
+check('entry', screen.includes('❯ alpha  fix the parser') && screen.includes('60s ago · /nowhere/a · 2KB') && screen.includes('● running in pid 77') && p.lines().join('').includes('\x1b[1;93m● running in pid 77'));
 check('height', p.lines().length === 30);
 p.key('\x01');
 check('all projects', strip(p.lines().join('\n')).includes('beta'));

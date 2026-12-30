@@ -3002,3 +3002,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 02:10 - Roman Senn
 
 > phalanx harness needs -r, --resume [ID] for session resuming... in case no ID is given, then a TUI browser like claude code has needs to appear: [Image: Claude Code's "Resume session" picker]
+
+## 2026-12-30 02:30 - Roman Senn
+
+> highlight the "running in pid ...." somehow...
