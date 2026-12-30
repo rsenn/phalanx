@@ -8,6 +8,7 @@ comment of each file has its usage. The tools that parse JS run with `bun` (fast
 | Tool | What |
 |---|---|
 | [triage.js](triage.js) | clean against failed turnarounds per model, with the incidents ([doc](../doc/12_TRIAGE.md)) |
+| [apply-reply.js](apply-reply.js) | apply the `WRITE_FILE:`/`PATCH_FILE:` blocks of a chat reply phalanx missed (chat URL or file) |
 | [ledger.js](ledger.js) | what became of each task in `turns.jsonl` |
 | [spinner-demo.js](spinner-demo.js) | animates every spinner pattern and colour sweep |
 | [turn-stats.js](turn-stats.js) | finished turns per model ([doc](../doc/07_TURN-DATA.md)) |

@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/apply-reply.js, lib/planner/apply-reply.js (planReply,
+	lastBlockReply): New.  Apply the WRITE_FILE: and PATCH_FILE: blocks of a
+	reply phalanx missed, from a chat URL through chat-bridge or from a file;
+	all or none, or with --partial the files that apply.
+	* tests/test-apply-reply.js: New.
+
 	* lib/planner/missed-replies.js (missedReplies): New.  Read the chat's
 	assistant turns after a cursor from chat-bridge's watch journal; a turn
 	that is not complete is held back.  Not wired into the planner yet.
