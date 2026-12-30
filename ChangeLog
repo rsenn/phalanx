@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/image/request.js, lib/image/history.js (New),
+	lib/image/library.js, lib/commands/image.js (checkEdit): /image takes
+	a size and a count, says which model drew and how often today, keeps a
+	history (/image history), edits an attached picture, and refuses a
+	source or mask for a model that takes none.
+	* lib/commands/model-image.js (modelImage, imageRows),
+	lib/tui/complete-args.js (imageIds): Bare /model image offers the
+	gateway's image models, Tab completes their ids.
+	* web/commands.js: The web app suggests the image history.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, tests/test-image.js: All of the above.
+
 	* lib/commands/session.js (cmdExport, cmdPlannerHandoff),
 	lib/session/replay.js (renderToolExport), lib/planner/handoff.js
 	(plannerHandoff, projectHandoff): New.  /export tools gives the tool

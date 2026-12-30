@@ -1177,8 +1177,9 @@ foreground child process writes past the harness is not recorded.
 |---|---|
 | `-p FILE` | the prompt from a file (text after the options is added to it) |
 | `-r FILE` | a reference image for style, repeatable; an attached picture (Ctrl-V, `send --attach`) counts as one |
-| `-e FILE`, `-e last` | edit that picture, or the last one made in this session |
+| `-e FILE`, `-e last` | edit that picture, or the last one made in this session; `-e [image #1]` edits an attached one |
 | `-m MASK.png` | with `-e`: edit only the region the mask's see-through pixels mark |
+| `-s WxH`, `-n 1..4` | size and number of pictures (`--size`, `--count`); gateway and other servers, not `gemini-image` |
 | `-o FILE` | where to save; without it `PROMPTFILE.png` or `image.png` here, or beside the edited picture |
 | `--model freellm/ID` | a gateway picture model, from a session on any provider |
 | `--model NAME` | default `/model image`, else `$PHALANX_IMAGE_MODEL`, else `gemini-image` |
@@ -1198,6 +1199,12 @@ foreground child process writes past the harness is not recorded.
 - The bridge marks a mask region only in the chat that made the picture: the file must be one it returned,
   unchanged. It picks the size itself.
 - The preview needs `timg`; control clients get the path only.
+- After a picture the harness says who drew it (the gateway's route, else the model asked) and how many pictures
+  that model made today. `/image history [N]` lists the last N (20) with model, prompt, inputs and files; it is kept
+  in `~/.cache/phalanx/images.jsonl`, over all sessions.
+- A source picture or `-m` is refused before sending when the gateway's list says the model takes none
+  (`/gateway media image`, column `edit`).
+- Bare `/model image` in the TUI offers the gateway's image models; Tab completes their ids after `--model`.
 - `/image jobs` lists the requests that run, `/image cancel JOB` closes one. Cancelling does not give quota back:
   the bridge may still finish, `/image list` then shows the picture. A restart waits for the jobs:
   `/restart force` drops them.

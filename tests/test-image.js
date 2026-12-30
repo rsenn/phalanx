@@ -11,6 +11,7 @@ import { editRequest, formatOps, parseLibraryArgs, queryPath, validRegion } from
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { runtime } from '../lib/session/runtime.js';
 import { saveSessionState } from '../lib/session/session-cache.js';
+import { completeArgs } from '../lib/tui/complete-args.js';
 import { AttachStore } from '../lib/attach/attachments.js';
 import { restartNow } from '../lib/session/restart.js';
 import { setTimeout } from 'quickjs:os';
@@ -96,6 +97,7 @@ const server = serve({
       /* an answer that does not come before the test cancels */
       if(body.prompt === 'slow') await new Promise(resolve => setTimeout(resolve, 1500));
       seen.push({ path, prompt: body.prompt });
+      if(body.n > 1) return reply({ data: Array.from({ length: body.n }, () => ({ b64_json: base64(PNG), model: body.model })) });
       pictures = body.image;
       if(body.image_id) {
         posted = body;
@@ -226,6 +228,37 @@ await quiet(async () => {
 });
 eq('cancelled', [events.at(-1).ok, events.at(-1).error, log.at(-1)], [false, 'cancelled', '(no image jobs run)']);
 eq('a longer line is a prompt', [parseLibraryArgs('jobs of the future'), parseLibraryArgs('cancel the noise')], [null, null]);
+
+/* Tab offers the image model ids */
+runtime.imageModels = ['freellm/flux'];
+eq('model ids complete', [completeArgs('/model', ['image'], '').includes('freellm/flux'), completeArgs('/image', ['--model'], '').includes('freellm/flux')], [true, true]);
+
+/* size and count: every picture saved, recorded and counted */
+eq('size and count', parseImageArgs(' -s 512x512 -n 2 x'), { prompt: 'x', refs: [], size: '512x512', n: 2 });
+eq('bad size and count', [!!parseImageArgs(' -s big x').error, !!parseImageArgs(' -n 9 x').error], [true, true]);
+events.length = 0;
+await quiet(() => fromClient('/image --model sd -n 2 -s 512x512 -o two.png twins'));
+eq('two pictures', events.at(-1).paths, [`${tmp}/two.png`, `${tmp}/two-2.png`]);
+await quiet(() => cmdImage('/image history 1'));
+eq('history', [/sd  twins/.test(log.at(-1)), log.at(-1).includes(`${tmp}/two-2.png`), /today: .*sd: 2/.test(log.at(-1))], [true, true, true]);
+await quiet(() => cmdImage('/image -n 2 x'));
+eq('the bridge takes no count', /no --size, no -n/.test(log.at(-1)), true);
+
+/* a gateway model that takes no source picture is refused before sending */
+const sent0 = seen.length;
+runtime.gateway = { enabled: true, api: async () => ({ models: [{ modality: 'image', modelId: 'flux', platform: 'nvidia' }, { modality: 'image', modelId: 'horde', platform: 'aihorde' }] }) };
+await quiet(() => cmdImage('/image --model freellm/flux -e two.png red'));
+eq('no source picture', [/takes no source picture/.test(log.at(-1)), seen.length - sent0], [true, 0]);
+await quiet(() => cmdImage('/image --model freellm/horde -e two.png -o three.png red'));
+eq('an editing model is asked', seen.length - sent0, 1);
+runtime.gateway = null;
+
+/* -e [image #N] edits the attached picture */
+runtime.attachStore = new AttachStore();
+const edited = runtime.attachStore.add({ kind: 'image', mime: 'image/png', data: base64(PNG) });
+await quiet(() => cmdImage(`/image --model gpt-image-1 -e ${edited} -o pasted.png bluer`));
+eq('the attached picture is edited', [seen.at(-1).path, seen.at(-1).prompt], ['/v1/images/edits', 'bluer']);
+runtime.attachStore = null;
 
 /* freellm/ID goes to the gateway from a session on another provider */
 setenv('PHALANX_IMAGE_URL', '');

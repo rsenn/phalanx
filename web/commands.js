@@ -28,7 +28,7 @@ const SLASH = [
   ["/noattach", "/noattach [on|off]", "stop attaching the files a prompt names", ["on", "off"]],
   ["/goal", "/goal [TEXT]", "work toward TEXT turn after turn until it is met"],
   ["/report", "/report [N|all] [by=MODEL] [to=ID]", "what the last turns did", ["all", "full", "json", "copy", "save"]],
-  ["/image", "/image [-r REF] [-e FILE|last [-m MASK]] [PROMPT]", "make or edit a picture; list and edit the stored ones", ["list", "info", "ops", "link", "jobs", "cancel", "get", "refine"]],
+  ["/image", "/image [-r REF] [-e FILE|last [-m MASK]] [PROMPT]", "make or edit a picture; list and edit the stored ones", ["list", "info", "ops", "link", "jobs", "cancel", "history", "get", "refine"]],
   ["/think", "/think [detect|on|off|auto|low|medium|high]", "model thinking for the next turns", ["detect", "on", "off", "auto", "low", "medium", "high"]],
   ["/remote-control", "/remote-control [PATH|off]", "open the control socket", ["off"]],
   ["/listen", "/listen [PATH|off]", "same as /remote-control", ["off"]],

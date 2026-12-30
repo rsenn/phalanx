@@ -89,14 +89,8 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
 - [ ] **Y26** (H, M) web: `/image` form (model, references, size), running jobs with time and cancel, a gallery
   over `/image list` with versions.
 - [ ] **Y27** (H, S-M each) TUI
-  - [ ] **Y27.1** pick the model from a list with edit/mask; complete ids after `--model` and `/model image`
-  - [ ] **Y27.2** edit an attached or pasted picture (today it is only a reference)
-  - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can
-- [ ] **Y28** (H, S-M each) both
-  - [ ] **Y28.1** size/aspect and variant count (the gateway takes `size`, `n` up to 4)
-  - [ ] **Y28.2** say which model and provider served the picture, count usage
-  - [ ] **Y28.3** refuse `-e`/`-m` before sending when the model cannot
-  - [ ] **Y28.4** a history of prompt, model, inputs and output, gateway pictures too
+  - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can. Not done: the transcript rewraps
+    and redraws its lines, which breaks those escape sequences; needs picture support in the TUI first.
 - [ ] **Y29** (H, M) after C15: an image tool the chat model calls, and the result given back to it to judge.
 
 - [ ] **Y22** `/report` follow-ups (the command is in: `lib/session/report.js`, `lib/commands/report.js`,
