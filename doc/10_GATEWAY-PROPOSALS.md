@@ -73,3 +73,13 @@ try the next route of the same logical model, and merge the catalog entries that
 
 With a small `max_tokens` (64, 400) a reasoning model answers "empty completion": agnes-2.5-flash, 11
 logged. Wish: report `finish_reason` and token counts, and keep the reasoning.
+
+## 4.5 Multipart requests fail through a SOCKS proxy (2026-12-30)
+
+A FLUX.2 edit (`/image --model freellm/@cf/black-forest-labs/flux-2-klein-4b -e src.png ...`) answers
+`The "chunk" argument must be of type string or an instance of Buffer or Uint8Array. Received an instance of
+FormData`. `socksFetch` hands `init.body` to `req.write` (`server/src/lib/proxy.ts:862`), so every `FormData`
+body fails on a proxied route: FLUX.2 images and edits, and by the same path other multipart uploads.
+
+Proposal: serialize first, e.g. `const r = new Response(init.body)`, then write `Buffer.from(await r.arrayBuffer())`
+with its `content-type`. In the harness: nothing; use a model with a JSON body, or no proxy for that provider.
