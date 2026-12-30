@@ -62,10 +62,6 @@
 
     /rename other, then /brief: the form starts empty and the old directory is made again
 
-- form-covers-session-chooser (web/style.css:360): with a command form or the command popup open, the session dropdown is drawn under it, because the sticky heading (z-index 3) holds #sppop and #cmdform has z-index 40. Seen in a headless screenshot of console.html?demo
-
-    open /handoff with a blank after it, then tap the session button
-
 - raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
   level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
 

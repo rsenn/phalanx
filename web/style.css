@@ -361,6 +361,7 @@ button:disabled { opacity:.4; }
 #pane-network .err { color:var(--red); font-weight:600; }
 #pane-network .up { color:var(--green); } #pane-network .down { color:#58a6ff; }
 
+#middle > h2:first-child:has(#sppop:not([hidden])) { z-index:45; } /* the session chooser open: its heading draws above a command form or popup (40) */
 /* the workspace bar (Terminal | session | Verbose | Monitor | Raw) stays at the top of the scrolling column */
 #middle > h2:first-child { position:sticky; top:-12px; z-index:3; margin:-12px -12px 10px; padding:8px 12px; background:var(--bg); border-bottom:1px solid var(--line); }
 

@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/style.css (#middle > h2): with the session chooser open, raise its
+	heading above a command form or popup, so the chooser is not drawn under it.
+
 	* lib/tui/session-ui.js (replyForModel, statusLinesNow): a reply older
 	than the last /model switch shows (no reply yet) for the new model; a
 	failover reply to the current prompt still shows.
