@@ -3175,3 +3175,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:30 - roman
 
 > clicking a tool call in the main log pane  in non-verbose mode will expand the tool-call to a pane .. clicking again will collapse it... and in verbose mode clicking a tool-call pane will show it in /view
+
+## 2026-12-30 06:41 - roman
+
+> add both to TODO.md....  /screenshot should also work with clipboard...
