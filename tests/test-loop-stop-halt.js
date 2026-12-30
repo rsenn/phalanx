@@ -89,6 +89,18 @@ const { executeTool } = await import('../lib/agent/tool-requests.js');
 const toolError = await executeTool('read_file', Object.defineProperty({}, 'path', { enumerable: true, get: () => { throw new TypeError('secret-detail'); } }), `${dir}/proj`);
 check(`executeTool throws (${toolError})`, /^error: the read_file call raised an internal exception/.test(toolError) && !toolError.includes('secret-detail'));
 
+/* a call that throws outside executeTool is answered too, and the turn goes on */
+const throwing = { id: 't1', name: 'spawn_agent', args: { task: 'x' } };
+Object.defineProperty(throwing.args, 'background', { get: () => { throw new TypeError('secret-detail'); } });
+replies = [{ content: '', toolCalls: [throwing] }, prose];
+requests = 0;
+const hit = msgs('list things');
+await runToolLoop(client, hit, opts, log, async () => true, async () => 'answer', abortRef, null);
+const result = hit.find(m => m.role === 'tool' && m.toolCallId === 't1')?.content ?? '';
+check(`loop catch: 2 requests (${requests})`, requests === 2);
+check(`loop catch: told to try another call (${result})`, /internal exception; try a different tool call/.test(result));
+check('loop catch: no details for the model', !result.includes('secret-detail'));
+
 /* 3. an interrupt ends the turn and is recorded; nothing else is asked */
 replies = [];
 requests = 0;
