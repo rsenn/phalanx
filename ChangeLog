@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdDiff): in a folder that is no git
+	repository /diff says so in one line.  tests/test-diff.js.
+
 	* tests/test-planner-remember.js passes again; its BUGS entry and the
 	handoff items N24 to N29 are removed from TODO.md.
 

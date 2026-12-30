@@ -71,10 +71,6 @@
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
 
-- diff-outside-git (lib/commands/session.js, cmdDiff): in a root that is no git repository /diff prints a hundred lines of git's usage text instead of saying so.
-
-        phalanx --root /some/plain/dir, then /diff
-
 - proxy-routing-gateway-stall-is-loud (lib/gateway/auto-proxy.js:autoProxy): one /api/keys request that runs into the 10 s metadata timeout while the gateway's event loop is stalled is shown as a red failure, though the next round just succeeds; no backoff as autoExit has.
 
     seen 2026-12-30 12:14 and 12:26, during the gateway's key health check
