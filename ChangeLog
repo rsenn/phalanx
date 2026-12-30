@@ -1,5 +1,15 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/life.js, tests/test-life.js: New. Conway's Game of Life with
+	creatures that never end, seen through a window that follows them.
+
+	* lib/tui/spinner-anim.js (auto, crawl, life): New default spinner. It
+	circles one cell, then crawls out as the snake, then shows Life; `snake`
+	and `life` can be set alone.
+
+	* tests/test-sextant.js, tests/test-config.js, lib/INDEX.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: the
+	same.
+
 	* lib/planner/command.js (cmdAgent): /agent close mentions the web chat
 	only for a bridge planner.
 

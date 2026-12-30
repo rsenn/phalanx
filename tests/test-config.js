@@ -46,6 +46,6 @@ check('system.md trimmed', userSystemPrompt() === 'Be brief.');
 
 /* a setting with a fixed set of words refuses others */
 check('spinner pattern', setSetting('spinner', 'wave') === null && globalSettings().spinner === 'wave');
-check('unknown pattern refused', setSetting('spinner', 'wav').startsWith('spinner takes one of: orbit') && globalSettings().spinner === 'wave');
+check('unknown pattern refused', setSetting('spinner', 'wav').startsWith('spinner takes one of: auto') && globalSettings().spinner === 'wave');
 
 console.log('ok test-config');

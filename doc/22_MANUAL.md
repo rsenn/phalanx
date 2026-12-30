@@ -166,7 +166,9 @@ driven in your own browser (`--provider bridge`).
   transcript; `session.json` (see "Session persistence" above) is the
   actual resumable conversation state.
 - **Thinking indicator.** A small animated spinner, drawn from the Unicode
-  sextant characters, shows while waiting on the model,
+  sextant characters, shows while waiting on the model (one cell at first;
+  after 4 s it gets bored and crawls out as a snake, after 34 s it shows
+  Conway's Game of Life; `/config set spinner` picks one pattern instead),
   replaced by the reply the moment the first token (or the whole
   non-streamed reply) arrives; a dim line like "Made it so in 3.2s"
   follows once a turn is fully done. Instead of "Thinking..." the spinner

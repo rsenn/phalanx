@@ -328,7 +328,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
 | `lib/tui/views.js` | `views`, `toView`, `nextView`: the status and agents logs the main pane switches to (Alt-V). Test: `tests/test-views.js`. |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
-| `lib/tui/sextant.js`, `lib/tui/spinner-anim.js` | the sextant bit matrix generator; the spinner's patterns and colour sweeps. |
+| `lib/tui/sextant.js`, `lib/tui/spinner-anim.js`, `lib/tui/life.js` | the sextant bit matrix generator; the spinner's patterns and colour sweeps; `life.js` the Game of Life world. |
 | `lib/tui/lamp.js` | the status bar's activity lamp: `lampState`, `updateLamp`, `paintLamp`. |
 | `lib/tui/paste.js` | `splitPaste`: a bracketed paste that starts with /commands (or !commands) runs them line by line (one line each, so /system is always a single line); the first other line starts the prompt, which takes all following lines and is sent last; a block of only commands leaves the last in the input line; text that starts with a non-command is one multi-line prompt (decided 2026-12-09: the base editor inserted the whole block as one line). `ChatREPL#pasteChar` applies it. |
 
@@ -2894,10 +2894,28 @@ The spinner is drawn from a matrix of sextant pixels (a character cell is 2 x 3)
   optional foreground colour per cell. It knows nothing about spinners.
 - `lib/tui/spinner-anim.js` holds the patterns (frame number to matrix) and the colour sweeps (cell, frame to rgb).
   A new pattern or sweep is one entry there.
-- Settings `spinner` and `spinnerColor` (`/config set`) pick them, used at once; the default is `snake` in `rainbow`.
+- Settings `spinner` and `spinnerColor` (`/config set`) pick them, used at once; the default is `auto` in `rainbow`.
   `orbit` is the old one-cell running light.
 - `snake` is the game on 5 cells: it heads for the food with a random turn now and then, grows by eating, and is
   cut short when it gets long or trapped. It is a fixed run of frames, so frame `n` is the same every time.
 - The TUI rule is dim: a coloured spinner switches dim off for itself and back on, and the rule is measured by its
   visible width. Inverse rows (raw view, scrolled back) and the plain (no TUI) spinner are uncoloured: a
   foreground colour would become the background there, and plain output is read by delegates.
+
+### The bored spinner and Life (decided 2026-12-30)
+
+The default pattern `auto` tells a short story by the age of the wait:
+
+| From | Shows | Width |
+|---|---|---|
+| 0 s | one pixel and its tail circling in one cell | 1 |
+| 4 s | bored: the tail crawls out to the right and becomes the snake | 1, growing to 5 |
+| 34 s | a 5-cell view into a Game of Life world | 5 |
+
+- Every wait starts at one cell, so a quick answer never shows more.
+- `lib/tui/life.js` is the engine and the creatures; it knows nothing about spinners. The world is larger than the
+  view, and the camera goes where cells are changing.
+- Only patterns that never end: oscillators, a shuttle and a gun in a world with a dead edge, spaceships on a
+  torus. The next one takes over after a while.
+- The world is kept across waits, so it goes on where it was; a Life frame is therefore not a function of `n`.
+- `/config set spinner snake` or `life` shows that one alone, from the first frame.

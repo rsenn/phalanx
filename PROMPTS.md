@@ -3453,3 +3453,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 13:50 - roman
 
 > help it to steer clear from endless loops and unneccessary token usage
+
+## 2026-12-30 14:00 - roman
+
+> in addition to a snake-game the spinner should have a tiny game-of-life engine ... the 15x6 pixels drawn with sextants will only be a view into a bigger game-of-line grid... then in this grid you run "creatures", respectively GOL patterns which are known to run forever and which generate interesting patterns...   then.. then spinner always starts with only 1 sextant char... then only after a few seconds it transitions into snake (and gets 5 chars wide), appearing like it's bored to only circle around in 1 sextant...

@@ -1,7 +1,7 @@
 /* test-sextant.js: the sextant generator (bit matrix to characters) and the spinner's patterns and colour sweeps */
 import { stripAnsi, stringWidth } from 'terminal';
 import { sextant, SextantMatrix } from '../lib/tui/sextant.js';
-import { PATTERN_NAMES, COLOR_NAMES, spinnerFrame, spinnerWidth, snakeRun } from '../lib/tui/spinner-anim.js';
+import { PATTERN_NAMES, COLOR_NAMES, spinnerFrame, spinnerWidth, snakeRun, BORED, SNAKE_UNTIL } from '../lib/tui/spinner-anim.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-sextant: ${what}`);
@@ -27,7 +27,7 @@ check('orbit is the running light', orbit.join('') === '\u{1FB00}\u{1FB01}\u{1FB
 for(const pattern of PATTERN_NAMES)
   for(const color of COLOR_NAMES) {
     const frames = Array.from({ length: 48 }, (_, n) => spinnerFrame(n, { pattern, color }));
-    check(`${pattern}/${color}: constant width`, frames.every(f => stringWidth(stripAnsi(f)) === spinnerWidth(pattern)));
+    if(pattern !== 'auto') check(`${pattern}/${color}: constant width`, frames.every(f => stringWidth(stripAnsi(f)) === spinnerWidth(pattern)));
     check(`${pattern}/${color}: moves`, new Set(frames).size > 1);
   }
 
@@ -40,6 +40,13 @@ check('snake: inside', run.every(f => [...f.body, f.food].every(([x, y]) => x >=
 check('snake: grows and shrinks', new Set(run.map(f => f.body.length)).size >= 6);
 check('snake: several cells', run.filter(f => new Set(f.body.map(([x]) => x >> 1)).size >= 2).length > 0.95 * run.length);
 check('snake: varies', new Set(run.map(f => String(f.body))).size > 400);
+
+const plain = n => spinnerFrame(n, { color: null });
+const widths = Array.from({ length: SNAKE_UNTIL + 100 }, (_, n) => stringWidth(plain(n)));
+check('auto: one cell at first', widths.slice(0, BORED + 1).every(w => w === 1));
+check('auto: then grows a cell at a time to five', widths.every((w, n) => !n || w - widths[n - 1] === 0 || w - widths[n - 1] === 1) && widths.at(-1) === 5);
+check('auto: the crawl ends where the snake starts', stringWidth(plain(BORED + 7)) === 5);
+check('auto: then life', new Set(Array.from({ length: 40 }, (_, i) => plain(SNAKE_UNTIL + i))).size > 3);
 
 check('rainbow changes colour', spinnerFrame(0, { pattern: 'orbit' }).split('m')[0] !== spinnerFrame(6, { pattern: 'orbit' }).split('m')[0]);
 check('none is uncoloured', !spinnerFrame(0, { color: 'none' }).includes('\x1b'));
