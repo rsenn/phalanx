@@ -1,7 +1,7 @@
 # Selecting and editing the session context (2026-12-30)
 
-Being built, order in `TODO.md`. Built: message ids and times, `/view msg:N`, `/copy msg:N`,
-the parser. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
+Being built, order in `TODO.md`. Built: everything but the context
+pane (and completion). Occasion: a prompt reached the `phalanx` session by mistake and there was no way
 to take it, and what followed from it, out of the context.
 
 ## Required
@@ -63,11 +63,17 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 
 - `lib/session/context-selector.js`, a sibling of `lib/gateway/selector.js`; both split words and comma lists with
   `lib/filter-words.js`.
-- `parseContextArgs` and `messageSelection` (`lib/tui/context-view.js`) are to call the parser.
+- `lib/session/context-edit.js` removes and puts back; `parseContextArgs` (`lib/tui/context-view.js`) finds the
+  selection among the words of `/context`.
 - Completion of the filters shares a helper with the model selector's `+cap` completion (not built).
 
 ## Commands
 
+- `msg:SELECTION` takes the rest of the line. `/view`, `/copy`, `/clear`, `/compact`, `/export`, `/handoff` and
+  `/say ID` need the prefix, because their other arguments are numbers or text too; `/context` takes a selection bare.
+- `/undo` puts the newest removal back when nothing was added since, else it restores files as before; `/undo context`
+  always means the removal. The last 10 removals are kept in `removed.json` beside the session.
+- `/handoff msg:` writes from a copy, so `replace=on` is refused with it.
 - Panels and messages have separate numbers. `/view N` and `/copy N` mean panel N; `/view msg:SELECTION` and
   `/copy msg:SELECTION` mean messages, as `/context SELECTION` does (decided by the user, 2026-12-30).
 - `/compact SELECTION` replaces only the selected messages with one summary and leaves the rest (agreed with the user,

@@ -3078,3 +3078,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 04:12 - roman
 
 > fix the bug status-repl-captured-early .. then show me all the bugs which would make something fail silently with the likelyhood of me not noticing it
+
+## 2026-12-30 04:18 - roman
+
+> in the main log pane / scroll view, also show a scrollbar (replace the horizontal separation line in case we're in split view, but only when we scrolled up a bit, not when its at the bottom, when there is no split view show the scrollbar as soon as it gets scrollable) ... then in this view, also make the panes and all messages that could be viewed with /view clickable and on click /view them
+
+## 2026-12-30 04:20 - roman
+
+> make the model and message selectors a unified concept, with base class and generic helpers in lib/selector.js and the specific selectors in lib/selector/   all their parsing, matching, composition, evaluation etc. will be in there as pure functions ... what is your opinion about that refactor? before you implement, show me a clear design

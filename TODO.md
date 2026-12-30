@@ -48,9 +48,16 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   tested, committed and installed:
   - [x] message ids and times; `/view msg:N`, `/copy msg:N`
   - [x] the specifier parser `lib/session/context-selector.js`, its word layer shared with `lib/gateway/selector.js`
-  - [ ] the commands: `/context`, `/clear`, `/compact` (selection only, one summary), `/export`, `/handoff`, `/say`;
+  - [x] the commands: `/context`, `/clear`, `/compact` (selection only, one summary), `/export`, `/handoff`, `/say`;
     removal as tool-call pairs, shown first, `/undo` puts it back
   - [ ] the context pane: mouse and Alt-Up/Down (Shift: range), toggle key, search, time filter, writes the specifier
+- [ ] **next, after the commands step** (2026-12-30), before the context pane:
+  - [ ] scrollbar for the main log view. Split view: it replaces the horizontal separator line, only while scrolled
+    up (at the bottom the line stays). No split view: shown as soon as the log is scrollable. The side pane already
+    has one (`lib/tui/tui.js` `#bar`, `grabScrollbar`, `dragScrollbar`).
+  - [ ] in the log view, panels and messages that `/view` can show are clickable; a click `/view`s them.
+- [ ] selectors as one concept (`lib/selector.js`, `lib/selector/`): design in `doc/25_SELECTORS.md`, **waiting for
+  approval**, nothing to be built before it.
 - **Model selector** follow-up: tab completion does not offer `+cap -cap` words or provider lists.
 - **Tests failing on a clean HEAD** (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
   `test-planner-remember` and `test-theme-sample` (NET_RAW_IN, NET_RAW_OUT missing).

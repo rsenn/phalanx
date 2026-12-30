@@ -1330,6 +1330,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
   resumed. A new planner may take a closed one's number.
+- `/say agent-1 msg:since:2p` - send those messages of the context to the planner.
 - `/say agent-1 4` - send the text of `/view 4` to the planner again and go on with its tasks, when a message never
   arrived; press Esc first if the planner is still waiting. `/say agent-1 4 5 7` sends several panels in one message,
   each under its title
@@ -1348,7 +1349,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   In such a chat the first `done` is doubted until the planner has looked at the project, except for a goal that
   only asks for a reply (`hi! answer with BLAH`).
   Bare `/agent` is a dialog that writes the line.
-- `/undo` - restore every file the model changed while handling the last prompt
+- `/undo [context]` - after `/clear msg:` or `/compact msg:`, with nothing prompted since, puts those messages back
+  (`context`: the newest removal at any time); otherwise restores every file the model changed while handling the last prompt
 - `/diff` - `git diff` of the project
 - `/each <cmd> :: <task>` - run `<task>` once per output line of `<cmd>` (`{}` = the item), each in a fresh conversation
 - `/reset` - clear the conversation history (keeps the initial project scan);
@@ -1357,6 +1359,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/bounded [on|off|auto]` - bounded task guard: `read_file` capped to 120 lines, `cmd` read as `command`, bare `/tmp`
   paths refused; `off` lets `read_file` return whole files, `auto` follows the model profile
 - `/redraw` - clear the screen and draw the transcript, panes and input again
+- `/clear msg:SELECTION` - remove only those messages (see `/copy` below for the selections). They are listed and
+  confirmed first; a tool call goes with all its results, the system prompt stays. `/undo` puts them back.
 - `/clear` - wipe the conversation history completely, including the
   initial project scan; the changes pane (Alt-1) is emptied too
 - `/stop` - the whole-loop stop at once (like Ctrl-C ×2 or Esc ×3): the running request, the queue and the sub-agents end, and the line says what was stopped; it is never queued. `nothing to stop` when idle
@@ -1401,14 +1405,18 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   A message without a time (from a session saved before times existed) matches every time filter.
   In the Tab box of `/copy` and `/say ID` several panels can be picked: Shift-↑/↓ selects a range, Space or Insert
   adds or removes one, Enter takes all marked (✓) rows. Not Shift-Enter: most terminals send it as plain Enter.
+- `/export msg:SELECTION` - the same for those messages only.
 - `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory.
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).
+- `/compact msg:SELECTION` - replace only those messages with one summary, the rest stays; asked first, `/undo` undoes it.
 - `/compact [N]` - summarize the older turns now and keep the last `N` (default 3) verbatim, see [Compaction](#compaction).
 - `/restart force` - restarts at once: cancels the running request (the interrupted turn stays in the conversation), skips the startup check and keeps the session like `/restart`; a harness that fails at startup is replaced by the previous version.
 - `/handoff-model [NAME|default]` - show or set, at runtime, the local ollama model that writes the summaries (`/handoff`, `/compact`, `/brief`, the failover handoff); Tab completes the models `ollama list` shows, a name that is not installed is refused. Saved with the session (a restart keeps it); `--handoff-model` and the `handoffModel` setting give the start value.
 - `/brief from FILE [CHARS]` - FILE is a text that names other files (`~/Desktop/docs.txt`: one path per line, or prose); the harness extracts the paths, keeps the doc files (`.md .txt .rst`, README, TODO...; never source code), names only (depth 1), and the local model condenses those files only (no project tree, no scan). Not found paths are listed (`lib/project/brief-from.js`).
 - `/brief` progress: in the TUI the log line of the file being condensed (or the explore round) ends in a bar that fills by an estimate of that step (its characters over the speed learned from the earlier steps) with "~12s left"; it freezes into a plain line when the step ends (`lib/tui/fluent-progress.js`).
 - `/brief [explore|recon|condense|show|save [FILE]|copy] [CHARS|refresh] ["FOCUS"]` - a local model (`/handoff-model`) writes a brief of the project, which replaces the automatic start scan as the project context (8% of the model's window in characters, 1500 to 12000, or `CHARS` / `max-chars=N`). `explore` (the default) reads with `list_directory`, `grep` and `read_file`, starts with the top 3 documents read (`preload=N`), has at most 6 rounds and falls back to `recon`. `recon` has the harness gather the facts (filtered file list, self references and URLs with `ctx=N` lines around them, file heads) and makes one call without tools. `condense` condenses every documentation file (slow, cached per project). `only=desc,arch,comp,state,tags` picks the sections. A text in quotes is the focus, `/brief explore "the /agent command, planner and monitor role"`: `explore` searches for it, `recon` adds the lines that name its words, and every section is about it (not with `condense` or `from`). TODO, BUGS, CHANGELOG and STATUS are read only with `state`, `state=off` wins. A directory with no `.git` that holds many repositories gets one line per repository. `/brief ?` is a dialog that writes the line.
+- `/handoff [...] msg:SELECTION` - write the document from those messages only (not with `replace=on`). `msg:` takes
+  the rest of the line.
 - `/handoff [local=on] [size=N] [replace=on] [TEXT]` - writes a document for another assistant that has seen neither the conversation nor the files (a web chat such as Gemini, another model): the model in use (e.g. a gateway model) writes it from the conversation and may take tool rounds to read more files first when the knowledge is not in the conversation yet (names, signal flow, parameters, formulas, no history). `TEXT` says what to keep and is put at the top as the instructions for the reader. About 24000 characters, `size=N` changes that. Afterwards it asks, like `/export`, whether to copy the document to the clipboard, save it (`<date>-<session>-handoff.txt`), both or neither (not asked when input is piped). The conversation is left as it is (the question and the tool rounds are dropped again), `replace=on` swaps it for the document. `local=on` has the local summarizer model (`/handoff-model`) take notes from the results already read instead, without tool rounds or gateway use; this is also the fallback when the conversation does not fit the model's window or the model fails or answers too short. Without a `/handoff-model` choice these notes are taken by `lfm3` when it is installed. Esc cancels. `/handoff ?` is a dialog that writes the line.
 - `/fallback [MODEL|off]` - show, set or clear the fallback model (`--fallback-model`) used when the current one fails.
 - `/provider [NAME]` - show the provider; with a name, restart into that provider (see `/restart`) with the conversation kept. `--model` is dropped, the new provider's default applies.
@@ -1428,6 +1436,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   `/reset` keeps whatever system prompt is set.
 - `/files` - dump this session's file exchange (sent, received, diffs)
 - `/context` - where the window goes: a grid and the tokens per category (system prompt, project scan, tool schemas, user, assistant, tool results, free space); also `/context usage`
+- `/context SELECTION`, `/context save SELECTION [FILE]`, `/context copy SELECTION` - those messages in full, with the
+  selections of `/copy msg:` (no `msg:` needed).
 - `/context all` - inspect the full context about to be sent to the model
   (system prompt + project scan + conversation) - a one-line-per-message
   summary by default, or the raw message objects (`console.log`, so

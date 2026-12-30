@@ -7,6 +7,18 @@
 	* tests/test-boot-late-values.js: New.
 	* BUGS: status-repl-captured-early is fixed.
 
+	* lib/session/context-edit.js: New. Removes and puts back messages,
+	tool calls as pairs.
+	* lib/commands/session.js (cmdClear, cmdCompact, cmdExport,
+	cmdHandoff): Take msg:SEL.
+	(cmdUndo): Put removed messages back; /undo context.
+	* lib/planner/command.js (run): /say ID msg:SEL sends messages.
+	* lib/tui/context-view.js (parseContextArgs): /context takes a whole
+	selection; messageSelection is gone.
+	* lib/commands/index.js, lib/commands/help-text.js, doc/22_MANUAL.md,
+	doc/24_CONTEXT-SELECTION.md, doc/17_ARCHITECTURE.md, TODO.md: Say so.
+	* tests/test-context-edit.js: New.
+
 	* lib/session/update.js: New. Notices an install that changed the code.
 	* lib/tui/status-click.js: New. The command under a column of the
 	status row.

@@ -1,24 +1,10 @@
 /* context-view: the pure parts of /context and /log */
-import { messageText, messageSelection, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from '../lib/tui/context-view.js';
+import { messageText, summarizeMessages, summarizeToolCalls, isToolMessage, parseContextArgs } from '../lib/tui/context-view.js';
 
 const same = (a, b, what) => {
   if(JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`test-context-view: ${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 };
 
-const three = [{}, {}, {}];
-same(messageSelection('all', three), [0, 1, 2], 'all');
-same(messageSelection('#2', three), [2], '#2');
-same(messageSelection('1-2', three), [1, 2], 'range');
-same(messageSelection('0,2,2', three), [0, 2], 'list without duplicates');
-same(messageSelection('3', three), null, 'past the end');
-same(messageSelection('2-1', three), null, 'backwards range');
-same(messageSelection('x', three), null, 'not a number');
-
-/* after a compaction: a summary (id 9) before the kept turns */
-const gaps = [{ id: 0 }, { id: 9 }, { id: 5 }, { id: 6 }];
-same(messageSelection('9', gaps), [1], 'by id, not by position');
-same(messageSelection('1-6', gaps), [2, 3], 'a range spans removed numbers');
-same(messageSelection('1', gaps), null, 'a removed number');
 same(messageText({ id: 9, role: 'user', content: 'hi' }, 1), '[9] user (2 chars)\nhi', 'the id is the number shown');
 
 same(messageText({ role: 'user', content: 'hi' }, 0), '[0] user (2 chars)\nhi', 'plain message');
@@ -38,6 +24,11 @@ same(parseContextArgs('/context save'), { verb: 'save', sel: 'all', rest: [] }, 
 same(parseContextArgs('/context save 1,4 out.txt'), { verb: 'save', sel: '1,4', rest: ['out.txt'] }, 'save with file');
 same(parseContextArgs('/context save out.txt'), { verb: 'save', sel: 'all', rest: ['out.txt'] }, 'save file only');
 same(parseContextArgs('/context copy #1'), { verb: 'copy', sel: '#1', rest: [] }, 'copy');
+same(parseContextArgs('/context since:2h'), { verb: 'show', sel: 'since:2h', rest: [] }, 'a filter alone');
+same(parseContextArgs('/context msg:user/last:3'), { verb: 'show', sel: 'user/last:3', rest: [] }, 'msg: as elsewhere');
+same(parseContextArgs('/context all +diff'), { verb: 'show', sel: 'all +diff', rest: [] }, 'all with a filter');
+same(parseContextArgs('/context save since:2h -tools out.txt'), { verb: 'save', sel: 'since:2h -tools', rest: ['out.txt'] }, 'save a selection to a file');
+same(parseContextArgs('/context show all +nothing'), { verb: 'show', sel: 'all +nothing', rest: [] }, 'a wrong filter reaches the error');
 same(parseContextArgs('/context bogus'), { verb: null, sel: null, rest: [] }, 'unknown verb');
 
 /* tool calls and results only, with the numbers of the full list */
