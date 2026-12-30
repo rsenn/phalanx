@@ -3271,3 +3271,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 08:50 - roman
 
 > note to CLAUDE.md that you always finish the turn (in which you made modifications) with a report summary  which files were changed and the changelog entry and if you commited or not
+
+## 2026-12-30 09:02 - roman
+
+> [Image #9] can we have more info in this table?  and we need to have the model specifier we can use with /model

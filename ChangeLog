@@ -1,5 +1,16 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/media-view.js (mediaText, editsImages): /gateway media
+	shows the whole model id, whether an image model edits or masks,
+	requests today and this month, and the whole quota label.
+	* lib/commands/gateway-view.js (gatewayView): read the usage for it.
+	* lib/commands/model-image.js: New.  /model image ID chooses the model
+	/image uses in the session, the chat model stays.
+	* lib/commands/model.js (cmdModel), lib/commands/image.js (prepare),
+	lib/commands/help-detail.js, tests/test-model-caps.js,
+	doc/09_MODALITIES.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: cover
+	it.
+
 	* lib/tui/menu-context.js (contextItems): New. The context menu offers
 	what applies to the block or pane under the pointer first and leaves out
 	what does not apply.

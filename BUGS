@@ -119,3 +119,9 @@
   with --model freellm/NAME shows the model row as freellm/freellm/NAME.
 
     phalanx --model freellm/agnes-2.5-flash, then /about
+
+    - image-edit-through-gateway (lib/image/request.js:148): /image -e, -m, and -r with a model other
+      than gemini-image post multipart to /images/edits, which the freellmapi source does not serve; it takes
+      a JSON image field on /images/generations. Seen in its routes/proxy.ts, not run live.
+
+        /image --model Deliberate -e picture.png make the sky red

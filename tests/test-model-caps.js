@@ -2,6 +2,7 @@
 import { capsOfEntry, capsOfOllama, capsList, capsOk, learnCaps, noteModelCaps } from '../lib/gateway/capabilities.js';
 import { capsSummary, capsDetail, modelCaps } from '../lib/commands/model-caps.js';
 import { mediaText } from '../lib/gateway/media-view.js';
+import { imageModelId } from '../lib/commands/model-image.js';
 import { runtime } from '../lib/session/runtime.js';
 
 const check = (what, got, want) => {
@@ -39,4 +40,16 @@ const rows = [
 check('counts', /image +1 +2/.test(mediaText(rows)), true);
 check('usable of a kind', [/flux-1/.test(mediaText(rows, ['image'])), /flux-2/.test(mediaText(rows, ['image'])), /flux-2 .*no key/.test(mediaText(rows, ['image', 'all']))], [true, false, true]);
 check('filter over all kinds', [/whisper .*stt/.test(mediaText(rows, ['whis*'])), /jina/.test(mediaText(rows, ['jina']))], [true, false]);
+const img = mediaText(
+  [
+    { id: 1, modelId: '@cf/black-forest-labs/flux-2-klein-9b-with-a-long-id', platform: 'cloudflare', modality: 'image', enabled: true, keyCount: 1, quotaLabel: 'a quota label that is long enough to need a second line of the table' },
+    { id: 2, modelId: 'Deliberate', platform: 'aihorde', modality: 'image', enabled: true, keyCount: 1 }
+  ],
+  ['image'],
+  90,
+  [{ id: 1, requestsToday: 3, requestsMonth: 41 }]
+);
+check('whole id, edit, usage', [/klein-9b-with-a-long-id cloudflare yes +3 +41/.test(img), /Deliberate +aihorde +mask +0 +0/.test(img)], [true, true]);
+check('quota wraps', [img.includes('…'), /of the table/.test(img)], [false, true]);
+check('image model id', [imageModelId('cloudflare/flux-1', rows), imageModelId('flux-1', rows), imageModelId('whisper', rows)], ['flux-1', 'flux-1', null]);
 console.log('ok');

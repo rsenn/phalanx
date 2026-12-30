@@ -39,6 +39,13 @@ Commands:
 - `/gateway media [image|video|tts|stt] [FILTER] [all]`: the gateway's
   media models (not chat ids, so `/model` cannot list them); usable ones,
   `all` adds those disabled or without a key.
+  - Columns: the model id (the whole specifier, never cut), provider, for
+    images `edit`, requests today and this month, the quota label wrapped.
+  - `edit` mirrors the gateway's `canEditImageRow`, which no endpoint
+    reports: aihorde edits and masks, cloudflare FLUX.2 edits.
+- `/model image [ID|off]`: the model `/image` uses in this session. A media
+  model is no chat model, so this leaves the chat model alone. `PROVIDER/ID`
+  is accepted and cut to `ID`, the only form the gateway takes.
 
 ## Sources, in order
 

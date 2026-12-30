@@ -252,6 +252,7 @@ window still throws; the error carries thinking and token counts.
 | planner `style=` | decided 2026-12-27: a person follows the web chat. `readable` (default) asks the planner for 1-3 plain sentences before its block and puts a `» headline` on each harness message; `terse` sends neither. The parser reads the block only, so both parse the same. |
 | `lib/gateway/designator.js` | `parseDesignator` (`[PROVIDER[#KEY]/]MODEL`, masks `*` `?`), `allowsMask` (per context: pin, tandem, key, skip, lookup), `modelsOf` / `providersOf` over keys, provider rows and catalog. Design: `doc/15_DESIGNATORS.md`. |
 | `lib/gateway/api-query.js` | `apiText`, `providerApi`, `findTarget`: `/gateway api` and `/model api`, a provider's URL, headers and queries. |
+| `lib/commands/model-image.js` | `modelImage`, `sessionImageModel`: `/model image`, the model of `/image` in the session. |
 | `lib/commands/model-api.js` | `modelApi`, `modelDirect`: `/model api` and `/model direct` (restart on the provider itself). |
 | `lib/gateway/rating.js` | `Ratings` (state), `score`, `setRater`/`rateOf`, `setProviderRater`/`rateProvider`, `sortByRating`, `ratingCell`. §12. |
 | `lib/gateway/exploration.js` | `Exploration` (cache + worker), `probeUsable` (tier 0/1), `isTransientProbe`, `probeCells`, `probeBrief`, `deepText`. §12. |
