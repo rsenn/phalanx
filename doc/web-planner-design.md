@@ -50,6 +50,9 @@ Three of the tandem decisions are touched:
 
 - **one tool caller** (doc/19): the planner never changes the project. Its recon steps are read-only, run by the
   harness, and none runs while the executor is working **[P]**
+- **ignored files** [D]: recon lists what git does not ignore. A path the goal names (with a `/` or `@`) is
+  readable too, a directory with its files (at most 200), secrets and never-send names excepted. Reason: task
+  files often live in an ignored directory.
 - **fresh worker per bounded prompt** (decision 4): `/tandem run` does this; `/task run` runs in the primary's own
   conversation, so a loop task saves and clears it first **[D]** (guided asks)
 - **reviewer looks at every round** (2026-12-24): not for this planner **[D]**, see "Run and report"

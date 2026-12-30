@@ -1,6 +1,6 @@
 /* test-planner-session.js: the planner loop with a scripted planner and worker. */
 import { bridgeHolder } from '../lib/planner/command.js';
-import { goalFiles } from '../lib/planner/goal-files.js';
+import { goalFiles, goalPaths } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
 import { parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
@@ -169,6 +169,20 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   const s = setup(['```json\n{"done": "ok"}\n```']);
   await s.session.run(named.goal, { files: named.files });
   has('named file is sent up front', s.sent[0], 'do the thing');
+}
+
+{
+  const tree = { handoff: ['a.md', 'sub', 'key.txt', '.git'], 'handoff/a.md': false, 'handoff/sub': ['b.md'], 'handoff/sub/b.md': false, 'handoff/key.txt': false, 'notes.log': false, 'x.md': false },
+    entries = p => tree[p] ?? null,
+    hidden = p => p.endsWith('key.txt');
+
+  eq('a named directory gives its files', goalPaths('do ./handoff/, not x.md or ../up/ or / or ./', entries, hidden), ['handoff/a.md', 'handoff/sub/b.md']);
+  eq('@ names a file without a slash', goalPaths('read @notes.log.', entries, hidden), ['notes.log']);
+  eq('the files of one path are capped', goalPaths('handoff/', entries, hidden, 1), ['handoff/a.md']);
+
+  const recon = createRecon({ root: '/p', files: [], read: () => 'TEXT', realpath: p => p });
+  for(const p of goalPaths('see handoff/a.md', entries, hidden)) recon.add(p);
+  has('recon reads a named ignored file', (await recon.call('file', { path: 'handoff/a.md' })).variants[0].text, 'TEXT');
 }
 
 {

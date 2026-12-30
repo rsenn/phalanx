@@ -21,6 +21,11 @@
 	* BUGS (gateway-view-empty-through-ctl): Removed, fixed.
 	(remote-output-lost-beside-turn, remote-command-opens-picker): New.
 
+	* lib/planner/goal-files.js (goalPaths): New.  lib/planner/run.js
+	(openPlanner, projectFiles): a planner reads the files under a path
+	its goal names, also when git ignores them; before, recon answered
+	"(not available)" for them.
+
 	* lib/tui/chat-repl.js (#chooseNow): /model next no longer fails with
 	"cannot read property 'name' of undefined" when Ctrl-T is pressed on a
 	row that is no model: it pins the marked rows, and only model rows are
