@@ -1163,6 +1163,7 @@ foreground child process writes past the harness is not recorded.
 | `-e FILE`, `-e last` | edit that picture, or the last one made in this session |
 | `-m MASK.png` | with `-e`: edit only the region the mask's see-through pixels mark |
 | `-o FILE` | where to save; without it `PROMPTFILE.png` or `image.png` here, or beside the edited picture |
+| `--model freellm/ID` | a gateway picture model, from a session on any provider |
 | `--model NAME` | default `/model image`, else `$PHALANX_IMAGE_MODEL`, else `gemini-image` |
 | `--open` | open the picture in the desktop's viewer as well |
 

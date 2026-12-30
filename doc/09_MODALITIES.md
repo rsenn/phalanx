@@ -43,6 +43,14 @@ Commands:
     images `edit`, requests today and this month, the quota label wrapped.
   - `edit` mirrors the gateway's `canEditImageRow`, which no endpoint
     reports: aihorde edits and masks, cloudflare FLUX.2 edits.
+- Where a picture request goes: `freellm/ID` to the gateway whatever the
+  session runs on (`$FREELLMAPI_URL`, `$FREELLMAPI_KEY`), a bare id to the
+  session's provider. `/model image` on a gateway session stores
+  `freellm/ID`, so the choice survives a change of provider.
+- The gateway gets JSON on `/images/generations` always: `image` (a list
+  of data URLs) and `mask`; it has no `/images/edits`. It reads every
+  picture as a source, so a reference needs a model that edits too.
+  Open: which mask pixels aihorde repaints.
 - `/model image [ID|off]`: the model `/image` uses in this session. A media
   model is no chat model, so this leaves the chat model alone. `PROVIDER/ID`
   is accepted and cut to `ID`, the only form the gateway takes.

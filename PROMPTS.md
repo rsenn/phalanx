@@ -3275,3 +3275,13 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 09:02 - roman
 
 > [Image #9] can we have more info in this table?  and we need to have the model specifier we can use with /model
+
+## 2026-12-30 09:12 - roman
+
+> identify what phalanx (TUI and Web UI) could still need to support best possible integration of image generation and editing?
+
+## 2026-12-30 09:18 - roman
+
+> yes
+
+(to: write the gaps into `TODO.md` as numbered items, with step 1, gateway editing and the provider tie, started)

@@ -38,6 +38,8 @@ eq('bridge references are JSON', [r.path, JSON.parse(r.body).image[0].slice(0, 2
 r = imageRequest({ model: 'gpt-image-1', prompt: 'p' });
 eq('no response_format for others', JSON.parse(r.body), { model: 'gpt-image-1', prompt: 'p', n: 1 });
 eq('their references are an edit', imageRequest({ model: 'gpt-image-1', prompt: 'p', refs: [pic] }).path, '/images/edits');
+r = imageRequest({ model: 'm', prompt: 'p', image: pic, mask: pic, gateway: true });
+eq('a gateway edit is JSON', [r.path, r.type, JSON.parse(r.body).image.length, JSON.parse(r.body).mask.slice(0, 22), JSON.parse(r.body).response_format], ['/images/generations', 'application/json', 1, 'data:image/png;base64,', 'b64_json']);
 eq('answer', new Uint8Array(answerImage({ data: [{ b64_json: base64(PNG) }] }).bytes).length, 10);
 eq('only links of the own server', linkedImages('![image](http://h:1/v1/images/files/img-1.png) ![x](http://evil/v1/images/files/a.png)', 'http://h:1/v1'), ['http://h:1/v1/images/files/img-1.png']);
 
@@ -195,6 +197,13 @@ await quiet(async () => {
 });
 eq('cancelled', [events.at(-1).ok, events.at(-1).error, log.at(-1)], [false, 'cancelled', '(no image jobs run)']);
 eq('a longer line is a prompt', [parseLibraryArgs('jobs of the future'), parseLibraryArgs('cancel the noise')], [null, null]);
+
+/* freellm/ID goes to the gateway from a session on another provider */
+setenv('PHALANX_IMAGE_URL', '');
+setenv('FREELLMAPI_URL', url);
+await quiet(() => cmdImage('/image --model freellm/flux -e a.png -o gw.png redder'));
+eq('gateway edit of a named model', [seen.at(-1), pictures?.length], [{ path: '/v1/images/generations', prompt: 'redder' }, 1]);
+setenv('PHALANX_IMAGE_URL', url);
 
 /* attached pictures are references, their labels no part of the prompt */
 runtime.attachStore = new AttachStore();

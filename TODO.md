@@ -38,7 +38,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
 | W | the web console: activity stream, spinner, installable console, net panes | 1 | S | H, Q | a browser and a phone; W2/W3 touch qjs-modules (Q) | no |
 | X | triage of overnight and task-file runs (failure rates, spirals, stalls) | 1 | S-M | H | the next overnight run | no |
-| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 13 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
+| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 20 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
@@ -158,6 +158,32 @@ if the file has exactly one; an added `[redacted]` is refused, as are both in a 
   (`lib/planner/run.js`, where `permissions` is built), so the run does not end on it.
 
 ## Open right now
+
+### Image generation and editing (Y23-Y29, from the review of 2026-12-30)
+
+In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belong to it and stay below.
+
+- [ ] **Y23** (H, S) picture requests reach the gateway (`doc/09_MODALITIES.md`): built and tested against a mock,
+  waits for the live check.
+  - [ ] **Y23.3** live check, ask before sending: one edit and one masked edit. Open: which mask pixels aihorde
+    repaints (`-m` means the see-through ones)
+- [ ] **Y24** (H, M) web: see results and send references. A route that serves a generated picture, shown in the
+  transcript with download; attached pictures go with `/image`; attach, paste and drop whatever the chat model
+  reads; `/image` in `web/commands.js`.
+- [ ] **Y25** (H, M) web: on a result Edit this, Use as reference, Retry; then a mask painter (finger).
+- [ ] **Y26** (H, M) web: `/image` form (model, references, size), running jobs with time and cancel, a gallery
+  over `/image list` with versions.
+- [ ] **Y27** (H, S-M each) TUI
+  - [ ] **Y27.1** pick the model from a list with edit/mask; complete ids after `--model` and `/model image`
+  - [ ] **Y27.2** edit an attached or pasted picture (today it is only a reference)
+  - [ ] **Y27.3** `-e last` survives a restart
+  - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can
+- [ ] **Y28** (H, S-M each) both
+  - [ ] **Y28.1** size/aspect and variant count (the gateway takes `size`, `n` up to 4)
+  - [ ] **Y28.2** say which model and provider served the picture, count usage
+  - [ ] **Y28.3** refuse `-e`/`-m` before sending when the model cannot
+  - [ ] **Y28.4** a history of prompt, model, inputs and output, gateway pictures too
+- [ ] **Y29** (H, M) after C15: an image tool the chat model calls, and the result given back to it to judge.
 
 - [ ] **Y22** `/report` follow-ups (the command is in: `lib/session/report.js`, `lib/commands/report.js`,
   `doc/26_REPORT.md`): a live `by=local` and `by=main` run (ollama did not answer on 2026-12-30, only the stubbed
