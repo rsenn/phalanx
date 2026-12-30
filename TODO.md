@@ -54,6 +54,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   (2026-12-30): `/bridge pull`, `/bridge replay`, a warning on an unapplied write. The user has further requirements;
   wait for them, then record the decision in `doc/` before coding. Parser side: `lib/planner/file-blocks.js`,
   `protocol.js`; chat-bridge is in the qjs-lws checkout.
+  Further requirements (user): chat-bridge keeps each open chat's history, answers queries about it, and replays on
+  reconnect what phalanx missed; missed tool calls are asked about or executed. chat-bridge already has
+  `GET /v1/conversations/{id}/watch?after=c_N` over a per-chat journal on disk (its `doc/PLANNER.md` section 1),
+  which phalanx does not call. Proposed there, not decided: `blocks` and `complete` on each turn; phalanx stores
+  `{conv, cursor}`, runs the tool calls of new turns, then advances. Open: was the paco-paco reply cut short or
+  did the parser reject it (the named transcript is not on disk).
 
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
