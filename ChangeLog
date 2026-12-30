@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/screenshot.js: New.  The screen rows as plain Unicode text.
+	* lib/tui/tui.js (screenText, drawInput, drawEditor, #drawRuleLine,
+	#paneFrame): keep what is drawn and hand it out.
+	* lib/commands/view.js (cmdScreenshot), lib/commands/index.js,
+	lib/commands/help-text.js: /screenshot [FILE], to the clipboard or a
+	file.
+	* tests/test-screenshot.js: New.
+	* doc/22_MANUAL.md, INDEX.md, TODO.md (H14 done): /screenshot.
+
 	* TODO.md (H14): the clipboard gets the screen as plain Unicode text.
 
 	* TODO.md: add H14 (/screenshot, to the clipboard or a file) and H15

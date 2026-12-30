@@ -22,6 +22,7 @@ Jump targets (open directly, no search needed):
 - live session state: lib/session/runtime.js
 - persistence, persistState, logTurn: lib/session/persist.js
 - updated install, restart offer, clickable /help /restart: lib/session/update.js, lib/tui/status-click.js
+- /screenshot, the screen as plain text: lib/tui/screenshot.js, Tui.screenText (lib/tui/tui.js), cmdScreenshot (lib/commands/view.js)
 - control a running session: ctl.js, lib/agent/control-socket.js
 
 Task -> files:

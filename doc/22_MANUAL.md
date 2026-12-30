@@ -1408,6 +1408,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   - `/model skip [PATTERN]` / `/model unskip [PATTERN]` - put the model in use (or the one the gateway last routed to, or every model matching `PATTERN`; `kilo/qwen*` takes a provider, and skips only models no other provider serves) on a 10 minute cooldown and switch to the next best model that is not skipped; `unskip` lifts it. Skipped models are left out of automatic selection. When a gateway answers "All models exhausted" (429 routing_exhausted) or that every route failed upstream (502 upstream_failed, empty completions), the round does this by itself and asks again (up to four skips a round).
   - `/model GLOB` (a pattern with `*`, e.g. `qwen*`) - switch to the first matching model; repeating the same pattern cycles through the matches.
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.
+- `/screenshot [FILE]` - the screen as it is now (transcript, pane, rule, input and status rows) as plain Unicode
+  text, colours stripped: on the clipboard, or in `FILE`.
 - `/copy [N|#N|ID|msg:SEL]` - puts the raw text of panel N (the last one), or everything from planner ID, on the clipboard
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;
