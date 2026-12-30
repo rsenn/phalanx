@@ -6,6 +6,8 @@ const eq = (n, got, want) => JSON.stringify(got) === JSON.stringify(want) || (co
 
 let r = await runCommand('echo $((1+2)) | tr 1-9 a-i; exit 4');
 eq('pipe and exit', [r.output, r.status], ['c\n', 4]);
+r = await runCommand('true | true; echo ${PIPESTATUS[0]}');
+eq('PIPESTATUS hint', /set -o pipefail/.test(r.output), true);
 r = await runCommand('cat <<EOF\nx $(echo y)\nEOF');
 eq('heredoc', r.output, 'x y\n');
 r = await runCommand('cd /tmp && pwd');

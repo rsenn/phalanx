@@ -11,6 +11,8 @@ const check = (what, ok) => {
 check('repeat request', repeatsChange('add a comment to every function in path.h'));
 check('single request', !repeatsChange('add a comment to slugify'));
 check('all without a change verb', !repeatsChange('list all functions'));
+check('quantifier and verb in two sentences', !repeatsChange('Goal: every task in handoff/ is done\nWork on it. Fix what fails.'));
+check('quantifier and verb over a line break', repeatsChange('add to each\nfunction a comment'));
 check('comment-only task', isCommentOnly('Add a short comment above {item}'));
 check('rename is not comment-only', !isCommentOnly('document and rename foo'));
 check('document {item} is comment-only', isCommentOnly('document the function parse_args'));

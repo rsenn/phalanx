@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/edit-check.js (repeatsChange): "every"/"each"/"all" and the
+	change verb have to stand in one sentence, so that a long goal no longer
+	has its first edit refused with "call for_each".
+	* lib/run-command.js (runCommand): a PIPESTATUS "bad substitution" says
+	what to write instead.
+	* tests/test-edit-check.js, tests/test-run-command.js: test both.
+
 	* lib/planner/agent-options.js (modelFault), lib/planner/command.js
 	(checkModels): a model word that no list of the session has is refused
 	before an agent opens.
