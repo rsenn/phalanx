@@ -3006,3 +3006,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 02:30 - Roman Senn
 
 > highlight the "running in pid ...." somehow...
+
+## 2026-12-30 02:40 - roman
+
+> in "Likely routes" [Image #105] color the model names according to their strength color
