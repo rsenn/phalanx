@@ -47,5 +47,4 @@ check('a failed probe is forgiven after an hour', r.rating('q', { intelligence: 
 
 setRater(id => ({ a: 10, b: 90, c: 50 })[id] ?? null);
 check('sortByRating: best first, unknown last', sortByRating(['x', 'a', 'b', 'c']).join() === 'b,c,a,x' && rateOf('b') === 90);
-r.flush();
 console.log('test-rating: ok');

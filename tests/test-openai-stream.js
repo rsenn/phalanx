@@ -4,6 +4,7 @@ import { exit, setenv, open, loadFile } from 'std';
 import * as os from 'quickjs:os';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { Failover } from '../lib/failover/failover.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
 
 /* a failing check exits at once, so the server and its files are removed here, not only in the finally below */
 let pid;
@@ -51,6 +52,12 @@ class H(http.server.BaseHTTPRequestHandler):
         # empty-with-finish: empty delta with finish_reason=stop, then [DONE]
         if model == 'empty-with-finish':
             self.wfile.write(b'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\\n\\n')
+            self.wfile.write(b'data: [DONE]\\n\\n')
+            return
+
+        # cut-tool: the arguments stop in the middle of the JSON
+        if model == 'cut-tool':
+            self.wfile.write(b'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"a","function":{"name":"ping","arguments":"{\\\\"value\\\\":"}}]},"finish_reason":"length"}]}\\n\\n')
             self.wfile.write(b'data: [DONE]\\n\\n')
             return
 
@@ -116,6 +123,16 @@ try {
     const r = await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {});
     check('empty-with-finish: resolves', r.content === '');
     check('empty-with-finish: meta.finish === stop', r.meta?.finish === 'stop');
+  }
+
+  // case: cut off tool arguments - a failed call, not a lost reply
+  {
+    const c = new OpenAIClient({ model: 'cut-tool' });
+    const r = await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {});
+    const call = r.toolCalls?.[0];
+    check('cut-tool: the reply arrives with the call', call?.name === 'ping' && call.args.__unparsed === '{"value":');
+    const out = await executeTool('run_command', call.args, '.', () => check('cut-tool: nothing may run', false));
+    check('cut-tool: executing it says why nothing ran', /not valid JSON/.test(out));
   }
 
   // existing: split UTF-8

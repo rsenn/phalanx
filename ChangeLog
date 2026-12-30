@@ -12,6 +12,30 @@
 	doc/17_ARCHITECTURE.md,
 	doc/22_MANUAL.md: Describe it.
 
+	* lib/session/facts.js: New. Probe results, rating events and probe
+	claims go into one append-only log that all sessions read, compacted
+	every 10 minutes by dropping obsolete lines.
+	* lib/gateway/exploration.js, rating.js: Use it, so sessions no longer
+	drop each other's results or probe the same model twice. The live
+	state stays in memory.
+	* lib/gateway/freellm.js, modalities.js, lib/session/persist.js: Store
+	no model catalog, quota snapshot or declared modalities; ask the
+	gateway.
+	* lib/gateway/quota-trend.js (quotaStale), lib/look.js,
+	lib/tui/session-ui.js: Remove the stale quota mark.
+	* doc/23_SHARED-STATE.md: New.
+	* tests/test-facts.js: New. tests/test-persist.js, test-quota-trend.js:
+	Follow. tests/test-quota-staleness.js: Removed.
+
+	* lib/failover/standby.js (probeModel): Allow 512 tokens, so that a
+	reasoning model still gets its tool arguments out.
+	* lib/clients/openai-client.js (parseArgs): New. Cut off or malformed
+	tool arguments no longer throw away the whole reply.
+	* lib/agent/tool-requests.js (executeTool): Answer such a call with an
+	error and run nothing.
+	* BUGS: Drop probe-tool-args-truncated-reads-as-failed-model.
+	* tests/test-openai-stream.js: A cut off tool call.
+
 	* lib/gateway/selector.js: New. [PROVIDERS/]MODELS [+cap -cap] has one
 	parser, matcher and generator. A provider list covers the whole model
 	list, and the filters go at the end.

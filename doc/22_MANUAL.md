@@ -621,13 +621,13 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   itself, so the restriction holds for a key only where it is the only
   enabled key of its platform; the others are named in a warning.
 - **What is kept (`~/.cache/phalanx/`).** Beside the session
-  directories: `exploration.json` (what the exploration found per model),
-  `ratings.json` (the rating state), `usage.jsonl` (a line per request:
+  directories: `facts.jsonl` (probe results,
+  rating events and probe claims, shared by all running sessions; compacted every 10 minutes), `usage.jsonl` (a line per request:
   model, route, tokens, time, error, the retry number in its round; 90 days; `qjsm usage-baseline.js
   [--days N] [--since DATE] [--retries [N]]` sums it up into failure rates, failure runs and time to recovery; `--retries` lists the turns that needed N or more tries of a round; a sub-agent row carries its delegate `kind`), `turns.jsonl` (a line per tool loop: the outcome of a turn - edits, verified by a run, nudges, stop reason, tokens, the first words of the task; 90 days; `qjsm tools/turn-stats.js [--days N]` shows it per model), `providers/<provider>.json`
-  (by URL: the dashboard token read from the browser, the model catalog,
-  cooldowns, and the last quota snapshot, which stands in for the live numbers
-  until the gateway answers, `/gateway quota` says so),
+  (by URL: the dashboard token read from the browser and the cooldowns
+  learned from failures; the model catalog, quota and limits are always asked
+  from the gateway),
   `quota.jsonl` (the month's use per platform every 15 minutes; 180 days).
   `/usage history [DAYS]` sums up the earlier sessions from `usage.jsonl`.
   `lib/session/persist.js`.
@@ -758,7 +758,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   is a single line, also the ones that happened before it was switched on;
   `/events` lists the last ones with a count per kind.
 - **Model rating.** Every gateway model has a score 0-100 for how good a
-  pick it is to use next, kept in `~/.cache/phalanx/ratings.json` and
+  pick it is to use next, shared by all sessions and
   adjusted as the harness learns: what the model is (the gateway's
   intelligence score, else a tier guessed from the name), its context
   window, real requests (answered, failed, how fast; limits such as 429
@@ -789,8 +789,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   time) of every READY gateway model, best first: the models that served a request in the
   last day, then the rating. Each model gets the two probes described below; a provider
   that just rate-limited is not probed again in the same run (its other models are skipped
-  and tried the next time). The answers are kept in one file for all
-  gateways, `~/.cache/phalanx/exploration.json`, and appear in the
+  and tried the next time). The answers are shared by all sessions,
+  for all gateways, and appear in the
   Probe and Says columns the next time `/model health` runs. A model that
   passed is never prompted again (a failed one is asked again after an
   hour): from then on `/model health` only checks, without prompting, that

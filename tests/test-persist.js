@@ -1,7 +1,7 @@
 /* test-persist.js: usage rows, quota snapshots and cooldowns survive in the cache directory */
 import { setenv, loadFile } from 'std';
 import { readProvider, updateProvider, providerPath } from '../lib/session/provider-files.js';
-import { usageRow, appendUsage, readUsage, saveQuota, loadQuota, flushPersist, trimLogs, usagePath, appendEvent, readEvents } from '../lib/session/persist.js';
+import { usageRow, appendUsage, readUsage, saveQuota, readQuotaLog, trimLogs, usagePath, appendEvent, readEvents } from '../lib/session/persist.js';
 import { recordCooldownEvent, getLearnedCooldown, recordLocalFailure, saveCooldowns, loadCooldowns } from '../lib/gateway/availability.js';
 import { UsageStats } from '../lib/session/usage-stats.js';
 import { remove, stat } from 'quickjs:os';
@@ -35,11 +35,10 @@ appendUsage('http://a', 'sess', rec({ at: now - 200 * 86400e3 }));
 trimLogs(now);
 check('old rows are trimmed', readUsage({}).every(r => r.at > now - 91 * 86400e3));
 
-check('no snapshot yet', loadQuota('freellm', 'http://a') === null);
-saveQuota('freellm', 'http://a', { usage: { tokens: 5, month: '2026-11' }, budget: { totalUsed: 1, totalBudget: 2 } });
-flushPersist();
-const q = loadQuota('freellm', 'http://a');
-check('snapshot written at flush', q?.usage.tokens === 5 && q.budget.totalBudget === 2 && q.at >= now);
+saveQuota('http://a', { usage: { tokens: 5, month: '2026-11' }, budget: { totalUsed: 1, totalBudget: 2 } });
+saveQuota('http://a', { usage: { tokens: 6, month: '2026-11' } });
+check('one history line per 15 minutes', readQuotaLog({ origin: 'http://a' }).length === 1 && readQuotaLog({ origin: 'http://a' })[0].tokens === 5);
+check('no snapshot is stored', !readProvider('freellm', 'http://a').quota);
 
 loadCooldowns('freellm', 'http://a');
 recordCooldownEvent('kilo/x', 'failure', now - 60000);
@@ -69,7 +68,7 @@ console.log('test-persist: ok');
 updateProvider('freellm', 'http://a', { token: 't\u00f6k', models: [{ id: 'm' }] });
 updateProvider('freellm', 'http://b', { token: 'other' });
 check('grouped by URL', readProvider('freellm', 'http://a').token === 't\u00f6k' && readProvider('freellm', 'http://b').token === 'other');
-check('the other keys stay', readProvider('freellm', 'http://a').quota.usage.tokens === 5);
+check('the other keys stay', readProvider('freellm', 'http://a').models.length === 1);
 updateProvider('freellm', 'http://a', { token: undefined });
 check('undefined removes', !('token' in JSON.parse(loadFile(providerPath('freellm')))['http://a']));
 check('mode 0600', (stat(providerPath('freellm'))[0].mode & 0o777) === 0o600);

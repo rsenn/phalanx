@@ -39,6 +39,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [20_CLAUDE-SESSIONS.md](20_CLAUDE-SESSIONS.md) | Claude Code sessions as phalanx sessions (plan) |
 | [21_TUI-PERF.md](21_TUI-PERF.md) | TUI performance findings, ranked |
 | [21_tui-perf/](21_tui-perf/README.md) | the profiling harness behind 21_TUI-PERF.md |
+| [23_SHARED-STATE.md](23_SHARED-STATE.md) | what sessions share and what is always asked from the gateway |
 
 ## Web planner
 

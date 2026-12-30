@@ -321,6 +321,7 @@ window still throws; the error carries thinking and token counts.
 
 | File | Role |
 |---|---|
+| `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
@@ -337,7 +338,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/failover/breaker.js` | `createBreaker`, `routeBreaker`: a model with over 20% 429/5xx or a median over 30 s in its last 20 requests is skipped for 10 min (`skipModel` in `repl.js`). Test: `tests/test-breaker.js`. |
 | `lib/session/replay.js` | `replayEntries`, `replayChunks`: the saved messages as transcript entries; a resumed session (and a restart) draws the newest screenful into the scrollback, the rest on scrolling up. Test: `tests/test-replay.js`. |
 | `lib/config.js` | `SETTINGS`, `globalSettings`, `setSetting`, `loadEnvFile`, `userSystemPrompt`, `writeConfigFile` (atomic write). |
-| `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota`, `loadQuota`, `flushPersist`, `trimLogs`. |
+| `lib/session/persist.js` | `appendUsage`, `readUsage`, `saveQuota` (history only), `trimLogs`. |
 | `lib/project/context-files.js`, `lib/project/file-refs.js`, `lib/project/file-blocks.js`, `lib/project/file-exchange.js`, `lib/project/sent-files.js` | File names/globs in a prompt are attached; unchanged copies still in the conversation are skipped; `File: path` blocks in a reply are written; diffs of what was exchanged. |
 | `lib/project/project-brief.js`, `lib/project/explore.js`, `lib/project/doc-refs.js` (`scanDocRefs`: the files the docs refer to), `brief-spec.js`, `brief-run.js`, `brief-recon.js`, `brief-container.js` (`/brief`), `lib/tui/fluent-progress.js` (`Estimator`, `barLine`: the bar on the running step's log line, see `stepLog` in `repl.js`), `lib/project/brief-from.js` (`/brief from FILE`: paths extracted by the harness, doc files only, depth 1), `lib/project/reference-files.js`, `lib/project/binding-context.js`, `lib/project/imports.js` | Project scan, reference docs for QuickJS projects. |
 | `lib/agent/skills.js` | `/skill`: instruction files loaded into the conversation; `skillNotes` (system-prompt list) and `loadSkillResult` (the `load_skill` tool). |
@@ -1119,8 +1120,8 @@ Rules against wasted turns; every refusal starts with lowercase `error:` (the lo
 55), context window (+4..−4), learned adjustment (decays, half-life 7 days,
 capped ±25) and request reliability (`reliability(ok, fail)`: −10..+10, steep near 100 %, weighted by the request count, 0 without data), latency, probe result (tier 0/1), state
 now (limited −40, cooling −10, quota nearly used −8). Limit-type failures
-(429, quota, cooldown) do not count against the model. `Ratings` persists to
-`ratings.json`; `recordResult` (real requests, from `onMeta`), `recordProbe`
+(429, quota, cooldown) do not count against the model. `Ratings` appends to
+`facts.jsonl`; `recordResult` (real requests, from `onMeta`), `recordProbe`
 (exploration; transient failures are ignored). `repl.js` glue: `ratingInputs(id)`,
 `ratingOf(id)` with a 5 s `rateCache` invalidated by `availability.at` and
 `ratings.version`, `setRater(ratingOf)` so every list sorts "best first" via
@@ -1167,7 +1168,7 @@ in this run) is skipped, not cached (`skipped` event and count).
   a real failure retries after 1 h (`FAIL_TTL_MS`) and keeps the model out of the
   startup list; tier-1 failures retry after 6 h.
 - `fresh(id)` / `needsDeep(id)` decide what is probed again; `force` (sweep) ignores the cache.
-- Results cache: `exploration.json`, key `ORIGIN|MODEL`; `setLive` adds reachability/limit state.
+- Results: `probe` lines of `facts.jsonl`, key `ORIGIN|MODEL`; `setLive` adds reachability/limit state in memory only.
 
 Wiring in `main()`: `exploreEvent` (events + one live panel per worker lane,
 verbose-only), `explored` (rating update, standby fill, `considerTakeover`),
@@ -1368,7 +1369,6 @@ provider; right: context meter. Second row: last usage, last error (shown 90 s,
 then a failure count), session totals, quota meters, key/model scope marks,
 routing health. Third: hints.
 
-## 16. Commands: how they are wired, how to add one
 ### Folded panels (decided 2026-12-30)
 
 Alt-R folds the reasoning panels, Alt-A the planner and sub-agent panels, past ones too; the same key opens them.
@@ -1379,6 +1379,7 @@ Alt-R folds the reasoning panels, Alt-A the planner and sub-agent panels, past o
 - While reasoning streams, the line shows size only (detection on every chunk would cost the event loop).
 - State is per run (`lib/tui/collapse.js`), not persisted. Panels replayed from a resumed session do not fold.
 
+## 16. Commands: how they are wired, how to add one
 
 A slash command touches up to six places:
 
@@ -1608,8 +1609,7 @@ Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
 | `~/.cache/phalanx/shish-gaps.jsonl` | `lib/shish-gaps.js` | one row per shish gap seen in a tool result (see "Shell gaps") |
 | `~/.cache/phalanx/sessions/<key>/session.json` | `SessionStore` | `version`, `updatedAt`, messages, baseline; written via `.tmp` + rename, an unreadable one is kept as `session.json.corrupt` |
 | `.../session.log`, `history`, `state.json`, `diffs/` | `SessionLog`, `ChatREPL`, `session-cache.js`, `FileExchange` | transcript, input history, name/model/project/title/message count, saved `settings` and `skippedModels`, the `/model` pattern, file diffs (see "Sessions" below) |
-| `~/.cache/phalanx/exploration.json` | `Exploration` | per-model probe results (`ORIGIN\|MODEL`) |
-| `~/.cache/phalanx/ratings.json` | `Ratings` | per-model rating state |
+| `~/.cache/phalanx/facts.jsonl` | `lib/session/facts.js` | probes, rating events, probe claims of all sessions (doc/23_SHARED-STATE.md) |
 | `~/.cache/phalanx/usage.jsonl` | `appendUsage` | one line per request (trimmed to 90 days); the other clients (explore, standby, sub-agent) log theirs with `label`, the main client has none, and the baseline counts turns from the unlabelled rows only; `attempt` = n-th automatic skip retry of its round (0, the first try, is not written); `proxied` = upstream went through the gateway's socks proxy (true/false, absent if unknown), the baseline lists a proxied platform as its own row (`kilo +socks`) |
 | `~/.cache/phalanx/turns.jsonl` | `appendTurn` | one line per tool loop (a user turn, or a sub-agent run with `agent`), 90 days: the outcome of the turn for fitting the rating (F8), see "Turn outcomes" |
 | `~/.cache/phalanx/events.jsonl` | `appendEvent` | the `quota`, `failover` and `proxy` events (30 days), read back with `readEvents` |

@@ -45,8 +45,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - **Model selector** follow-up: tab completion does not offer `+cap -cap` words or provider lists.
-- **Shared facts cache** (BUGS shared-cache-lost-updates): append-only log read by every instance; proposed, waits for a yes.
-- **Probe tool call cut off** (BUGS probe-tool-args-truncated-reads-as-failed-model): fix proposed, waiting for a yes.
 - **Tests failing on a clean HEAD** (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
   `test-emulated-round` (the reply is not kept for /view), `test-review` (report lacks "REPLY: done").
 
