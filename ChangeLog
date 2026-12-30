@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (retryPause, failureText, send): the planner
+	reads chat-bridge error codes; a used up quota or a verification stops
+	with what to do, a too long message is cut and sent once more.
+
 	* lib/gateway/auto-proxy.js (autoProxy): one failed round is quiet, a
 	second in a row is shown once.  tests/test-auto-proxy.js.
 

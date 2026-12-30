@@ -160,6 +160,34 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('broken', (await u.session.run('g')).summary, 'planner: login_required');
 }
 
+/* chat-bridge's error codes: what is waited for, what is not */
+{
+  const refused = (status, error) => Object.assign(new Error(`OpenAI HTTP ${status}: ${error.message}`), { status, body: JSON.stringify({ error }) });
+  const run = async (first, goal = 'g') => {
+    const waits = [];
+    const s = setup([first, json({ done: 'x' })], { sleep: async n => waits.push(n) });
+    return { end: await s.session.run(goal), waits, s };
+  };
+
+  const fast = await run(refused(429, { code: 'too_fast', message: 'next prompt in 7 s', retry_after: 7 }));
+  eq('too_fast: waits what it says', [fast.end.ok, fast.waits], [true, [7]]);
+
+  const day = Math.floor(Date.now() / 1000) + 40000;
+  const quota = await run(refused(429, { code: 'rate_limit_exceeded', message: 'You have reached the limit', retry_after: 40000, reset_at: day }));
+  eq('used up quota: no retry', [quota.end.ok, quota.waits, quota.s.sent.length], [false, [], 1]);
+  has('used up quota: says when', quota.end.summary, 'resets');
+
+  const soon = await run(refused(429, { code: 'rate_limit_exceeded', message: 'limit', reset_at: Math.floor(Date.now() / 1000) + 20 }));
+  eq('quota back soon: waited for', [soon.end.ok, soon.waits.length, soon.waits[0] <= 20 && soon.waits[0] > 15], [true, 1, true]);
+
+  const verify = await run(refused(403, { code: 'verification_required', message: 'qwen asks for a verification' }));
+  eq('verification: no retry', [verify.end.ok, verify.s.sent.length], [false, 1]);
+  has('verification: says what to do', verify.end.summary, 'solve it in the bridge browser tab');
+
+  const long = await run(refused(400, { code: 'context_length_exceeded', message: 'too long', max_chars: 900 }));
+  eq('too long: cut and sent again', [long.end.ok, long.waits, long.s.sent.length, long.s.sent[1].length <= 900], [true, [], 2, true]);
+}
+
 {
   const read = p => ({ 'task.txt': 'do the thing\n', 'key.txt': 'PRIVATE-WORDS' })[p] ?? null,
     named = goalFiles('run @task.txt, not @key.txt or a@b.c', read, p => p === 'key.txt');

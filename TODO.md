@@ -468,10 +468,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   - [ ] **K10.3** keep `chat_bridge.chat.id` and `turns.cursor` of each completion, the cursor is the next
     `after=`; 410 `cursor_expired` gives `error.cursor` (with Y18.6 and K9; see `BUGS`
     `missed-replies-stalls-on-a-cut-turn`)
-  - [ ] **K10.4** errors: `too_fast` (429 `retry_after`, or send `x-chat-bridge-wait: SEC`);
-    `verification_required` (403: tell the user to solve it in the tab, no retry);
-    `context_length_exceeded` (`error.max_chars`: split or shorten); `rate_limit_exceeded`
-    (`error.reset_at`, unix s; today retried three times as busy)
   - [ ] **K10.5** completion notices: `chat_bridge.model` (site switched), `chat_bridge.sent.truncated` (prompt
     cut: resend shorter); watched turns flag `model_switched`, `truncated`
   - [ ] **K10.6** `GET /v1/limits[?model=SITE]` for the message size (today a fixed 12000) and the next send;

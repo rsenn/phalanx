@@ -486,3 +486,12 @@ A planner opened again on a chat (new session, restart, `chat=URL`) must not sen
   (`.../items`). No local record, so it holds across sessions and machines.
 - found: the next goal or `/agent say` goes alone, as `NEXT GOAL`. Not found, or the history cannot be read: the
   rules and the goal go in one message, as before.
+
+## chat-bridge refusals (K10.4, decided 2026-12-30)
+
+| `error.code` | what the planner does |
+|---|---|
+| `too_fast` | waits `retry_after` seconds (300 at most), up to 5 times |
+| `rate_limit_exceeded` with `reset_at` | waits only when the reset is within 300 s, else stops and says when it is |
+| `verification_required` | stops and says to solve it in the bridge browser tab |
+| `context_length_exceeded` with `max_chars` | cuts the message to it and sends once more; later messages stay under it |
