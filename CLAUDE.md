@@ -99,6 +99,14 @@ Every time the user asks where a facility or functionality of this project is lo
   Wayland). If copying fails, say so.
 - Show the file's absolute path.
 
+## Report at the end of a turn
+
+Always finish a turn in which you modified files with a report summary:
+
+- which files were changed,
+- the ChangeLog entry (or that none applies),
+- whether you committed or not (with the hash, and whether it was pushed).
+
 ## Conventions
 
 - Read `INDEX.md` first; update the indexes when you add, move or remove a file they name.
