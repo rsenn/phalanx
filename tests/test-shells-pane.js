@@ -205,6 +205,12 @@ await until('exit at once', () => exits.length === 3);
   r.handleKey('\x1b[F');
   r.handleKey('\r');
   check('the way-out row drops the marks', (await none) === 2);
+  const away = r.choose('which?', rows, { markable: 2 });
+  await sleep(50);
+  r.handleKey('\t');
+  r.handleKey('\x1b[F');
+  r.handleKey('\x14');
+  check('Ctrl-T on the way-out row pins the marked ones', JSON.stringify(await away) === '{"index":2,"marked":[0],"pin":true}');
   t.close?.();
 }
 

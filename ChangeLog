@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (#chooseNow): /model next no longer fails with
+	"cannot read property 'name' of undefined" when Ctrl-T is pressed on a
+	row that is no model: it pins the marked rows, and only model rows are
+	ever handed back as marked or pinned.
+
 	* TODO.md, doc/17_ARCHITECTURE.md: Reword references to
 	non-existent local files doc/session-analysis.md and doc/PLANNER.md
 	so tests/test-doc-refs.js passes.
