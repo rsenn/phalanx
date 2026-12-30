@@ -436,7 +436,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   commit, model, endpoint, gateway, mode, root, session name, log), and
   tips. `/about` shows it again.
 - The rule above the input shows the spinner and the elapsed time while
-  the model works.
+  a turn or a command waits for a model or reads its reply. Exploration and standby probes run without it.
 - After a `cmake --install` that changed the code, `⟳ /restart` stands in the last status row instead of `/help`, and
   the next command you type asks whether to restart first. A click on `/restart` or `/help` there runs it.
 - The status rows:

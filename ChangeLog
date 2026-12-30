@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (watchNet), tests/test-shared-spinner.js:
+	exploration and standby probes start no spinner and set no phase.
+	doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: say so.
+
 	* lib/agent/control-socket.js (ControlSocket), lib/tui/chat-repl.js
 	(handleCmd, sendNow, #checkWatched), lib/agent/start-control.js
 	(openControl): the client whose line is queued is told when it is run or

@@ -3143,3 +3143,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:32 - roman
 
 > phalanx-ctl list will also indicate when session is busy (so a "send" would get queued) .... in the case of a queued "send" we would make phalanx-ctl wait until the prompt is read (or dropped) from the queue
+
+## 2026-12-30 05:45 - roman
+
+> the spinner "─ 🬃 The model is in the Scumm Bar, back soon… · waiting for the model, upstream through the proxy 25s" will not run when its only exploration that is running...  show this only when waiting for a response from a model or when response is coming (streamed) in... it needs an active main-model or agent connection.. and a turn or transfer needs to be in progress

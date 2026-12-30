@@ -703,6 +703,7 @@ Clients for side work are separate instances pinned to one model:
 `makeClient(model)` (standby probes), `makeExploreClient(id)` (exploration, headers
 `<session>-explore`), both wrapped by `watchNet(c, label)` so the net pane
 colours their connections.
+Exploration and standby start no spinner and do not set the phase: nobody waits for them.
 
 Metadata calls have a short timeout (decided 2026-12-10): a chat request may wait 15 minutes (a cold model load), but a
 question at start (`/api/show` for the thinking capability, a gateway's `/usage`, `/models`, every GET) must not. They wait

@@ -1,4 +1,7 @@
 /* test-shared-spinner.js: concurrent requests share one spinner */
+import { watchNet } from '../lib/tui/session-ui.js';
+import { runtime } from '../lib/session/runtime.js';
+import { phase } from '../lib/session/state.js';
 import { shareSpinner } from '../lib/tui/shared-spinner.js';
 import { SPINNER_FRAMES } from '../lib/session/state.js';
 import { stringWidth } from 'terminal';
@@ -50,5 +53,24 @@ check(
   'sextants of one column',
   SPINNER_FRAMES.every(f => f.codePointAt(0) >= 0x1fb00 && f.codePointAt(0) <= 0x1fb3b && stringWidth(f) === 1),
 );
+
+/* a background probe (exploration, standby) starts no spinner; a command's own request does, until it is idle */
+let said = '';
+Object.assign(runtime, { tui: { active: true, setActivity: t => (said = t), drawStatus: () => {}, drawPane: () => {} }, split: { mode: null } });
+
+for(const label of ['explore', 'standby']) {
+  const client = { onPhase: null };
+  watchNet(client, label);
+  client.onPhase('waiting', {});
+  check(`${label}: no spinner, no phase`, said === '' && phase.name === 'idle');
+}
+
+const client = { onPhase: null };
+const meta = {};
+watchNet(client, 'brief');
+client.onPhase('waiting', meta);
+check('brief: spinner while it waits', said !== '' && phase.name === 'waiting');
+client.onPhase('idle', meta);
+check('brief: gone when done', said === '' && phase.name === 'idle');
 
 console.log('test-shared-spinner: ok');
