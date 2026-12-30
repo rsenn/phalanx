@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js (runToolLoop): a spawn_agent call without "task"
+	is answered with an error instead of ending the turn with a TypeError.
+	* tests/test-loop-stop-halt.js: checks it.
+
 	* web/commands.js: /brief, /export, /handoff and /triage take to=ID,
 	which sends what they make to that agent.
 	* lib/commands/send-to.js (SENDS, sendResult): New.  to=ID on /brief,

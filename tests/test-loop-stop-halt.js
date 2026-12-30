@@ -76,6 +76,14 @@ check('empty: no empty assistant message', !empties.some(m => m.role === 'assist
 check('empty: nudged twice', empties.filter(m => m.content.startsWith('(your last reply was empty')).length === 2);
 check(`empty: row stop (${readTurns({}).at(-1).stop})`, readTurns({}).at(-1).stop === 'empty');
 
+/* spawn_agent without a task is answered with an error, the turn goes on */
+replies = [{ content: '', toolCalls: [{ id: 's1', name: 'spawn_agent', args: { kind: 'build' } }] }, prose];
+requests = 0;
+const bare = msgs('list things');
+await runToolLoop(client, bare, opts, log, async () => true, async () => 'answer', abortRef, null);
+check(`spawn without task: 2 requests (${requests})`, requests === 2);
+check('spawn without task: error result', bare.some(m => m.role === 'tool' && /^error: spawn_agent needs "task"/.test(m.content)));
+
 /* 3. an interrupt ends the turn and is recorded; nothing else is asked */
 replies = [];
 requests = 0;
