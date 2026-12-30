@@ -63,6 +63,28 @@ for(const [text, want] of [
   check(`${text} -> ${repl.cmd}`, repl.cmd === want);
 }
 
+/* a selector's +cap/-cap: for a word starting with + or -, the cap words with that sign */
+for(const [word, has] of [
+  ['/model pin +t', true], ['/model pin -t', true], ['/model skip +i', true], ['/model unskip -e', true],
+  ['/model pin +zz', false], ['/model pin -zz', false], ['/model lightning +zz', false],
+]) {
+  const out = completeArgs('/model', word.split(' ').slice(1, -1), word.split(' ').at(-1));
+  const ok = Array.isArray(out) && out.every(w => w.startsWith(word.split(' ').at(-1).slice(0, -1)));
+  check(`caps for ${word}`, Array.isArray(out) && (has ? ok && out.length > 0 : out.length === 0));
+}
+
+/* a model list keeps what is before the comma: the last provider or model completes */
+runtime.gatewayRef = null;
+runtime.modelNamesCache = ['ultra', 'lightning'];
+runtime.availability = { byModel: new Map([['ultra', { platforms: ['kilo', 'groq'] }]]) };
+for(const [text, want] of [
+  ['/model pin kilo/qwen*,groq/u', '/model pin kilo/qwen*,groq/ultra '],
+  ['/model pin kilo/qwen*,kilo/u', '/model pin kilo/qwen*,kilo/ultra '],
+]) {
+  type(text);
+  repl.handleKey('\t');
+  check(`${text} -> ${repl.cmd}`, repl.cmd === want);
+}
 /* /view without a number: the box starts at the panel shown last */
 repl.argCompleter = () => ['1', '2', '3'];
 type('/view ');

@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/complete-args.js (completeArgs): a word starting with + or -
+	in a selector completes to the cap words with that sign; a model list
+	completes the last provider or model of the comma list.
+	* tests/test-complete-popup-repl.js: test the caps and the list.
+
 	* lib/commands/image.js (remember, show, post, fetchVersion): the last
 	picture and the last stored image are kept in the session state, so -e last
 	and last work after a restart; a stored path that no longer exists counts
