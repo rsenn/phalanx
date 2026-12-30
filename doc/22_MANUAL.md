@@ -135,6 +135,10 @@ driven in your own browser (`--provider bridge`).
   pager); `q` goes back. The session that is open and one that another process runs cannot be loaded. `/sessions list`
   and `--sessions` print the list as a table instead. `/sessions prune [DAYS]` (and `--prune-sessions DAYS`) delete
   the ones unused for DAYS (30); running ones stay, nothing is deleted unasked.
+- **`-r`, `--resume [ID]`** continues a saved session, by key or name, in the directory it was last in (`--root`
+  wins). Without ID a "Resume session" list opens first: typing searches, Ctrl-A switches between this directory
+  and all projects, Space previews, Enter resumes, Ctrl-R renames, Ctrl-D deletes, Esc closes. A session that
+  runs in another process is refused.
 - **QuickJS/qjs-modules awareness.** The system prompt points the model at
   `quickjs.h` (the QuickJS C API) and the qjs-modules JS built-ins
   (`fs`/`console`/`process`/`util`) by name rather than paraphrasing their
@@ -1507,7 +1511,7 @@ documented afterwards, and only read, not run - see TODO.md.
   10) and `read_only` (when true the write tools, `run_command`, `for_each`
   and `ask_user` are withheld). The status line shows the `sub-agent`
   phase while it runs.
-- **`restart_harness`** (tool), `/restart`, `/provider` and **`--resume FILE`**:
+- **`restart_harness`** (tool), `/restart`, `/provider` and **`--resume FILE`** (the state file they pass; see `-r` above):
   the model (or you) restarts phalanx with the same command line and
   the current session (messages, model, fallback model, mode, skip list).
   The new process runs in the foreground, this one waits and exits with its

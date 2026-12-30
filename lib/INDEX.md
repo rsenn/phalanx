@@ -6,6 +6,7 @@ Task -> files:
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js
 - session/boot: session/*.js, boot/*.js
+- -r / --resume [ID]: boot/resume-id.js, tui/resume-picker.js
 - TUI: tui/*.js
 - project scan/files: project/*.js
 - planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js; /review: planner/review-report.js, review-options.js
