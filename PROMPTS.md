@@ -3496,3 +3496,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 14:53 - Roman Senn
 
 > the mechanism that persists agents through restarts also needs to remember the setting if we're allowed to send to the agent if it previously was answered "yes, for the whole session"
+
+## 2026-12-30 16:55 - Roman Senn
+
+> rewrite J13.10, J13.11 and J13.12 , yourself
