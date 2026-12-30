@@ -1,5 +1,5 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
-import { pin, pinCard, block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { clickCard, pin, pinCard, block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
 import { wire, WireLogger } from '../lib/wire/wire-log.js';
 import { getColor, getPanelMode, setPanelMode } from '../lib/palette.js';
 
@@ -149,4 +149,21 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   selection.key = null;
   wire.entries.length = 0;
 }
+/* a click on a card pins it; the header and a second click do nothing */
+{
+  const tui = { paneOff: 0, drawPane: () => {} };
+  const sockets = [sk('c:1'), sk('c:2')];
+
+  selection.key = null;
+  const rows = strip(netPaneLines(60, sockets, [], 5000).join('\n')).split('\n');
+  const at = rows.findIndex(l => l.includes('c:2'));
+
+  check('a click on the header is not taken', !clickCard(tui, 1) && pin.key === null);
+  tui.paneOff = 2;
+  check('a click on a card of a scrolled pane pins it', clickCard(tui, at + 1 - 2) && pin.key === 'c:2');
+  check('pinned: a click is not taken', !clickCard(tui, 3) && pin.key === 'c:2');
+  pinCard(tui);
+  selection.key = null;
+}
+
 console.log('test-net-pane: ok');

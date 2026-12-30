@@ -44,6 +44,26 @@ if(!tui.setPane(() => lines)) {
   check('another view has its own position', tui.paneOff === 0);
   tui.setPane(() => lines, 'diff');
   check('a view comes back where it was left', tui.paneOff === 7);
+  /* a view that follows its end (the net view's traffic) */
+  let n = 100;
+  const growing = () => Object.assign(Array.from({ length: n }, (_, i) => `line ${i}`), { follow: true });
+  tui.setPane(growing, 'follow');
+  tui.scrollPane(1000);
+  n = 120;
+  tui.drawPane();
+  check('at the bottom it follows new lines', tui.paneOff === tui.paneMax && tui.paneMax === 120 - height());
+  tui.scrollPane(-5);
+  const off = tui.paneOff;
+  n = 140;
+  tui.drawPane();
+  check('scrolled up it stays', tui.paneOff === off);
+  n = 3;
+  tui.drawPane();
+  n = 140;
+  tui.drawPane();
+  check('after the dump starts over it follows again', tui.paneOff === tui.paneMax && tui.paneMax === 140 - height());
+  tui.setPane(() => lines, 'diff');
+
   tui.setPane(null);
   tui.setPane(() => lines, 'diff');
   check('also after the pane was off', tui.paneOff === 7);

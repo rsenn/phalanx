@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (clickCard), lib/tui/chat-repl.js (handleMouse):
+	a click on a connection card of the net view shows its traffic.
+	lib/tui/keys-help.js, doc/22_MANUAL.md: say so. tests/test-net-pane.js,
+	tests/test-pane-scroll.js: the click; the traffic view follows its end.
+
 	* lib/wire/wire-log.js (WireLog.traffic), tests/test-net-pane.js: the
 	traffic of a pinned connection is cut at the pane's width instead of
 	wrapped, and starts over when a new response begins.
