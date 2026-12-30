@@ -499,6 +499,13 @@ A planner opened again on a chat (new session, restart, `chat=URL`) must not sen
   fourth unusable reply in a row ends the run, as for one that cannot be read.
 - the planner keeps one parser for live and read-back replies; a completion has no `blocks` to take instead.
 
+## Notices and limits of chat-bridge (K10.5, K10.6, decided 2026-12-30)
+
+- `chat_bridge.sent.truncated`: the reply is dropped, the message is cut to `read_chars` and sent once more.
+- `chat_bridge.model` and the turn flag `model_switched` are said, nothing else changes.
+- `GET /v1/limits?model=SITE` at open: a learned or site `max_chars` sets the message size unless `max-chars=` was
+  given (a message may take twice `max-chars`), a `start` value is ignored; `blocked` is said.
+
 ## chat-bridge refusals (K10.4, decided 2026-12-30)
 
 | `error.code` | what the planner does |

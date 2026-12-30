@@ -617,6 +617,14 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   const s = setup([json({ calls: [{ read: 'commit', message: 'half' }] }), json({ calls: [{ read: 'commit', message: 'all of it' }] })], { wasCut: () => ++n === 1 });
   eq('cut: a review is asked again', await s.session.review('diff'), { approved: true, message: 'all of it' });
 }
+/* the site read only the start of a message: it goes again, shorter */
+{
+  let n = 0;
+  const s = setup([json({ done: 'of a cut prompt' }), json({ done: 'of the whole' })], { promptRead: () => (++n === 1 ? 1000 : 0) });
+  const r = await s.session.run('g');
+  eq('prompt cut: the second reply counts', r.summary, 'of the whole');
+  eq('prompt cut: sent shorter', s.sent[1].length <= 1000 && s.sent[1].length < s.sent[0].length, true);
+}
 /* replies read back from the chat: handled in order, one message with what
    they gave, prose among them passed over */
 {

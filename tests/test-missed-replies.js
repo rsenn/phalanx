@@ -26,6 +26,9 @@ check('later turns are reached, a cut prompt is not a cut reply', r.replies.map(
 p = pages([{ status: 200, body: { data: [], cursor: 'c_3', has_more: false, behind: true } }]);
 check('a page that moved on is said', (await missedReplies({ ...where, after: 'c_3', get: p.get })).behind);
 
+p = pages([page([turn(5, 'assistant', { flags: ['model_switched'] })], 'c_5')]);
+check('a switched model is said', (await missedReplies({ ...where, get: p.get })).switched);
+
 p = pages([{ status: 410, body: { error: { cursor: 'c_90' } } }]);
 r = await missedReplies({ ...where, after: 'c_1', get: p.get });
 check('an expired cursor runs nothing', r.expired && !r.replies.length && r.cursor === 'c_90');

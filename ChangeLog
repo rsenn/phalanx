@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/bridge-limits.js (siteLimits): New; a learned or site
+	message size sets max-chars at open, a held back site is said.
+	* lib/planner/session.js (send): a message the site cut is sent once
+	more, shorter, and its reply dropped.
+	* lib/planner/run.js, lib/planner/missed-replies.js: a switched model is
+	said.
+
 	* lib/planner/run.js (openPlanner), lib/planner/command.js: Replies of
 	a web chat that never reached the harness are read back when its agent
 	is opened and acted on; /agent replay ID [N] does it by hand.

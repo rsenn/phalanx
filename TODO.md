@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: K10.5-K10.6, Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
+- [ ] **K10** (in progress) batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. Next: Y18.6-Y18.7, Y19, Y20. N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
   Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
@@ -444,10 +444,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **K10** (M, H) adopt the new chat-bridge features in phalanx (asked 2026-12-30; live on 8089, qjs-lws
   2405867 and 828d0a0; contract `~/Sources/qjs-lws/examples/chat-bridge/doc/PLANNER.md`; tried on the fake site only, except
   `items?scroll=0` on qwen). Nothing built; in this order:
-  - [ ] **K10.5** completion notices: `chat_bridge.model` (site switched), `chat_bridge.sent.truncated` (prompt
-    cut: resend shorter); watched turns flag `model_switched`, `truncated`
-  - [ ] **K10.6** `GET /v1/limits[?model=SITE]` for the message size (today a fixed 12000) and the next send;
-    `start` values are not enforced, learned ones only with `x-chat-bridge-chat`
   - [ ] **K10.7** `DELETE /v1/conversations/{id}/chat?confirm=SITE_CHAT_ID[&force=true]`: deletes the chat on
     the site, ask the user first; `delete_unsupported` on qwen, chatgpt, mistral, deepai
 - [ ] **K1** (with K2-K4) (H) bridge work, only when chat-bridge resumes.
