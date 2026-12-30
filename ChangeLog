@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/auto-proxy.js (autoProxy): one failed round is quiet, a
+	second in a row is shown once.  tests/test-auto-proxy.js.
+
 	* lib/commands/session.js (cmdDiff): in a folder that is no git
 	repository /diff says so in one line.  tests/test-diff.js.
 
