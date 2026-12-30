@@ -44,6 +44,10 @@ out = drawn('no-such-type');
 check('an unknown type draws a box, as info does', hasBox(out) && strip(out).includes('body text'));
 check('no type at all is the info look', strip(drawn(undefined)) === strip(drawn('info')));
 
+/* a TAB is padded to its stop, so every row of the box is as wide as the others */
+const rows = strip(panel('title', '-\tindented line\nplain', 60)).split('\n');
+check('TABs keep the right border in line', !rows.join('').includes('\t') && new Set(rows.map(l => [...l].length)).size === 1);
+
 loadTheme({});
 check('the default mode is back', getPanelMode('info') === 'border');
 console.log('test-panel-type: ok');

@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (panel), tests/test-panel-type.js: TABs in a panel's text
+	are expanded, so a diff of a TAB-indented file keeps its right border in
+	line.
+
 	* lib/agent/tool-loop.js (loopBody), lib/agent/turn.js (runPromptTurn):
 	the conversation is saved before each request and after a stopped turn,
 	not only when a turn ends.
