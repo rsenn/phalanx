@@ -57,13 +57,36 @@ session pins the model, the gateway still picks the route. `provider/*`, a model
 and `provider#KEY/...` are refused with a pointer to `/model skip` and `/gateway has`. A text that already is a model
 name (`nvidia/poolside/laguna-xs-2.1`) is never split.
 
-## Comma lists
+## Model selector: `[PROVIDERS/]MODELS [+cap -cap]` (2026-12-30)
 
-`/model a,b,c`, `pin`, `skip`, `unskip`, `when` and `explore` take several names, split at commas (`listItems`:
-spaces around an item and quotes are dropped). Each item is read as it would be alone. In `/model a,b,c`, `pin` and
-`skip` one bad item refuses the whole list and is named, so a typo is not hidden by the items that match. `unskip`,
-`when` and `explore` act on what matches. Spaces around a comma are allowed. A pin is stored as the comma string and a model
-matches it when it matches any item. Roles and `/standby`, `/fallback`, `/delegate` take one model.
+One text says "which models", with one parser, matcher and generator (`lib/gateway/selector.js`).
+
+```
+selector  = [ PROVIDERS "/" ] MODELS { " " FILTER }
+PROVIDERS = provider or mask { "," provider or mask }
+MODELS    = model or mask { "," model or mask }
+FILTER    = "+" CAP | "-" CAP
+```
+
+```
+/model pin kilo,groq/qwen*,glm* -tools    qwen or glm through kilo or groq, without tool calls
+/model scope deepseek*                    restrict the choice to every match
+/model next +image                        choose among the models that read images
+```
+
+- The provider list is written once, in front, and covers the whole model list. A second prefix (`a,kilo/b`) is an error.
+- The text before the first `/` is a provider list only when every item of it is a known provider or a mask over one;
+  an exact model name is never split. A key (`kilo#7/`) is refused: the gateway picks the key.
+- The filters are at the end and cover every model. No model list reads as `*`.
+- A model matches when one model item names it (full id, or without prefix and `:free`), a listed provider serves it,
+  and it passes every filter. The gateway still picks the route.
+- `list`, `explore` and `next` also take a name without a mask as a part of a name; `explore` splits at spaces too.
+- In `pin`, `list` of names and `skip` one item nothing answers to refuses the whole selector; `unskip` and `explore`
+  act on what matches. A skip is per model, so under providers it takes only models nobody else serves.
+- The last row of `/model next` builds a selector in a dialog (providers, models, has, has not), shows how many models
+  answer and runs `next`, `pin`, `scope` or `skip` with it; the command is printed.
+- Used by `/model SEL`, `scope`, `next`, `pin`, `skip`, `unskip`, `list` and `explore`. `/model NAME`, roles,
+  `/standby`, `/fallback` and `/delegate` take one model.
 
 Completion works on the item after the last comma. Gateway ids are bare, so `provider/model` candidates are offered
 once a `/` is typed, where a provider is understood: `/model`, `pin`, `skip`, `unskip`.
@@ -89,15 +112,7 @@ key to the models the mask names; `parseKeyScope` reads the syntax, `resolveKeyS
    behaviour (same tests) and loses its own parsing.
 4. Names in events, status and turn rows use the same `provider/model` text.
 
-## Capability filters: `PATTERN +cap -cap` (2026-12-30)
-
-A model specifier may end in capability words. They narrow what the name part matches.
-
-```
-/model pin deepseek* -tools +image    deepseek models without tool calls that read images
-/model pin +image                     no name part reads as *
-/model skip qwen* -tools, glm*        each comma item has its own filters
-```
+## Capability filters of a selector
 
 | Word | Has it when |
 |---|---|
@@ -107,8 +122,5 @@ A model specifier may end in capability words. They narrow what the name part ma
 
 - `+cap` needs a known capability; `-cap` is its exact opposite, so a model nothing is known about passes `-cap`.
 - Words are separated by spaces: `-` is part of model names.
-- Read by `lib/gateway/capabilities.js`, used by `/model PATTERN`, `/model a,b`, `pin`, `skip`, `unskip`, `list` and
-  `explore`.
 - A pin is stored with its filters, so every automatic switch applies them.
-- A pin whose items all say `-tools` also lets tool-less models be picked, and no tools are offered to the model
-  while it holds.
+- A pin with `-tools` also lets tool-less models be picked, and no tools are offered to the model while it holds.

@@ -100,19 +100,22 @@ check('list', matchesMask('a, qwen*', 'x/qwen3') && matchesMask('a,qwen*', 'a') 
 runtime.availability = { byModel: new Map([['lightning', { platforms: ['kilo'] }], ['ultra', { platforms: ['groq'] }], ['other', { platforms: ['kilo'] }]]) };
 runtime.opts = { model: 'ultra' };
 const listed = { known: ['lightning', 'ultra', 'other'] };
-await modelPin('pin "kilo/lightning, ultra"', listed);
-check(`quoted list pinned (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'lightning,ultra');
+await modelPin('pin "kilo/lightning, other"', listed);
+check(`quoted list pinned (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'kilo/lightning,other');
+await modelPin('pin kilo/lightning,ultra', listed);
+check('the provider covers the whole list', runtime.opts.failoverMask === 'kilo/lightning,other');
+await modelPin('pin lightning,ultra', listed);
 await modelPin('pin lightning,typo', listed);
 check('a typo refuses the whole list', runtime.opts.failoverMask === 'lightning,ultra');
 await modelPin('pin groq/lightning', listed);
 check('wrong provider refused', runtime.opts.failoverMask === 'lightning,ultra');
 
-/* /model a,b: ':' and PROVIDER/MODEL in a list, the model in use stays */
+/* /model a,b: ':' in a list, the model in use stays */
 runtime.opts = { provider: 'openai', model: 'ultra' };
 runtime.cacheKey = 'test-model-pin';
 runtime.gatewayRef = null;
 runtime.tui = null;
-await cmdModel('/model kilo/lightning, ultra, x:free', { listModels: async () => ['lightning', 'ultra', 'x:free'].map(name => ({ name, available: true })) });
+await cmdModel('/model lightning, ultra, x:free', { listModels: async () => ['lightning', 'ultra', 'x:free'].map(name => ({ name, available: true })) });
 check(`model list set (${modelScope.names})`, modelScope.names.join() === 'lightning,ultra,x:free');
 
 /* /model when a,b: any item */

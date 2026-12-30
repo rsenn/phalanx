@@ -699,6 +699,12 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   Backspace deletes, Ctrl-U clears, down/Enter/Tab go back to the rows, Esc Esc
   clears all filters and then closes. Marks stay on rows that are filtered out.
   Other full-screen views scroll as before.
+- **Model selector.** `[providers/]models [+cap -cap]` says "which models", as
+  in `/model pin kilo,groq/qwen*,glm* -tools`. The providers go once, in front,
+  and cover the whole list; the filters (`tools img aud vid emb dec srch fus`)
+  go at the end. `/model SEL`, `scope`, `next`, `pin`, `skip`, `unskip`, `list`
+  and `explore` take it, and the last row of `/model next` builds one in a
+  dialog. Rules: `doc/15_DESIGNATORS.md`.
 - **`/model a,b,c`** (two or more model names) restricts `/model next`, the
   `/model skip` chooser, the standby, the takeover and the failover to those
   models and switches to the best rated of them (or stays on the current one if

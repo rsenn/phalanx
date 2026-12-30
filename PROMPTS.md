@@ -3030,3 +3030,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:22 - roman
 
 > we want a unified parser, filter and generator (e.g. the /model next modal lets you create one) for a "model selector", which consists of: [<a provider pattern or list>/]<list of model patterns...> [filter specs...]
+
+## 2026-12-30 03:35 - roman
+
+> is model exploration/probing/quota etc. currently shared between instances/session of phalanx? and where is it persisted? global or in per-session?    could we shared it among instances and cache it globally? some kind of append-only cache resp. a round-robin....

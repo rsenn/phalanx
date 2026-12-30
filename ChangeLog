@@ -1,5 +1,23 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/selector.js: New. [PROVIDERS/]MODELS [+cap -cap] has one
+	parser, matcher and generator. A provider list covers the whole model
+	list, and the filters go at the end.
+	* lib/commands/selector-build.js: New. The last row of /model next
+	builds a selector and runs next, pin, scope or skip with it.
+	* lib/commands/model.js (cmdModel): Take /model next SELECTOR and
+	/model scope SELECTOR.
+	* lib/commands/model-pin.js, model-skip.js, model-list.js,
+	model-explore.js, lib/failover/failover-mask.js (matchesMask): Read
+	names through the selector. A pin keeps its providers.
+	* lib/gateway/capabilities.js (splitSpec, hasFilter): Removed.
+	* doc/15_DESIGNATORS.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md,
+	lib/commands/help-text.js: Record it.
+	* BUGS: Record shared-cache-lost-updates.
+	* tests/test-selector.js: Renamed from test-capability-filter.js.
+	* tests/test-model-pin.js, test-skip-designator.js,
+	test-attach-command.js: One provider list in front.
+
 	* lib/gateway/capabilities.js: New. +cap -cap words narrow a model
 	specifier: /model pin deepseek* -tools +image.
 	* lib/commands/model.js (cmdModel), model-pin.js, model-skip.js,

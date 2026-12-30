@@ -104,3 +104,8 @@
 - planner-remember-test-fails (tests/test-planner-remember.js:91): 8 checks fail, /monitor on an agent the first, with and without local changes on 2026-12-29; cause not looked into
 
     qjsm tests/test-planner-remember.js
+
+- shared-cache-lost-updates (lib/gateway/exploration.js:#set, lib/gateway/rating.js:#save): each instance loads exploration.json and ratings.json once and rewrites the whole file from memory, so two running sessions drop each others results, and both write the same .tmp name. found by reading the code, not reproduced.
+
+    run /model explore in one session, then in another that started earlier: the first ones entries are gone
+

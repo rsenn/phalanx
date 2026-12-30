@@ -48,12 +48,14 @@ skippedModels.clear();
 check('picked names are skipped as given', skipModels('kilo/*', 'manual', known, 60000, ['qwen-r']) === 1 && skipped() === 'qwen-r');
 check('and unskipped', unskipModels('kilo/*', ['qwen-r']) === 1 && skipped() === '');
 
-/* a comma list */
+/* a comma list: one provider list in front covers every item */
 const opts = { names, providers, platformsOf: n => plats[n], every: true };
-check('list: all items', skipList(['qwen-r', 'gpt-*'], opts).hit.sort().join() === 'gpt-4,qwen-r');
-check('list: a dead item is named', skipList(['qwen-r', 'nope'], opts).error?.includes('nope'));
-check('list: kept by one, taken by another', skipList(['kilo/*', 'qwen-s'], opts).kept.length === 0);
+check('list: all items', skipList('qwen-r, gpt-*', opts).hit.sort().join() === 'gpt-4,qwen-r');
+check('list: a dead item is named', skipList('qwen-r,nope', opts).error?.includes('nope'));
+check('list: under one provider', skipList('kilo/qwen-r,qwen-s', opts).hit.join() === 'qwen-r' && skipList('kilo/qwen-r,qwen-s', opts).kept[0].name === 'qwen-s');
+check('a provider list takes what only they serve', skipList('kilo,groq/qwen*', opts).hit.sort().join() === 'qwen-r,qwen-s');
+check('a key is refused in a list', /picks the key/.test(skipList('kilo#7/*', opts).error));
 
-check('unskip: an expired item does not stop the rest', skipList(['qwen-r', 'nope'], { ...opts, every: false }).hit.join() === 'qwen-r');
+check('unskip: an expired item does not stop the rest', skipList('qwen-r,nope', { ...opts, every: false }).hit.join() === 'qwen-r');
 
 console.log('test-skip-designator: ok');
