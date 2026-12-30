@@ -27,7 +27,7 @@ const NAMES = {
   '\\x1b[1;4D': 'Alt-Shift-←', '\\x1b[1;4C': 'Alt-Shift-→',
   '\\x1b[1;3A': 'Alt-↑', '\\x1b\\x1b[A': 'Alt-↑',
   '\\x1b[1;3B': 'Alt-↓', '\\x1b\\x1b[B': 'Alt-↓',
-  '\\x1br': 'Alt-R', '\\x1ba': 'Alt-A',
+  '\\x1br': 'Alt-R', '\\x1ba': 'Alt-A', '\\x1bw': 'Alt-W', '\\x1bc': 'Alt-C',
   '\\x1b[1;3H': 'Alt-Home', '\\x1b\\x1b[H': 'Alt-Home', '\\x1b[7;3~': 'Alt-Home', '\\x1b\\x1b[7~': 'Alt-Home',
   '\\x1b[1;3F': 'Alt-End', '\\x1b\\x1b[F': 'Alt-End', '\\x1b[8;3~': 'Alt-End', '\\x1b\\x1b[8~': 'Alt-End',
 };

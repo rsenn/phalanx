@@ -989,6 +989,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |
 | `Ctrl-X then M` | open the input-event popover (lower right): buttons held, last cell, modifiers and last key on top, then every key and mouse report; keys still work, the mouse does not; Esc closes, `c` clears, Ctrl-X M again closes |
 | `Ctrl-W` | raw view on or off: what went over HTTP (headers, JSON, XML, binary as hex) in place of the transcript |
+| `Alt-W / Alt-C` | in the raw view: line wrapping off or on (off: one row per line, cut) / colours off or on |
 | `Ctrl-L` | clear the transcript |
 
 #### Commands with a screen of their own
@@ -1085,6 +1086,8 @@ sequences removed the text is exactly what was sent or received
 
 JSON has island pastels of its own: keys lagoon, strings coral, numbers mango, `true`/`false`/`null` hibiscus
 (`JSON_KEY`, `JSON_STRING`, `JSON_NUMBER`, `JSON_LITERAL` in `/theme`, group `raw`).
+
+In the raw view Alt-W turns line wrapping off and on and Alt-C the colours.
 
 Ctrl-W (TUI) puts the raw view in place of the transcript and back: request and status lines with their headers
 (keys, tokens and cookies redacted), JSON with a line per array record, wrapped

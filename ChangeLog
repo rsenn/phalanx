@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js (WireLog, toggleRawView), lib/tui/chat-repl.js,
+	lib/boot/repl.js, lib/tui/tui.js (drawRule): in the raw view Alt-W
+	turns line wrapping off and on and Alt-C the colours.
+	* lib/tui/keys-help.js (KEY_SECTIONS), doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md: describe it.
+	* tests/test-wire-log.js, tests/test-keys-help.js: cover it.
+
 	* lib/agent/supervisor.js (parseDecision), lib/agent/watch.js
 	(judge): a reviewer reply that is no verdict is marked unread; it
 	steers nothing, warns once and its rounds are sent again.

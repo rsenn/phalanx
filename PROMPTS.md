@@ -3191,3 +3191,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:52 - roman
 
 > implement /record
+
+## 2026-12-30 06:57 - roman
+
+> [Image #7] add a key combination to toggle line-wrapping and colors in raw view

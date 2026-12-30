@@ -1371,6 +1371,8 @@ headers, one JSON value per line, XML, binary as hex. The three model clients re
 a `RequestLogger`); authorization, api key, cookie and token values are never recorded. It is a capped buffer in
 memory (1 MB, a long body keeps head and tail), not the debug log. The transcript goes on being written and is
 drawn again on the way back; the input line stays. Traffic of worker threads is not in it.
+In the raw view Alt-W turns line wrapping off and on (off: one row per line, cut with `…`) and Alt-C the colours
+(decided 2026-12-30). Both start on, last for the session and do nothing outside the raw view.
 
 ### Status bar (`statusLines`)
 

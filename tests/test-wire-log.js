@@ -1,7 +1,7 @@
 /* the wire log of the raw view, and the Tui drawing it in place of the transcript */
 import * as std from 'std';
 import { Tui } from '../lib/tui/tui.js';
-import { bodyEntry, indentJson, splitRecords, wire, wrapCommas, WireLogger } from '../lib/wire/wire-log.js';
+import { bodyEntry, indentJson, splitRecords, toggleRawView, wire, wrapCommas, WireLogger } from '../lib/wire/wire-log.js';
 
 const ok = (name, cond) => {
   if(!cond) {
@@ -41,6 +41,25 @@ ok('a record per line', splitRecords('[{"a":"},{"},{"a":2}]') === '[{"a":"},{"},
 const dense = wrapCommas('{"modelId":"glm-5.3","remainingMs":53003227},', 30, s => s);
 ok('wraps after a comma, indented', dense.join('|') === '{"modelId":"glm-5.3",|  "remainingMs":53003227},');
 ok('a wide value is still cut to the width', wrapCommas(`{"k":"${'x'.repeat(50)}"}`, 20, s => s).every(r => r.length <= 20));
+
+/* Alt-W and Alt-C: one row per line, and no colours */
+const colored = wire.rows(20);
+wire.wrap = false;
+const cutRows = strip(wire.rows(20));
+ok('no wrap: a row per line, cut to the width', cutRows.length < colored.length && cutRows.every(r => r.length <= 20) && cutRows.some(r => r.endsWith('…')));
+wire.color = false;
+ok('no colours', wire.rows(20).every(r => !r.includes('\x1b')) && wire.rows(20).join('\n') === cutRows.join('\n'));
+wire.wrap = wire.color = true;
+ok('both back on', wire.rows(20).join('\n') === colored.join('\n'));
+
+const fake = { active: true, rawSource: null, drawn: 0, setRaw(s) { this.rawSource = s; this.drawn++; } };
+toggleRawView(fake, 'wrap');
+ok('outside the raw view the key does nothing', wire.wrap && !fake.drawn);
+toggleRawView(fake);
+toggleRawView(fake, 'color');
+ok('in the raw view it toggles and draws again', !wire.color && fake.drawn === 2);
+wire.color = true;
+wire.onChange = null;
 
 /* Ctrl-W: the wire is drawn instead of the transcript, which keeps what is written meanwhile */
 const path = '/tmp/phalanx-test-wire.out',
