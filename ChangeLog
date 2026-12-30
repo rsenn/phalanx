@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: drop N2, N3, N4 (done) and N7 (not done, stays in BUGS).
+
 	* lib/image/request.js (imageRequest), lib/commands/image.js (endpoint,
 	post): a picture request to the gateway is JSON on /images/generations,
 	edits and masks included, and freellm/ID goes to the gateway whatever

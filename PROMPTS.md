@@ -3285,3 +3285,7 @@ Relayed by the chat-bridge session:
 > yes
 
 (to: write the gaps into `TODO.md` as numbered items, with step 1, gateway editing and the provider tie, started)
+
+## 2026-12-30 09:21 - roman
+
+> remove task N2,N3,N4,N7 from TODO.md...
