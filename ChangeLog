@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: The review test's stale label is fixed; chat-bridge now tells a
+	used-up quota apart from busy.
+
 	* lib/planner/protocol.js (parseReply), lib/planner/session.js: An
 	{"accept": true} beside file blocks no longer makes the planner's reply
 	unusable, which dropped the file; the notice for an unusable reply says

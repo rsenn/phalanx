@@ -97,13 +97,9 @@
 
     open a planner with may=none and ask it to write task files that themselves contain WRITE_FILE blocks
 
-- planner-retries-exhausted-quota (lib/planner/session.js): a bridge site answering 429 "You've reached the limit ... Quota resets: Dec 31" is taken for busy and retried after 300 s.
+- planner-retries-exhausted-quota (lib/planner/session.js): a bridge site answering 429 "You've reached the limit ... Quota resets: Dec 31" is taken for busy and retried after 300 s. chat-bridge now sends error.code rate_limit_exceeded with error.reset_at and retry_after (GET /v1/limits lists the logins), which the planner does not read yet.
 
     a bridge:qwen planner whose daily quota is used up
-
-- test-review-report-reply (tests/test-review.js:32): the test expects the text REPLY: done, the report puts a newline after REPLY:, so it prints FAIL; it still exits 0.
-
-    qjsm tests/test-review.js
 
 - js-result-escapes-capture (lib/commands/project.js:578): /js captures stdout.puts, but the quickjs repl prints results with ttyWrite, so the result goes to the terminal only, /js says no output yet, view and copy have nothing and phalanx-ctl gets nothing.
 
