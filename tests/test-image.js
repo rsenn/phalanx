@@ -6,10 +6,11 @@ import { getpid, mkdir, readdir } from 'os';
 import { exec } from 'quickjs:os';
 import { answerImage, base64, imageExt, imageRequest, linkedImages, parseImageArgs } from '../lib/image/request.js';
 import { readBytes, saveImage } from '../lib/image/save.js';
-import { cmdImage, saveLinkedImages } from '../lib/commands/image.js';
+import { cmdImage, forgetImageState, saveLinkedImages } from '../lib/commands/image.js';
 import { editRequest, formatOps, parseLibraryArgs, queryPath, validRegion } from '../lib/image/library.js';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { runtime } from '../lib/session/runtime.js';
+import { saveSessionState } from '../lib/session/session-cache.js';
 import { AttachStore } from '../lib/attach/attachments.js';
 import { restartNow } from '../lib/session/restart.js';
 import { setTimeout } from 'quickjs:os';
@@ -129,6 +130,22 @@ await quiet(() => cmdImage('/image -e last -r a.png -m a.png bluer, ação'));
 eq('edit: source, reference and mask arrive whole', seen.at(-1), { path: '/v1/images/edits', prompt: 'bluer, ação', sizes: [10, 10, 10] });
 eq('the edit is a new file', readBytes(`${tmp}/dash-2.png`)?.byteLength, 10);
 
+/* -e last and `last` survive a restart: the module state is forgotten, the saved state.json is read back */
+runtime.cacheKey = 'img-test';
+forgetImageState();
+await quiet(() => cmdImage('/image -o mem.png remembered'));
+eq('remembered a picture with a cacheKey', readBytes(`${tmp}/mem.png`)?.byteLength === 10 && /saved to/.test(log.at(-1)), true);
+forgetImageState(); /* as a restart does */
+await quiet(() => cmdImage('/image -e last -r a.png redder'));
+eq('after a restart -e last still edits the saved picture', seen.at(-1).prompt, 'redder');
+/* a saved path that no longer exists counts as none */
+await quiet(() => cmdImage('/image -o gone.png gone'));
+saveSessionState(runtime.cacheKey, { imageLast: `${tmp}/gone.png` });
+exec(['rm', '-rf', `${tmp}/gone.png`]);
+forgetImageState();
+await quiet(() => cmdImage('/image -e last x'));
+eq('a saved path that no longer exists counts as none', /no picture made/.test(log.at(-1)), true);
+runtime.cacheKey = null;
 await quiet(() => cmdImage('/image refuse'));
 eq('a refusal is shown', log.at(-1), '(no image: quota)');
 eq('and sent once', seen.filter(s => s.prompt === 'refuse').length, 1);

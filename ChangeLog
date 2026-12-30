@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/image.js (remember, show, post, fetchVersion): the last
+	picture and the last stored image are kept in the session state, so -e last
+	and last work after a restart; a stored path that no longer exists counts
+	as none.
+	* tests/test-image.js: exercise the restart read-back.
+
 	* lib/look.js (gradientRule): cache the rule by cols and label, empty
 	the cache when the theme changes.
 	* tests/test-look-gradient.js: New.
