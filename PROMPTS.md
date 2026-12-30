@@ -3139,3 +3139,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:35 - roman
 
 > the traffic view is scrolled to the bottom and follows it, unless the user scrolls up.. connections can also be clicked with the mouse for traffic view to appear
+
+## 2026-12-30 05:32 - roman
+
+> phalanx-ctl list will also indicate when session is busy (so a "send" would get queued) .... in the case of a queued "send" we would make phalanx-ctl wait until the prompt is read (or dropped) from the queue

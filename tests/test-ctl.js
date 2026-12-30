@@ -34,8 +34,21 @@ let open = false;
 
 const cs = new ControlSocket(
   { name: 't', model: 'm', provider: 'x', root: '.' },
-  (line, now, files) => {
+  (line, now, files, tell) => {
     lines.push({ line, now, files });
+    if(line.startsWith('wait ')) {
+      /* a busy session: the running turn prints, asks and ends before the queued line is read or dropped */
+      tell('queued', 1);
+      cs.event({ type: 'output', text: 'other turn\n' });
+      cs.event({ type: 'waiting', kind: 'confirm', text: 'sure?' });
+      cs.event({ type: 'ready' });
+      return void setTimeout(() => {
+        if(line === 'wait drop') return tell('dropped');
+        tell('dequeued');
+        cs.event({ type: 'output', text: 'my reply\n' });
+        cs.event({ type: 'ready' });
+      }, 500);
+    }
     setTimeout(() => {
       if(line === 'ask') {
         open = true;
@@ -65,6 +78,13 @@ check('list', r.code === 0 && /^t\t\d+\tx\/m\t\.\t.*\tidle\n$/.test(r.out), r.ou
 
 r = await ctl('-s', 't', 'send', 'hi');
 check('send', r.code === 0 && r.out === 'did hi\n', r.out + r.err);
+
+/* queued: ctl sits out the running turn's output, question and end */
+r = await ctl('send', 'wait read');
+check('a queued send waits until read', r.code === 0 && r.out === 'my reply\n' && /queued at position 1/.test(r.err), `${r.code} ${r.out}${r.err}`);
+
+r = await ctl('send', 'wait drop');
+check('a dropped send fails', r.code === 1 && r.out === '' && /dropped from the queue/.test(r.err), `${r.code} ${r.out}${r.err}`);
 
 r = await ctl('send', 'big');
 check('large output through a pipe', r.code === 0 && r.out === big, `${r.out.length} of ${big.length}`);

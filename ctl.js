@@ -2,11 +2,13 @@
 /**
  * phalanx-ctl - talk to a running `phalanx --listen` session.
  *
- *   phalanx-ctl list                      live sessions with their state (idle, busy and quiet for N s, or "no answer" when the
- *                                             session does not greet within 1 s: wedged)
+ *   phalanx-ctl list                      live sessions with their state (idle; busy, N queued, quiet for N s; or
+ *                                             "no answer" when the session does not greet within 1 s: wedged)
  *   phalanx-ctl [-s SESSION] kill         SIGTERM, SIGKILL after 2 s, remove its control files (a wedged session)
  *   phalanx-ctl [-s SESSION] send LINE    type LINE into the session and
- *                                             print its output until it is idle
+ *                                             print its output until it is idle;
+ *                                             a busy session queues LINE: wait
+ *                                             until it is read (dropped: exit 1)
  *   phalanx-ctl [-s SESSION] watch        print the session's output
  *   phalanx-ctl [-s SESSION] monitor      print what the model does as it happens: reasoning, answer,
  *                                             tool calls and results, each marked (until Ctrl-C, or the
@@ -113,7 +115,7 @@ function probe(info, ms = 1000) {
     const feed = lineReader(l => {
       try {
         const hello = JSON.parse(l);
-        done(hello.busy ? `busy, quiet for ${Math.round((hello.idleMs ?? 0) / 1000)}s` : "idle");
+        done(hello.busy ? `busy, ${hello.queued ? `${hello.queued} queued, ` : ""}quiet for ${Math.round((hello.idleMs ?? 0) / 1000)}s` : "idle");
       } catch(e) {
         done("no answer");
       }
@@ -203,6 +205,7 @@ let sock; // the outbox of the connection, set once it is open
 
 let sent = false,
   accepted = false,
+  queued = false, // the line waits in the session's queue: what happens now belongs to another turn
   asked = false;
 
 /* monitor: a marker line whenever the kind of activity changes, the text follows as it streams */
@@ -244,7 +247,7 @@ const handle = ev => {
       asked = true;
       if(!json && (cmd === "asks" || cmd === "watch" || cmd === "monitor")) out(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(" | ")}\n`);
       /* send/steer: the question and how to answer it, on stderr before exit 3 */
-      if(!json && (cmd === "send" || cmd === "steer") && accepted)
+      if(!json && (sends ? accepted : false))
         err(`? ${ev.promptId}\t${ev.kind}\t${ev.title}\t${ev.options.map((o, i) => `${i}=${o}`).join(" | ")}\n  answer: phalanx-ctl reply ${ev.promptId} <index or option text>\n`);
       if(cmd === "reply" && ev.promptId === words[0]) {
         const r = resolveAnswer(ev, words.slice(1).join(" "));
@@ -266,14 +269,25 @@ const handle = ev => {
     case "accepted":
       accepted = true;
       break;
+    case "queued":
+      queued = true;
+      err(`phalanx-ctl: ${oldSession.name} is busy, queued at position ${ev.position}; waiting until it is read\n`);
+      break;
+    case "dequeued":
+      queued = false;
+      err("phalanx-ctl: read from the queue\n");
+      break;
+    case "dropped":
+      fail("the line was dropped from the queue unread");
+      break;
     case "output":
-      if(!json && cmd !== "monitor") out(ev.text);
+      if(!json && cmd !== "monitor" && !queued) out(ev.text);
       break;
     case "activity":
       if(!json && cmd === "monitor") showActivity(ev);
       break;
     case "waiting":
-      if((cmd === "send" || cmd === "steer") && accepted) {
+      if((cmd === "send" || cmd === "steer") && accepted && !queued) {
         err(`\nphalanx-ctl: session waits for the user at the terminal (${ev.kind}): ${ev.text}\n`);
         /* a moment, so the ask_open that follows is printed with its ID */
         setTimeout(() => process.exit(3), 300);
@@ -281,10 +295,10 @@ const handle = ev => {
       break;
     case "ready":
       /* a restart that happened closes the connection, it does not get here */
-      if(cmd === "restart" && accepted) {
+      if(cmd === "restart" && accepted && !queued) {
         fail("the session did not restart (output above)");
       }
-      if((cmd === "send" || cmd === "steer") && accepted) {
+      if((cmd === "send" || cmd === "steer") && accepted && !queued) {
         process.exit(0);
       }
       break;
@@ -330,5 +344,6 @@ dial(found[0].sock, {
 if(sends || cmd === "reply" || cmd === "ping" || (cmd === "monitor" && timeout < 600))
   setTimeout(() => {
     if(cmd === "monitor") process.exit(0);
+    if(queued) fail(`timeout after ${timeout}s: still queued in ${oldSession.name}, which will run it later; /queue there drops it`, 124);
     fail(`timeout after ${timeout}s: ${oldSession.name} (${oldSession.pid}) did not finish; it may keep working or be wedged. phalanx-ctl list shows its state, phalanx-ctl -s ${oldSession.name} kill ends it`, 124);
   }, timeout * 1000);

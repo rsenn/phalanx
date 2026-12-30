@@ -1216,6 +1216,11 @@ phalanx-ctl reply P1-3 0            # answer one by id: a number picks that opti
 phalanx-ctl -s alpha restart        # /restart: smoke test, new process, same conversation; waits until the session is back (exit 1 when refused)
 phalanx-ctl -s alpha ping '{"job":7}'  # out-of-band ping (JSON or text): shown in the TUI and Web UI, never sent to the model, not queued; the Web UI's `/ping PAYLOAD` does the same
 ```
+A `send` to a busy session is queued behind the running turn (`list` shows `busy, N queued`). `ctl` says so on
+stderr and waits until the session reads the prompt, then prints the reply as usual. What the running turn prints
+meanwhile is left out, and a question it asks is shown but does not end the wait. A prompt dropped from the queue
+(`/queue drop`, `/stop`, Up into the input line) ends `ctl` with status 1. `steer` and `restart` wait the same way.
+
 
 A session started without `--listen` can open its socket later with
 `/remote-control [PATH]` (alias `/listen`, like Claude Code's), and close it with

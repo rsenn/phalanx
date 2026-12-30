@@ -54,6 +54,30 @@ check('next result', /sent next: b/.test(queueCommand(repl, 'next').text) && rep
 await finish();
 check('b runs after the abort, c waits', repl.busy && repl.queue.join() === 'c' && ran.join() === 'a');
 
+/* a sender is told what becomes of its queued line */
+ran.length = 0;
+done.length = 0;
+repl = mk();
+const fates = [];
+const tell = id => (fate, n) => fates.push(`${id}:${fate}${n ? `@${n}` : ''}`);
+repl.handleCmd('now', 'remote', tell('now'));
+check('a line run at once reports nothing', fates.length === 0);
+for(const id of ['q1', 'q2', 'q3']) repl.handleCmd(id, 'remote', tell(id));
+check('queued with position', fates.join() === 'q1:queued@1,q2:queued@2,q3:queued@3');
+fates.length = 0;
+repl.dropQueued(2);
+await tick();
+check('dropped', fates.join() === 'q2:dropped');
+await finish();
+check('read when the turn before ends, and not dropped', fates.join() === 'q2:dropped,q1:dequeued');
+fates.length = 0;
+repl.sendNow('steer', 'remote', undefined, tell('s'));
+check('steered goes first', fates.join() === 's:queued@1');
+repl.clearQueue();
+await tick();
+check('cleared', fates.includes('q3:dropped') && fates.includes('s:dropped'));
+done.length = 0;
+
 /* Up at an empty prompt pulls the newest queued prompt */
 repl = mk();
 repl.handleCmd('x');

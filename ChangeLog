@@ -1,5 +1,15 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/control-socket.js (ControlSocket), lib/tui/chat-repl.js
+	(handleCmd, sendNow, #checkWatched), lib/agent/start-control.js
+	(openControl): the client whose line is queued is told when it is run or
+	dropped; the greeting carries the number of queued prompts.
+	* ctl.js: send, steer and restart wait while their line is queued,
+	leaving out the running turn's output, and fail when it is dropped; list
+	shows the number queued.
+	* tests/test-ctl.js, tests/test-queue-interrupt.js: cover it;
+	* doc/22_MANUAL.md: document it.
+
 	* lib/tui/net-pane.js (clickCard), lib/tui/chat-repl.js (handleMouse):
 	a click on a connection card of the net view shows its traffic.
 	lib/tui/keys-help.js, doc/22_MANUAL.md: say so. tests/test-net-pane.js,
