@@ -3058,3 +3058,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 - roman
 
 > can we make that "make install" restarts the phalanxd service in case there is one? .. oh well, it would require sudo
+
+## 2026-12-30 05:00 - roman
+
+> yes, start building, and add msg:5 to /view and /copy

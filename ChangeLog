@@ -1,5 +1,15 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/message-id.js: New. Every message gets a stable number and
+	a time.
+	* lib/session/session-store.js, lib/agent/tool-loop.js: Stamp them.
+	* lib/tui/context-view.js, lib/agent/inspect.js, lib/commands/view.js:
+	Show and select messages by that number.
+	* lib/commands/view.js (cmdView, cmdCopy): /view msg:SEL and /copy
+	msg:SEL take messages of the context.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md, doc/24_CONTEXT-SELECTION.md, TODO.md, doc/17_ARCHITECTURE.md: Say so.
+
 	* cmake/restart-phalanxd.sh: New. Stops the web server that runsv
 	supervises, so that runsv starts the installed one.
 	* CMakeLists.txt: Run it at the end of an install, no sudo needed.

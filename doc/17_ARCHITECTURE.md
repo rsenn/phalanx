@@ -323,6 +323,7 @@ window still throws; the error carries thinking and token counts.
 |---|---|
 | `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
+| `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
 | `lib/agent/direct-edit.js` | `directEdit`: the tool subset and round cap of a `DIRECT EDIT TASK` prompt. Test: `tests/test-direct-edit.js`, `tests/test-tool-batching.js` (ranges, context, snippet). |

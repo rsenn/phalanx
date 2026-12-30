@@ -1,6 +1,6 @@
-# Selecting and editing the session context (proposed, 2026-12-30)
+# Selecting and editing the session context (2026-12-30)
 
-Wanted by the user; nothing is built. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
+Being built, order in `TODO.md`. Built: message ids and times, `/view msg:N`, `/copy msg:N`. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
 to take it, and what followed from it, out of the context.
 
 ## Required
@@ -38,8 +38,11 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 
 ## Editing
 
-- A message gets a stable id and a timestamp where it is added, saved with the session. The id is the number shown;
-  nothing renumbers after a removal or a compaction.
+- A message gets a stable id (`id`) and a time (`at`), saved with the session. The id is the number shown; nothing
+  renumbers after a removal or a compaction, so a later message can sit before an earlier number (a summary).
+- Both are stamped at each tool round, at save and before a command reads them (`lib/session/message-id.js`), not at
+  each of the many places that add a message: a time is at most one model round late. A session saved before this gets
+  ids when loaded and no times.
 - A message without a timestamp matches every time filter: it is included (decided by the user, 2026-12-30).
 - A removal takes tool calls as pairs, the assistant call with all its results (decided by the user, 2026-12-30), and
   the expanded set is shown before it happens.
@@ -54,8 +57,9 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 - `parseContextArgs` and `messageSelection` (`lib/tui/context-view.js`) call the new parser.
 - Completion of the filters shares a helper with the model selector's `+cap` completion (not built).
 
-## Open
+## Commands
 
-- Panels and messages have separate numbers. `/view N` and `/copy N` mean panel N; `/context N` shows message N and
-  `/context copy N` copies it. Whether `/view` and `/copy` also take `msg:N`.
-- What `/compact SELECTION` does.
+- Panels and messages have separate numbers. `/view N` and `/copy N` mean panel N; `/view msg:SELECTION` and
+  `/copy msg:SELECTION` mean messages, as `/context SELECTION` does (decided by the user, 2026-12-30).
+- `/compact SELECTION` replaces only the selected messages with one summary and leaves the rest (agreed with the user,
+  2026-12-30). Plain `/compact` and `/compact N` keep today's meaning.
