@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md, BUGS: planner-patch-masked-text, a planner patch cannot
+	touch a line that was masked; its plan is N14.
+
 	* CLAUDE.md, TODO.md: Every item of TODO.md has an ID, a letter, a
 	number and an optional sub-task number.
 

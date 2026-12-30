@@ -32,7 +32,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | K | chat-bridge parity: what the bridge sites lack compared with real providers | 5 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
 | M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 1 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
-| N | open bugs, numbered as in `BUGS` | 13 | M | H | profiling a live session (`perf record -g -p PID`) | no |
+| N | open bugs, numbered as in `BUGS` | 14 | M | H | profiling a live session (`perf record -g -p PID`) | no |
 | R | review of recent runs: re-check something that already landed (cancel paths, triage fixes, lag) | 9 | S | U, H | a real session; R6/R7 need `perf` during a stall | no |
 | S | shell and small additions: shish gaps, the shell AST, the progress bar | 1 | S | H, U | S1 needs days of `shish-gaps.jsonl`; S2 a live shell turn | partly |
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
@@ -130,6 +130,32 @@ today.
   A remembered agent opened again (`revive`) is not checked.
 - [ ] **N7.4** `/monitor nosuchmodelxyz` and `/agent nosuchmodelxyz` answer `not a model ... (/model list)` and `/agent list`
   stays empty; also tried with a `bridge:` model and a local one that must still open.
+
+### N14. planner-patch-masked-text (M, asked by the `shish` session 2026-12-30)
+
+The planner sees masked text (`<[email]>`, `[redacted]`), `runPatch` compares it with the real file and finds
+nothing. Masking stays: the fix is local, nothing hidden is sent.
+
+Rules: an exact match is tried first. Else lines are compared as `outbound.clean(line)`, and there has to be one
+such place. Unchanged lines keep the file's real text. In an added line `[email]` becomes the file's address only
+if the file has exactly one; an added `[redacted]` is refused, as are both in a new file (`WRITE_FILE`).
+
+- [ ] **N14.1** `tests/test-planner-session.js`: a patch whose context and added lines hold `<[email]>`, on a
+  ChangeLog with two headers, is applied with the real address; two different addresses: refused; added
+  `[redacted]`: refused; a file that holds the literal `[email]` is patched as is (the first test fails now).
+- [ ] **N14.2** `lib/planner/outbound.js`: `matchMasked(text, old, to)`, next to `clean`, pure, returning
+  `{ text }` or `{ error }` by the rules above. A multi-line private key is not matched line by line: it fails.
+- [ ] **N14.3** `lib/planner/session.js`, `runPatch`: use it where it says `"old" has to occur exactly once`, and
+  check new-file content for the two placeholders.
+- [ ] **N14.4** the same place, messages: `"old" is not in the file` or `occurs N times, add context`; with a
+  placeholder in `old`, add that the text was masked before it was sent. Every message goes through `clean`.
+- [ ] **N14.5** task anchors have the same fault: `checkAnchor` as called in `session.js` (`anchors.map`) compares
+  with the real line. Match the cleaned line there too; a test with an anchor on an e-mail line.
+- [ ] **N14.6** `lib/planner/protocol.js`, `primingText`: the priming says `must not: ... commit`, not that a check
+  holding it is rejected (`check: commit is not permitted`). Say: a check must not hold `git commit`, `git push`
+  or an install unless permitted. A test in `tests/test-planner-session.js`.
+- [ ] **N14.7** a goal that asks for a commit without `may=commit`: one warning to the user at the start
+  (`lib/planner/run.js`, where `permissions` is built), so the run does not end on it.
 
 ## Open right now
 

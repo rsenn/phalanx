@@ -109,3 +109,6 @@
     run /model explore in one session, then in another that started earlier: the first ones entries are gone
 
 - reviewer-refusal-read-as-none (lib/agent/supervisor.js parseDecision, lib/agent/watch.js judge): a reply that is no verdict counts as NONE without a word, so a web planner that refuses the monitor prompt ("I'm having a hard time fulfilling your request", bridge:gemini) leaves the worker unwatched for that round. Repro: a reviewer whose ask() resolves to that line; judge() returns {} and nothing is shown.
+- planner-patch-masked-text (lib/planner/session.js runPatch): the planner is sent masked text, and a patch holding [email] or [redacted] never matches the real file; the message says exactly once even for no match. seen in a shish planner run on a changelog.
+
+    PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
