@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-emulated-round.js: the two /view checks are skipped in a
+	piped run, where no reply panel is kept on purpose.
+
 	* web/commands.js (SLASH): /image, /goal and /report are in the command
 	popup of the web input.
 
