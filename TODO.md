@@ -443,8 +443,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **H14** `/screenshot [FILE]`: the current screen with its colours, to the clipboard or a file (M, H).
   Without FILE it goes to the clipboard (`putClipboard`, `lib/attach/clipboard.js`); with FILE it is written
-  there. ANSI text or HTML; new code in `lib/tui/`. Open: which format the clipboard gets (ANSI, `text/html`,
-  or a PNG, which needs a renderer). A new command also goes in `HELP_TEXT`, `HELP_SECTIONS` and
+  there. The clipboard gets plain Unicode text, ANSI escapes stripped (`stripAnsi`), so it pastes anywhere. New
+  code in `lib/tui/`. Open: the format of FILE (the same text, ANSI or HTML). A new command also goes in `HELP_TEXT`, `HELP_SECTIONS` and
   `doc/22_MANUAL.md`; test `tests/test-screenshot.js`.
 - [ ] **H15** `/record [FILE|off]`: terminal recording as asciicast v2, replayable with `asciinema play` (M, H).
   Timestamped terminal output, only while the user has started it: it holds whatever is on screen, secrets

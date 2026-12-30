@@ -3179,3 +3179,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:41 - roman
 
 > add both to TODO.md....  /screenshot should also work with clipboard...
+
+## 2026-12-30 06:45 - roman
+
+> use ansi-stripped unicode for the /screenshot clipboard format

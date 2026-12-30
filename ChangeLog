@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (H14): the clipboard gets the screen as plain Unicode text.
+
 	* TODO.md: add H14 (/screenshot, to the clipboard or a file) and H15
 	(/record, asciicast v2).
 
