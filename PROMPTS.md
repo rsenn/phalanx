@@ -3396,3 +3396,14 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 11:55 - roman
 
 > all those exploration and other gateway messages and stuff that doesn't belong to the conversation/session must either go out, into a separate status tab (the main scrolling pane could be a switchable one, switch between: status, main-model, agents.... )
+
+## 2026-12-30 12:00 - Roman Senn
+
+> here for paco-paco i would like to have a clear way in which i'd pass missed WRITE_FILE and PATCH_FILE calls to
+> phalanx
+
+## 2026-12-30 12:10 - Roman Senn
+
+> i did the /agent say , but it first prompted it new for the role... somehow we must know from our own context or from
+> the chat-bridge history that we have prompted for the role already...  and when an /agent say  initiates an
+> chat-bridge session, then the /agent say message and the role-prompt need to be merged into one message

@@ -466,3 +466,12 @@ then never run. chat-bridge journals each chat and serves `GET /v1/conversations
 - a turn that is not complete (`complete: false`, flag `truncated`) is never run and the cursor stays before it.
 - the cursor moves only after a turn was handled, so a crash gives it again (at least once).
 - an expired cursor (410) is reported; phalanx goes on from the current one and runs nothing by itself.
+
+## The planner's rules are sent to a chat once (decided 2026-12-30, K9)
+
+A planner opened again on a chat (new session, restart, `chat=URL`) must not send its rules a second time.
+
+- the chat's own history says it: a user turn holding the first sentence of the rules, read through chat-bridge
+  (`.../items`). No local record, so it holds across sessions and machines.
+- found: the next goal or `/agent say` goes alone, as `NEXT GOAL`. Not found, or the history cannot be read: the
+  rules and the goal go in one message, as before.

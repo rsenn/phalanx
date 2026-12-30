@@ -303,6 +303,13 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('taken over: then accepted', [r.ok, r.summary], [true, 'seen']);
 }
 
+/* a chat that has the rules gets the goal alone */
+{
+  const { session, sent } = setup([json({ done: 'ok' })], { takenOver: true, rulesSent: true });
+  await session.run('send it again', { index: '' });
+  eq('rules sent: the goal alone', sent[0], 'NEXT GOAL\nsend it again');
+}
+
 /* a goal that only asks for a reply is done at once; a question is not such a goal */
 for(const [goal, replies] of [
   ['hello agent! answer with BLAH', 1],

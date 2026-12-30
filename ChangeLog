@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/primed.js (chatPrimed, primedIn): New.  Read from the
+	chat's history whether it holds the planner's rules.
+	* lib/planner/run.js (openPlanner), lib/planner/session.js
+	(createPlanSession): a planner opened again on such a chat sends the goal
+	alone, not the rules a second time.
+	* tests/test-planner-primed.js: New.
+	* tests/test-planner-session.js, doc/web-planner-design.md,
+	doc/17_ARCHITECTURE.md, lib/INDEX.md: describe and test it.
+
 	* BUGS: the doc references that fail test-doc-refs; form-line passes again.
 
 	* lib/tui/views.js (ViewLog, toView, nextView): New.  Gateway, exploration
