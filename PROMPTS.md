@@ -3111,3 +3111,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > [Image: /model explore * printed "no dashboard session: /gateway login", then "Possibly unhandled promise rejection: OpenAI: no response after 10s" ended phalanx]
 > i got a crash.. please fix the cause
+
+## 2026-12-30 05:40 - roman
+
+> /phalanx-drive granular planner=none write a prompt file for each of the N2,N3,N4,N7,N14 tasks

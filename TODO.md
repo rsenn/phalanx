@@ -60,7 +60,7 @@ numbers. Another session may have edits in the tree: look at `git status` first,
 
 - [ ] **N3.1** `tests/test-planner.js`: a `transcriptName(root, now)` gives `NAME-now.md` for `.`, `./`, `/a/proj/`
   (NAME is the real directory's name) and `root-now.md` for `/` (fails: no such function).
-- [ ] **N3.2** `lib/planner/run.js`: export `transcriptName`, built from `osRealpath(root)[0] ?? root`, trailing slashes
+- [ ] **N3.2** `lib/planner/run.js`: export `transcriptName`, built from the real path (`root` when `osRealpath` gives an error: it returns `''`), trailing slashes
   dropped, `'root'` when nothing is left; `openPlanner` uses it for `transcript` (now `root.split('/').pop()`).
 
 ### N4. reviewer-refusal-read-as-none (M)
@@ -120,7 +120,7 @@ Rule: a write merges into what is on disk; an instance only overrides the models
 Rule: a word that no model list has is refused; with no list to ask (offline, plain server) it is accepted as
 today.
 
-- [ ] **N7.1** `tests/test-planner.js`: a pure `modelFault(model, known)`: `bridge:SITE` must be in `BRIDGES`;
+- [ ] **N7.1** `tests/test-planner.js`: a pure `modelFault(model, { ollama, remote, local })` (a null list accepts): `bridge:SITE` must be in `BRIDGES`;
   `ollama:X`, `ollama/X`, `freellm:X`, `openai:X` check `X` when a list for that provider is at hand, else pass;
   a bare word must be in `known`; `known === null` passes everything. `nosuchmodelxyz` gives an error text.
 - [ ] **N7.2** `lib/planner/agent-options.js`: add `modelFault`.

@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (N3.2, N7.1): the planned code follows what osRealpath returns
+	and says which model lists modelFault takes.
+
 	* lib/gateway/freellm.js (api): async, so that a missing dashboard
 	session rejects instead of throwing; the throw left the model request
 	beside it in loadAvailability without a handler, and its timeout ended

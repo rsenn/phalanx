@@ -11,3 +11,4 @@ lib/.classification-manifest.json
 tools/.ollama-cache.json
 .migration-state*/
 .move-undo/
+handoff/
