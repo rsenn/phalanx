@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+* lib/planner/agent-options.js (OPTIONS): a name= that only starts with a
+	subcommand word, such as listener or onboard, is accepted again: the
+	refusal pattern is now end-anchored, so a bare subcommand word (list, on)
+	is still refused.
+
 	* BUGS (closed-terminal-spins, proxy-routing-gateway-stall-is-loud):
 	New.
 

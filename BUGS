@@ -71,9 +71,6 @@
 
     /agent ollama:lfm3 name=x
     /agent close x
-- agent-name-prefix-refused (lib/planner/agent-options.js:48): name= refuses every id that only starts with a subcommand word, such as listener or onboard, because the pattern has no end anchor.
-
-    /agent bridge:qwen name=listener
 - planner-remember-test-fails (tests/test-planner-remember.js:91): 8 checks fail, /monitor on an agent the first, with and without local changes on 2026-12-29; cause not looked into
 
     qjsm tests/test-planner-remember.js

@@ -29,6 +29,10 @@ eq('expand braced model', expandModel('bridge:{gemini,deepseek,qwen}'), ['bridge
 eq('plain model unchanged', expandModel('bridge:gemini'), ['bridge:gemini']);
 eq('braced parses as start', parseAgent('bridge:{a,b} turns=60').action, 'start');
 eq('chat= needs a bridge', parseAgent('ollama/qwen chat=new').ok, false);
+eq('name starting with a subcommand word is accepted', parseAgent('ollama:lfm3 name=listener').ok, true);
+eq('name starting with a subcommand word is accepted (onboard)', parseAgent('ollama:lfm3 name=onboard').ok, true);
+eq('name that is a subcommand word is refused', parseAgent('ollama:lfm3 name=on').ok, false);
+eq('name that is a subcommand word is refused (list)', parseAgent('ollama:lfm3 name=list').ok, false);
 eq('name of 33 characters is refused', parseAgent('ollama:lfm3 name=' + 'a'.repeat(33)).ok, false);
 eq('name of 32 characters is accepted', parseAgent('ollama:lfm3 name=' + 'a'.repeat(32)).ok, true);
 eq('recommended', resolveOptions({}).mode, { value: 'manual', from: 'recommended' });
