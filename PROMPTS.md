@@ -3014,3 +3014,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:05 - roman
 
 > yes, change the chooser title to show the scope
+
+## 2026-12-30 03:10 - roman
+
+> [Image #107]  investigate where expecting '}' happened in exploration... check if its a bug in phalanx

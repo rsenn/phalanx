@@ -1,3 +1,5 @@
+- probe-tool-args-truncated-reads-as-failed-model (lib/failover/standby.js:probeModel, lib/clients/openai-client.js:418 and :885): the tier 0 probe allows max_tokens 64, a reasoning model spends most of it thinking (glm-4.7-flash 2026-12-30: completion 64, reasoning 56), the tool arguments arrive cut off, the unguarded JSON.parse throws expecting '}' and exploration stores the model as failed, cause unknown, not transient, for an hour; malformed arguments below the limit (qwen3-coder, 21 tokens) throw the same way and lose the whole reply, text included.
+
 - extract-js-crashes-on-constructor (tools/extract-js.js:applyDestMap): destMap is a plain object, so a method named constructor finds Object.prototype.constructor and path.resolve throws; lib/tui/tui.js and lib/tui/chat-repl.js cannot be graded, with or without --no-dest-map.
 
     note: bun tools/extract-js.js lib/tui/tui.js --no-ollama

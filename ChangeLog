@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: Record probe-tool-args-truncated-reads-as-failed-model.
+
 	* lib/commands/model-skip.js (scopedTitle): New. The model choosers of
 	/model next and /model skip say when /model scope limits them.
 	* tests/test-skips.js: Test it.
