@@ -4,7 +4,7 @@
 	for the session's provider; /model direct restarts a gateway model on
 	its provider, the key from the variable or revealed by the gateway.
 	* lib/gateway/api-query.js (providerApi, findTarget): split off from
-	apiText; an ollama dialect.
+	apiText; an ollama dialect; a freellm/ prefix on the model is accepted.
 	* lib/clients/openai-client.js (fetchJSON): extra headers, and secret
 	keeps a request out of the logs.
 	* lib/session/restart.js (prepareRestart): a model given with a new

@@ -114,3 +114,8 @@
 - task-file-cap-counts-session (lib/agent/tool-loop.js:258, lib/agent/loop-control.js taskFileBudget): the 200k token cap of a task-file turn is compared with the tokens of the whole session, so after a long session a prompt naming a task-*.txt file is refused before any request. seen as task-file token cap reached: 689k of 200k.
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
+
+- about-doubled-provider (lib/session/about-rows.js:23): a session started
+  with --model freellm/NAME shows the model row as freellm/freellm/NAME.
+
+    phalanx --model freellm/agnes-2.5-flash, then /about

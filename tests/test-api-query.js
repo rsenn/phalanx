@@ -56,5 +56,6 @@ const g = plan('groq/qwen/q-32b');
 check('direct groq', g.provider === 'openai:groq' && g.keyName === 'GROQ_API_KEY' && g.urlName === 'GROQ_API_URL' && g.model === 'qwen/q-32b');
 check('direct google is gemini', plan('google/gemini-x').provider === 'gemini');
 check('key id is kept', findTarget('groq/qwen/q-32b', data, idOf).first.keyId === 1);
+check('the gateway prefix is stripped', findTarget('freellm/groq/qwen/q-32b', data, idOf).first?.keyId === 1);
 
 console.log('test-api-query: ok');

@@ -3256,6 +3256,10 @@ Relayed by the chat-bridge session:
 
 > do 1,2,4,3,7,5
 
+## 2026-12-30 08:33 - roman
+
+> let's also have the same in "/model api" for other providers than freellm .. and that models on the gateway can be transferred to direct use....
+
 ## 2026-12-30 08:32 - roman
 
 > try to find out if we can determine gemini's image quota... in chat-bridge try to making it learn about when gemini resets
