@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (modelFault), lib/planner/command.js
+	(checkModels): a model word that no list of the session has is refused
+	before an agent opens.
+	* tests/test-planner.js: test it.
+
 	* lib/clients/cache-watch.js (createCacheWatch): New.  A "cache" event
 	says when a request cannot use the provider's prompt cache, is sent
 	again, or comes back mostly uncached.

@@ -1,5 +1,6 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
-import { parseAgent, parseMonitor, systemPrompt, resolveOptions, completeOption, agentSynopsis, expandModel } from '../lib/planner/agent-options.js';
+import { providerPrefix } from '../lib/agent/provider-prefix.js';
+import { parseAgent, parseMonitor, systemPrompt, resolveOptions, completeOption, agentSynopsis, expandModel, modelFault } from '../lib/planner/agent-options.js';
 import { turnReport } from '../lib/planner/review-report.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
@@ -31,6 +32,26 @@ eq('chat= needs a bridge', parseAgent('ollama/qwen chat=new').ok, false);
 eq('name of 33 characters is refused', parseAgent('ollama:lfm3 name=' + 'a'.repeat(33)).ok, false);
 eq('name of 32 characters is accepted', parseAgent('ollama:lfm3 name=' + 'a'.repeat(32)).ok, true);
 eq('recommended', resolveOptions({}).mode, { value: 'manual', from: 'recommended' });
+
+/* modelFault: a word no list has is refused, with no list it is accepted */
+const NO = 'not a model (/model list)';
+eq('an unknown bridge is refused', modelFault('bridge:nosuchmodelxyz'), `bridge:nosuchmodelxyz: ${NO}`);
+eq('a known bridge is fine', modelFault('bridge:gemini', { ollama: ['llama3'], remote: ['gpt-4'], local: true }), '');
+eq('an unknown ollama: model is refused', modelFault('ollama:nosuchmodelxyz', { ollama: ['llama3'], remote: ['gpt-4'] }), `ollama:nosuchmodelxyz: ${NO}`);
+eq('an unknown ollama/ model is refused', modelFault('ollama/nosuchmodelxyz', { ollama: ['llama3'], remote: ['gpt-4'] }), `ollama/nosuchmodelxyz: ${NO}`);
+eq('a :latest name is accepted', modelFault('ollama:llama3', { ollama: ['llama3:latest'], remote: ['gpt-4'] }), '');
+eq('an empty ollama list accepts', modelFault('ollama:nosuchmodelxyz', { ollama: [], remote: ['gpt-4'] }), '');
+eq('an unknown freellm: model is refused', modelFault('freellm:nosuchmodelxyz', { remote: ['gpt-4'] }), `freellm:nosuchmodelxyz: ${NO}`);
+eq('an unknown openai: model is refused', modelFault('openai:nosuchmodelxyz', { remote: ['gpt-4'] }), `openai:nosuchmodelxyz: ${NO}`);
+eq('a known openai: model is fine', modelFault('openai:gpt-4', { remote: ['gpt-4'] }), '');
+eq('an empty remote list accepts', modelFault('openai:nosuchmodelxyz', { remote: [] }), '');
+eq('a bare word is looked up locally when local', modelFault('nosuchmodelxyz', { ollama: ['llama3'], remote: ['gpt-4'], local: true }), `nosuchmodelxyz: ${NO}`);
+eq('a bare word is looked up remotely otherwise', modelFault('nosuchmodelxyz', { ollama: ['llama3'], remote: ['gpt-4'], local: false }), `nosuchmodelxyz: ${NO}`);
+eq('a bare word is accepted locally', modelFault('llama3', { ollama: ['llama3'], remote: [], local: true }), '');
+eq('no list accepts everything', modelFault('nosuchmodelxyz'), '');
+eq('auto is always accepted', modelFault('auto', { remote: [] }), '');
+eq('auto:... is always accepted', modelFault('auto:anything', { remote: ['gpt-4'] }), '');
+eq('fusion is always accepted', modelFault('fusion', { ollama: [], remote: [], local: true }), '');
 eq('typed beats remembered', resolveOptions({ mode: 'manual' }, { mode: 'auto' }).mode.from, 'typed');
 eq('remembered', resolveOptions({}, { mode: 'auto' }).mode, { value: 'auto', from: 'remembered' });
 eq('stale remembered value is dropped', resolveOptions({}, { mode: 'turbo' }).mode.from, 'recommended');
@@ -191,6 +212,11 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   eq('transcriptName for /a/proj/', transcriptName('/a/proj/', 5), 'proj-5.md');
   eq('transcriptName for /', transcriptName('/', 5), 'root-5.md');
 }
+
+/* J15: another provider's model is not checked against this one's list */
+eq('gemini: from a gateway session', modelFault('gemini:x', { remote: ['a'], own: 'freellm', named: providerPrefix('gemini:x') }), '');
+eq('freellm: from a groq session', modelFault('freellm:x', { remote: ['a'], own: 'groq', named: providerPrefix('freellm:x') }), '');
+eq('the own provider is still checked', modelFault('freellm:x', { remote: ['a'], own: 'freellm', named: providerPrefix('freellm:x') }) !== '', true);
 
 console.log(failed ? `${failed} failed` : 'planner: all ok');
 exit(failed ? 1 : 0);
