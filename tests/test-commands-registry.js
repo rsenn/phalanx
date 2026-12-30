@@ -8,7 +8,7 @@ const check = (what, ok) => {
 const names = commands.map(c => c[0]);
 const at = n => names.indexOf(n);
 
-check('76 commands', names.length === 76);
+check('77 commands', names.length === 77);
 check('names are unique', new Set(names).size === names.length);
 const pick = p => commands.find(c => c[1](p))?.[0];
 check('limits and exit come first', at('limits') === 0 && at('exit') === 1);
@@ -26,6 +26,7 @@ check('/context all', pick('/context all') === 'contextAll');
 check('/context foo', pick('/context foo') === 'contextArg');
 check('/triad refine', pick('/triad refine') === 'triad');
 check('/report, bare too', pick('/report') === 'report' && pick('/report 3 by=local') === 'report');
+check('/goal, bare too', pick('/goal') === 'goal' && pick('/goal all done') === 'goal');
 check('/bg', pick('/bg') === 'bg' && pick('/bg wait bg-1 5') === 'bg')
 check('plain text is not a command', pick('hello') === undefined && pick('/nosuch') === undefined);
 console.log('test-commands-registry: ok');

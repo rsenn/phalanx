@@ -2,6 +2,10 @@
 
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-commands-registry.js: count and pick /goal.
+
+2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/commands/goal.js (cmdGoal): New. /goal TEXT prompts turn after
 	turn until a reply ends with GOAL MET; stops on Esc, a failed turn, a
 	repeated reply or 100 turns.
