@@ -208,6 +208,7 @@ window still throws; the error carries thinking and token counts.
 | File | Exports / role |
 |---|---|
 | `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`), `listFiles`. |
+| `lib/agent/edit-recovery.js` | what a failed edit call is answered with: the one near block of the file, the file read last. |
 | `lib/agent/limits.js` | `LIMITS` (every loop limit and detector: default, group, text), `limitOf`/`limitsFor` (layers cli > session > profile > settings > default; 0 = off for detectors), `setSessionLimit`, `hits`. `/limits` is `lib/commands/limits.js`. |
 | `lib/agent/modes.js` | `MODES` (`plan auto manual edits`), `needsApproval`, `toolAllowed`, `nextMode`, `PLAN_NOTE`, `describeWrite`. |
 | `lib/failover/cause-of-status.js` | `causeOfStatus`, `isTransientCause`: what the HTTP status and error code say about a failure. |
@@ -1131,6 +1132,15 @@ auto-`/undo` after the write (the journal restores whole files, and a wrong writ
    catches. Open: tune the number from real item logs.
 
 All four are pure (`editRejection({...})` returns `null` or `{ text, nudge }`), tested in `tests/test-edit-check.js`.
+
+### Failed edits (`lib/agent/edit-recovery.js`, decided 2026-12-30)
+
+A failed edit call is answered with what the next call needs, else the model turns to the shell:
+
+- `old_string` or anchor not found: if exactly one block of the file has at least 60 % of its lines equal,
+  whitespace aside, it is shown unnumbered, ready to pass as `old_string`; else the lines that hold a line of it.
+  Two equal candidates show no block: a wrong one ready to copy is worse than none.
+- no `path`: the file read last is named.
 
 ### Tool hardening (`lib/agent/tool-requests.js`, decided 2026-12-08)
 

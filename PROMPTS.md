@@ -3433,3 +3433,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 12:36 - roman
 
 > [Image #26] /delegate models (any maybe also other sub-commands and commands) shouldn't have to wait on the main model..... make all commands which need nothing from the main-model apply immediately
+
+## 2026-12-30 13:00 - roman
+
+> begin fixing the most critical BUGS/TODO.md entries that can't be done with a too weak model and which aren't yet in handoff/ ...   always do 3 fixes/tasks in a row, then report to me and ask for the next 3

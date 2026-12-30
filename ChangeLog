@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/edit-recovery.js (nearLines, withRecovery): New. A failed
+	edit shows the one near block of the file ready to copy, and a call
+	without path is told the file read last.
+	* lib/agent/tool-requests.js (nearLines): Moved there.
+	* lib/agent/tool-loop.js (runToolLoop): adds the hint to the result.
+	* tests/test-edit-recovery.js: New.
+
 	* lib/commands/model-pin.js (findMatch): a pin that is a model's full
 	name takes it also without native tool calling; the tools are then
 	written as text.
