@@ -47,7 +47,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **K9** (in progress: collecting requirements, nothing built) recover a tool call the harness missed in a web
+- [ ] **K9** (in progress: `lib/planner/missed-replies.js` built and tested; wiring into
+  `session.js`, `run.js`, `command.js` waits for another session's commit; design: `doc/web-planner-design.md`) recover a tool call the harness missed in a web
   chat reply: the TUI reads the chat's history back through chat-bridge and runs the call (`WRITE_FILE:`) again. Seen
   with `bridge:qwen` planning paco-paco: the fenced block after `WRITE_FILE: src/race/terrain.js` was not executed
   (transcript `~/.config/phalanx/planner/paco-paco-1798626498658.md`). Gemini's proposal is in `PROMPTS.md`

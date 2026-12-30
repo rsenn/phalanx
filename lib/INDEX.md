@@ -10,7 +10,7 @@ Task -> files:
 - -r / --resume [ID]: boot/resume-id.js, tui/resume-picker.js
 - TUI: tui/*.js
 - project scan/files: project/*.js
-- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js; /review: planner/review-report.js, review-options.js
+- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js; /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js
 - /image, picture generation: commands/image.js, image/request.js, image/library.js (stored images; both pure), image/save.js, image/jobs.js (running requests)

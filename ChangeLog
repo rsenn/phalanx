@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/missed-replies.js (missedReplies): New.  Read the chat's
+	assistant turns after a cursor from chat-bridge's watch journal; a turn
+	that is not complete is held back.  Not wired into the planner yet.
+	* tests/test-missed-replies.js: New.
+	* doc/web-planner-design.md: how missed replies are replayed.
+	* doc/17_ARCHITECTURE.md, lib/INDEX.md: name the module.
+
 	* lib/wire/wire-log.js (WireLog, WireLogger): the raw view shows only the
 	chat requests and answers; model lists and a gateway's admin API are
 	hidden until Alt-H and leave the buffer first, so they no longer drown the

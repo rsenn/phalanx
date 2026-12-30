@@ -1,0 +1,35 @@
+/* test-missed-replies.js: what is read back from chat-bridge's watch journal */
+import { missedReplies } from '../lib/planner/missed-replies.js';
+
+const check = (what, ok) => {
+  if(!ok) throw new Error(`test-missed-replies: ${what}`);
+};
+
+const turn = (seq, role, more = {}) => ({ id: `turn_${seq}`, seq, role, content: [{ type: 'output_text', text: `text ${seq}` }], ...more });
+const pages = list => {
+  const asked = [];
+  return { asked, get: async url => (asked.push(url), list.shift()) };
+};
+const page = (data, cursor, has_more = false) => ({ status: 200, body: { data, cursor, has_more } });
+const where = { bridgeUrl: 'http://b/v1', conversation: 'conv_1' };
+
+let p = pages([page([turn(4, 'user'), turn(5, 'assistant')], 'c_5', true), page([turn(6, 'assistant')], 'c_6')]);
+let r = await missedReplies({ ...where, after: 'c_3', get: p.get });
+check('assistant turns of every page', r.replies.map(x => x.text).join() === 'text 5,text 6' && r.cursor === 'c_6');
+check('asked from the cursor', p.asked[0] === 'http://b/v1/conversations/conv_1/watch?after=c_3&wait=0' && p.asked[1].includes('after=c_5'));
+
+for(const bad of [{ complete: false }, { flags: ['truncated'] }]) {
+  p = pages([page([turn(5, 'assistant'), turn(7, 'assistant', bad)], 'c_7')]);
+  r = await missedReplies({ ...where, get: p.get });
+  check('a cut turn is not run, the cursor stays before it', r.replies.length === 1 && r.cursor === 'c_6');
+}
+
+p = pages([{ status: 410, body: { error: { cursor: 'c_90' } } }]);
+r = await missedReplies({ ...where, after: 'c_1', get: p.get });
+check('an expired cursor runs nothing', r.expired && !r.replies.length && r.cursor === 'c_90');
+
+p = pages([{ status: 404, body: { error: { message: 'chat_not_found' } } }]);
+r = await missedReplies({ ...where, get: p.get }).catch(e => e.message);
+check('other errors are thrown', r === 'watch: 404 chat_not_found');
+
+console.log('test-missed-replies: ok');

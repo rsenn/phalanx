@@ -452,3 +452,17 @@ Each step is useful alone.
 | 4 | does the handoff prompt stay your file outside the repo? | yes, path in config; phalanx adds only the transport part and facts |
 | 5 | is harness overhead why the web chat judges better (likely, untested)? | give both the same snapshot, the phalanx one in a fresh chat with no tools and a minimal system prompt |
 | 6 | observer interval, and what happens to a STOP when you are away? | start with 3 minutes; only show it until full auto |
+
+## Missed replies: read them back from the chat (decided 2026-12-30, K9)
+
+A reply can reach the web chat without reaching phalanx (disconnect, restart, cut answer), and its tool calls are
+then never run. chat-bridge journals each chat and serves `GET /v1/conversations/{id}/watch?after=c_N`.
+
+- phalanx keeps `{ conversation: cursor }`; on opening a planner on a chat, the assistant turns after the cursor are
+  the missed replies. `/agent replay ID [N]` takes the last N of them by hand, for a chat with no cursor yet.
+- a missed reply goes through the planner loop as if it had just arrived: the same parser, confirmations and
+  permissions. Manual mode asks, auto runs. Nothing about it is sent to the chat again.
+- several are handled in order, their results go to the planner in one message.
+- a turn that is not complete (`complete: false`, flag `truncated`) is never run and the cursor stays before it.
+- the cursor moves only after a turn was handled, so a crash gives it again (at least once).
+- an expired cursor (410) is reported; phalanx goes on from the current one and runs nothing by itself.
