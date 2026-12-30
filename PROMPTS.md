@@ -3305,3 +3305,15 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 10:12 - roman
 
 > [Image #11]  here i selected multiple models, but it scoped/pinned only to one....  investigate and fix this
+
+## 2026-12-30 10:30 - roman
+
+> don't send it task by task.. task the phalanx harness with going through it task by task independently .. it may use /delegate to act only as the planner but have an executing model
+
+## 2026-12-30 10:40 - roman
+
+> make "/delegate" and "/agent" and sub_agent tool-call work with any model from any provider....
+
+## 2026-12-30 10:41 - roman
+
+> i want a "/goal" in phalanx so we could say /goal every task in handoff/ is done all crossed in handoff/status.md

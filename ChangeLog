@@ -1,5 +1,19 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/delegate-tools.js (subAgentClientPlan, bridgeSubClient,
+	providerPrefix), lib/agent/provider-prefix.js: New. A sub-agent,
+	supervisor or architect model may name another provider in front
+	(gemini:, freellm:, openai:, groq:, ollama:, bridge:SITE); it then uses
+	that provider's endpoint and key.
+	* lib/agent/spawn-agent.js, lib/agent/supervisor-client.js,
+	lib/agent/architect-client.js, lib/agent/tool-requests.js: use it.
+	* lib/commands/project.js (cmdDelegate), lib/planner/run.js
+	(plannerClient): such a model is its own delegate key; export.
+	* tests/test-delegate-providers.js: New.
+	* doc/22_MANUAL.md, TODO.md: describe it, close J15.
+
 	* TODO.md: J15 delegation across providers, J16 /goal.
 
 	* TODO.md: L11, analyze the triage of the handoff run later.

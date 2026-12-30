@@ -847,6 +847,12 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   for a day. `/delegate` shows the ranking per kind and the memory,
   `/delegate models` lists the local Ollama models (`/delegate add
   ollama/NAME` adds one, also on a gateway session).
+  A model of another provider than the session's takes its name in front
+  and uses that provider's own endpoint and API key variable: `gemini:NAME`,
+  `freellm:NAME`, `openai:NAME`, `groq:NAME` (also `cerebras`, `mistral`,
+  `together`, `openrouter`), `ollama:NAME`, or `bridge:SITE` for a web chat
+  through chat-bridge (its tools are emulated). This holds for the `model` of
+  `spawn_agent`, `/delegate add|pin` and `/agent`.
   `background: true` starts the sub-agent without waiting: its result comes
   back as a message (`/agents` lists them, `/agents show agent-N` prints one's task and result; it runs at once, even while the model works), two sub-agents never write the
   same file, and the notes of a docs or summary run are checked for cited
