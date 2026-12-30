@@ -50,6 +50,14 @@ Three of the tandem decisions are touched:
 
 - **one tool caller** (doc/19): the planner never changes the project. Its recon steps are read-only, run by the
   harness, and none runs while the executor is working **[P]**
+- **small first message** [D]: the file list is the root's files and a count per directory, of tracked files
+  only (untracked ones are one number), at most 4000 characters; the `» Goal` header is its first 80. A long
+  first message costs the site's quota and buries the goal; the planner has `list` for the names.
+- **calls are keyed `read`** [D]: `{"read": "grep", …}`, and the message says the chat has no tools. A site with
+  tools of its own answered `{"tool": "file"}` with "Tool file does not exists". `tool` is still accepted.
+- **accept with blocks** [D]: `{"accept": true}` beside WRITE_FILE/PATCH_FILE blocks counts as the patch; a
+  task report asks for the accept and the planner's next file comes in the same reply. An unusable reply is
+  answered with "nothing of it was done" and both forms, so file blocks are sent again, not dropped.
 - **ignored files** [D]: recon lists what git does not ignore. A path the goal names (with a `/` or `@`) is
   readable too, a directory with its files (at most 200), secrets and never-send names excepted. Reason: task
   files often live in an ignored directory.

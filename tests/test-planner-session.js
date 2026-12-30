@@ -83,7 +83,7 @@ const edit = (spec, watch, fs) => {
 const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node test.js', anchors: ["greet.js:1 | export const greet = () => 'hello';"] };
 
 {
-  const s = setup([json({ calls: [{ tool: 'file', path: 'greet.js' }, { tool: 'file', path: 'private/key.txt' }] }), json({ tasks: [task] }), json({ accept: true }), json({ done: 'greet takes a name now' })], { worker: edit });
+  const s = setup([json({ calls: [{ read: 'file', path: 'greet.js' }, { tool: 'file', path: 'private/key.txt' }] }), json({ tasks: [task] }), json({ accept: true }), json({ done: 'greet takes a name now' })], { worker: edit });
   const end = await s.session.run('make greet take a name', { index: 'greet.js' });
 
   eq('happy: end', [end.ok, end.summary, end.turns], [true, 'greet takes a name now', 4]);

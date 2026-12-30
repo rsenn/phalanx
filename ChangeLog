@@ -1,5 +1,28 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/protocol.js (parseReply), lib/planner/session.js: An
+	{"accept": true} beside file blocks no longer makes the planner's reply
+	unusable, which dropped the file; the notice for an unusable reply says
+	nothing of it was done and allows blocks. tests/test-planner.js.
+
+	* lib/planner/recon.js (createRecon, index), lib/planner/run.js
+	(openPlanner), lib/project/project-brief.js (listWithSubmodules): A
+	planner chat is primed with the root's files and a count per directory,
+	tracked files only, at most 4000 characters.
+
+	* lib/planner/protocol.js (primingText, callName),
+	lib/planner/session.js, lib/planner/review-report.js: Calls are keyed
+	"read", which a chat site does not take for a tool of its own; "tool"
+	still counts. The message says the chat has no tools, the goal header
+	is clipped at 80 characters, and the review's example asks for "file",
+	not the missing read_file.
+
+	* tests/test-planner.js, tests/test-planner-primed.js,
+	tests/test-planner-session.js: Cover them.
+
+	* tests/test-review.js, tests/test-planner-remember.js: Follow the
+	reply label and the refusal of unknown model names.
+
 	* lib/tui/session-ui.js (asClient, reportLine, reportBusy),
 	lib/commands/view.js (page, cmdView), lib/commands/model-explore.js
 	(modelHealth), lib/commands/session.js (cmdSessions),

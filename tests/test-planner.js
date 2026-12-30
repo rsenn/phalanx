@@ -5,6 +5,7 @@ import { turnReport } from '../lib/planner/review-report.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
 import { createRecon, projectRecon } from '../lib/planner/recon.js';
+import { parseReply } from '../lib/planner/protocol.js';
 import { listWithSubmodules } from '../lib/project/project-brief.js';
 import { exit } from 'std';
 import { exec, realpath as osRealpath, setTimeout } from 'os';
@@ -127,6 +128,13 @@ eq('bad regexp is literal', (await answer('grep', { pattern: 'f(' })).includes('
 eq('imports both ways', (await answer('imports', { path: 'src/a.js' })).includes('imported by: src/b.js, tests/test-a.js'), true);
 eq('heads', (await answer('heads')).includes('## part'), true);
 eq('a tree too big is counted per entry', (await createRecon({ root: '/r', files: ['v/a/x/1.c', 'v/a/2.c', 'v/b/3.c', 'v/4.c'], read: () => '', realpath: p => p }).call('list', { in: 'v' })).variants[2].text, 'v/4.c\nv/a/ (2)\nv/b/ (1)');
+eq('the index names root files and counts directories', createRecon({ root: '/r', files: ['a.js', 'junk.log', 'lib/x.js', 'lib/sub/y.js', 'out/z'], tracked: ['a.js', 'lib/x.js', 'lib/sub/y.js'], read: () => '', realpath: p => p }).index().variants.map(v => v.text), [
+  'a.js\nlib/ (1)\nlib/sub/ (1)\n(2 untracked files not counted: list shows them)',
+  'a.js\nlib/ (2)\n(2 untracked files not counted: list shows them)',
+]);
+const blocks = 'WRITE_FILE: `a.md`\n```\nx\n```\nEND_FILE';
+eq('an accept beside file blocks is a patch', [parseReply(`{"accept": true}\n${blocks}`).kind, parseReply(`{"accept": true}\n${blocks}`).value], ['patch', [{ path: 'a.md', content: 'x\n' }]]);
+eq('another kind beside them is not', parseReply(`{"done": "y"}\n${blocks}`).kind, null);
 eq('unknown call', (await answer('constructor')).includes('no such call'), true);
 
 /* a new file is listed before its commit, an ignored one is not */

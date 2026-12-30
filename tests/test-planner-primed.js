@@ -8,6 +8,11 @@ const check = (what, ok) => {
 
 check('the sentence is the one the rules start with', primingText({ goal: 'g', index: '', maxChars: 1000 }).startsWith(RULES_START));
 
+const first = primingText({ goal: `${'g'.repeat(100)}\nsecond`, index: '', maxChars: 1000, readable: true });
+
+check('the header only starts the goal', first.startsWith(`» Goal: ${'g'.repeat(80)}…\n`) && first.endsWith(`${'g'.repeat(100)}\nsecond`));
+check('calls are keyed read, not tool', first.includes('{"read": "grep"') && !first.includes('"tool"'));
+
 const asked = [],
   bridge = items => async url => (asked.push(url), url.endsWith('/items') ? { data: items } : { id: 'conv_1' });
 const turn = (role, text) => ({ role, content: [{ text }] });

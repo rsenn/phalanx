@@ -33,7 +33,7 @@ console.log = (...a) => lines.push(a.join(' '));
 await cmdSay('/say agent-4', null);
 await cmdSay('/say agent-4', null);
 await cmdSay('/say agent-9', null);
-await cmdAgent('/agent some-model', null);
+await cmdAgent('/agent auto', null);
 await cmdAgent('/agent list', null);
 /* no bridge behind it: opening a planner sends nothing */
 setenv('PHALANX_BRIDGE_URL', 'http://127.0.0.1:1/v1');
@@ -49,10 +49,10 @@ await cmdAgent('/agent monitor on', null);
 await cmdAgent('/agent monitor act=ask on=rounds:4', null);
 await cmdAgent('/agent monitor', null);
 const named = lines.length;
-await cmdAgent('/agent some-model name=critic', null);
-await cmdAgent('/agent some-model name=critic', null);
+await cmdAgent('/agent auto name=critic', null);
+await cmdAgent('/agent auto name=critic', null);
 await cmdAgent('/agent bridge:gemini name=web', null);
-await cmdAgent('/agent some-model', null);
+await cmdAgent('/agent auto', null);
 await cmdAgent('/agent list', null);
 console.log = log;
 const out = lines.join('\n');
@@ -60,7 +60,7 @@ eq('opened again', out.includes('agent-4: planner some-model'), true);
 eq('then open', out.includes('agent-4: already open'), true);
 eq('unknown id', out.includes('no agent agent-9'), true);
 eq('a local agent has no web chat', /agent-4 closed\)?$/m.test(out), true);
-eq('a new one takes the lowest free number', out.includes('agent-1: planner some-model'), true);
+eq('a new one takes the lowest free number', out.includes('agent-1: planner auto'), true);
 
 const listed = lines.slice(before).join('\n');
 eq('a held bridge is replaced under its id', out.includes('agent-2: replaced, planner bridge:gemini'), true);
@@ -71,10 +71,10 @@ eq('one agent: id left out', listed.includes('agent-2: monitor on'), true);
 eq('who monitors', listed.includes('agent-2  bridge:gemini  monitor on  ask rounds:4 replies tools'), true);
 
 const tail = lines.slice(named).join('\n');
-eq('a name is the id', tail.includes('critic: planner some-model'), true);
+eq('a name is the id', tail.includes('critic: planner auto'), true);
 eq('a name in use is refused', tail.includes('critic is open'), true);
 eq('a name renames the holder', tail.includes('web: replaced, planner bridge:gemini'), true);
-eq('the freed number is taken again', tail.includes('agent-1: planner some-model'), true);
+eq('the freed number is taken again', tail.includes('agent-1: planner auto'), true);
 eq('the name is not an option', remembered('critic').values, {});
 
 console.log = (...a) => lines.push(a.join(' '));
@@ -87,7 +87,7 @@ await cmdMonitor('/monitor critic off', null);
 await cmdMonitor('/monitor bridge:gemini ask', null);
 await cmdMonitor('/monitor agent-9', null);
 await cmdMonitor('/monitor', null);
-await cmdMonitor('/monitor other-model', null);
+await cmdMonitor('/monitor fusion', null);
 console.log = log;
 const words = lines.slice(worded).join('\n');
 eq('/monitor on an agent', words.includes('critic: monitor on, auto rounds:2 tools'), true);
@@ -98,7 +98,7 @@ eq('a missing file is refused', words.includes('cannot read no-such-file'), true
 eq('and off', words.includes('critic: monitor off'), true);
 eq('a model already open is that agent', words.includes('web: monitor on, ask'), true);
 eq('an unknown id opens nothing', words.includes('no open agent agent-9'), true);
-eq('a new model is opened monitoring', /other-model[^\n]*monitor on  show turn replies tools/.test(words), true);
+eq('a new model is opened monitoring', /fusion[^\n]*monitor on  show turn replies tools/.test(words), true);
 
 exec(['rm', '-rf', dir]);
 if(!failed) console.log('test-planner-remember: ok');

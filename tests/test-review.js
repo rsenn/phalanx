@@ -29,7 +29,7 @@ eq('touched', touchedFiles(messages, '/p', ['./b.js', '?', '../c']), ['a.js', 'b
 
 const text = reviewMessage({ messages, files: ['a.js'], patch: '+greet(name)' });
 
-for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY: done', '+greet(name)', '"commit"']) has('report', text, part);
+for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY:\ndone', '+greet(name)', '"commit"']) has('report', text, part);
 eq('a harness note opens no turn', text.includes('USER: (you'), false);
 
 /* what goes in */

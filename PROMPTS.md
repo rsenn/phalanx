@@ -3484,3 +3484,11 @@ Relayed by the chat-bridge session:
 
 > [Image #41] we get a weird response here... also the initial handoff (which follows after the :) is wayyy tooo big... among other problems it has a huge unfiltered file list... please make a proposal to optimize this:
 > [pasted: the planner's first message, rules and project file list]
+
+## 2026-12-30 14:50 - Roman Senn
+
+> do 1,2,3,4 & 5 and the wording fix
+
+## 2026-12-30 14:55 - Roman Senn
+
+> [Image #43] i wonder what the problem was... investigate and fix it
