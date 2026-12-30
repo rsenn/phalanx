@@ -10,6 +10,7 @@ import fs from "fs";
 import { loadHistory } from "./history.js";
 import { MAX_IMAGE, uploadDir, saveUpload, isUpload } from "./upload.js";
 import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken } from "./auth.js";
+import { dashboardTokens, fetchWithTokens } from "./dashboard-token.js";
 
 const USAGE = `usage: server.js [options]
 
@@ -340,9 +341,9 @@ let quotaCache = { at: 0, body: null };
 async function quotaJson() {
   if(quotaCache.body && Date.now() - quotaCache.at < 20000) return quotaCache.body;
 
-  const tok = process.env.FREELLMAPI_DASHBOARD_TOKEN;
+  const tokens = dashboardTokens(GW_ORIGIN);
   const get = async p => {
-    const r = await fetch(`${GW_ORIGIN}${p}`, { headers: tok ? { authorization: `Bearer ${tok}` } : {} });
+    const r = await fetchWithTokens(`${GW_ORIGIN}${p}`, tokens);
     if(!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 120)}`);
     return r.json();
   };
@@ -375,7 +376,7 @@ async function quotaJson() {
 
     body = { at: Date.now(), models };
   } catch(e) {
-    body = { at: Date.now(), models: {}, error: `${GW_ORIGIN}: ${e.message}${tok ? "" : " (FREELLMAPI_DASHBOARD_TOKEN is not set in phalanxd)"}` };
+    body = { at: Date.now(), models: {}, error: `${GW_ORIGIN}: ${e.message}${tokens.length ? "" : " (no dashboard token: set FREELLMAPI_DASHBOARD_TOKEN in phalanxd, or /gateway login in a session)"}` };
   }
 
   quotaCache = { at: Date.now(), body };

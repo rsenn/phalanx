@@ -7,7 +7,7 @@ import { createRecon } from '../lib/planner/recon.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 import { createMonitor } from '../lib/planner/monitor.js';
 import { stopReason, withAbort } from '../lib/planner/run.js';
-import { createPlanSession, forbidden } from '../lib/planner/session.js';
+import { createPlanSession, forbidden, waitOrStop } from '../lib/planner/session.js';
 import { exit } from 'std';
 
 let failed = 0;
@@ -572,5 +572,15 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   eq('restored history', s.session.messages.map(m => m.content.split('\n')[0]).slice(0, 3), ['old', 'reply', 'NEXT GOAL']);
   eq('the task counter goes on', s.session.taskNo, 4);
 }
+/* /stop ends a retry pause */
+{
+  const naps = [];
+  await waitOrStop(300, () => naps.length === 3, async ms => naps.push(ms));
+  eq('a stopped wait ends', naps, [500, 500, 500]);
+  naps.length = 0;
+  await waitOrStop(1.2, () => false, async ms => naps.push(ms));
+  eq('an undisturbed wait is as long as asked', naps, [500, 500, 200]);
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

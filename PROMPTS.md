@@ -3497,6 +3497,30 @@ Relayed by the chat-bridge session:
 
 > the mechanism that persists agents through restarts also needs to remember the setting if we're allowed to send to the agent if it previously was answered "yes, for the whole session"
 
+## 2026-12-30 16:40 - Roman Senn
+
+> [Image #20] [Image #21] please investigate and fix this problem
+
+## 2026-12-30 17:00 - Roman Senn
+
+> whats this: [Image #22] can you fix it?
+
+## 2026-12-30 17:30 - Roman Senn
+
+> (pasted handoff) Build a Tampermonkey userscript (@match https://transistorisiert.ch/phalanx/*): a draggable,
+> minimizable Shadow DOM overlay on /phalanx/ws using the browser's cookie ([redacted] token mentioned in the
+> handoff): sessions_list dropdown, attach, chat URL with provider detection, /agent flags, raw input, dry run,
+> ring buffer log, re-attach after reconnects; never touch chat tabs chat-bridge drives. Optional: a localhost
+> endpoint in chat-bridge listing open tab URLs.
+
 ## 2026-12-30 16:55 - Roman Senn
 
 > rewrite J13.10, J13.11 and J13.12 , yourself
+
+## 2026-12-30 17:05 - Roman Senn
+
+> use claude in chrome to integrate the tampermonkey script yourself, test the whole workflow and make it run end-to-end and document it in doc/
+
+> also add more functionality than just open an agent on the overlay GUI the userscript provides... talk to the main model and control the harness...
+
+> The tampermonkey extension is not used on the phalanx UI... its used on the sites chat-bridge targets (gemini, qwen etc. Chats)

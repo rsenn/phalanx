@@ -2672,6 +2672,10 @@ The console can start and steer sessions, and nginx publishes it, so it needs a 
 - `--no-auth` switches it off (development, tests). `web/auth.js` holds the pure parts (`parseCookies`, `safeEqual`,
   `cookiePath`), tested by `tests/test-web-auth.js`.
 
+`/quota.json` asks the gateway dashboard with the tokens of `web/dashboard-token.js`: the one in phalanxd's env,
+then the one a session read from the browser (the env one runs out after 30 days). Test:
+`tests/test-web-dashboard-token.js`.
+
 ### Transcript scrollbar and clicks (decided 2026-12-30)
 
 - No side pane: the transcript is one column narrower than the terminal; the last column is its scrollbar as soon as

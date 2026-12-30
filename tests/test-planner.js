@@ -230,5 +230,16 @@ eq('gemini: from a gateway session', modelFault('gemini:x', { remote: ['a'], own
 eq('freellm: from a groq session', modelFault('freellm:x', { remote: ['a'], own: 'groq', named: providerPrefix('freellm:x') }), '');
 eq('the own provider is still checked', modelFault('freellm:x', { remote: ['a'], own: 'freellm', named: providerPrefix('freellm:x') }) !== '', true);
 
+/* a chat page renders unfenced content, so the block is refused by name */
+{
+  const bare = 'WRITE_FILE: plan.md\nPlan\nSteps\nEND_FILE\nCHECK: test -f plan.md';
+  const fenced = 'WRITE_FILE: a.md\n~~~~\n# a\n~~~~\nEND_FILE';
+
+  eq('unfenced file block', [parseReply(bare).kind, parseReply(bare).error.includes('plan.md is not inside a code block')], [null, true]);
+  eq('unfenced beside an accept', parseReply('```json\n{"accept": true}\n```\n' + bare).kind, null);
+  eq('unfenced beside a fenced one', parseReply(fenced + '\n' + bare).kind, null);
+  eq('a header only mentioned', parseReply('```json\n{"accept": true}\n```\nWRITE_FILE: a.md').kind, 'accept');
+}
+
 console.log(failed ? `${failed} failed` : 'planner: all ok');
 exit(failed ? 1 : 0);

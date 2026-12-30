@@ -6,6 +6,7 @@ login.html — token login form (POST /login JSON {token,path})
 index.html — Shell harness demo UI (trace / AST / execution)
 auth.js — COOKIE=phalanx_auth, parseCookies, safeEqual, cookiePath, randomToken, loadToken
 upload.js — MAX_IMAGE=5MiB, uploadDir, safeName, saveUpload, isUpload
+dashboard-token.js — dashboardTokens, fetchWithTokens: the gateway session tokens /quota.json tries
 history.js — HISTORY_KEEP=200, LOG_KEEP=400, TEXT_MAX=20000, FRAME_MAX=1500000, loadHistory
 commands.js — SLASH completion table
 sw.js — service worker cache phalanx-shell-5

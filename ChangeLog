@@ -1,5 +1,28 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* scripts/phalanx-overlay.user.js: New. A Tampermonkey panel on the web
+	chats chat-bridge targets: open a planner on the chat shown, talk to a
+	session's model, answer its approvals and control the harness. An open
+	console tab relays with its own login.  doc/27_OVERLAY.md,
+	doc/INDEX.md, scripts/INDEX.md, tests/test-phalanx-overlay.js.
+
+	* lib/planner/session.js (waitOrStop): New.
+	* lib/planner/run.js (openPlanner): /stop ends a planner's wait for a
+	rate limited site at once, not after up to 300 s.
+	tests/test-planner-session.js.
+
+	* web/dashboard-token.js: New.
+	* web/server.js (quotaJson): The quota badges work again after the
+	configured dashboard token ran out: the token a session read from the
+	browser is tried next.  tests/test-web-dashboard-token.js.
+
+	* lib/planner/file-blocks.js (fileBlocks), lib/planner/protocol.js
+	(parseReply, primingText), lib/planner/apply-reply.js (planReply): A
+	WRITE_FILE: or PATCH_FILE: block whose content has no code fence is
+	refused with its file name and the fence to use; the planner was only
+	told that no JSON parsed, and gave up after four replies.
+	tests/test-planner.js.
+
 	* lib/tui/ansi.js: New. The ANSI escape helpers moved out of
 	`lib/tui/tui.js` (expandTabs, clip, goto, ESC, CSI, SAVE, RESTORE,
 	ANSI_AT); behaviour unchanged. lib/look.js and lib/tui/collapse.js
