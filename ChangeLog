@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: L11, analyze the triage of the handoff run later.
+
 	* lib/commands/model-pin.js (modelPin): a bare /model pin takes the whole
 	model list of /model a,b,c when the model in use is on it, not only that
 	model.

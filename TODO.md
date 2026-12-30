@@ -47,6 +47,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
+  qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
+
 - [ ] **N5** (rest) after `handoff/N5.md`: live check, `/rename other`, then `/brief`: the form is kept and the old
   directory stays gone.
 
