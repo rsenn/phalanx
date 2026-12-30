@@ -3388,3 +3388,7 @@ Relayed by the chat-bridge session:
 >
 > Quick Sanity Check on the Screenshot Command Too
 > Notice the /agent line in the terminal also errored once on turn=100 (unknown option turn=) before succeeding; keeping replay/pull as standalone /bridge subcommands avoids coupling recovery to /agent flag parsing.
+
+## 2026-12-30 11:47 - roman
+
+> chat-bridge (talk to the claude session 'chat-bridge') should support having the history of a chat it has open present in its memory and we should be able to query past history through its API... and it also should feature a kind of "replay"...   (if phalanx was connected to chat bridge and it got chat messages 1-3,   then it was disconnected and in the meantime there were messages 4-6, the on reconnection phalanx should get these tooo... and if they are tool calls they should get asked for resp. executed)
