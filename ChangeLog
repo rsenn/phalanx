@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/supervisor.js (parseDecision), lib/agent/watch.js
+	(judge): a reviewer reply that is no verdict is marked unread; it
+	steers nothing, warns once and its rounds are sent again.
+	* tests/test-supervisor-observation.js, tests/test-watch.js: cover
+	it.
+
 	* lib/tui/recorder.js: New.  One asciicast v2 recording of what is
 	written to the terminal, over terminal's record().
 	* lib/commands/view.js (cmdRecord), lib/commands/index.js,

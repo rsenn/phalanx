@@ -67,16 +67,16 @@ numbers. Another session may have edits in the tree: look at `git status` first,
 
 Rule: a reply that is no verdict still steers nothing, but it is said, and its rounds are sent again.
 
-- [ ] **N4.1** `tests/test-supervisor-observation.js`: `parseDecision` of the refusal line in `BUGS`, of prose and of `''`
+- [x] **N4.1** `tests/test-supervisor-observation.js`: `parseDecision` of the refusal line in `BUGS`, of prose and of `''`
   gives `action: 'none', unread: true`; `NONE` stays exactly `{ action: 'none', text: '' }`.
-- [ ] **N4.2** `lib/agent/supervisor.js`, `parseDecision`: the last `return` adds `unread: true`; update its comment table.
-- [ ] **N4.3** `tests/test-watch.js`: a reviewer that answers the refusal line: `judge()` returns `{}`, one warning is
+- [x] **N4.2** `lib/agent/supervisor.js`, `parseDecision`: the last `return` adds `unread: true`; update its comment table.
+- [x] **N4.3** `tests/test-watch.js`: a reviewer that answers the refusal line: `judge()` returns `{}`, one warning is
   emitted for the run, and the next prompt to the reviewer still holds the unjudged rounds.
-- [ ] **N4.4** `lib/agent/watch.js`, `judge`: keep `since.splice(0)` in a variable; on `d.unread` put those rounds back
+- [x] **N4.4** `lib/agent/watch.js`, `judge`: keep `since.splice(0)` in a variable; on `d.unread` put those rounds back
   (still at most 12, as in `round`), count `this.unread`, and on the first one `emit('failover', ..., 'warn')`
   from `lib/events.js` with the first 120 characters of the reply (that kind is always shown). An empty reply
   says "no answer". `this.calls` still counts, so `maxCalls` bounds the retries.
-- [ ] **N4.5** Check the other reader, `onRound` in `lib/agent/supervisor-client.js`: find who calls it
+- [x] **N4.5** Check the other reader, `onRound` in `lib/agent/supervisor-client.js`: find who calls it
   (`grep -rn onRound lib`) and give it the same warning if it is still used; if it is dead, say so, do not delete.
 
 ### N5. rename-keeps-old-cache-key (M)

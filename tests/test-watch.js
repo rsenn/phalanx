@@ -3,6 +3,7 @@ import './own-cache.js';
 import { setTimeout } from 'quickjs:os';
 import { ownCache } from './own-cache.js';
 import { freshTokens, makeWatch } from '../lib/agent/watch.js';
+import { setSink } from '../lib/events.js';
 import { makeSupervisor } from '../lib/agent/supervisor-client.js';
 import { parseDecision, watchPrompt } from '../lib/agent/supervisor.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -108,6 +109,28 @@ check('but not as a user stop', runtime.stopRequested === false);
   check('and each only once', !sent[1].includes('first'), sent[1]);
   const long = watchPrompt({ rounds: Array.from({ length: 12 }, (_, i) => ({ text: `n${i} ${'x'.repeat(1400)}` })) });
   check('the oldest go first when it gets long', !long.includes('n0 ') && long.includes('n11 '));
+}
+
+/* a refusal is read as unread, emits a warning once, and keeps the rounds */
+{
+  const prompts = [];
+  const reviewer = {
+    ask: async p => {
+      prompts.push(p);
+      return "I'm having a hard time fulfilling your request";
+    }
+  };
+  const w = makeWatch({ reviewer });
+  const events = [];
+  setSink(ev => events.push(ev));
+
+  check('first refusal: judging returns {}', JSON.stringify(await w.round(view([call('read_file', { path: 'a.js' })]))) === '{}');
+  check('one event emitted', events.length === 1 && events[0].kind === 'failover' && events[0].level === 'warn' && events[0].text.includes('hard time'));
+  check('second refusal: still {}', JSON.stringify(await w.round(view([call('read_file', { path: 'b.js' })]))) === '{}');
+  check('no second event', events.length === 1);
+  check('second prompt holds both rounds', prompts[1].includes('a.js') && prompts[1].includes('b.js'));
+
+  setSink(null);
 }
 
 console.log('test-watch: ok');

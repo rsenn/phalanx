@@ -34,11 +34,12 @@ const check = (what, ok) => { ok ? pass++ : fail++; if(!ok) console.log("FAIL:",
   check("parseDecision: NONE -> none", JSON.stringify(parseDecision("NONE")) === JSON.stringify({ action: "none", text: "" }));
   check("parseDecision: NUDGE: do X -> nudge", JSON.stringify(parseDecision("NUDGE: do X")) === JSON.stringify({ action: "nudge", text: "do X" }));
   check("parseDecision: INTERRUPT: stuck -> interrupt", JSON.stringify(parseDecision("INTERRUPT: stuck")) === JSON.stringify({ action: "interrupt", text: "stuck" }));
-  check("parseDecision: prose -> none", parseDecision("I think maybe you should retry").action === "none");
+  check("parseDecision: prose -> none, unread", JSON.stringify(parseDecision("I think maybe you should retry")) === JSON.stringify({ action: "none", text: "", unread: true }));
   check("parseDecision: multi-line NUDGE takes first line", parseDecision("NUDGE: go left\nmore prose").text === "go left");
   check("parseDecision: lowercase accepted", parseDecision("nudge: slower").action === "nudge");
-  check("parseDecision: garbage -> none", parseDecision("asdf qwer").action === "none");
-  check("parseDecision: empty -> none", parseDecision("").action === "none");
+  check("parseDecision: garbage -> none, unread", JSON.stringify(parseDecision("asdf qwer")) === JSON.stringify({ action: "none", text: "", unread: true }));
+  check("parseDecision: empty -> none, unread", JSON.stringify(parseDecision("")) === JSON.stringify({ action: "none", text: "", unread: true }));
+  check("parseDecision: refusal -> none, unread", JSON.stringify(parseDecision("I'm having a hard time fulfilling your request")) === JSON.stringify({ action: "none", text: "", unread: true }));
   check("parseDecision: long nudge text clipped to 600", parseDecision("NUDGE: " + "y".repeat(900)).text.length === 600);
   check("parseDecision: long interrupt clipped to 200", parseDecision("INTERRUPT: " + "z".repeat(400)).text.length === 200);
   check("parseDecision: TASK_COMPLETE -> task_complete", JSON.stringify(parseDecision("task_complete: work done")) === JSON.stringify({ action: "task_complete", text: "work done" }));
