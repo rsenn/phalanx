@@ -51,6 +51,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [✓] **H17** every command that needs nothing from the main model runs at once, also
   while a request runs (`lib/tui/instant-commands.js`); a test makes each command of `/help` say which
   it is.
+- [ ] **J18** (next, after C4 and C5 of R10) agents made with `/agent` are part of the session: the open ones
+  are open again after `/restart`, with model, options and monitor setting. Today only `/say ID` opens one again
+  (`lib/planner/remember.js`, state.json `planners`); the list is empty until then and no monitor runs. Files:
+  `lib/planner/command.js`, `remember.js`, a boot call. Open: whether the planner's conversation is kept too.
 - [ ] **J17** get the open tasks of `handoff/status.md` done by any route (`/agent`, `spawn_agent`, a
   main model: deepseek, glm, qwen, nemotron, gpt), and note which routes work. Running now:
   `handoff/RUN2.md` in session `phalanx`, agnes planning, `deepseek-v4-flash` sub-agents. Other models
@@ -287,8 +291,8 @@ time); K, I5, H7, W2, W3 (other repositories).
 
 Findings, metrics and the full tables are in the document; the ids below are its ids.
 
-- [ ] **R10** session-analysis M6, M7, M8, C4, C5 (H, S-M, P1): `for_each` redirect, edit recovery, finished task files, task budget,
-  auto continue (`/ledger`, D3, is done).
+- [ ] **R10** session-analysis M6, M8 (H, S, P1): `for_each` redirect, finished task files
+  (`/ledger` D3, edit recovery M7, task budget C4 and auto continue C5 are done).
 - [ ] **R11** session-analysis M9, M10, C6, C7, C8, D4-D6, L2, L3 (P2): see the document.
 
 ## Checks and install

@@ -22,6 +22,7 @@ Loop and rounds:
 | roundGrace | 3 | `ROUND_GRACE`, repl.js | no |
 | extendStep, hardMaxRounds | 12, 48 | loop-budget.js (the loop does not use `SOFT_MAX_ROUNDS`) | no |
 | tokenBudget | 0 (direct: 1,000,000) | `--token-budget`, `/budget` | partly, not in settings.json |
+| taskRequests, taskTokens | 150, 5M | `lib/agent/task-budget.js` | yes, `/limits` |
 
 Detectors (what ends or steers a turn):
 

@@ -208,6 +208,7 @@ window still throws; the error carries thinking and token counts.
 | File | Exports / role |
 |---|---|
 | `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`), `listFiles`. |
+| `lib/agent/task-budget.js` | requests and tokens of a task over its turns; when to ask before going on. |
 | `lib/agent/edit-recovery.js` | what a failed edit call is answered with: the one near block of the file, the file read last. |
 | `lib/agent/limits.js` | `LIMITS` (every loop limit and detector: default, group, text), `limitOf`/`limitsFor` (layers cli > session > profile > settings > default; 0 = off for detectors), `setSessionLimit`, `hits`. `/limits` is `lib/commands/limits.js`. |
 | `lib/agent/modes.js` | `MODES` (`plan auto manual edits`), `needsApproval`, `toolAllowed`, `nextMode`, `PLAN_NOTE`, `describeWrite`. |
@@ -594,6 +595,15 @@ rule here first.
   of `repeat` or `noTool` stop the loop, and a turn counts for the `loop waste` event only when it ended in
   that way without new information (`waste: N consecutive turns with no new information (repeated or failed
   calls)`).
+- *A task has a budget* (`lib/agent/task-budget.js`, decided 2026-12-30). The requests and tokens of a task,
+  over all its turns and `continue`s, are counted in `runtime.task.used` (state.json), sub-agents and planner
+  calls included. At `taskRequests` (150) or `taskTokens` (5M) the main loop reports requests, tokens and time
+  and asks `Go on` / `Stop here`; `Go on` grants the same again. No terminal to ask: it stops. 0 switches one
+  off. Data: 422 tasks, tokens p95 2.5M, requests p95 65.
+- *Inside the budget a productive turn goes on by itself* (decided 2026-12-30). While a task budget is on,
+  the main loop extends past `hardMaxRounds` when the turn changed a file since the last extension; work that
+  only reads stays capped, and so does a `hardMaxRounds` the user set. Waste, stall and repeat guards still
+  stop.
 - *Every stop by the harness says why.* One line, printed before the request that ends the loop
   and emitted as a `loop` event (`warn`): `stopped: <why> - tools withdrawn, the model answers from
   what it has; say "continue" to go on`, with `, or raise --max-rounds` after the round limit.

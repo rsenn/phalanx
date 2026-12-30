@@ -6,6 +6,14 @@
 	* tests/test-planner-remember.js: check it, and give the console back
 	before the checks, whose failures were swallowed.
 
+	* lib/agent/task-budget.js, tests/test-task-budget.js: New. The requests
+	and tokens of a task are counted over all its turns, and at the budget the
+	turn asks whether to go on.
+
+	* lib/agent/tool-loop.js (runToolLoop), lib/agent/limits.js (LIMITS): New
+	limits taskRequests (150) and taskTokens (5M). Inside them, a turn that
+	changes files goes on past hardMaxRounds without a manual continue.
+
 	* lib/agent/edit-recovery.js (nearLines, withRecovery): New. A failed
 	edit shows the one near block of the file ready to copy, and a call
 	without path is told the file read last.
