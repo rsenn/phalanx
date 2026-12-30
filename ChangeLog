@@ -1,5 +1,19 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/capture.js: New.  /screenshot and /record move here
+	from view.js; FILE takes ~ and quotes, and an existing file is not
+	overwritten.
+	* lib/tui/recorder.js: write each cast line as it happens, so a killed
+	process leaves a playable file and memory does not grow.
+	(recordingBadge): New.
+	* lib/tui/session-ui.js: "rec" in the status bar while recording.
+	* lib/tui/complete-args.js: Tab completes FILE of both commands.
+	* lib/commands/view.js, lib/commands/index.js,
+	lib/commands/help-detail.js: follow.
+	* tests/test-record.js, tests/test-screenshot.js: cover these.
+	* doc/22_MANUAL.md (Screenshot and recording), doc/17_ARCHITECTURE.md,
+	INDEX.md: document both.
+
 	* lib/tui/session-ui.js (repliesTo, reportLine, reportBusy,
 	emitReport), lib/commands/run-line.js (isTurn, backgroundReport,
 	runLineNow): the output of a slash command sent by a control client goes
