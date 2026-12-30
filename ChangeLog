@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model-skip.js (scopedTitle): New. The model choosers of
+	/model next and /model skip say when /model scope limits them.
+	* tests/test-skips.js: Test it.
+
 	* lib/commands/model-key.js (showLikelyRoutes): The likely routes list
 	shows each model name in its strength colour.
 	* tests/test-model-likely.js: Test it.

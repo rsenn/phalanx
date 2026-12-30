@@ -1,9 +1,9 @@
 /* test-skips.js: skips end early when the gateway says the model is usable again */
 import { stripAnsi } from 'terminal';
 import { releaseRecovered } from '../lib/gateway/skips.js';
-import { modelSkip } from '../lib/commands/model-skip.js';
+import { modelSkip, scopedTitle } from '../lib/commands/model-skip.js';
 import { runtime } from '../lib/session/runtime.js';
-import { skippedModels } from '../lib/gateway/state.js';
+import { skippedModels, modelScope } from '../lib/gateway/state.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-skips: ${what}`);
@@ -50,5 +50,11 @@ check(`no "no model matches": ${printed.join('|')}`, !printed.some(l => l.includ
 check('the model in use is skipped', skippedModels.has('agnes-2.5-flash'));
 check(`no switch without a list: ${client.model}`, client.model === 'agnes-2.5-flash');
 check('it says why it stays', printed.some(l => l.includes('model list')));
+
+check('a title without a scope', scopedTitle('Which?') === 'Which?');
+modelScope.names = ['a', 'b'];
+modelScope.set = new Set(modelScope.names);
+check('a title says the scope', scopedTitle('Which?') === 'Which? (limited to 2 models by /model scope)');
+modelScope.set = null;
 
 console.log('test-skips: ok');

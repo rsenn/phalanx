@@ -3010,3 +3010,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 02:40 - roman
 
 > in "Likely routes" [Image #105] color the model names according to their strength color
+
+## 2026-12-30 03:05 - roman
+
+> yes, change the chooser title to show the scope
