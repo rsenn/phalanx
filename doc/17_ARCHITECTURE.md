@@ -315,6 +315,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
+| `lib/tui/sextant.js`, `lib/tui/spinner-anim.js` | the sextant bit matrix generator; the spinner's patterns and colour sweeps. |
 | `lib/tui/lamp.js` | the status bar's activity lamp: `lampState`, `updateLamp`, `paintLamp`. |
 | `lib/tui/paste.js` | `splitPaste`: a bracketed paste that starts with /commands (or !commands) runs them line by line (one line each, so /system is always a single line); the first other line starts the prompt, which takes all following lines and is sent last; a block of only commands leaves the last in the input line; text that starts with a non-command is one multi-line prompt (decided 2026-12-09: the base editor inserted the whole block as one line). `ChatREPL#pasteChar` applies it. |
 
@@ -2780,3 +2781,17 @@ them.
 - **Model names** (`qwen3:4b-instruct`) are in `MODEL` (theme).
 - **Where.** `highlight()` (`lib/look.js`) does numbers, models, paths for any text; `logLine()` adds the label,
   tool names and tool calls for pane and log lines. New panes use `logLine()`, not `dim()`.
+
+### Sextant spinner (decided 2026-12-30)
+
+The spinner is drawn from a matrix of sextant pixels (a character cell is 2 x 3), not from a list of glyphs.
+
+- `lib/tui/sextant.js` is the generator only: a `SextantMatrix` of any width in cells, turned into text, with an
+  optional foreground colour per cell. It knows nothing about spinners.
+- `lib/tui/spinner-anim.js` holds the patterns (frame number to matrix) and the colour sweeps (cell, frame to rgb).
+  A new pattern or sweep is one entry there.
+- Settings `spinner` and `spinnerColor` (`/config set`) pick them, used at once; the default is `orbit` in `rainbow`.
+  `orbit` is the old one-cell running light.
+- The TUI rule is dim: a coloured spinner switches dim off for itself and back on, and the rule is measured by its
+  visible width. Inverse rows (raw view, scrolled back) and the plain (no TUI) spinner are uncoloured: a
+  foreground colour would become the background there, and plain output is read by delegates.

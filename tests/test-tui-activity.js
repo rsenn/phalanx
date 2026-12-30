@@ -34,5 +34,12 @@ wait(80);
 tui.setActivity('');
 check('a clear is drawn at once, never dropped', count('again-x') === 0);
 
+/* escapes do not count as width: the rule with a coloured spinner is filled to the last column */
+const rule = () => (out.flush(), loadFile(path).match(/col-x[^\n]*?(─+)/g)?.at(-1) ?? '');
+wait(80);
+tui.setActivity('\x1b[22m\x1b[38;2;1;2;3m\u{1FB00}\x1b[39m\x1b[2m col-x');
+check('colour is kept', loadFile(path).includes('38;2;1;2;3m\u{1FB00}') || (out.flush(), loadFile(path).includes('38;2;1;2;3m\u{1FB00}')));
+check('coloured rule fills the row', rule().split(' ')[1].length === tui.cols - '─ X col-x '.length);
+
 tui.close();
 console.log('test-tui-activity: ok');

@@ -44,4 +44,8 @@ check('blank system.md', userSystemPrompt() === null);
 writeConfigFile(`${configDir()}/system.md`, '\nBe brief.\n');
 check('system.md trimmed', userSystemPrompt() === 'Be brief.');
 
+/* a setting with a fixed set of words refuses others */
+check('spinner pattern', setSetting('spinner', 'wave') === null && globalSettings().spinner === 'wave');
+check('unknown pattern refused', setSetting('spinner', 'wav').startsWith('spinner takes one of: orbit') && globalSettings().spinner === 'wave');
+
 console.log('ok test-config');

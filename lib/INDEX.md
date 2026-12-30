@@ -29,6 +29,8 @@ agent/outline.js — function/class/heading outline extractor
 gateway/availability.js 812, gateway/auto-proxy.js 654, gateway/freellm.js 669
 clients/ollama-client.js 645, clients/openai-client.js 897, clients/gemini-client.js 479
 tui/session-ui.js 900, tui/tui.js 1360, tui/chat-repl.js 1908, tui/lamp.js 110 — status-bar activity lamp
+tui/sextant.js — SextantMatrix: bit matrix to sextant characters
+tui/spinner-anim.js — spinner patterns and colour sweeps
 session/session-cache.js, session/persist.js 329, session/runtime.js
 commands/project.js 607, commands/view.js 645, commands/help-text.js
 project/project-brief.js 420, project/file-refs.js 423

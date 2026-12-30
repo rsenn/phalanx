@@ -1,0 +1,38 @@
+/* test-sextant.js: the sextant generator (bit matrix to characters) and the spinner's patterns and colour sweeps */
+import { stripAnsi, stringWidth } from 'terminal';
+import { sextant, SextantMatrix } from '../lib/tui/sextant.js';
+import { PATTERN_NAMES, COLOR_NAMES, spinnerFrame, spinnerWidth } from '../lib/tui/spinner-anim.js';
+
+const check = (what, ok) => {
+  if(!ok) throw new Error(`test-sextant: ${what}`);
+};
+
+const all = Array.from({ length: 64 }, (_, v) => sextant(v));
+check('64 different characters', new Set(all).size === 64);
+check('all one column', all.every(c => stringWidth(c) === 1));
+check('empty, halves, full', all[0] === ' ' && all[21] === '▌' && all[42] === '▐' && all[63] === '█');
+check('both ends of the block', all[1] === '\u{1FB00}' && all[62] === '\u{1FB3B}');
+check('around the gaps', all[20] === '\u{1FB13}' && all[22] === '\u{1FB14}' && all[41] === '\u{1FB27}' && all[43] === '\u{1FB28}');
+
+const m = new SextantMatrix(2).set(0, 0).set(3, 2).set(4, 0).set(-1, 0);
+check('pixels', m.toString() === '\u{1FB00}\u{1FB1E}');
+check('has', m.has(0, 0) && m.has(3, 2) && !m.has(1, 0) && !m.has(4, 0));
+check('clear', m.set(0, 0, false).toString() === ' \u{1FB1E}');
+check('from rows', SextantMatrix.from(['#.', '..', '.#']).toString() === sextant(0b100001));
+check('colour per cell, empty ones skipped', m.toString(c => [c, 2, 3]) === ' \x1b[38;2;1;2;3m\u{1FB1E}\x1b[39m');
+
+const orbit = [0, 1, 2, 3, 4, 5].map(n => spinnerFrame(n, { pattern: 'orbit', color: null }));
+check('orbit is the running light', orbit.join('') === '\u{1FB00}\u{1FB01}\u{1FB07}\u{1FB1E}\u{1FB0F}\u{1FB03}');
+
+for(const pattern of PATTERN_NAMES)
+  for(const color of COLOR_NAMES) {
+    const frames = Array.from({ length: 48 }, (_, n) => spinnerFrame(n, { pattern, color }));
+    check(`${pattern}/${color}: constant width`, frames.every(f => stringWidth(stripAnsi(f)) === spinnerWidth(pattern)));
+    check(`${pattern}/${color}: moves`, new Set(frames).size > 1);
+  }
+
+check('rainbow changes colour', spinnerFrame(0, { pattern: 'orbit' }).split('m')[0] !== spinnerFrame(6, { pattern: 'orbit' }).split('m')[0]);
+check('none is uncoloured', !spinnerFrame(0, { color: 'none' }).includes('\x1b'));
+check('unknown names fall back', spinnerFrame(1, { pattern: 'nope', color: 'nope' }) === spinnerFrame(1));
+
+console.log('test-sextant: ok');

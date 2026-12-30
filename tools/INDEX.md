@@ -9,6 +9,7 @@ comment of each file has its usage. The tools that parse JS run with `bun` (fast
 |---|---|
 | [triage.js](triage.js) | clean against failed turnarounds per model, with the incidents ([doc](../doc/12_TRIAGE.md)) |
 | [ledger.js](ledger.js) | what became of each task in `turns.jsonl` |
+| [spinner-demo.js](spinner-demo.js) | animates every spinner pattern and colour sweep |
 | [turn-stats.js](turn-stats.js) | finished turns per model ([doc](../doc/07_TURN-DATA.md)) |
 | [rerun-failed-tasks.js](rerun-failed-tasks.js) | which `task-*.txt` are still open, checked against real commits |
 | [perf-stalls.js](perf-stalls.js) | `perf` samples of running sessions, keeping the slices with a stall |

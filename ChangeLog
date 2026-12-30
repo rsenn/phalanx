@@ -1,5 +1,19 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/sextant.js, lib/tui/spinner-anim.js: New.  The spinner is
+	drawn from a sextant bit matrix, with 12 patterns and 7 colour sweeps.
+	* lib/tui/session-ui.js (tuiSpinner, plainSpinner), lib/session/state.js
+	(SPINNER_FRAMES): use them; the fixed frame list is gone.
+	* lib/config.js (CHOICES, setSetting), lib/tui/complete-args.js,
+	lib/commands/project.js (cmdConfig): settings spinner and spinnerColor.
+	* lib/tui/tui.js (drawRule): measure a coloured activity by its visible
+	width; show it uncoloured in the inverse rows.
+	* tools/spinner-demo.js, tests/test-sextant.js: New.
+	* tests/test-shared-spinner.js, tests/test-config.js,
+	tests/test-tui-activity.js: cover it.
+	* doc/22_MANUAL.md, doc/17_ARCHITECTURE.md, lib/INDEX.md,
+	tools/INDEX.md: describe it.
+
 	* lib/commands/session.js (cmdExport), lib/commands/index.js,
 	lib/commands/help-text.js: /export - prints the transcript without a
 	dialog, so ctl send returns it; a dismissed export dialog no longer
