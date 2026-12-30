@@ -182,8 +182,13 @@ await until('exit at once', () => exits.length === 3);
   check('and then gets its own answer', (await second) === 0);
   /* marked rows come back together, Ctrl-T pins; the other rows stay plain indexes */
   const rows = [['aa', '1'], ['bb', '2'], 'none'];
+  let drawn = [];
+  const draw = t.drawInput.bind(t);
+  t.drawInput = lines => draw((drawn = lines));
   const marked = r.choose('which?', rows, { markable: 2 });
   await sleep(50);
+  const hints = plain(drawn.slice(-2)).split('\n');
+  check('the mark hint and the filter hint are one line each', hints[0].includes('Tab mark') && hints[1].includes('type to filter'));
   r.handleKey('\t');
   r.handleKey('\t');
   r.handleKey('\x1b[H');

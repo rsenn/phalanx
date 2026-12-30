@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (#drawDialog): the mark hint sits above the
+	filter hint again; between a condition and its branches it broke the
+	dialog's hint into single characters.
+
 	* lib/tui/choose-dialog.js (dialogKey), lib/tui/chat-repl.js (choose),
 	lib/commands/model-skip.js (modelNext), lib/tui/keys-help.js: the
 	/model next list takes several models and can pin: Tab, Insert or Space
