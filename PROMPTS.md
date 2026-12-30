@@ -3492,3 +3492,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 14:55 - Roman Senn
 
 > [Image #43] i wonder what the problem was... investigate and fix it
+
+## 2026-12-30 14:53 - Roman Senn
+
+> the mechanism that persists agents through restarts also needs to remember the setting if we're allowed to send to the agent if it previously was answered "yes, for the whole session"

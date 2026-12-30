@@ -96,7 +96,16 @@ const sent = () =>
 phalanx('/agent deepseek mode=auto\n/agent say agent-1 remember PAPAYA\n');
 phalanx('/agent say agent-1 which word\n');
 phalanx('/agent say agent-1 once more\n/agent close agent-1\n');
+/* "stop asking", answered once, holds in the next run */
+phalanx('/agent deepseek\n/agent say agent-1 first\n2\n');
+const asked = () => (std.loadFile(`${work}/out.txt`) ?? '').split('Send this to the planner?').length - 1,
+  once = asked(),
+  count = sent().length;
+phalanx('/agent say agent-1 second\n/agent close agent-1\n');
 put(`${work}/scenario.json`, '');
+eq('asked in the first run', once > 0, true);
+eq('not asked again', asked(), once);
+eq('and the message went out', sent().length > count, true);
 const [a, b, c] = sent();
 eq('the second run sends the first exchange too', b, a + 2);
 eq('and the third both', c, a + 4);

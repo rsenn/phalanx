@@ -4,7 +4,7 @@
 import { exit, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
-import { rememberAgent, remembered } from '../lib/planner/remember.js';
+import { rememberAgent, rememberSendAll, remembered } from '../lib/planner/remember.js';
 import { cmdSay, cmdAgent, cmdMonitor } from '../lib/planner/command.js';
 
 let failed = 0;
@@ -26,6 +26,10 @@ Object.assign(runtime, { cacheKey: 'remember', agent: { messages: [] }, opts: { 
 rememberAgent('agent-4', 'some-model', { mode: 'auto', chat: 'new' });
 eq('kept, without chat=new', remembered('agent-4'), { model: 'some-model', values: { mode: 'auto' } });
 eq('a chat by title stays', (rememberAgent('agent-2', 'bridge:qwen', { chat: 'x' }), remembered('agent-2').values), { chat: 'x' });
+
+rememberSendAll('agent-2');
+eq('stop asking is kept', remembered('agent-2').sendAll, true);
+eq('not for an unknown id', (rememberSendAll('agent-8'), remembered('agent-8')), undefined);
 
 const lines = [],
   log = console.log;
@@ -66,6 +70,7 @@ const listed = lines.slice(before).join('\n');
 eq('a held bridge is replaced under its id', out.includes('agent-2: replaced, planner bridge:gemini'), true);
 eq('one agent holds it', listed.split('which agent?')[0].match(/bridge:gemini/g)?.length, 1);
 eq('with the new options', remembered('agent-2').values.mode, 'auto');
+eq('a new /agent asks again', remembered('agent-2').sendAll, undefined);
 eq('several agents: id needed', listed.includes('which agent? agent-4, agent-1, agent-2'), true);
 eq('one agent: id left out', listed.includes('agent-2: monitor on'), true);
 eq('who monitors', listed.includes('agent-2  bridge:gemini  monitor on  ask rounds:4 replies tools'), true);

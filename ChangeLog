@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/remember.js (rememberSendAll), lib/planner/run.js
+	(openPlanner), lib/planner/command.js (open, revive): "Yes, and stop
+	asking" holds for an agent opened again after a restart, and after a
+	/review.  doc/17_ARCHITECTURE.md, doc/22_MANUAL.md,
+	tests/test-planner-remember.js, tests/test-planner-reopen.js.
+
 	* BUGS: The review test's stale label is fixed; chat-bridge now tells a
 	used-up quota apart from busy.
 

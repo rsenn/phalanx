@@ -1433,7 +1433,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   project only through the harness, sends bounded tasks (files, `file:line` anchors, a check command), and gets the
   check result and the diff back to accept or redo. For a file too long to read whole it can ask to `condense` it, which the session's model does. `bridge:deepseek` / `bridge:gemini` is a web chat through
   chat-bridge, in its own Chrome on port 9223 (sign in there once). `mode=manual` (default) asks before every
-  message, task and patch (Yes, Yes and stop asking, No), `mode=auto` sends by itself and lets the planner watch a
+  message, task and patch (Yes, Yes and stop asking, No; "stop asking" also holds after a restart, until a new `/agent MODEL`), `mode=auto` sends by itself and lets the planner watch a
   running task (with `allow=` naming `interrupt`): every 4th round, and after errors, it gets the worker's reasoning,
   replies and tool calls since the last time, and may steer or stop it. `may=write_tests,build,testsuite`
   by default; `install`, `commit`, `push` only when named. `cap=N` is the tokens one worker run may use (default
