@@ -293,7 +293,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/tui.js` | `Tui`: layout, history with kinds, panels, split pane, status/input rows. §15. |
 | `lib/tui/chat-repl.js` | `ChatREPL extends REPL`: line editor, queue, dialogs (`choose`, `confirm`, `ask`), pager host, shortcut keys. §15. |
 | `lib/tui/help-pane.js` | `helpRows`: the boxed help pane above the typed line while the setting `dialogs` is off. |
-| `lib/tui/prompt-queue.js` | pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
+| `lib/tui/prompt-queue.js` | `PromptQueue` (the waiting prompts of `ChatREPL`, host as callbacks); pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
 | `lib/tui/instant-commands.js` | `INSTANT`, `isInstant`: the commands that run beside a running request. |
 | `lib/tui/recorder.js` | `startRecording`, `stopRecording`, `recordingBadge`: taps `ttyWrite`, one cast line per write. §15. |
 | `lib/commands/capture.js` | `cmdScreenshot`, `cmdRecord`. |
