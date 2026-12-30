@@ -17,6 +17,12 @@ const gateway = new Gateway({
   },
 });
 
+/* a throw would leave the requests started beside it without a handler */
+let early;
+gateway.api('/api/models').catch(e => (early = e.message));
+await null;
+check(`no session rejects: ${early}`, /no dashboard session/.test(early));
+
 await gateway.login({ cdp: null });
 await gateway.login({ cdp: {} });
 check(`timeout: ${gateway.dashboardNote}`, /does not answer/.test(gateway.dashboardNote) && !/rejected/.test(gateway.dashboardNote));

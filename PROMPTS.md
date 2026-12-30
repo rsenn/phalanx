@@ -3106,3 +3106,8 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:00 - roman
 
 > the "switch to which model" selector should also allow for model pinning and multi-select
+
+## 2026-12-30 04:58 - roman
+
+> [Image: /model explore * printed "no dashboard session: /gateway login", then "Possibly unhandled promise rejection: OpenAI: no response after 10s" ended phalanx]
+> i got a crash.. please fix the cause

@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/freellm.js (api): async, so that a missing dashboard
+	session rejects instead of throwing; the throw left the model request
+	beside it in loadAvailability without a handler, and its timeout ended
+	the process (/model explore against a gateway that does not answer).
+
 	* lib/tui/chat-repl.js (#drawDialog): the mark hint sits above the
 	filter hint again; between a condition and its branches it broke the
 	dialog's hint into single characters.
