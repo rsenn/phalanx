@@ -3467,3 +3467,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 17:30 - roman
 
 > first we want to try if /image command works on text-to-image models within phalanx over the freellm gateway....  message the claude session 'paco-paco' all it needs to know about the /image command and how to select an image generation capable model...    then tell 'paco-paco' it should use the /phalanx-drive skill to try make another image it needs for the game assert through phalanx
+
+## 2026-12-30 18:00 - roman
+
+> "/gateway media image sent through phalanx-ctl prints nothing"   fix this... and find other commands which only print through the TUI

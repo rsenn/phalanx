@@ -1,5 +1,26 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/run-line.js (backgroundReport), lib/tui/session-ui.js
+	(reportLine), lib/tui/chat-repl.js (handleCmd): A /gateway view sent
+	with phalanx-ctl replies before the line is done, so the output is no
+	longer empty.  tests/test-remote-reply.js,
+	tests/test-queue-interrupt.js.
+
+	* lib/commands/index.js (runSlashCommand): Return false at once, so
+	/uptime, /requests, /keys and the rest of run-line reply to
+	phalanx-ctl beside a running turn too.
+
+	* lib/commands/view.js (cmdHelp), lib/commands/model-key.js
+	(showLikelyRoutes), lib/tui/session-ui.js (reportLine, reportBusy):
+	/help and /model likely send their text to the client that asked,
+	instead of opening a panel at the terminal.
+
+	* lib/tui/chat-repl.js (handleCmd): /stop from phalanx-ctl is
+	answered; with nothing to stop the client waited for ever.
+
+	* BUGS (gateway-view-empty-through-ctl): Removed, fixed.
+	(remote-output-lost-beside-turn, remote-command-opens-picker): New.
+
 	* lib/tui/chat-repl.js (#chooseNow): /model next no longer fails with
 	"cannot read property 'name' of undefined" when Ctrl-T is pressed on a
 	row that is no model: it pins the marked rows, and only model rows are

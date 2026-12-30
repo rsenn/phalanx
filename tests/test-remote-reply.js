@@ -1,8 +1,11 @@
 /* a slash command of a control client: its output goes to that client only */
 import './own-cache.js';
+import * as os from 'os';
 import * as std from 'std';
 import { reportBusy, reportLine } from '../lib/tui/session-ui.js';
 import { runtime } from '../lib/session/runtime.js';
+import { cmdHelp } from '../lib/commands/view.js';
+import { runLineNow } from '../lib/commands/run-line.js';
 
 const check = (what, ok, got) => {
   if(!ok) throw new Error(`FAIL test-remote-reply: ${what} ${JSON.stringify(got) ?? ''}`);
@@ -45,6 +48,21 @@ for(const line of ['fix the bug', '!ls', '/say qwen hi', '/restart']) {
 }
 await run(reportLine, '/export -', undefined, say('typed\n'));
 check('a typed command is shown', shown.length === 1 && !sent.length);
+
+/* a /gateway view asks the gateway first: its reply is there when the line is done, or the client has left */
+runtime.gateway = { enabled: true, usageText: () => new Promise(r => os.setTimeout(() => r('usage table'), 50)) };
+await run(reportLine, '/gateway usage', reply);
+check('the /gateway view replied before the line was done', sent[0]?.text === 'usage table', sent);
+
+/* /help opens a panel for the terminal, a client gets the text */
+runtime.tui = { active: true, width: 80, openPanel: () => check('no panel for a client', false), onPanelWidth: () => {} };
+await run(reportLine, '/help', reply, () => cmdHelp('/help'));
+check('the client gets the help', sent[0]?.text.includes('/image'), sent[0]?.text.slice(0, 80));
+runtime.tui = null;
+
+/* beside a running request only what is printed before the first await is sent */
+await run(reportBusy, '/uptime', runLineNow, reply);
+check('a command after the slash table replies too', sent[0]?.text.includes('since'), sent);
 
 console.log('test-remote-reply: ok');
 std.exit(0);

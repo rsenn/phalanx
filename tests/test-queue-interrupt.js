@@ -97,6 +97,12 @@ for(const busy of [false, true]) {
   done.length = 0;
 }
 
+/* a client's /stop is answered, or it waits for ever */
+const stopped = [];
+repl = mk();
+repl.handleCmd('/stop', 'remote', Object.assign(fate => stopped.push(fate), { reply: e => stopped.push(e.text.trim()) }));
+check('/stop with nothing to stop answers its sender', stopped.join() === 'nothing to stop,ran');
+
 /* /config typed while a turn runs: run at once, never queued */
 const now = [];
 repl = mk();
@@ -108,15 +114,19 @@ repl.handleCmd('/config ?');
 check('/config runs while busy', now.join() === '/config session noFailover on,/config ?' && !repl.queue.length && repl.busy);
 done.length = 0;
 
-/* a line run beside the turn tells its sender at once; a /gateway view replies later */
+/* a line run beside the turn tells its sender when its reply is made */
 const told = [];
 repl = mk();
 repl.immediate = isInstant;
-repl.onImmediate = () => {};
+let replied;
+repl.onImmediate = line => (line === '/gateway' ? new Promise(r => (replied = r)) : undefined);
 repl.handleCmd('work');
 for(const line of ['/report', '/gateway']) repl.handleCmd(line, 'remote', Object.assign(fate => told.push(`${line} ${fate}`), { reply() {} }));
 await tick();
 check('ran is told', told.join() === '/report ran');
+replied();
+await tick();
+check('a /gateway view: after its reply', told.join() === '/report ran,/gateway ran', told);
 done.length = 0;
 
 /* /restart force names itself as what cancelled the request */

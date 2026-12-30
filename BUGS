@@ -93,7 +93,10 @@
 
         missedReplies over a journal of a cut turn followed by a whole one returns no replies, every time
 
+- remote-output-lost-beside-turn (lib/tui/session-ui.js:reportBusy): a slash command sent with phalanx-ctl while a turn runs sends back only what it prints before its first await, so one that asks the network or runs a program first replies with nothing.
 
-- gateway-view-empty-through-ctl (lib/commands/gateway-view.js:gatewayView): /gateway media image sent with phalanx-ctl to a --listen session with the TUI exits 0 and prints nothing, while /model image replies and a --no-tui run prints the table.
+        phalanx-ctl send "/usage"   (while the session is busy)
 
-        phalanx-ctl -s paco-paco send "/gateway media image"
+- remote-command-opens-picker (lib/commands/model-explore.js:modelHealth): /brief, /model health, /model caps or /view N sent with phalanx-ctl opens a form or pager at the session terminal; the sender gets no text, /brief hangs it, and later lines queue behind the picker.
+
+        phalanx-ctl send "/model health"

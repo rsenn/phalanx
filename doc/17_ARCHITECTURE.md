@@ -1420,6 +1420,8 @@ colours model ids by strength.
 web) goes to that client only: not to the main panel, the transcript or the other clients. The terminal still shows
 the echo line, so the user sees who asked. Prompts, `!` shell lines, `/restart` and commands that start model work
 (`isTurn`, lib/commands/run-line.js) show as typed ones do. `reportLine`/`reportBusy` take the client's `reply`.
+So a command prints with `console.log`; it opens no panel when `runtime.remote` is set, and a late report
+(`backgroundReport`) settles after its reply, because the client leaves once the line is done.
 
 **Raw view (Ctrl-W, TUI).** The transcript area shows the wire instead: request and status lines with their
 headers, one JSON value per line, XML, binary as hex. The three model clients record it (`lib/wire/wire-log.js`,
