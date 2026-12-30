@@ -12,6 +12,7 @@ commands.js — SLASH completion table
 image-ui.js — pictures: result cards, job lines, mask painter, picture panel
 image-lines.js — imageLine, retryLine: the `/image` line the page writes
 pictures.js — readPictures, maySee: history and which files /picture serves
-sw.js — service worker cache phalanx-shell-7
+sw.js — service worker cache phalanx-shell-8
 manifest.webmanifest — PWA manifest
+icon-app.svg — app and tab icon; icon-app-192.png, icon-app-512.png are made from it
 style.css — styles

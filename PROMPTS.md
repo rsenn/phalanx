@@ -3551,3 +3551,8 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 18:53 - Roman Senn
 
 > update handoff/ and clean it (remove done tasks anf their prompts)
+
+## 2026-12-30 19:07 - Roman Senn
+
+> [screenshot of the phone home screen, the app icon circled]
+> Could me make the app icon look better? Same motif but make it look cleaner and better on the phone

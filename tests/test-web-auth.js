@@ -18,5 +18,9 @@ eq([t.length, loadToken(d) === t], [64, true], 'loadToken persists');
 fs.unlinkSync(`${d}/web-token`);
 try { fs.rmdirSync(d); } catch {}
 
+/* the manifest's icons exist and are served without the login cookie */
+for(const { src } of JSON.parse(fs.readFileSync('web/manifest.webmanifest', 'utf-8')).icons)
+  eq([fs.existsSync(`web/${src}`), /^icon[\w.-]*\.(svg|png)$/.test(src)], [true, true], `manifest icon ${src}`);
+
 console.log(fails ? `${fails} failed` : 'ok');
 process.exit(fails ? 1 : 0);
