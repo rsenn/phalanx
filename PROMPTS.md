@@ -3119,3 +3119,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:12 - roman
 
 > yes, then do the proposed fix in tool-loop.js
+
+## 2026-12-30 05:27 - roman
+
+> [Image #2] a restart doesn't happen.. can you find out why?
+
+## 2026-12-30 05:27 - roman
+
+> yes, show the note immediately and add a test

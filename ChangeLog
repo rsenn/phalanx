@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdRestart), lib/commands/help-text.js
+	(REPORT_COMMANDS): /restart shows its note at once and names the check
+	it runs first. As a report command its output was held until it
+	returned, which a restart that works never does.
+	* tests/test-restart-note.js: New.
+
 	* lib/look.js (panel), tests/test-panel-type.js: TABs in a panel's text
 	are expanded, so a diff of a TAB-indented file keeps its right border in
 	line.
