@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/form-view.js (FormDock): New. The modal form, the one under
+	the prompt and the help pane rows, out of lib/tui/chat-repl.js
+	(ChatREPL); behaviour unchanged. tests/test-form-view.js.
+
 	* lib/tui/shells-pane.js (ShellsDock): New. The open panel and its
 	timer, out of lib/tui/chat-repl.js (ChatREPL); behaviour unchanged.
 	tests/test-shells-pane.js.

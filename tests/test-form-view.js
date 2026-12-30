@@ -1,7 +1,7 @@
 /* form-view and the ChatREPL forms; needs a qjsm with terminal/form:
  *   script -qec "~/Sources/qjs-modules/build/x86_64-linux-gnu/qjsm tests/test-form-view.js" /dev/null
  */
-import { FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
+import { FormDock, FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
 import { stringWidth } from 'terminal';
 import { open, getenv, setenv } from 'std';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
@@ -56,6 +56,16 @@ eq('a letter is dropped', text('/brief 90', 'x'), '/brief 90');
 eq('raw keys edit the size', new FormView().keys('/brief', '\x1b[B900', size).line, '/brief 900');
 eq('raw arrow cycles', new FormView().keys('/brief', '\x1b[C', size).line, '/brief explore');
 eq('raw enter stops there', new FormView().keys('/brief', '\r\x1b[C', size), { line: '/brief', action: 'submit' });
+
+/* FormDock: no form without a TUI; a line run from the dock opens none */
+const host = { cmd: '/brief', cursorPos: 6 };
+const ran = [];
+const dock = new FormDock(host, { tuiOn: () => false, dialog: () => false, secret: () => false, marked: () => undefined, clear: () => {}, base: raw => ran.push(raw) });
+eq('no TUI, no form', await dock.open('/brief'), undefined);
+dock.focus();
+dock.dockKeys('\r');
+eq('Enter in the dock runs the line', [ran, dock.focused], [['\r'], false]);
+eq('run as it is, once', [await dock.open('/brief'), await dock.open('/brief')], ['/brief', undefined]);
 
 /* ChatREPL: field keys on a typed line go into the docked form */
 const path = `${getenv('TMPDIR') ?? '/tmp'}/phalanx-test-form-${Date.now()}`;

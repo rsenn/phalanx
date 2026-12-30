@@ -1518,7 +1518,7 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
 |---|---|---|
 | line <-> values | `lib/commands/form-line.js` | `readForm(line)`, `writeForm(line, name, value)`; no tty |
 | widget | qjs-modules `terminal/form` | stateless `form()`/`formKey()`; knows nothing about commands |
-| views | `ChatREPL` + `lib/tui/form-view.js` | modal (bare command, Run executes), docked under the live prompt |
+| views | `FormDock` (`lib/tui/form-view.js`), wired by `ChatREPL` | modal (bare command, Run executes), docked under the live prompt |
 | views | `web/command-form.js` | native controls above the composer; needs no `terminal/form` |
 
 - one table in `form-line.js` declares each command's fields, in word order, with how each is written (`as`: word, flag,
