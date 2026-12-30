@@ -1,3 +1,9 @@
+2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/instant-commands.js (INSTANT): /copy runs at once, while the
+	model is working, like /view.
+	* tests/test-copy-command.js, PROMPTS.md: Test and record it.
+
 2026-12-29  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/tui/complete-popup.js (popupKey, popupSelect), lib/tui/

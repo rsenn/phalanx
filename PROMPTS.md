@@ -2994,3 +2994,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 > for /copy and /say i want the same completion box, but with a range select when shift is held then up/down extends the range.. shift + enter toggles a single selection
 
 (Agreed after asking: Space or Insert toggles, as Shift+Enter arrives as plain Enter in most terminals.)
+
+## 2026-12-30 01:58 - Roman Senn
+
+> complete the /copy work

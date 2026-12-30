@@ -3,6 +3,7 @@ import { exit, setenv, getenv, loadFile } from 'std';
 import { exec } from 'quickjs:os';
 import { cmdCopy } from '../lib/commands/view.js';
 import { panels } from '../lib/session/state.js';
+import { isInstant } from '../lib/tui/instant-commands.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -39,5 +40,7 @@ eq('a planner: its panels', await copied('/copy agent-1'), '── agent-1 reply
 eq('out of range', [await copied('/copy 9'), lines.at(-1)], [null, '(panels are 1-2)']);
 
 exec(['rm', '-rf', dir]);
+eq('runs beside a request', ['/copy', '/copy 4 5', '/copy agent-1'].map(isInstant), [true, true, true]);
+
 if(!failed) console.log('test-copy-command: ok');
 exit(failed ? 1 : 0);
