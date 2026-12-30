@@ -1,5 +1,15 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/image/request.js (imageRequest), lib/commands/image.js (endpoint,
+	post): a picture request to the gateway is JSON on /images/generations,
+	edits and masks included, and freellm/ID goes to the gateway whatever
+	the session runs on.
+	* lib/commands/model-image.js (modelImage, imageModelId): /model image
+	stores freellm/ID on a gateway session.
+	* tests/test-image.js, doc/09_MODALITIES.md, doc/22_MANUAL.md: cover it.
+	* TODO.md: Y23-Y29, image generation and editing; BUGS: drop
+	image-edit-through-gateway.
+
 	* lib/gateway/media-view.js (mediaText, editsImages): /gateway media
 	shows the whole model id, whether an image model edits or masks,
 	requests today and this month, and the whole quota label.
