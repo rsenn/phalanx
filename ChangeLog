@@ -1,5 +1,7 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS (intelligence-split-by-spelling): New.
+
 	* lib/tui/life.js, tests/test-life.js: New. Conway's Game of Life with
 	creatures that never end, seen through a window that follows them.
 
