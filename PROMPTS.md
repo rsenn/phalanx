@@ -3237,3 +3237,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 Relayed by the paco-paco session:
 
 > Task from the user: make phalanx able to use chat-bridge's image model (display and save generated pictures, send images in). ... the phalanx harness adopts image generation through chat-bridge, using the standard OpenAI API protocol for sending and receiving images, as for any other image-generating model. That means: generate from a prompt file, pass reference images, re-edit (whole image or region), and receive the result as a saved file that is also shown, without overwriting earlier versions.
+
+## 2026-12-30 08:00 - roman
+
+Relayed by the chat-bridge session:
+
+> From the user, via the chat-bridge session: please add facilities and commands to phalanx to (1) list previously generated images, (2) download them, (3) get their edit links, and (4) refine them, including surgical edits of regions inside an image.
+
+> Rules from the user: don't spend Gemini image quota while developing or testing (test against mocks; ask the user before any live generation or edit), never generate single-item images (use packed sprite sheets), and never overwrite saved images.

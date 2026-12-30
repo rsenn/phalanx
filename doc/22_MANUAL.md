@@ -1178,6 +1178,33 @@ foreground child process writes past the harness is not recorded.
 - The preview needs `timg`.
 - When the session's model is `gemini-image` itself, the picture a reply links to is saved as `image.png` (numbered).
 
+#### Stored images
+
+chat-bridge keeps every image it made, with its versions. An image is named by its Gemini chat id, a version by
+`ID:N`; without `:N` the newest one is meant, and `last` is the one made or fetched last.
+
+| command | what it does |
+|---|---|
+| `/image list [TEXT]` | the images, TEXT searched in all their prompts; `since=DATE`, `until=DATE`, `chat=ID` |
+| `/image info ID` | versions (parent, size, region, references) and unfinished operations |
+| `/image ops [STATUS]` | failed and unfinished operations with their exact prompt; STATUS `pending`, `sent`, `done`, `failed` |
+| `/image link ID[:N]` | the chat's URL (Gemini's own editor) and the file's URL on the bridge |
+| `/image get ID[:N]` | download to `ID-vN.ext`, or `-o FILE`; `composite`, `refs` (its references too), `open` |
+| `/image refine ID[:N] PROMPT` | edit it; `region=X,Y,W,H` or `-m MASK.png`, `composite=on`, `-r FILE`, `-p FILE`, `-o FILE` |
+
+```
+/image list gauge
+/image refine 9556c86b0b8f5f3c region=0,0,0.25,0.25 composite=on clean steel corner plate
+/image get last composite
+```
+
+- Only `refine` spends quota. The rest reads.
+- `region=` is in fractions of the picture. A region or mask works on the newest version only; a whole edit of an
+  older one starts a new chat, so a new ID.
+- The model may repaint outside the region. `composite=on` puts just the region back onto the parent, so every other
+  pixel stays identical, and says how much the model had changed.
+- A prompt that begins with one of these words goes after `--`: `/image -- list of fruit, as a poster`.
+
 ## Coding work
 
 Tools the model has: `list_directory`, `read_file` (optional line range, or

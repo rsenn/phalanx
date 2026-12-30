@@ -7,6 +7,7 @@ import { exec } from 'quickjs:os';
 import { answerImage, base64, imageExt, imageRequest, linkedImages, parseImageArgs } from '../lib/image/request.js';
 import { readBytes, saveImage } from '../lib/image/save.js';
 import { cmdImage, saveLinkedImages } from '../lib/commands/image.js';
+import { editRequest, formatOps, parseLibraryArgs, queryPath, validRegion } from '../lib/image/library.js';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { runtime } from '../lib/session/runtime.js';
 
@@ -37,6 +38,17 @@ eq('their references are an edit', imageRequest({ model: 'gpt-image-1', prompt: 
 eq('answer', new Uint8Array(answerImage({ data: [{ b64_json: base64(PNG) }] }).bytes).length, 10);
 eq('only links of the own server', linkedImages('![image](http://h:1/v1/images/files/img-1.png) ![x](http://evil/v1/images/files/a.png)', 'http://h:1/v1'), ['http://h:1/v1/images/files/img-1.png']);
 
+/* stored images: parsing and requests */
+eq('a prompt is no subcommand', [parseLibraryArgs(' a list'), parseLibraryArgs(' -- list'), parseLibraryArgs(' toString')], [null, null, null]);
+eq('list with text', parseLibraryArgs(' list red dash since=2026-12-01'), { cmd: 'list', refs: [], since: '2026-12-01', text: 'red dash' });
+eq('get', parseLibraryArgs(' get ab12:3 composite refs -o x.png'), { cmd: 'get', refs: [], composite: true, withRefs: true, out: 'x.png', id: 'ab12', version: 3 });
+eq('refine keeps the prompt as typed', parseLibraryArgs(' refine ab12 region=0,0,.5,.5 composite=on make it "blue" -r'), { cmd: 'refine', refs: [], id: 'ab12', region: '0,0,.5,.5', composite: true, prompt: 'make it "blue" -r' });
+eq('regions', ['0,0,1,1', '0,0,.5', '.6,0,.5,1', '0,0,0,1', '0,0,,1'].map(validRegion), [true, false, false, false, false]);
+eq('refine refusals', ['refine a composite=on x', 'refine a region=1,1,1,1 x', 'refine a regon=0,0,1,1 x', 'refine a:0 x', 'get', 'info a b', 'link a -o x'].map(l => !!parseLibraryArgs(l).error), [true, true, true, true, true, true, true]);
+eq('query', queryPath({ cmd: 'list', text: 'a b&c' }), '/images?q=a%20b%26c');
+eq('edit of a stored image', JSON.parse(editRequest({ model: 'gemini-image', prompt: 'p', id: 'ab12', region: '0,0,.5,.5', composite: true }).body), { model: 'gemini-image', prompt: 'p', n: 1, response_format: 'b64_json', image_id: 'ab12', region: '0,0,.5,.5', composite: true });
+eq('ops: done ones are left out', formatOps([{ status: 'done', op: 'edit', prompt: 'x' }, { status: 'failed', op: 'generate', prompt: 'the\nprompt', error: 'refused' }]), 'failed  generate  (no chat)  -  refused\n    the\n    prompt');
+
 /* files */
 const tmp = `${getenv('TMPDIR') || '/tmp'}/phalanx-image-${getpid()}`;
 mkdir(tmp);
@@ -45,12 +57,24 @@ eq('nothing is overwritten', names, ['a.png', 'a-2.png', 'a-3.png']);
 
 /* the command, against a mock */
 const seen = [];
+const gets = [];
+let posted = null;
 const server = serve({
   hostname: '127.0.0.1',
   port: 0,
   fetch: async req => {
-    const path = new URL(req.url).pathname;
-    if(req.method === 'GET') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
+    const { pathname: path, search, origin } = new URL(req.url);
+    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    const version = n => ({ id: n, parent: n - 1 || null, op: n > 1 ? 'edit' : 'generate', prompt: `v${n}`, width: 4, height: 2, file: `${origin}/v1/images/ab12/versions/${n}/file`, refs: [`${origin}/v1/images/ab12/versions/${n}/refs/1`], ...(n === 2 ? { composite: { file: `${origin}/v1/images/ab12/versions/2/file?composite=1` } } : {}) });
+    const image = { id: 'ab12', url: 'https://gemini.google.com/app/ab12', prompt: 'a gauge', created: '2026-12-30T10:00:00Z', updated: '2026-12-30T11:00:00Z' };
+    if(req.method === 'GET') {
+      gets.push(path + search);
+      if(path === '/v1/images') return reply({ data: [{ ...image, versions: 2 }] });
+      if(path === '/v1/images/ab12') return reply({ ...image, versions: [version(1), version(2)], operations: [] });
+      if(path === '/v1/images/nope') return reply({ error: { message: 'not found', code: 'image_not_found' } }, 404);
+      if(path === '/v1/images/ab12/versions/2') return reply(version(2));
+      return new Response(PNG, { headers: { 'content-type': 'image/png' } });
+    }
 
     if(/^multipart/.test(req.headers.get('content-type'))) {
       const form = await req.formData();
@@ -58,7 +82,14 @@ const server = serve({
       const sizes = [];
       for(const f of files) sizes.push((await f.arrayBuffer()).byteLength);
       seen.push({ path, prompt: form.get('prompt'), sizes });
-    } else seen.push({ path, prompt: (await req.json()).prompt });
+    } else {
+      const body = await req.json();
+      seen.push({ path, prompt: body.prompt });
+      if(body.image_id) {
+        posted = body;
+        return reply({ data: [{ b64_json: base64(PNG), id: body.image_id, version: 3, composite: body.composite ? { changed_outside: 0.031 } : undefined }] });
+      }
+    }
 
     if(seen.at(-1).prompt === 'refuse') return new Response(JSON.stringify({ error: { message: 'quota' } }), { status: 429 });
     return new Response(JSON.stringify({ data: [{ b64_json: base64(PNG) }] }), { headers: { 'content-type': 'application/json' } });
@@ -96,6 +127,28 @@ eq('and sent once', seen.filter(s => s.prompt === 'refuse').length, 1);
 const before = seen.length;
 await quiet(() => cmdImage('/image -r missing.png x'));
 eq('a missing file sends nothing', [seen.length, /cannot read/.test(log.at(-1))], [before, true]);
+
+await quiet(() => cmdImage('/image list gauge'));
+eq('list', [gets.at(-1), log.at(-1)], ['/v1/images?q=gauge', 'ab12  2026-12-30 11:00  2 versions  a gauge']);
+await quiet(() => cmdImage('/image info ab12'));
+eq('info', log.at(-1).split('\n').slice(1), ['chat: https://gemini.google.com/app/ab12', '  v1  generate  4x2  1 ref  v1', '  v2  edit  4x2  from v1  composite  1 ref  v2']);
+await quiet(() => cmdImage('/image link ab12:2'));
+eq('link', log.at(-1), `chat: https://gemini.google.com/app/ab12\nfile: ${url}/images/ab12/versions/2/file\ncomposite: ${url}/images/ab12/versions/2/file?composite=1`);
+await quiet(() => cmdImage('/image info nope'));
+eq('unknown image', log.at(-1), '(no such image, see /image list)');
+
+await quiet(() => cmdImage('/image get ab12 composite refs'));
+eq('get: the composite of the newest version', gets.slice(-3), ['/v1/images/ab12/versions/2', '/v1/images/ab12/versions/2/file?composite=1', '/v1/images/ab12/versions/2/refs/1']);
+await quiet(() => cmdImage('/image get ab12:2'));
+await quiet(() => cmdImage('/image get ab12:2'));
+eq('downloads never overwrite', readdir(tmp)[0].filter(n => n.startsWith('ab12')).sort(), ['ab12-v2-2.png', 'ab12-v2-composite-ref1.png', 'ab12-v2-composite.png', 'ab12-v2.png']);
+
+await quiet(() => cmdImage('/image refine last region=0,0,.5,.5 composite=on -r a.png redder'));
+eq('refine: the stored image by id', [posted.image_id, posted.version, posted.region, posted.composite, posted.prompt, posted.image.length], ['ab12', 2, '0,0,.5,.5', true, 'redder', 1]);
+eq('its answer is saved and named', [readBytes(`${tmp}/ab12-v3.png`)?.byteLength, log.includes('(image ab12:3)'), log.includes('(composite: the model changed 3.1% of the pixels outside the region, they are restored)')], [10, true, true]);
+const sent = seen.length;
+await quiet(() => cmdImage('/image refine ab12 -m missing.png x'));
+eq('a missing mask sends nothing', seen.length, sent);
 
 const client = new OpenAIClient({ baseUrl: url, apiKey: 'k', model: 'gemini-image' });
 await quiet(() => saveLinkedImages(`![image](${url}/images/files/img-1.png)`, client));

@@ -12,7 +12,7 @@ Task -> files:
 - planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js; /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js
-- /image, picture generation: commands/image.js, image/request.js (pure), image/save.js
+- /image, picture generation: commands/image.js, image/request.js, image/library.js (stored images; both pure), image/save.js
 - running shell commands: run-command.js, shell-record.js, shell-trace.js
 - folded panels (Alt-R, Alt-A): tui/collapse.js; what a message holds: content-kind.js
 - colours and look of the TUI: palette.js, look.js, agent-colors.js

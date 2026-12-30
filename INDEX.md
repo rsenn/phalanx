@@ -24,7 +24,7 @@ Jump targets (open directly, no search needed):
 - updated install, restart offer, clickable /help /restart: lib/session/update.js, lib/tui/status-click.js
 - /screenshot, the screen as plain text: lib/tui/screenshot.js, Tui.screenText (lib/tui/tui.js), cmdScreenshot (lib/commands/capture.js)
 - /record, the terminal as asciicast: lib/tui/recorder.js, cmdRecord (lib/commands/capture.js)
-- /image, pictures through the Images API: lib/commands/image.js (cmdImage, saveLinkedImages), lib/image/request.js, lib/image/save.js
+- /image, pictures through the Images API: lib/commands/image.js (cmdImage, saveLinkedImages), lib/image/request.js, lib/image/library.js, lib/image/save.js
 - control a running session: ctl.js, lib/agent/control-socket.js
 
 Task -> files:
