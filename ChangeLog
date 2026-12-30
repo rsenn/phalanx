@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS (closed-terminal-spins, proxy-routing-gateway-stall-is-loud):
+	New.
+
 	* lib/agent/edit-check.js (repeatsChange): "every"/"each"/"all" and the
 	change verb have to stand in one sentence, so that a long goal no longer
 	has its first edit refused with "call for_each".
