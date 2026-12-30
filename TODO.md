@@ -47,14 +47,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **(in progress)** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Steps, in order, each
   tested, committed and installed:
   - [x] message ids and times; `/view msg:N`, `/copy msg:N`
-  - [ ] the specifier parser `lib/session/context-selector.js`, its word layer shared with `lib/gateway/selector.js`
+  - [x] the specifier parser `lib/session/context-selector.js`, its word layer shared with `lib/gateway/selector.js`
   - [ ] the commands: `/context`, `/clear`, `/compact` (selection only, one summary), `/export`, `/handoff`, `/say`;
     removal as tool-call pairs, shown first, `/undo` puts it back
   - [ ] the context pane: mouse and Alt-Up/Down (Shift: range), toggle key, search, time filter, writes the specifier
 - **Model selector** follow-up: tab completion does not offer `+cap -cap` words or provider lists.
 - **Tests failing on a clean HEAD** (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
-  `test-emulated-round` (the reply is not kept for /view), `test-review` (report lacks "REPLY: done").
-  Also `test-planner-remember` and `test-theme-sample` (NET_RAW_IN, NET_RAW_OUT missing).
+  `test-planner-remember` and `test-theme-sample` (NET_RAW_IN, NET_RAW_OUT missing).
 
 - Shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.

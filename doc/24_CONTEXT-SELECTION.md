@@ -1,6 +1,7 @@
 # Selecting and editing the session context (2026-12-30)
 
-Being built, order in `TODO.md`. Built: message ids and times, `/view msg:N`, `/copy msg:N`. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
+Being built, order in `TODO.md`. Built: message ids and times, `/view msg:N`, `/copy msg:N`,
+the parser. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
 to take it, and what followed from it, out of the context.
 
 ## Required
@@ -19,7 +20,7 @@ to take it, and what followed from it, out of the context.
 The model selector's shape, `[ROLES/]ITEMS [+kind -kind]`:
 
 ```
-selection = [ ROLES "/" ] ITEMS { " " FILTER }
+selection = [ ROLES "/" ] ITEMS { " " FILTER }  |  [ ROLES "/" ] FILTER { " " FILTER }
 ROLES     = ROLE { "," ROLE }        user, assistant, tool, tool:NAME-or-mask
 ITEMS     = ITEM { "," ITEM }        N | N-M | N- | last:N | all
 FILTER    = "+" KIND | "-" KIND | "since:10m" | "until:03:00" | "~TEXT"   (quoted when it has spaces)
@@ -29,9 +30,18 @@ FILTER    = "+" KIND | "-" KIND | "since:10m" | "until:03:00" | "~TEXT"   (quote
 user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/last:6
 ```
 
-- The items are a union, the filters narrow it.
+- The items are a union, the filters narrow it. With a filter and no items, all messages: `since:2h` (the last two
+  hours), `+diff`.
+- A time is `30s 10m 2h 1d` back from now, or a clock time: `20:00`, `8:00pm`, `8pm`.
+- `since:Np` is everything from the Nth-last prompt on, `until:Np` everything before it; `since:2p until:1p` is the
+  second-last turn. A prompt is what somebody sent, not a note of the harness (which also has the user role).
+- `~TEXT` finds a part of the text, any case; with `*` or `?` it is a pattern: `~"disk*full"`.
+- `/view msg:SELECTION` and `/copy msg:SELECTION` take all of the above (decided by the user, 2026-12-30).
 - "Last N" is `last:N`: a word starting with `-` or `+` is a filter.
-- `KIND` is what `lib/content-kind.js` finds. `~TEXT`, not `/text/`: the slash ends the roles.
+- `KIND` is what `lib/content-kind.js` finds: `code diff json markdown files tools reasoning`, or a language (`js ts c
+  cpp python shell`). `~TEXT`, not `/text/`: the slash ends the roles.
+- `ROLE` also takes `system`. `last:N` counts among the messages of the roles asked for.
+- `HH:MM` is the last time the clock showed it (yesterday's when later than now).
 - A destructive command never reads an empty or unparsed selection as `all`. Plain `/clear` and `/compact` keep
   today's meaning.
 - The pane writes it back with ranges condensed (`2,5-7`), and it parses to the same set.
@@ -51,10 +61,9 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 
 ## Code
 
-- A sibling of `lib/gateway/selector.js`, `lib/session/context-selector.js`. Shared: splitting body and `+`/`-`
-  filters and the comma list (inline in `parseSelector` today), moved to a small module; `tests/test-selector.js`
-  guards it.
-- `parseContextArgs` and `messageSelection` (`lib/tui/context-view.js`) call the new parser.
+- `lib/session/context-selector.js`, a sibling of `lib/gateway/selector.js`; both split words and comma lists with
+  `lib/filter-words.js`.
+- `parseContextArgs` and `messageSelection` (`lib/tui/context-view.js`) are to call the parser.
 - Completion of the filters shares a helper with the model selector's `+cap` completion (not built).
 
 ## Commands

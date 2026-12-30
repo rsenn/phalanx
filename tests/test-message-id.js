@@ -50,4 +50,7 @@ runtime.repl = { openPager: (title, text) => (opened = text) };
 await cmdView('/view msg:7');
 same(opened, '[7] user (2 chars)\nhi', '/view msg:7');
 
+await cmdView('/view msg:user/since:2h ~h?');
+same(opened, '[7] user (2 chars)\nhi', 'filters and patterns after msg:');
+
 console.log('test-message-id: ok');
