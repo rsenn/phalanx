@@ -49,6 +49,18 @@ const cs = new ControlSocket(
         cs.event({ type: 'ready' });
       }, 500);
     }
+    if(line === '/image usage') return void setTimeout(() => (tell.reply({ type: 'job_done', id: null, ok: false, error: 'usage' }), cs.event({ type: 'ready' })), 20);
+    /* /image: the sender hears of its job, which ends after the line was handled */
+    if(line.startsWith('/image ')) {
+      const ok = line !== '/image fail';
+      tell.reply({ type: 'job', id: 1, label: line });
+      cs.event({ type: 'output', text: 'making\n' });
+      cs.event({ type: 'ready' });
+      return void setTimeout(() => {
+        cs.event({ type: 'output', text: 'another turn\n' });
+        tell.reply({ type: 'job_done', id: 1, ok, ...(ok ? { path: '/p/a.png', image: 'ab12', version: 3 } : { error: 'quota' }) });
+      }, 300);
+    }
     setTimeout(() => {
       if(line === 'ask') {
         open = true;
@@ -78,6 +90,15 @@ check('list', r.code === 0 && /^t\t\d+\tx\/m\t\.\t.*\tidle\n$/.test(r.out), r.ou
 
 r = await ctl('-s', 't', 'send', 'hi');
 check('send', r.code === 0 && r.out === 'did hi\n', r.out + r.err);
+
+r = await ctl('-s', 't', 'send', '/image a car');
+check('send waits for the picture and names it', r.code === 0 && r.out === 'making\njob 1 done: /p/a.png ab12:3\n', r.out + r.err);
+
+r = await ctl('-s', 't', 'send', '/image fail');
+check('a failed job exits 1', r.code === 1 && r.out === 'making\n' && r.err === 'job 1 failed: quota\n', r.out + r.err);
+
+r = await ctl('-s', 't', 'send', '/image usage');
+check('a line that fails before its job exits 1', r.code === 1 && r.err === 'image failed: usage\n', r.out + r.err);
 
 /* queued: ctl sits out the running turn's output, question and end */
 r = await ctl('send', 'wait read');

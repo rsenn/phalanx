@@ -1,5 +1,23 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/image/jobs.js: New.  The picture requests that run now.
+	* lib/commands/image.js (cmdImage, post, paint, attached, show):
+	every request is a job whose sender is told how it ended; /image jobs
+	and /image cancel; attached pictures are references; the preview is
+	written to the terminal only.
+	* lib/image/library.js (parseLibraryArgs): jobs and cancel.
+	* lib/tui/session-ui.js (reportLine): hand the client's reply to the
+	command.
+	* lib/tui/instant-commands.js (INSTANT): /image jobs and cancel.
+	* lib/session/restart.js (restartNow): refused while a job runs.
+	* ctl.js (finish, showJob): send of /image waits for the picture,
+	prints its path and id:version and exits 1 when it failed.
+	* lib/agent/control-socket.js: list the job events.
+	* lib/commands/help-text.js, lib/commands/help-detail.js,
+	lib/tui/complete-args.js, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md,
+	INDEX.md, lib/INDEX.md, TODO.md (C14, C15): cover it.
+	* tests/test-image.js, tests/test-ctl.js: cover it.
+
 	* lib/image/library.js: New.
 	* lib/commands/image.js (cmdImage, library, fetchVersion,
 	prepareRefine, post): /image list, info, ops, link, get and refine, on

@@ -1155,7 +1155,7 @@ foreground child process writes past the harness is not recorded.
 | option | what it does |
 |---|---|
 | `-p FILE` | the prompt from a file (text after the options is added to it) |
-| `-r FILE` | a reference image for style, repeatable |
+| `-r FILE` | a reference image for style, repeatable; an attached picture (Ctrl-V, `send --attach`) counts as one |
 | `-e FILE`, `-e last` | edit that picture, or the last one made in this session |
 | `-m MASK.png` | with `-e`: edit only the region the mask's see-through pixels mark |
 | `-o FILE` | where to save; without it `PROMPTFILE.png` or `image.png` here, or beside the edited picture |
@@ -1175,7 +1175,12 @@ foreground child process writes past the harness is not recorded.
   session.
 - The bridge marks a mask region only in the chat that made the picture: the file must be one it returned,
   unchanged. It picks the size itself.
-- The preview needs `timg`.
+- The preview needs `timg`; control clients get the path only.
+- `/image jobs` lists the requests that run, `/image cancel JOB` closes one. Cancelling does not give quota back:
+  the bridge may still finish, `/image list` then shows the picture. A restart waits for the jobs:
+  `/restart force` drops them.
+- `phalanx-ctl send "/image ..."` returns when the picture is there, prints `job 1 done: PATH ID:N` and exits 1
+  when it failed. Give it `-t` enough time; paths in the line are those of the session, so give absolute ones.
 - When the session's model is `gemini-image` itself, the picture a reply links to is saved as `image.png` (numbered).
 
 #### Stored images

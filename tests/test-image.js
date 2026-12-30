@@ -10,6 +10,9 @@ import { cmdImage, saveLinkedImages } from '../lib/commands/image.js';
 import { editRequest, formatOps, parseLibraryArgs, queryPath, validRegion } from '../lib/image/library.js';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
 import { runtime } from '../lib/session/runtime.js';
+import { AttachStore } from '../lib/attach/attachments.js';
+import { restartNow } from '../lib/session/restart.js';
+import { setTimeout } from 'quickjs:os';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -59,6 +62,7 @@ eq('nothing is overwritten', names, ['a.png', 'a-2.png', 'a-3.png']);
 const seen = [];
 const gets = [];
 let posted = null;
+let pictures = null;
 const server = serve({
   hostname: '127.0.0.1',
   port: 0,
@@ -84,7 +88,10 @@ const server = serve({
       seen.push({ path, prompt: form.get('prompt'), sizes });
     } else {
       const body = await req.json();
+      /* an answer that does not come before the test cancels */
+      if(body.prompt === 'slow') await new Promise(resolve => setTimeout(resolve, 1500));
       seen.push({ path, prompt: body.prompt });
+      pictures = body.image;
       if(body.image_id) {
         posted = body;
         return reply({ data: [{ b64_json: base64(PNG), id: body.image_id, version: 3, composite: body.composite ? { changed_outside: 0.031 } : undefined }] });
@@ -149,6 +156,55 @@ eq('its answer is saved and named', [readBytes(`${tmp}/ab12-v3.png`)?.byteLength
 const sent = seen.length;
 await quiet(() => cmdImage('/image refine ab12 -m missing.png x'));
 eq('a missing mask sends nothing', seen.length, sent);
+
+/* jobs: the sender of a line is told how it ended */
+const events = [];
+const fromClient = line => {
+  runtime.lineReply = e => events.push(e);
+  const done = cmdImage(line);
+  runtime.lineReply = null;
+  return done;
+};
+await quiet(() => fromClient('/image -o job.png a car'));
+eq('job events', events.map(e => [e.type, e.id, e.ok, e.path]), [['job', events[0]?.id, undefined, undefined], ['job_done', events[0]?.id, true, `${tmp}/job.png`]]);
+
+events.length = 0;
+await quiet(() => fromClient('/image refuse'));
+eq('a failed job says why', [events.at(-1).ok, events.at(-1).error], [false, 'quota']);
+
+events.length = 0;
+await quiet(() => fromClient('/image -r missing.png x'));
+eq('a failure before the job', events.map(e => [e.type, e.id, e.ok]), [['job_done', null, false]]);
+
+events.length = 0;
+await quiet(() => fromClient('/image get ab12:2'));
+eq('get reports its file', [events[0]?.ok, events[0]?.image, events[0]?.version, /ab12-v2/.test(events[0]?.path)], [true, 'ab12', 2, true]);
+
+events.length = 0;
+let slow;
+await quiet(async () => {
+  slow = fromClient('/image slow');
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const id = events[0].id;
+  await cmdImage('/image jobs');
+  eq('a running job is listed', new RegExp(`^${id}  \\d+s  slow$`).test(log.at(-1)), true);
+  eq('a restart is refused meanwhile', /restart refused: 1 image job/.test(await restartNow()), true);
+  await cmdImage(`/image cancel ${id}`);
+  await slow;
+  await cmdImage('/image jobs');
+});
+eq('cancelled', [events.at(-1).ok, events.at(-1).error, log.at(-1)], [false, 'cancelled', '(no image jobs run)']);
+eq('a longer line is a prompt', [parseLibraryArgs('jobs of the future'), parseLibraryArgs('cancel the noise')], [null, null]);
+
+/* attached pictures are references, their labels no part of the prompt */
+runtime.attachStore = new AttachStore();
+const label = runtime.attachStore.add({ kind: 'image', mime: 'image/png', data: base64(PNG) });
+await quiet(() => cmdImage(`/image in this style ${label}`));
+eq('an attached picture is sent as a reference', [seen.at(-1), pictures], [{ path: '/v1/images/generations', prompt: 'in this style' }, [`data:image/png;base64,${base64(PNG)}`]]);
+
+const kept = runtime.attachStore.add({ kind: 'image', mime: 'image/png', data: base64(PNG) });
+await quiet(() => cmdImage(`/image list ${kept}`));
+eq('list takes none and leaves it', [log.at(-1), runtime.attachStore.size], ['(list takes no attached picture)', 1]);
 
 const client = new OpenAIClient({ baseUrl: url, apiKey: 'k', model: 'gemini-image' });
 await quiet(() => saveLinkedImages(`![image](${url}/images/files/img-1.png)`, client));

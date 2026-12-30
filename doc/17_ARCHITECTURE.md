@@ -290,6 +290,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/instant-commands.js` | `INSTANT`, `isInstant`: the commands that run beside a running request. |
 | `lib/tui/recorder.js` | `startRecording`, `stopRecording`, `recordingBadge`: taps `ttyWrite`, one cast line per write. §15. |
 | `lib/commands/capture.js` | `cmdScreenshot`, `cmdRecord`. |
+| `lib/commands/image.js`, `lib/image/request.js`, `lib/image/library.js`, `lib/image/save.js`, `lib/image/jobs.js` | `/image`: Images API requests (pure), sending once, saving without overwriting, preview; chat-bridge's stored images (`library.js`, pure: subcommands, listings); the pictures a reply links; the running requests as jobs (§17). |
 | `lib/tui/screenshot.js` | `screenText`: the screen rows as plain text (`/screenshot`, `Tui.screenText`). |
 | `lib/tui/pager.js` | `Pager`: full-screen scrolling view, optionally a selectable list with column filters. |
 | `lib/palette.js` | Every colour of the TUI as a `#rrggbb` string (`STOPS`, `ACCENT`, `REPLY`, `TOOL_COLORS`, the raw-content colours, ...); `look.js` and `rawcolor.js` take their colours from here. |
@@ -1634,6 +1635,22 @@ Names (decided 2026-12-08): `phalanx` is the harness, `phalanx-ctl` the CLI
 that remote-controls a session (`ctl.js`), `phalanxd` the web server
 (`web/server.js`): the background process name and the runit service name.
 Env vars are `PHALANX_*`; state is in `~/.cache/phalanx`, `~/.config/phalanx`.
+
+### Image jobs (decided 2026-12-30)
+
+A `/image` run is followed by the client that sent it, without holding up the session:
+
+- `make`, `edit` and `refine` are **jobs** (`lib/image/jobs.js`), numbered per session. The sender alone gets
+  `{type:'job', id, label}` and, when it ends, `{type:'job_done', id, ok, path?, image?, version?, error?}`. A
+  `/image` line that fails before a job exists, and a `get`, send `job_done` with `id: null`.
+- `phalanx-ctl send` waits for its jobs after `ready`, prints no more of the session's output (it may be another
+  turn's), prints one line per job and exits 1 when one failed.
+- `/image jobs` lists them, `/image cancel ID` closes the connection of one. Both run beside a turn. Cancel does
+  not give quota back: the bridge may still finish, `/image list` then shows the picture.
+- A restart is refused while a job runs (the answer would be lost); `/restart force` drops the jobs.
+- Attachments on a `/image` line (Ctrl-V, `send --attach`) are its reference pictures, as with `-r`; their labels
+  are not part of the prompt.
+- The terminal preview is written to the terminal only, not to control clients.
 
 ## 18. Persistence: every file the program writes
 

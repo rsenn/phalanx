@@ -3245,3 +3245,9 @@ Relayed by the chat-bridge session:
 > From the user, via the chat-bridge session: please add facilities and commands to phalanx to (1) list previously generated images, (2) download them, (3) get their edit links, and (4) refine them, including surgical edits of regions inside an image.
 
 > Rules from the user: don't spend Gemini image quota while developing or testing (test against mocks; ask the user before any live generation or edit), never generate single-item images (use packed sprite sheets), and never overwrite saved images.
+
+## 2026-12-30 08:40 - roman
+
+> could phalanx for image generation steered by claude code through phalanx-ctl already? identify the gaps for that
+
+> do 1,2,4,3,7,5

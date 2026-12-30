@@ -8,7 +8,10 @@
  *   phalanx-ctl [-s SESSION] send LINE    type LINE into the session and
  *                                             print its output until it is idle;
  *                                             a busy session queues LINE: wait
- *                                             until it is read (dropped: exit 1)
+ *                                             until it is read (dropped: exit 1).
+ *                                             /image: also waits for the picture and prints
+ *                                             "job 1 done: PATH ID:N", or "job 1 failed: WHY"
+ *                                             on stderr and exits 1
  *   phalanx-ctl [-s SESSION] watch        print the session's output
  *   phalanx-ctl [-s SESSION] monitor      print what the model does as it happens: reasoning, answer,
  *                                             tool calls and results, each marked (until Ctrl-C, or the
@@ -43,7 +46,7 @@
  * Exit status: 0 idle again, 3 the session waits for the user at the
  * terminal (y/N or ask_user; `asks` lists it, `reply` answers it), 124 timeout
  * (nothing to wait for, or a send that did not finish),
- * 1 error.
+ * 1 error, or an image job that failed.
  */
 import { realpathSync, writeSync } from "node:fs";
 import process from "node:process";
@@ -206,7 +209,23 @@ let sock; // the outbox of the connection, set once it is open
 let sent = false,
   accepted = false,
   queued = false, // the line waits in the session's queue: what happens now belongs to another turn
-  asked = false;
+  asked = false,
+  lineDone = false, // the line was handled, its image jobs still run
+  failed = false;
+const jobs = new Set();
+
+/* the end of a send: exit once the line is handled and no job is open */
+function finish() {
+  lineDone = true;
+  if(!jobs.size) process.exit(failed ? 1 : 0);
+}
+
+/* one line per image result, the only thing a script has to read */
+function showJob(ev) {
+  const what = ev.id === null ? "image" : `job ${ev.id}`;
+  if(!ev.ok) return err(`${what} failed: ${ev.error}\n`);
+  out(`${what} done: ${ev.path}${ev.image ? ` ${ev.image}:${ev.version}` : ""}\n`);
+}
 
 /* monitor: a marker line whenever the kind of activity changes, the text follows as it streams */
 let lastPhase = "";
@@ -280,18 +299,28 @@ const handle = ev => {
     case "dropped":
       fail("the line was dropped from the queue unread");
       break;
+    case "job":
+      jobs.add(ev.id);
+      break;
+    case "job_done":
+      jobs.delete(ev.id);
+      failed ||= !ev.ok;
+      if(!json) showJob(ev);
+      if(lineDone) finish();
+      break;
     case "output":
-      if(!json && cmd !== "monitor" && !queued) out(ev.text);
+      /* after the line was handled the output belongs to other turns */
+      if(!json && cmd !== "monitor" && !queued && !lineDone) out(ev.text);
       break;
     case "activity":
       if(!json && cmd === "monitor") showActivity(ev);
       break;
     case "ran":
       /* run beside a turn: its reply is here, the turn is not waited for */
-      if((cmd === "send" || cmd === "steer") && accepted && !queued) process.exit(0);
+      if((cmd === "send" || cmd === "steer") && accepted && !queued) finish();
       break;
     case "waiting":
-      if((cmd === "send" || cmd === "steer") && accepted && !queued) {
+      if((cmd === "send" || cmd === "steer") && accepted && !queued && !lineDone) {
         err(`\nphalanx-ctl: session waits for the user at the terminal (${ev.kind}): ${ev.text}\n`);
         /* a moment, so the ask_open that follows is printed with its ID */
         setTimeout(() => process.exit(3), 300);
@@ -302,9 +331,7 @@ const handle = ev => {
       if(cmd === "restart" && accepted && !queued) {
         fail("the session did not restart (output above)");
       }
-      if((cmd === "send" || cmd === "steer") && accepted && !queued) {
-        process.exit(0);
-      }
+      if((cmd === "send" || cmd === "steer") && accepted && !queued) finish();
       break;
   }
 };
@@ -349,5 +376,6 @@ if(sends || cmd === "reply" || cmd === "ping" || (cmd === "monitor" && timeout <
   setTimeout(() => {
     if(cmd === "monitor") process.exit(0);
     if(queued) fail(`timeout after ${timeout}s: still queued in ${oldSession.name}, which will run it later; /queue there drops it`, 124);
+    if(lineDone && jobs.size) fail(`timeout after ${timeout}s: image job ${[...jobs].join(", ")} still runs in ${oldSession.name}; /image jobs lists it, /image list finds its picture`, 124);
     fail(`timeout after ${timeout}s: ${oldSession.name} (${oldSession.pid}) did not finish; it may keep working or be wedged. phalanx-ctl list shows its state, phalanx-ctl -s ${oldSession.name} kill ends it`, 124);
   }, timeout * 1000);

@@ -383,6 +383,10 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this
   edit"`, read each row's `models`, not `requested`; update the report. No limit/rating/breaker changes.
   Check whether other boot modules destructure `runtime` at load time (the `prefillHook` class of bug).
+- [ ] **C14** (U/H, S) `/image` waits behind a running turn: run it beside one like the other instant commands
+  (`lib/tui/instant-commands.js`; the job events are there). Not asked for yet.
+- [ ] **C15** (U/H, S) no quota guard on `/image` through `phalanx-ctl`: a limit per session, or an approval. Not
+  asked for yet.
 - [ ] **C13** (U/H, S) `/image` against the real Gemini web (quota: about 3 pictures a day, ask before sending):
   one generation with a reference, `-e last`, `-e last -m MASK.png`, and a `--model gemini-image` chat turn.
   And `/image refine ID region=... composite=on` (`edits` by `image_id` has no live run); list, info,
