@@ -1,8 +1,4 @@
 
-- extract-js-crashes-on-constructor (tools/extract-js.js:applyDestMap): destMap is a plain object, so a method named constructor finds Object.prototype.constructor and path.resolve throws; lib/tui/tui.js and lib/tui/chat-repl.js cannot be graded, with or without --no-dest-map.
-
-    note: bun tools/extract-js.js lib/tui/tui.js --no-ollama
-
 - loadavailability-stalls-the-loop (lib/clients/openai-client.js:fetchJSON): what is left of the stall of one availability load: JSON.parse of the biggest dashboard tables (about 140 ms for /api/fallback/penalty-inspector in the fake of the live size: 699 models, 1500 rows, 83 keys) and the decoding and chunk handling of 7 responses (about 12 MB in the fake) still run in one block each; the compute part (220-270 ms) gives the loop a turn every 20 ms (lib/gateway/availability.js, slicer in lib/lag.js); the real response sizes are not known, lag.jsonl (lib/lag.js) says which section ran how long.
 
     note: stalls of 1.4 to 1.8 s in phase idle with no timed section (real lag.jsonl, 2026-11-26, four of them in the last hour) are not explained; writeQuota rows of up to 1.2 s are mostly the disk (25 ms of work measured), only the re-read of quota.json is gone; restart a session, read /events lag or ~/.cache/phalanx/lag.jsonl, record perf (perf record -g -p PID) while one happens
@@ -86,9 +82,6 @@
 - agent-name-prefix-refused (lib/planner/agent-options.js:48): name= refuses every id that only starts with a subcommand word, such as listener or onboard, because the pattern has no end anchor.
 
     /agent bridge:qwen name=listener
-- agent-unknown-model-opens-planner (lib/planner/command.js:54): /agent and /monitor open a planner for any word as a model name, so a mistyped word becomes an agent that fails only when it is first used.
-
-    /monitor nosuchmodelxyz
 - task-brief-hides-who-runs-the-gate (lib/agent/bounded-prompt.js:86): the worker brief names a gate command and asks for its result without saying the harness runs it, so a worker without run_command asks the planner for the tool.
 
     seen in a /planner run: a task with TOOLS lacking run_command and a DONE WHEN command.
@@ -105,11 +98,11 @@
 
     PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>
 
+- progress-rule-counts-escapes (lib/tui/tui.js:drawRule): the progress bar is measured by its string length with escape sequences in it, so the rule after it is filled short. found by reading the code.
+
 - status-asked-after-model-switch (lib/tui/session-ui.js statusLinesNow): after /model switches, the status row shows the previous model's reply as the answer to the new one, as in Qwen3.8-Flash-Next (asked gemini-3.6-flash), until the new model replies. seen in a session.
 
     /model gemini-3.6-flash, then look at the status row before the reply
-
-- progress-rule-counts-escapes (lib/tui/tui.js:drawRule): the progress bar is measured by its string length with escape sequences in it, so the rule after it is filled short. found by reading the code.
 
 - task-file-cap-counts-session (lib/agent/tool-loop.js:258, lib/agent/loop-control.js taskFileBudget): the 200k token cap of a task-file turn is compared with the tokens of the whole session, so after a long session a prompt naming a task-*.txt file is refused before any request. seen as task-file token cap reached: 689k of 200k.
 
