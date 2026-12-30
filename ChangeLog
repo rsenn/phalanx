@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/spinner-anim.js (snakeRun): the snake spinner plays the game
+	on five cells instead of circling three, and is the default.
+	* tests/test-sextant.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: cover
+	it.
+
 	* TODO.md: drop N2, N3, N4 (done) and N7 (not done, stays in BUGS).
 
 	* lib/image/request.js (imageRequest), lib/commands/image.js (endpoint,

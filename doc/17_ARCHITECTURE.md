@@ -2854,8 +2854,10 @@ The spinner is drawn from a matrix of sextant pixels (a character cell is 2 x 3)
   optional foreground colour per cell. It knows nothing about spinners.
 - `lib/tui/spinner-anim.js` holds the patterns (frame number to matrix) and the colour sweeps (cell, frame to rgb).
   A new pattern or sweep is one entry there.
-- Settings `spinner` and `spinnerColor` (`/config set`) pick them, used at once; the default is `orbit` in `rainbow`.
+- Settings `spinner` and `spinnerColor` (`/config set`) pick them, used at once; the default is `snake` in `rainbow`.
   `orbit` is the old one-cell running light.
+- `snake` is the game on 5 cells: it heads for the food with a random turn now and then, grows by eating, and is
+  cut short when it gets long or trapped. It is a fixed run of frames, so frame `n` is the same every time.
 - The TUI rule is dim: a coloured spinner switches dim off for itself and back on, and the rule is measured by its
   visible width. Inverse rows (raw view, scrolled back) and the plain (no TUI) spinner are uncoloured: a
   foreground colour would become the background there, and plain output is read by delegates.

@@ -181,8 +181,8 @@ driven in your own browser (`--provider bridge`).
   gap between chunks once a streamed reply is under way - a connection
   that goes silent past that window is force-closed and the turn fails
   with a clear error instead of leaving the spinner running forever.
-- **Spinner looks.** `/config set spinner NAME` picks the pattern: `orbit`
-  (default, one pixel around one cell), `comet`, `snake`, `twin`, `wave`,
+- **Spinner looks.** `/config set spinner NAME` picks the pattern: `snake`
+  (default, the game on five cells), `orbit`, `comet`, `twin`, `wave`,
   `scanner`, `bars`, `rain`, `sparkle`, `ball`, `helix`, `stripes`.
   `/config set spinnerColor NAME` picks its colour sweep: `rainbow`
   (default), `aurora`, `fire`, `ocean`, `matrix`, `pulse`, `none`. Both are

@@ -3293,3 +3293,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 09:30 - roman
 
 > yes i move it to ~/.claude/CLAUDE.md
+
+## 2026-12-30 09:47 - roman
+
+> the new sextant spinner should have a bit more variation... also 2 and more sextant chars could be shown at the same time and it should look like a snake in the game snake ... :-)

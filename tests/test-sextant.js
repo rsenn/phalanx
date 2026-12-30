@@ -1,7 +1,7 @@
 /* test-sextant.js: the sextant generator (bit matrix to characters) and the spinner's patterns and colour sweeps */
 import { stripAnsi, stringWidth } from 'terminal';
 import { sextant, SextantMatrix } from '../lib/tui/sextant.js';
-import { PATTERN_NAMES, COLOR_NAMES, spinnerFrame, spinnerWidth } from '../lib/tui/spinner-anim.js';
+import { PATTERN_NAMES, COLOR_NAMES, spinnerFrame, spinnerWidth, snakeRun } from '../lib/tui/spinner-anim.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-sextant: ${what}`);
@@ -30,6 +30,16 @@ for(const pattern of PATTERN_NAMES)
     check(`${pattern}/${color}: constant width`, frames.every(f => stringWidth(stripAnsi(f)) === spinnerWidth(pattern)));
     check(`${pattern}/${color}: moves`, new Set(frames).size > 1);
   }
+
+const run = snakeRun();
+const apart = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+check('snake: one step at a time', run.every((f, i) => !i || apart(f.body[0], run[i - 1].body[0]) <= 1));
+check('snake: in one piece', run.every(f => f.body.every((p, i) => !i || apart(p, f.body[i - 1]) === 1)));
+check('snake: never on itself', run.every(f => new Set(f.body.map(String)).size === f.body.length));
+check('snake: inside', run.every(f => [...f.body, f.food].every(([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 3)));
+check('snake: grows and shrinks', new Set(run.map(f => f.body.length)).size >= 6);
+check('snake: several cells', run.filter(f => new Set(f.body.map(([x]) => x >> 1)).size >= 2).length > 0.95 * run.length);
+check('snake: varies', new Set(run.map(f => String(f.body))).size > 400);
 
 check('rainbow changes colour', spinnerFrame(0, { pattern: 'orbit' }).split('m')[0] !== spinnerFrame(6, { pattern: 'orbit' }).split('m')[0]);
 check('none is uncoloured', !spinnerFrame(0, { color: 'none' }).includes('\x1b'));
