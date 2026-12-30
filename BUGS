@@ -81,10 +81,6 @@
 
     qjsm tests/test-emulated-round.js
 
-- doc-refs-missing-files (TODO.md, doc/17_ARCHITECTURE.md): tests/test-doc-refs.js fails on references to doc/session-analysis.md and doc/PLANNER.md, which are not in this repository.
-
-        qjsm tests/test-doc-refs.js
-
 - diff-outside-git (lib/commands/session.js, cmdDiff): in a root that is no git repository /diff prints a hundred lines of git's usage text instead of saying so.
 
         phalanx --root /some/plain/dir, then /diff

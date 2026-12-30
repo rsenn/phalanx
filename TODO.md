@@ -15,7 +15,7 @@ Second batch: N24-N29, H9.2, H12.3, H12.4, Y28.3, J13.5, J13.10, J13.11, J13.12.
 Every item with a tick box has an ID, `<LETTER><number>[.<sub-task>]` (rule: `CLAUDE.md`, "Task IDs in
 TODO.md"); the letter says what kind of work it is. `doc/18_PLAN.md` has the long form of A-N (its sections have
 the same letters); R-Y come from later work and are described here. P1-P9 are the priority sections of this file,
-not task IDs. The ids of `doc/session-analysis.md` are another series and are named as "session-analysis ...".
+not task IDs. The ids of session analysis are another series and are named as "session-analysis ...".
 
 Open = IDs with an open box (sub-tasks not counted). Size is the S/M/L of the items (S under an hour, M a
 session, L several); Owner as at the top of this file. "Alone?" says whether it needs only the checkout (yes), a
@@ -74,7 +74,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   `protocol.js`; chat-bridge is in the qjs-lws checkout.
   Further requirements (user): chat-bridge keeps each open chat's history, answers queries about it, and replays on
   reconnect what phalanx missed; missed tool calls are asked about or executed. chat-bridge already has
-  `GET /v1/conversations/{id}/watch?after=c_N` over a per-chat journal on disk (its `doc/PLANNER.md` section 1),
+  `GET /v1/conversations/{id}/watch?after=c_N` over a per-chat journal on disk (chat-bridge's PLANNER.md section 1),
   which phalanx does not call. Proposed there, not decided: `blocks` and `complete` on each turn; phalanx stores
   `{conv, cursor}`, runs the tool calls of new turns, then advances. Open: was the paco-paco reply cut short or
   did the parser reject it (the named transcript is not on disk).
@@ -285,7 +285,7 @@ Not in the batch: A3, P4 open decisions, B3-B5, G2, Y3, Y4, UX rework, Y6 repo (
 B6, most C items (provider quota or real 429s); T items, W-checks (eyes, phone, browser); F8, X10, B1 (elapsed
 time); K, I5, H7, W2, W3 (other repositories).
 
-## Session analysis (2026-12-24; `doc/session-analysis.md`)
+## Session analysis (2026-12-24)
 
 Findings, metrics and the full tables are in the document; the ids below are its ids.
 

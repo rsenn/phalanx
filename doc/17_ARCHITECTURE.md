@@ -1093,7 +1093,7 @@ other five tables (usage, limits, penalties, keys) carry the cooldowns the load 
 every time. A timed load is therefore 5 requests; the cost that is left is N1's. Not done: a refresh during a
 request.
 
-### Checked or not, tasks, `/ledger` (decided 2026-12-25, `doc/session-analysis.md` M1-M5, L1, C1-C3, D1-D3)
+### Checked or not, tasks, `/ledger` (decided 2026-12-25, session analysis M1-M5, L1, C1-C3, D1-D3)
 
 **One classifier, one state** (`lib/agent/check-state.js`): the tool loop feeds it every tool call and result; the
 nudge, the turn row, the status line, the end-of-task card and `/task` all read it, none of them guesses again.

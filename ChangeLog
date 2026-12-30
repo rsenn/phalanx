@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md, doc/17_ARCHITECTURE.md: Reword references to
+	non-existent local files doc/session-analysis.md and doc/PLANNER.md
+	so tests/test-doc-refs.js passes.
+
 	* lib/commands/image.js (endpoint, connect), tests/test-image.js:
 	/image on a gateway session sends the key of the session, so
 	freellm models no longer fail with "Invalid API key".
