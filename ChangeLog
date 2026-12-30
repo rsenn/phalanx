@@ -1,5 +1,22 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js: /brief, /export, /handoff and /triage take to=ID,
+	which sends what they make to that agent.
+	* lib/commands/send-to.js (SENDS, sendResult): New.  to=ID on /brief,
+	/export, /handoff, /report and /triage; an unknown id runs nothing.
+	* lib/commands/form-line.js (takeTo): New.  to= is not a word of a
+	command; quoted text and what follows msg: stay text.
+	* lib/planner/command.js (knownAgent, sayTo): New.
+	* lib/commands/index.js (runSlashCommand), session.js (cmdExport,
+	cmdHandoff), report.js (cmdReport), project.js (cmdBrief), gateway.js
+	(cmdTriage), lib/failover/handoff.js (handoffNow): return the text they
+	make; with send, open no dialog.
+	* lib/commands/run-line.js (isTurn): a command with to= is a turn.
+	* lib/commands/help-text.js, doc/22_MANUAL.md: to=ID.
+	* tests/test-send-to.js: New.
+	* tests/test-export.js: the transcript is returned without a dialog.
+	* lib/INDEX.md, doc/17_ARCHITECTURE.md, TODO.md: Y31.
+
 	* lib/tui/instant-commands.js (INSTANT): every command that needs
 	nothing from the main model runs at once, /delegate models and the
 	settings included.

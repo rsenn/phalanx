@@ -41,7 +41,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
 | W | the web console: activity stream, spinner, installable console, net panes | 1 | S | H, Q | a browser and a phone; W2/W3 touch qjs-modules (Q) | no |
 | X | triage of overnight and task-file runs (failure rates, spirals, stalls) | 1 | S-M | H | the next overnight run | no |
-| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 22 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
+| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 21 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
@@ -54,10 +54,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   main model: deepseek, glm, qwen, nemotron, gpt), and note which routes work. Running now:
   `handoff/RUN2.md` in session `phalanx`, agnes planning, `deepseek-v4-flash` sub-agents. Other models
   go into their own sessions and git worktrees, so nothing collides. N5 is not in that run.
-- [✓] **Y30** every command works for a `phalanx-ctl` sender: `/export FILE`, then each command
-  run over the control socket; what needs the terminal answers as an `ask` or says why not.
-- [ ] **Y31** (in progress) `to=<agent-name>` on the generating commands (`/brief`, `/report`, `/handoff` and
-  others where it makes sense): when the command is done, its output goes to that agent.
 
 - [ ] **H16** views of the main pane (Alt-V, `lib/tui/views.js`), still in the conversation: the boxed panels of
   planner and monitor agents (`lib/planner/run.js`), the retry and failover notes of `lib/agent/chat-round.js`

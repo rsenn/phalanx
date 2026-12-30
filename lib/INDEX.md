@@ -1,6 +1,6 @@
 # lib/ index (read this first; paths relative to lib/)
 Task -> files:
-- slash commands: commands/index.js, commands/*.js
+- slash commands: commands/index.js, commands/*.js; to=ID (a command's output to an agent): commands/send-to.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js

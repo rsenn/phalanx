@@ -24,6 +24,8 @@ printed.length = 0;
 await cmdExport('/export - msg:1');
 const picked = printed.join('\n');
 const askedForPrint = asked;
+const sent = await cmdExport('/export', true);
+const askedForSend = asked - askedForPrint;
 await cmdExport('/export');
 const target = `/tmp/test-export-${Date.now()}.md`;
 await cmdExport(`/export ${target}`);
@@ -38,6 +40,7 @@ const check = (ok, what) => {
   if(!ok) throw new Error(`test-export: ${what}`);
 };
 check(askedForPrint === 0, '/export - asked');
+check(askedForSend === 0 && sent.includes('first question'), '/export to=ID asked or returned nothing');
 check(whole.includes('first question') && whole.includes('the answer'), `whole transcript: ${whole}`);
 check(picked.includes('the answer') && !picked.includes('first question'), `msg:1: ${picked}`);
 check(asked === 1 && files() === before, 'a dismissed dialog wrote a file');
