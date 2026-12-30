@@ -81,6 +81,8 @@ In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belo
   waits for the live check.
   - [ ] **Y23.3** live check, ask before sending: one edit and one masked edit. Open: which mask pixels aihorde
     repaints (`-m` means the see-through ones)
+    Tried 2026-12-30 with `freellm/Dreamshaper` (aihorde): the gateway took both requests, neither gave a picture
+    (one `Image generation timed out`, one no answer within 900s). The mask question is still open.
 - [x] **Y24** (H, M) web: see results and send references (2026-12-30, `doc/28_IMAGES.md`).
 - [x] **Y25** (H, M) web: Edit, Reference, Retry on a result, and the mask painter.
 - [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Not tried

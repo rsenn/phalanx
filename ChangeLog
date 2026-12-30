@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (Y23.3): Note that the live edit and masked edit timed out on
+	aihorde.
+
 	* web/icon-app.svg, web/icon-app-192.png, web/icon-app-512.png: The app
 	icon is violet, and the minigun is solid steel instead of see-through.
 	* web/sw.js (CACHE), web/INDEX.md: Bumped.
