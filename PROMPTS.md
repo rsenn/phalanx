@@ -3321,3 +3321,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 10:39 - roman
 
 > [Image #12] when the main model did a spawn_agent call, then that agent also has to appear in the status side-pane
+
+## 2026-12-30 10:40 - roman
+
+> [Image #12] triage the session and improve phalanx harness so errors like these (the path should have been scratchpad or project root, but not only this error, also all the others you find during triage)  don't happen again

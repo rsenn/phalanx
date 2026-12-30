@@ -1,6 +1,6 @@
 /* test-gateway-errors.js: tests for isUpstreamFailure and isExhaustedError in lib/failover/gateway-errors.js */
 import { exit } from 'std';
-import { isUpstreamFailure, isExhaustedError } from '../lib/failover/gateway-errors.js';
+import { gatewayFault, isUpstreamFailure, isExhaustedError } from '../lib/failover/gateway-errors.js';
 
 const check = (what, ok) => {
   if(!ok) {
@@ -27,6 +27,8 @@ check('isExhaustedError: "invalid api key" does not match', isExhaustedError('in
 check('isExhaustedError: "stream interrupted" does not match', isExhaustedError('stream interrupted') === false);
 check('isExhaustedError: empty string does not match', isExhaustedError('') === false);
 check('isExhaustedError: null does not match', isExhaustedError(null) === false);
+
+if(gatewayFault({ error: 'no first token in 90s', ttfbMs: 15031 }) !== 'hold') throw new Error('test-gateway-errors: a watchdog abort on a held stream is the gateway fault');
 
 console.log('test-gateway-errors: ok');
 exit(0);

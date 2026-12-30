@@ -1,5 +1,22 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-requests.js (writablePath, pathError, writeFile,
+	executeTool), lib/session/scratchpad.js (bareTmpWrite): the write tools
+	take paths in the session scratchpad, run_command refuses to write other
+	/tmp files, and each refusal names the path to use.
+
+	* lib/agent/system-prompt.js (BUILTIN_SYSTEM_PROMPT): the prompt allows
+	the scratchpad, no longer shows the root as "..", drops a developer note,
+	and asks to stop after each step only when nothing says to carry on.
+
+	* lib/clients/openai-client.js (abort, #finishMeta),
+	lib/agent/chat-round.js, lib/failover/gateway-errors.js (gatewayFault):
+	a request the first-token watchdog aborts is logged as that, not as
+	interrupted.
+
+	* tests/test-scratchpad.js, tests/test-openai-stream.js,
+	tests/test-gateway-errors.js: cover the above.
+
 	* lib/tui/theme-sample.js (sampleLines): add NET_RAW_IN and NET_RAW_OUT
 	so the sample shows every palette entry.
 

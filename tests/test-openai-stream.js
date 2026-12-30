@@ -26,6 +26,7 @@ const check = (what, ok) => {
 const f = open(tmp, 'w');
 f.puts(`import http.server
 import json
+import time
 
 class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
@@ -37,6 +38,12 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('content-type', 'text/event-stream')
         self.end_headers()
+
+        # silent: headers, then no token
+        if model == 'silent':
+            self.wfile.flush()
+            time.sleep(2)
+            return
 
         # error-frame: returns an error frame then [DONE]
         if model == 'error-frame':
@@ -141,6 +148,16 @@ try {
     let out = '';
     const r = await Promise.race([c.chatStream([{ role: 'user', content: 'hi' }], {}, t => out += t), new Promise((_, rej) => os.setTimeout(() => rej(new Error('timeout')), 8000))]);
     check('the streamed text arrives with split UTF-8', out === 'hellosplit€' && r.content === 'hellosplit€');
+  }
+
+  /* the harness's own abort is logged under its reason, not as the user's interrupt */
+  {
+    const c = new OpenAIClient({ model: 'silent' });
+    let row;
+    c.onMeta = m => (row = m);
+    os.setTimeout(() => c.abort('no first token in 1s'), 500);
+    const e = await c.chatStream([{ role: 'user', content: 'hi' }], {}, () => {}).then(() => null, e => e);
+    check(`a watchdog abort keeps its reason: ${row?.error}`, e?.message === 'interrupted' && row.error === 'no first token in 1s');
   }
 } catch(e) {
   check(`chatStream threw: ${e.message}`, false);

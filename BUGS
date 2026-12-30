@@ -115,3 +115,13 @@
 
     after more than 200k tokens in a session: finish the task in task-N4.txt
 
+- tests-red-on-head (tests/test-emulated-round.js, tests/test-shells-pane.js,
+  tests/test-web-commands.js:14): fail on a clean checkout of 779e8a7; cause not
+  looked into.
+
+    qjsm tests/test-emulated-round.js
+
+- form-line-test-fails (tests/test-form-line.js): fails with the uncommitted
+  cache and planner edits of 2026-12-30, passes on a clean 779e8a7.
+
+    qjsm tests/test-form-line.js

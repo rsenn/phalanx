@@ -6,9 +6,12 @@ import {
   scratchDir,
   ensureScratchDir,
   isInScratch,
+  bareTmpWrite,
 } from '../lib/session/scratchpad.js';
+import { executeTool, journalPaths } from '../lib/agent/tool-requests.js';
+import { runtime } from '../lib/session/runtime.js';
 import { mkdir, remove, realpath, stat } from 'quickjs:os';
-import { exit } from 'std';
+import { exit, loadFile } from 'std';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-scratchpad: ${what}`);
@@ -94,6 +97,28 @@ check('different sessionIds encoded differently', dir3.includes('id1') && dir4.i
 /* encoded root collapses dashes */
 check('encodeProjectRoot collapses multiple slashes', encodeProjectRoot('/a//b///c') === '-a-b-c');
 check('encodeProjectRoot trailing slash stripped', encodeProjectRoot('/home/user/') === '-home-user');
+
+/* what a model may write: the session's scratchpad, never bare /tmp */
+const dir = scratchDir({ root: '/home/user/project', sessionId: 'write-test' });
+await ensureScratchDir({ root: '/home/user/project', sessionId: 'write-test' });
+runtime.scratchPadDir = dir;
+
+check('redirect to bare /tmp is found', bareTmpWrite("cat << 'EOF' > /tmp/phalanx-N19.entry\ntext\nEOF", dir) === '/tmp/phalanx-N19.entry');
+check('tee and append are found', bareTmpWrite('ls | tee -a /tmp/a', dir) === '/tmp/a' && bareTmpWrite('echo 1 >>"/tmp/b"', dir) === '/tmp/b');
+check('dir, reading /tmp and heredoc text pass', [`echo 1 > ${dir}/x`, 'cat /tmp/a 2>/dev/null', "cat << E > doc.md\nrun x > /tmp/a\nE"].every(c => bareTmpWrite(c, dir) === null));
+
+const call = (name, args) => executeTool(name, args, '.', null);
+const file = `${dir}/entry-${Date.now()}`;
+const wrote = await call('write_file', { path: file, content: 'x\n' });
+check(`write_file into the scratchpad: ${wrote}`, wrote.startsWith('wrote ') && loadFile(file) === 'x\n');
+check('a scratch write is not journalled', !journalPaths().includes(file));
+remove(file);
+
+const refused = await call('write_file', { path: '/tmp/phalanx-N19.entry', content: 'x\n' });
+check(`bare /tmp is refused with the path to use: ${refused}`, refused.includes(`${dir}/phalanx-N19.entry`));
+const shell = await call('run_command', { command: 'echo 1 > /tmp/phalanx-N19.entry' });
+check(`run_command writing bare /tmp is refused: ${shell}`, shell.includes('nothing was run') && shell.includes(`${dir}/phalanx-N19.entry`));
+runtime.scratchPadDir = '';
 
 console.log('test-scratchpad: ok');
 exit(0);

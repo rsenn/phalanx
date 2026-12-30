@@ -1819,6 +1819,12 @@ wants first). `/context show|save|copy` and `/context tools` are as before. Inst
 Found when a `--provider cerebras` session (qwen-3.8-27b, 528 model turns in an hour, every turn resending the whole
 history) used up a quota that `/usage` never showed.
 
+- **What a model may write outside the project (decided 2026-12-30).** Only the session scratchpad: the write tools
+  take its absolute paths (not journalled, not counted as a change), `run_command` refuses a redirect or `tee` into
+  any other `/tmp` path (`bareTmpWrite`), and each refusal names the scratchpad path to use. Reason: the prompt sent
+  scratch files there while `write_file` rejected them, so a model wrote bare `/tmp` through the shell.
+- **The harness's own abort is not an interrupt (decided 2026-12-30).** `abort(reason)` logs the reason as the usage
+  row's error (the first-token watchdog), so `/triage` counts only the user's Ctrl-C as `interrupted`.
 - **Usage is recorded for every provider.** `usage.jsonl` gets a row per request also without a gateway: `origin` is the
   endpoint of the client (`baseUrl`, or `ollama://host:port`), `platform` the provider name (`cerebras`, `gemini`, ...).
   `/usage history` therefore also covers direct runs (it filters by origin only when a gateway is in use).
