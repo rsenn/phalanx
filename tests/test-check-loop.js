@@ -147,5 +147,18 @@ await turn('what is in n.txt?');
 check('a covered read is not sent again', messages.filter(m => m.role === 'tool').at(-1).content.includes('already in this conversation'));
 check('and counts as a repeat', shown('overlaps', 'counted'));
 
+/* each request is preceded by a save that ends with its calls answered; a call
+   that can only fail is not put up for approval */
+const saves = [];
+let asked = 0;
+runtime.agent = { messages };
+runtime.saveSession = () => saves.push(messages.at(-1).role);
+runtime.approveWrite = async () => (asked++, true);
+opts.mode = 'manual';
+replies.push(call('edit_file', { path: 'a.js', old_string: 'x' }), say('ok'));
+await turn('what does a.js export?');
+check(`saved before each request (${saves})`, saves.join() === 'user,tool');
+check('no approval asked', asked === 0 && messages.filter(m => m.role === 'tool').at(-1).content.startsWith('error: new_string is required'));
+
 exec(['rm', '-rf', ownCache]);
 console.log('ok test-check-loop');

@@ -1,5 +1,13 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js (loopBody), lib/agent/turn.js (runPromptTurn):
+	the conversation is saved before each request and after a stopped turn,
+	not only when a turn ends.
+
+	* lib/agent/tool-requests.js (writeProblem, planEdit): New. An edit_file
+	call that can only fail is answered at once, without an approval prompt;
+	the missing new_string error says how to delete.
+
 	* TODO.md (N3.2, N7.1): the planned code follows what osRealpath returns
 	and says which model lists modelFault takes.
 

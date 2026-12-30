@@ -327,7 +327,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/open-message.js` | `openMessage`: a clicked message of the log in the pager. |
 | `lib/session/context-edit.js` | `withPairs`, `removeMessages`, `restoreMessages`: `/clear msg:`, `/compact msg:`, `/undo`. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |
-| `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
+| `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). Written before each request of the main tool loop and when a turn ends, so a running, stopped or killed turn is on disk up to its last answered round (decided 2026-12-30). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
 | `lib/agent/direct-edit.js` | `directEdit`: the tool subset and round cap of a `DIRECT EDIT TASK` prompt. Test: `tests/test-direct-edit.js`, `tests/test-tool-batching.js` (ranges, context, snippet). |
 | `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs that name the call, the line count and the first line, so the model does not repeat the search. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |

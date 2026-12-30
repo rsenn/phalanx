@@ -1,6 +1,6 @@
 /* test-edit-many.js: several edits of one file in one edit_file call, all or none */
 import * as std from 'std';
-import { executeTool } from '../lib/agent/tool-requests.js';
+import { executeTool, writeProblem } from '../lib/agent/tool-requests.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-edit-many: ${what}`);
@@ -23,6 +23,12 @@ check('an edit sees the result of the one before', std.loadFile(`${dir}/a.txt`) 
 
 r = await edit({ path: 'a.txt', old_string: 'y', new_string: 'z' });
 check('the single form still works', /edited a.txt: 1 line/.test(r));
+
+const problem = args => writeProblem('edit_file', args, dir);
+check('a call without new_string is a problem', /new_string is required \(to delete/.test(problem({ path: 'a.txt', old_string: 'z' })));
+check('so is an old_string that is not there', /not found/.test(problem({ path: 'a.txt', old_string: 'nope', new_string: '' })));
+check('and a failing edit of a list', /edit 1 of 1/.test(problem({ path: 'a.txt', edits: [{ old_string: 'nope', new_string: '' }] })));
+check('a good edit is none, and nothing is written', problem({ path: 'a.txt', old_string: 'z', new_string: '' }) === null && std.loadFile(`${dir}/a.txt`) === 'ONE\nz\nTHREE\n');
 
 sh(`rm -rf '${dir}'`);
 console.log('test-edit-many: ok');

@@ -3115,3 +3115,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:40 - roman
 
 > /phalanx-drive granular planner=none write a prompt file for each of the N2,N3,N4,N7,N14 tasks
+
+## 2026-12-30 05:12 - roman
+
+> yes, then do the proposed fix in tool-loop.js
