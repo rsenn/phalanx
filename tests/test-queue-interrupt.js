@@ -108,6 +108,17 @@ repl.handleCmd('/config ?');
 check('/config runs while busy', now.join() === '/config session noFailover on,/config ?' && !repl.queue.length && repl.busy);
 done.length = 0;
 
+/* a line run beside the turn tells its sender at once; a /gateway view replies later */
+const told = [];
+repl = mk();
+repl.immediate = isInstant;
+repl.onImmediate = () => {};
+repl.handleCmd('work');
+for(const line of ['/report', '/gateway']) repl.handleCmd(line, 'remote', Object.assign(fate => told.push(`${line} ${fate}`), { reply() {} }));
+await tick();
+check('ran is told', told.join() === '/report ran');
+done.length = 0;
+
 /* /restart force names itself as what cancelled the request */
 done.length = 0;
 repl = mk();

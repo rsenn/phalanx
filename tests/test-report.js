@@ -4,6 +4,10 @@ import { buildReport, renderReport, looksLikeReport } from '../lib/session/repor
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
 import { ReportPane, typedArgs, isReportLine } from '../lib/tui/report-pane.js';
 import { setTimeout } from 'quickjs:os';
+import { reportBusy } from '../lib/tui/session-ui.js';
+import { runSlashCommand } from '../lib/commands/index.js';
+import { isInstant } from '../lib/tui/instant-commands.js';
+import { runtime } from '../lib/session/runtime.js';
 import { reportRequest, withReportRequest, reportStart } from '../lib/agent/report-request.js';
 
 const check = (what, ok) => {
@@ -125,5 +129,13 @@ check('the asked report is the overview', own.turns[0].task === 'do it' && own.o
 pane.update('/report ask workers');
 check('the pane shows the request', drawn.includes('asked of  workers') && drawn.includes('Report'));
 pane.update('');
+
+/* model-less /report runs beside a turn and answers the client that sent it */
+check('runs beside a request', ['/report', '/report 2 full', '/report ask on'].every(isInstant) && !isInstant('/report by=main'));
+Object.assign(runtime, { agent: { messages: messages.slice(), baseMessageCount: 2 }, opts: {}, turnRunning: true });
+const got = [];
+await reportBusy('/report -', runSlashCommand, ev => got.push(ev));
+runtime.turnRunning = false;
+check('the client gets the report', got[0]?.type === 'output' && got[0].text.includes('summarize') && got[1]?.phase === 'panel');
 
 console.log('test-report: ok');

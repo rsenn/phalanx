@@ -1,5 +1,16 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/instant-commands.js (INSTANT), lib/commands/help-text.js
+	(REPORT_COMMANDS): /report without by= runs beside a turn and replies
+	to the control client that sent it.
+	* lib/session/report.js (buildReport), lib/commands/report.js: a turn
+	that is still running is said to be.
+	* lib/tui/chat-repl.js (ChatREPL.handleCmd), ctl.js,
+	lib/agent/control-socket.js: a line run beside a turn tells its sender
+	'ran', so phalanx-ctl send ends with the reply.
+	* tests/test-report.js, tests/test-queue-interrupt.js,
+	doc/26_REPORT.md, doc/22_MANUAL.md: cover it.
+
 	* lib/agent/report-request.js: New.  /report ask has a model end its
 	turn with a report in a set format; off by default.
 	* lib/agent/turn.js, lib/agent/spawn-agent.js, lib/agent/tandem-run.js,

@@ -286,6 +286,10 @@ const handle = ev => {
     case "activity":
       if(!json && cmd === "monitor") showActivity(ev);
       break;
+    case "ran":
+      /* run beside a turn: its reply is here, the turn is not waited for */
+      if((cmd === "send" || cmd === "steer") && accepted && !queued) process.exit(0);
+      break;
     case "waiting":
       if((cmd === "send" || cmd === "steer") && accepted && !queued) {
         err(`\nphalanx-ctl: session waits for the user at the terminal (${ev.kind}): ${ev.text}\n`);

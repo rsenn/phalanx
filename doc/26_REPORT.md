@@ -85,6 +85,12 @@ While the input line is `/report` or `/report …`, the side pane shows what Ent
   `split.mode` is not touched, so the session does not save it.
 - Under 80 columns there is no pane.
 
+## During a running turn
+
+A `/report` that calls no model (no `by=`; `ask` and its settings included) runs at once, beside the request, also
+when `phalanx-ctl send` delivers it, and the text is the reply to that client. It reports the running turn as far as
+it got and says so; `send` ends with that reply (the session says `ran`). With `by=` it waits its turn like a prompt.
+
 ## Not done
 
 - A report of a session that is not running (from its saved state).

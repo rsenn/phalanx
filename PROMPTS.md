@@ -3223,3 +3223,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 08:20 - roman
 
 > find functionality where the main-model or any other model is prompted as a worker/executor ... we must append it to the  prompt that after tasks are done / the turn is over  it should deliver a report in a specific format ... and /report will also configure this...   report can either be commanded upfront, or it could be collected without using the model ...
+
+## 2026-12-30 07:48 - roman
+
+> make /report most useful and make it interoperable with /agent and /delegate and /brief and /handoff
+
+## 2026-12-30 07:48 - roman
+
+> make a model-less (doesn't need to wait on main-model) or configuration-only /report command apply immeditately... (apply and reply over phalanx-ctl too)
