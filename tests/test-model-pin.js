@@ -122,6 +122,13 @@ runtime.tui = null;
 await cmdModel('/model lightning, ultra, x:free', { listModels: async () => ['lightning', 'ultra', 'x:free'].map(name => ({ name, available: true })) });
 check(`model list set (${modelScope.names})`, modelScope.names.join() === 'lightning,ultra,x:free');
 
+/* a bare pin takes the whole list, a model off the list only itself */
+await modelPin('pin', {});
+check(`bare pin takes the list (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'lightning,ultra,x');
+runtime.opts = { model: 'other' };
+await modelPin('pin', {});
+check(`off the list (${runtime.opts.failoverMask})`, runtime.opts.failoverMask === 'other');
+
 /* /model when a,b: any item */
 const back = formatModelWhenDoesItComeBack({ at: Date.now(), byModel: new Map(['lightning', 'ultra', 'other'].map(n => [n, { blocked: true, permanent: true, kinds: [], until: null }])) }, 'light, ultra');
 check('when list', back.includes('lightning') && back.includes('ultra') && !back.includes('other'));

@@ -1504,7 +1504,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/status` - model/connection/session info, and the shared chat-bridge: PID, port, uptime
 - `/model [NAME|list]` - show the model in use; `NAME` switches to another installed model (`ollama list`; never pulls one) and keeps the conversation, the prompt and `phalanx-ctl list` follow; `list` shows the installed ones. Also works over `--listen`.
 - `/model pin [MASK]` - automatic switches (skip, standby, takeover, failover) go only to matching models, even
-  with `--no-failover`: without `MASK` the model in use under any provider, else a name, a glob (`qwen*`) or a comma list of them (`skip`, `unskip`, `when` and
+  with `--no-failover`: without `MASK` the whole model list of `/model a,b,c` when the model in use is on it, else that model, under any provider; `MASK` is a name, a glob (`qwen*`) or a comma list of them (`skip`, `unskip`, `when` and
   `explore` take lists too). A pattern narrows by capability: `deepseek* -tools +image` (`+tools`, `+img`, `+aud`,
   `+vid`, `+emb`, `+dec`, `+srch`, `+fus`; `-` is the opposite), also in `/model PATTERN`, `/model a,b`, `skip`,
   `unskip`, `list` and `explore`; under a pin that says `-tools` no tools are offered to the model; a

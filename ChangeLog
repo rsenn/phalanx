@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/model-pin.js (modelPin): a bare /model pin takes the whole
+	model list of /model a,b,c when the model in use is on it, not only that
+	model.
+	* lib/tui/session-ui.js: a pin of more than three items shows as their
+	number.
+	* tests/test-model-pin.js, doc/22_MANUAL.md: cover it.
+
 	* TODO.md: the tasks a smaller model can do are handed off, one file
 	each in handoff/, and listed by number only; bugs without a number got
 	N15 to N23.

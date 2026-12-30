@@ -3301,3 +3301,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 10:00 - roman
 
 > all tasks from TODO.md and BUGS that could be done by a weaker model like qwen3.8-27b or another <30b model you  make a handoff for in handoff/<task-id>.md  remove it from TODO.md already
+
+## 2026-12-30 10:12 - roman
+
+> [Image #11]  here i selected multiple models, but it scoped/pinned only to one....  investigate and fix this
