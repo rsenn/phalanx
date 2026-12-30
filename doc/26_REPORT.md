@@ -52,6 +52,20 @@ Turn
 - `stats` is matched to a turn by session and the first 200 characters of the request, newest first; no match
   leaves it null.
 
+## Live pane
+
+While the input line is `/report` or `/report …`, the side pane shows what Enter would do
+(`lib/tui/report-pane.js`).
+
+- Order: the synopsis at once; then, one step per tick, the turns found in the conversation, their stats from
+  `turns.jsonl`, and the preview. Every keystroke updates the detected and typed values.
+- A half-typed last word that begins a known one is left out, not reported as unknown.
+- Typing never calls a model, writes a file or copies: with `by=` the preview is the model-less report and the
+  pane says who writes the overview on Enter.
+- When the line stops being `/report` (run, erased, changed) the pane goes back to the `/split` view, or closes.
+  `split.mode` is not touched, so the session does not save it.
+- Under 80 columns there is no pane.
+
 ## Not done
 
 - A report of a session that is not running (from its saved state).

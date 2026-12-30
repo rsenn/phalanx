@@ -2,6 +2,8 @@
 import * as std from 'std';
 import { buildReport, renderReport, looksLikeReport } from '../lib/session/report.js';
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
+import { ReportPane, typedArgs, isReportLine } from '../lib/tui/report-pane.js';
+import { setTimeout } from 'quickjs:os';
 
 const check = (what, ok) => {
   /* a throw after an await would end qjsm with status 0 */
@@ -80,5 +82,34 @@ const kept = await overviewBy(one, 'm2', {
   },
 });
 check('a failed model leaves the report', kept.overview.by === 'reply');
+
+/* the pane that follows the typed line */
+check('report line', isReportLine('/report') && isReportLine('/report 2') && !isReportLine('/reports') && !isReportLine(''));
+check('half-typed word', typedArgs('/report 2 cop').last === 2 && typedArgs('/report 2 cop').pending === 'cop' && !!typedArgs('/report nope').error);
+
+let restored = 0,
+  drawn = '';
+const tui = {
+  pane: null,
+  setPane(fn) {
+    this.pane = fn;
+    this.drawPane();
+  },
+  drawPane() {
+    drawn = (this.pane?.(60, 40) ?? []).join('\n').replace(/\x1b\[[0-9;]*m/g, '');
+  },
+};
+const pane = new ReportPane({ tui, messages: () => messages, rows: () => [], session: () => 's', restore: () => (restored++, (tui.pane = null)) });
+
+pane.update('/rep');
+check('no pane yet', !pane.open && !tui.pane && !restored);
+pane.update('/report');
+check('synopsis first', drawn.includes('/report [N|all]') && drawn.includes('save[=FILE]]') && drawn.includes('gathering') && !drawn.includes('preview'));
+await new Promise(r => setTimeout(r, 200));
+check('then what was gathered', /turns +1 of 2/.test(drawn) && drawn.includes('preview') && drawn.includes('summarize'));
+pane.update('/report all save=x.md by=local');
+check('the arguments show', /turns +2 of 2/.test(drawn) && drawn.includes('file x.md') && drawn.includes('the local model, on Enter'));
+pane.update('');
+check('the line gone, the view back', !pane.open && restored === 1);
 
 console.log('test-report: ok');

@@ -1,5 +1,12 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/report-pane.js (ReportPane, reportPaneLines, typedArgs): New.
+	While /report is typed the side pane shows the synopsis, then what was
+	found and chosen and a preview; no model is called and nothing written.
+	* lib/tui/chat-repl.js (ChatREPL.onLineDrawn), lib/boot/repl.js: the
+	pane follows the line and gives way to the /split view again.
+	* tests/test-report.js, doc/26_REPORT.md, doc/22_MANUAL.md: the pane.
+
 	* lib/session/report.js (buildReport, renderReport, looksLikeReport):
 	New.  The turns of a conversation as data and as markdown.
 	* lib/commands/report.js (cmdReport, parseReportArgs, overviewBy): New.
