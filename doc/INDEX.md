@@ -8,6 +8,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | Document | What |
 |---|---|
 | [17_ARCHITECTURE.md](17_ARCHITECTURE.md) | developer primer: overview, source map, wiring, gotchas, tests |
+| [24_CONTEXT-SELECTION.md](24_CONTEXT-SELECTION.md) | selecting and editing the context, message specifier (proposed) |
 | [22_MANUAL.md](22_MANUAL.md) | user manual: every feature, option, command and key |
 | [18_PLAN.md](18_PLAN.md) | the open work as coarse tasks with steps and order |
 | [runtime-environment.md](runtime-environment.md) | what qjsm and qjs-modules give a phalanx or qjs-* script |

@@ -1,5 +1,9 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/24_CONTEXT-SELECTION.md: New. Proposal for selecting and editing
+	the context with a message specifier.
+	* TODO.md, doc/INDEX.md: Point at it.
+
 	* lib/content-kind.js: New. Guesses what a message holds: markdown,
 	JSON, code per language, diff, tool calls, files.
 	* lib/tui/collapse.js: New. Alt-R folds the reasoning panels and

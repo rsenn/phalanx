@@ -44,6 +44,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] (in progress: consulting the `phalanx-y` Claude session) select and edit the session context: clickable and
+  keyboard-selectable messages in the context pane, search, time filter, a message specifier for every context command.
+  Requirements, draft grammar, open points: `doc/24_CONTEXT-SELECTION.md`. Order: agree the specifier, timestamps,
+  parser in `lib/`, commands, then the pane.
 - **Model selector** follow-up: tab completion does not offer `+cap -cap` words or provider lists.
 - **Tests failing on a clean HEAD** (2026-12-30): `test-check-scopes` (lib/agent/turn.js:95 `reasoning`),
   `test-emulated-round` (the reply is not kept for /view), `test-review` (report lacks "REPLY: done").

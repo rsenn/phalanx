@@ -3046,3 +3046,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:40 - roman
 
 > [Image #2] can we have some key combinations which (like control-o for verbose) collapses reasoning and agent  message panels? it then only will show a line (which will have some info about message size and what it is composed of)...    also, lets make a generic heuristic detector of whats within a message (e.g. the message is markdown, contains JS, shell, etc. code, contains file embeddings, etc.)
+
+## 2026-12-30 03:45 - roman
+
+> the 'phalanx' session [Image #3] got this prompt by mistake... i would like to have the means to edit the session/context... this needs changes:  in the sidepane context view, the messages  should be  clickable and selectable (mouse and keyboard-only with alt-up/down + shift for rangeselect and something else for toggling a message) and also searchable... and filterable by time-span ... it will be similar to a provider-model specifier+filter that can also be assembled onto the command line... (for /export, /handoff, /copy, /say, /clear, /compact etc. commands.. every command which has to do with context basically)... ask the phalanx-y about these specifiers and tell it of our new session/context concept
