@@ -14,23 +14,46 @@ to take it, and what followed from it, out of the context.
 - Every command that works on the context takes it: `/context`, `/export`, `/handoff`, `/copy`, `/say`, `/clear`,
   `/compact` and the others.
 
-## Draft of the specifier (open)
+## Specifier (proposed, with the `phalanx-y` session)
+
+The model selector's shape, `[ROLES/]ITEMS [+kind -kind]`:
 
 ```
-selection = PART { "," PART } { " " FILTER }
-PART      = N | N-M | N- | ROLE | TOOL-NAME or mask | all
-FILTER    = "+" KIND | "-" KIND | "since:10m" | "until:03:00" | "/text/"
+selection = [ ROLES "/" ] ITEMS { " " FILTER }
+ROLES     = ROLE { "," ROLE }        user, assistant, tool, tool:NAME-or-mask
+ITEMS     = ITEM { "," ITEM }        N | N-M | N- | last:N | all
+FILTER    = "+" KIND | "-" KIND | "since:10m" | "until:03:00" | "~TEXT"   (quoted when it has spaces)
 ```
 
-`KIND` is what `lib/content-kind.js` finds (code, diff, json, markdown, files, tool calls). Today's `/context` numbers
-(`1`, `#1`, `1-3`, `1,4`, `all`, `lib/tui/context-view.js`) are the start and stay valid.
+```
+user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/last:6
+```
+
+- The items are a union, the filters narrow it.
+- "Last N" is `last:N`: a word starting with `-` or `+` is a filter.
+- `KIND` is what `lib/content-kind.js` finds. `~TEXT`, not `/text/`: the slash ends the roles.
+- A destructive command never reads an empty or unparsed selection as `all`. Plain `/clear` and `/compact` keep
+  today's meaning.
+- The pane writes it back with ranges condensed (`2,5-7`), and it parses to the same set.
+
+## Editing
+
+- A message gets a stable id and a timestamp where it is added, saved with the session. The id is the number shown;
+  nothing renumbers after a removal or a compaction.
+- A message without a timestamp matches no time filter; the result says how many were skipped.
+- A removal takes the whole assistant call with all its results, and the expanded set is shown before it happens.
+- Removed messages are kept, `/undo` puts them back.
+- The selection works on any message list, so an agent's too (`/context` for an agent, `TODO.md`).
+
+## Code
+
+- A sibling of `lib/gateway/selector.js`, `lib/session/context-selector.js`. Shared: splitting body and `+`/`-`
+  filters and the comma list (inline in `parseSelector` today), moved to a small module; `tests/test-selector.js`
+  guards it.
+- `parseContextArgs` and `messageSelection` (`lib/tui/context-view.js`) call the new parser.
+- Completion of the filters shares a helper with the model selector's `+cap` completion (not built).
 
 ## Open
 
-- Messages have no timestamp; a time filter needs one set where a message is added, and saved with the session.
-  Messages of older sessions have none: matched by no time filter, or by all?
-- Numbers shift after a removal or a compaction. Stable ids?
-- A tool result cannot be removed without the assistant call it answers (providers reject the history), so an edit
-  takes both.
-- What `/clear SELECTION`, `/compact SELECTION` mean, and whether an edit can be undone (`/undo`).
-- What `/copy N` means: today N is a panel number, not a message.
+- How `/copy` spells a message: `/copy N` means panel N and does not change silently.
+- What `/compact SELECTION` does.

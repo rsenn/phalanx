@@ -44,7 +44,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] (in progress: consulting the `phalanx-y` Claude session) select and edit the session context: clickable and
+- [ ] (specifier proposed, waits for the user) select and edit the session context: clickable and
   keyboard-selectable messages in the context pane, search, time filter, a message specifier for every context command.
   Requirements, draft grammar, open points: `doc/24_CONTEXT-SELECTION.md`. Order: agree the specifier, timestamps,
   parser in `lib/`, commands, then the pane.

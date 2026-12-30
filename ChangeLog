@@ -3,6 +3,8 @@
 	* doc/24_CONTEXT-SELECTION.md: New. Proposal for selecting and editing
 	the context with a message specifier.
 	* TODO.md, doc/INDEX.md: Point at it.
+	* doc/24_CONTEXT-SELECTION.md: Specifier grammar, editing rules and
+	module layout.
 
 	* lib/content-kind.js: New. Guesses what a message holds: markdown,
 	JSON, code per language, diff, tool calls, files.
