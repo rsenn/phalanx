@@ -48,4 +48,26 @@ check('Home returns to the top', d.sel === 0 && d.top === 0);
   check('selection below the last row scrolls', long.sel === 20 && long.top === 5 && long.sel < long.top + rows);
 }
 
+{
+  /* two markable models, then 'build' and 'none' */
+  const m = dialog(['alpha one', 'beta two', 'build', 'none'], { filterable: true, markable: 2, marked: new Set() });
+  dialogKey(m, '\t');
+  dialogKey(m, ' ');
+  check('Tab and Space mark and step on', [...m.marked].join() === '0,1' && m.sel === 2);
+  dialogKey(m, '\x1b[2~');
+  check('the other rows cannot be marked', m.marked.size === 2 && m.sel === 2);
+  dialogKey(m, '\x1b[H');
+  dialogKey(m, '\x1b[2~');
+  check('a second mark takes it back', [...m.marked].join() === '1');
+  dialogKey(m, 'a');
+  dialogKey(m, ' ');
+  check('Space is text while a filter is typed', m.filter === 'a ' && m.marked.size === 1);
+  const pinned = dialogKey(m, '\x14');
+  check('Ctrl-T pins', pinned.pin === true && pinned.finish === 0);
+  m.marked.clear();
+  m.filter = '';
+  m.sel = 3;
+  check('Ctrl-T on the way-out row does nothing', dialogKey(m, '\x14') === null);
+}
+
 console.log('test-choose-dialog: ok');

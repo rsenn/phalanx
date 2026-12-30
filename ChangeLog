@@ -1,5 +1,10 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/choose-dialog.js (dialogKey), lib/tui/chat-repl.js (choose),
+	lib/commands/model-skip.js (modelNext), lib/tui/keys-help.js: the
+	/model next list takes several models and can pin: Tab, Insert or Space
+	marks rows, Enter makes them the model list, Ctrl-T pins them.
+
 	* TODO.md, BUGS: planner-patch-masked-text, a planner patch cannot
 	touch a line that was masked; its plan is N14.
 

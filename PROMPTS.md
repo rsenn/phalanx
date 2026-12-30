@@ -3098,3 +3098,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 04:38 - roman
 
 > write to CLAUDE.md that you will always classify/categorize TODO.md items as <uppercase-letter><number>[.<sub-task-number>]  ... and update TODO.md to follow the rule
+
+## 2026-12-30 05:00 - roman
+
+> the "switch to which model" selector should also allow for model pinning and multi-select

@@ -683,7 +683,11 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   the well rated ones; each line says what is left of the model (a limit that is on
   and when it ends, cooling, or the share of its monthly token budget left in
   green / amber / red). A long list scrolls: arrows, PgUp/PgDn, Home/End, with the
-  number of hidden options above and below.
+  number of hidden options above and below. `Tab` or `Insert` (`Space` while
+  nothing is typed) marks rows: Enter then makes the marked models the model list,
+  as `/model a,b,c` does; one mark switches to that model. `Ctrl-T` pins the marked
+  models, or the row under the cursor, as `/model pin a,b` does. Marking is in the
+  terminal only; a web or control client picks one row.
 - **Keys for the split pane.** `F2` shows the next view (off, diff, git, status, net,
   off ...), `Shift-F2` the one before, `Alt-1`..`Alt-4` pick diff, git, status or net,
   `Alt-0` turns it off, `Alt-\` toggles it. Where the terminal does not pass those,
@@ -1008,6 +1012,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | Keys | What it does |
 | --- | --- |
 | `↑`, `↓`, `Enter` | choose and confirm |
+| `Tab`, `Insert`, `Space` | in the /model next list: mark rows (Space only while nothing is typed); Enter takes all marked as the model list |
+| `Ctrl-T` | in the /model next list: pin the marked models, or the one under the cursor |
 | `PgUp`, `PgDn` | move a page in a long list |
 | `1 .. 9` | the option with that number |
 | `y / n, Esc Esc, Ctrl-C` | the first / the last option |

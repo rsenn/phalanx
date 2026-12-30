@@ -159,6 +159,9 @@ if the file has exactly one; an added `[redacted]` is refused, as are both in a 
 
 ## Open right now
 
+- [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The
+  `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
+  `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
 - [ ] **I8** (in progress) select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Steps, in order, each
   tested, committed and installed:
   - [x] **I8.1** message ids and times; `/view msg:N`, `/copy msg:N`

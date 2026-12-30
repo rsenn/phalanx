@@ -9,11 +9,15 @@ import { runtime } from '../lib/session/runtime.js';
 import { modelPin } from '../lib/commands/model-pin.js';
 import { formatModelWhenDoesItComeBack } from '../lib/gateway/command-views.js';
 import { cmdModel } from '../lib/commands/model.js';
+import { markedCommand } from '../lib/commands/model-skip.js';
 import { modelScope } from '../lib/gateway/state.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-model-pin: ${what}`);
 };
+
+check('marked rows are a model list', markedCommand(['a', 'b'], false) === '/model a,b');
+check('pinned rows are a pin mask', markedCommand(['a'], true) === '/model pin a');
 
 const o = { model: 'gemini' };
 check('no pin: nothing to restore', pinRestore(o) === null);

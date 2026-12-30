@@ -180,6 +180,26 @@ await until('exit at once', () => exits.length === 3);
   check('the second waits until the first is answered', !secondDone);
   r.handleKey('1');
   check('and then gets its own answer', (await second) === 0);
+  /* marked rows come back together, Ctrl-T pins; the other rows stay plain indexes */
+  const rows = [['aa', '1'], ['bb', '2'], 'none'];
+  const marked = r.choose('which?', rows, { markable: 2 });
+  await sleep(50);
+  r.handleKey('\t');
+  r.handleKey('\t');
+  r.handleKey('\x1b[H');
+  r.handleKey('\r');
+  check('Enter takes all marked', JSON.stringify(await marked) === '{"index":0,"marked":[0,1],"pin":false}');
+  const pinned = r.choose('which?', rows, { markable: 2 });
+  await sleep(50);
+  r.handleKey('\x1b[B');
+  r.handleKey('\x14');
+  check('Ctrl-T pins the row under the cursor', JSON.stringify(await pinned) === '{"index":1,"marked":[1],"pin":true}');
+  const none = r.choose('which?', rows, { markable: 2 });
+  await sleep(50);
+  r.handleKey('\t');
+  r.handleKey('\x1b[F');
+  r.handleKey('\r');
+  check('the way-out row drops the marks', (await none) === 2);
   t.close?.();
 }
 
