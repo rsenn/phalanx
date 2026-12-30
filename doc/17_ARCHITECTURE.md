@@ -287,6 +287,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/help-pane.js` | `helpRows`: the boxed help pane above the typed line while the setting `dialogs` is off. |
 | `lib/tui/prompt-queue.js` | pure helpers of `/queue` (`parseQueueArg`, `pickAt`, `formatQueue`, notices). §15. |
 | `lib/tui/instant-commands.js` | `INSTANT`, `isInstant`: the commands that run beside a running request. |
+| `lib/tui/screenshot.js` | `screenText`: the screen rows as plain text (`/screenshot`, `Tui.screenText`). |
 | `lib/tui/pager.js` | `Pager`: full-screen scrolling view, optionally a selectable list with column filters. |
 | `lib/palette.js` | Every colour of the TUI as a `#rrggbb` string (`STOPS`, `ACCENT`, `REPLY`, `TOOL_COLORS`, the raw-content colours, ...); `look.js` and `rawcolor.js` take their colours from here. |
 | `lib/look.js` | `note`, `card`, `banner`, `quotaCell`, `pctCell`, `toolLine`, `toolResult`, `highlight`, ...; `panel`, `meter`, `gradientRule`, `sideBySide`, `shortPath` are thin wrappers over `terminal/widgets` that pass the palette. |
