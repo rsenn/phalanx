@@ -51,11 +51,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - [x] the commands: `/context`, `/clear`, `/compact` (selection only, one summary), `/export`, `/handoff`, `/say`;
     removal as tool-call pairs, shown first, `/undo` puts it back
   - [ ] the context pane: mouse and Alt-Up/Down (Shift: range), toggle key, search, time filter, writes the specifier
-- [ ] **next, after the commands step** (2026-12-30), before the context pane:
-  - [ ] scrollbar for the main log view. Split view: it replaces the horizontal separator line, only while scrolled
-    up (at the bottom the line stays). No split view: shown as soon as the log is scrollable. The side pane already
-    has one (`lib/tui/tui.js` `#bar`, `grabScrollbar`, `dragScrollbar`).
-  - [ ] in the log view, panels and messages that `/view` can show are clickable; a click `/view`s them.
+- [x] 2026-12-30: transcript scrollbar; click a panel or message to view it. Not yet: compact tool-call lines
+  (only their result line is clickable).
 - [ ] selectors as one concept (`lib/selector.js`, `lib/selector/`): design in `doc/25_SELECTORS.md`, **waiting for
   approval**, nothing to be built before it.
 - **Model selector** follow-up: tab completion does not offer `+cap -cap` words or provider lists.

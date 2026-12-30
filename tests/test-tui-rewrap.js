@@ -37,7 +37,7 @@ if(tui.cols < 80) {
   tui.setPane(() => ['pane']);
   check('the table fits beside the pane', whole());
   tui.setPane(null);
-  check('and is wide again without it', whole() && boxed()[0].length === Math.min(tui.cols, 113));
+  check('and is wide again without it', whole() && boxed()[0].length === Math.min(tui.width, 113));
 
   tui.setPane(() => ['pane']);
   tui.prependHistory([{ kind: 0, text: renderReply(source, tui.cols, { reflow: true }) }]);

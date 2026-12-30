@@ -3086,3 +3086,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 04:20 - roman
 
 > make the model and message selectors a unified concept, with base class and generic helpers in lib/selector.js and the specific selectors in lib/selector/   all their parsing, matching, composition, evaluation etc. will be in there as pure functions ... what is your opinion about that refactor? before you implement, show me a clear design
+
+## 2026-12-30 04:30 - roman
+
+> use-case: a wrong prompt landed in the wrong session [Image #4]   i would want to clean everything back (and including) to that wrong prompt

@@ -324,6 +324,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
 | `lib/session/context-selector.js` | `parseSelection`, `selectMessages`: which messages a text names (`24_CONTEXT-SELECTION.md`); shares `lib/filter-words.js` with the model selector. |
+| `lib/tui/open-message.js` | `openMessage`: a clicked message of the log in the pager. |
 | `lib/session/context-edit.js` | `withPairs`, `removeMessages`, `restoreMessages`: `/clear msg:`, `/compact msg:`, `/undo`. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
@@ -2540,6 +2541,15 @@ The console can start and steer sessions, and nginx publishes it, so it needs a 
   websocket upgrade answers 401. An installed app and the browser share the cookie, so the PWA never asks again.
 - `--no-auth` switches it off (development, tests). `web/auth.js` holds the pure parts (`parseCookies`, `safeEqual`,
   `cookiePath`), tested by `tests/test-web-auth.js`.
+
+### Transcript scrollbar and clicks (decided 2026-12-30)
+
+- No side pane: the transcript is one column narrower than the terminal; the last column is its scrollbar as soon as
+  the log is longer than the screen. With a pane the scrollbar stands in for the divider, only while scrolled up, so
+  at the bottom the screen looks as before. A press beside that column still drags the divider.
+- A click opens what `/view` would: panels by their owner id (`Tui.onPanelClick`), messages by invisible marks
+  (`Tui.clickText`, OSC 7778) kept in the history lines, so re-wrapping and scroll back keep them without another
+  per-line array. `lib/tui/open-message.js` finds the message by its text; a removed one opens as shown.
 
 ### Scrolling a panel with the wheel (decided 2026-12-09)
 

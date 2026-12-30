@@ -970,6 +970,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-PgUp`, `Alt-PgDn` | a page of the pane while it is open (Alt-↑/↓ one line, Alt-Home/End its top / bottom, see Split pane), else to the top of the history / back to the end |
 | `Wheel` | scroll what is under the pointer (transcript, pane, panel) by 3 lines; Ctrl: 1 line, Alt: a page |
 | `Mouse wheel` | scroll the transcript (Shift-drag selects text; /mouse off gives the terminal its selection back) |
+| `Click` | a panel, prompt, reply or tool result of the transcript opens in the pager, like /view; the transcript scrollbar is dragged or pressed |
 | `Right click, Alt-M, Ctrl-X then m` | open the context menu over the transcript: the actions of this table (arrows and Enter, the underlined letter or a click choose, Esc closes; what needs a running request is greyed out while idle) |
 | `Ctrl-X then M` | open the input-event popover (lower right): buttons held, last cell, modifiers and last key on top, then every key and mouse report; keys still work, the mouse does not; Esc closes, `c` clears, Ctrl-X M again closes |
 | `Ctrl-W` | raw view on or off: what went over HTTP (headers, JSON, XML, binary as hex) in place of the transcript |
@@ -1359,6 +1360,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/bounded [on|off|auto]` - bounded task guard: `read_file` capped to 120 lines, `cmd` read as `command`, bare `/tmp`
   paths refused; `off` lets `read_file` return whole files, `auto` follows the model profile
 - `/redraw` - clear the screen and draw the transcript, panes and input again
+- A prompt sent to the wrong session: `/clear msg:68-` (its number is in `/context`) takes it and all after it out.
 - `/clear msg:SELECTION` - remove only those messages (see `/copy` below for the selections). They are listed and
   confirmed first; a tool call goes with all its results, the system prompt stays. `/undo` puts them back.
 - `/clear` - wipe the conversation history completely, including the

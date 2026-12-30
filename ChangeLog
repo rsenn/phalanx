@@ -1,5 +1,20 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (width, grabLogbar, dragLogbar): The transcript has
+	a scrollbar; with a side pane it replaces the divider while scrolled
+	up.
+	(clickText, clickMarks, onPanelClick, clickAt): New. Text and panels
+	of the transcript can be clicked.
+	* lib/tui/open-message.js: New.
+	* lib/tui/chat-repl.js (handleMouse), lib/tui/session-ui.js,
+	lib/agent/chat-round.js, lib/agent/tool-loop.js,
+	lib/session/replay.js: A click on a panel, prompt, reply or tool
+	result opens it like /view.
+	* lib/tui/keys-help.js, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: Say
+	so.
+	* tests/test-tui-log-click.js: New.
+	* tests/test-tui-rewrap.js: The transcript is one column narrower.
+
 	* lib/boot/client.js (bootClient), lib/boot/state.js, models.js,
 	start.js: Read what a later boot phase makes from runtime when it is
 	used; replies are rated, refresh the gateway and the context window
