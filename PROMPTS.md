@@ -3099,6 +3099,10 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 
 > write to CLAUDE.md that you will always classify/categorize TODO.md items as <uppercase-letter><number>[.<sub-task-number>]  ... and update TODO.md to follow the rule
 
+## 2026-12-30 04:40 - roman
+
+> on "Remove these ..." [Image #5] there must be a hotkey to review them in a pager... (all messages will be concatenated together, but the pager will indicate the message boundary with a horizontal line and its status text will indicate which message it is
+
 ## 2026-12-30 05:00 - roman
 
 > the "switch to which model" selector should also allow for model pinning and multi-select

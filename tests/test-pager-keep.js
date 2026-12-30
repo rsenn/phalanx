@@ -52,5 +52,26 @@ ok('h turns it on', coloured(frame('h')));
 p.key('q');
 remove(drawn);
 
+/* parts: a line between them, the status names the one at the top */
+const out2 = `/tmp/pager-parts-${Date.now()}.out`,
+  scr = fopen(out2, 'w+'),
+  body = n => Array.from({ length: 60 }, (_, i) => `${n}${i}`).join('\n'),
+  m = new Pager({ title: 'remove', parts: [{ label: 'msg 1 · user', text: body('a') }, { label: 'msg 2 · tool', text: body('b') }], out: scr }).open(),
+  seen = key => {
+    const from = loadFile(out2).length;
+    m.key(key);
+    scr.flush();
+    return loadFile(out2).slice(from);
+  };
+
+ok('the first part is named', seen('g').includes('msg 1 · user · 1/2 · '));
+ok('the last one at the end', seen('G').includes('msg 2 · tool · 2/2 · '));
+let boundary = false;
+m.key('g');
+for(let i = 0; i < 6; i++) boundary ||= seen(' ').includes('───');
+ok('a line between them', boundary);
+m.key('q');
+remove(out2);
+
 console.log(failed ? `${failed} failed` : 'ok');
 exit(failed ? 1 : 0);

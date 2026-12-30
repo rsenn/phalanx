@@ -1017,7 +1017,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `PgUp`, `PgDn` | move a page in a long list |
 | `1 .. 9` | the option with that number |
 | `y / n, Esc Esc, Ctrl-C` | the first / the last option |
-| `v` | show the whole change in the pager |
+| `v` | show the whole change, or the messages to be removed, in the pager |
 | `typing` | in a list of models: filter the rows (Esc Esc clears the filter first) |
 
 #### Full-screen views (/view, /model health, ...)
@@ -1368,7 +1368,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/redraw` - clear the screen and draw the transcript, panes and input again
 - A prompt sent to the wrong session: `/clear msg:68-` (its number is in `/context`) takes it and all after it out.
 - `/clear msg:SELECTION` - remove only those messages (see `/copy` below for the selections). They are listed and
-  confirmed first; a tool call goes with all its results, the system prompt stays. `/undo` puts them back.
+  confirmed first (`v` reads them in full in the pager); a tool call goes with all its results, the system prompt
+  stays. `/undo` puts them back.
 - `/clear` - wipe the conversation history completely, including the
   initial project scan; the changes pane (Alt-1) is emptied too
 - `/stop` - the whole-loop stop at once (like Ctrl-C ×2 or Esc ×3): the running request, the queue and the sub-agents end, and the line says what was stopped; it is never queued. `nothing to stop` when idle

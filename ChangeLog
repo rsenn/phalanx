@@ -5,6 +5,13 @@
 	/model next list takes several models and can pin: Tab, Insert or Space
 	marks rows, Enter makes them the model list, Ctrl-T pins them.
 
+	* lib/tui/pager.js (parts): New. Several texts in one pager, a line
+	between them; the status line names the one at the top.
+	* lib/commands/session.js (confirmPicked), lib/tui/context-view.js
+	(messageParts), lib/tui/chat-repl.js (openPager), lib/tui/keys-help.js:
+	v on the question to remove or summarize messages opens them in the
+	pager.
+
 	* TODO.md, BUGS: planner-patch-masked-text, a planner patch cannot
 	touch a line that was masked; its plan is N14.
 

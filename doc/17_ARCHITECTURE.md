@@ -2551,6 +2551,13 @@ The console can start and steer sessions, and nginx publishes it, so it needs a 
   (`Tui.clickText`, OSC 7778) kept in the history lines, so re-wrapping and scroll back keep them without another
   per-line array. `lib/tui/open-message.js` finds the message by its text; a removed one opens as shown.
 
+### Reviewing a removal (decided 2026-12-30)
+
+- `v` on "Remove these N messages?" (and "Summarize these") opens all of them in the pager, in full and in order,
+  then returns to the question. A horizontal line marks each message boundary; the status line names the message at
+  the top of the screen (`msg 70 · tool run_command · 3/24`).
+- The pager takes them as `parts` (`{label, text}`), wraps each on its own and so knows where each one starts.
+
 ### Scrolling a panel with the wheel (decided 2026-12-09)
 
 A live panel (`livePanel` in repl.js: reasoning, tool, request) shows at most `max` lines and says "N more lines".

@@ -45,9 +45,11 @@ setenv('HOME', dir);
 
 let answer = 1;
 const agent = { messages: talk(), baseMessageCount: 1 };
-Object.assign(runtime, { agent, cacheKey: 'test', opts: { host: 'localhost', port: 1, summarizeClient: { chat: async () => ({ content: 'all was listed' }) }, summarizeModel: 'm' }, repl: { choose: async () => answer }, saveSession: () => {} });
+let paged = [];
+Object.assign(runtime, { agent, cacheKey: 'test', opts: { host: 'localhost', port: 1, summarizeClient: { chat: async () => ({ content: 'all was listed' }) }, summarizeModel: 'm' }, repl: { choose: async (q, o, opts) => (opts?.view?.(), answer), openPager: (title, text, o) => (paged = o.parts) }, saveSession: () => {} });
 
 await cmdClear('/clear msg:tool/all');
+same(paged.every(p => /^msg \d+ · /.test(p.label) && p.text.startsWith('[')), true, 'v shows every message in full');
 same(agent.messages.length, 8, 'cancelled: nothing happens');
 
 answer = 0;
