@@ -13,6 +13,7 @@ Task -> files:
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js
 - running shell commands: run-command.js, shell-record.js, shell-trace.js
+- folded panels (Alt-R, Alt-A): tui/collapse.js; what a message holds: content-kind.js
 - colours and look of the TUI: palette.js, look.js, agent-colors.js
 - paths and globs: paths.js, rel-path.js, match.js
 - event loop stalls: lag.js, perf-stalls.js

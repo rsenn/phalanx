@@ -3034,3 +3034,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 03:35 - roman
 
 > is model exploration/probing/quota etc. currently shared between instances/session of phalanx? and where is it persisted? global or in per-session?    could we shared it among instances and cache it globally? some kind of append-only cache resp. a round-robin....
+
+## 2026-12-30 03:40 - roman
+
+> [Image #2] can we have some key combinations which (like control-o for verbose) collapses reasoning and agent  message panels? it then only will show a line (which will have some info about message size and what it is composed of)...    also, lets make a generic heuristic detector of whats within a message (e.g. the message is markdown, contains JS, shell, etc. code, contains file embeddings, etc.)

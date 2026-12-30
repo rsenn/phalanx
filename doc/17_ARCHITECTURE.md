@@ -310,6 +310,8 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
+| `lib/content-kind.js` | guesses what a message holds (markdown, code, files, tool calls), for a folded panel's line. |
+| `lib/tui/collapse.js` | which panels are folded (Alt-R, Alt-A) and their one line. |
 | `lib/tui/rawcolor.js` | colouring of the raw content the verbose view shows. |
 | `lib/wire/wire-log.js` | what went over HTTP, for the raw view (Ctrl-W). |
 | `lib/tui/quips.js`, `lib/session/session-name.js` | spinner words, funny session names. |
@@ -1367,6 +1369,16 @@ then a failure count), session totals, quota meters, key/model scope marks,
 routing health. Third: hints.
 
 ## 16. Commands: how they are wired, how to add one
+### Folded panels (decided 2026-12-30)
+
+Alt-R folds the reasoning panels, Alt-A the planner and sub-agent panels, past ones too; the same key opens them.
+
+- A folded panel is one line: title, size, lines, ~tokens, what it holds, `/view N`.
+- "What it holds" is guessed from the text by `lib/content-kind.js` (markdown, JSON, code per language, diff, tool
+  calls, files, quoted reasoning). A heuristic: a wrong guess only mislabels the line.
+- While reasoning streams, the line shows size only (detection on every chunk would cost the event loop).
+- State is per run (`lib/tui/collapse.js`), not persisted. Panels replayed from a resumed session do not fold.
+
 
 A slash command touches up to six places:
 

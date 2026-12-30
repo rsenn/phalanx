@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/content-kind.js: New. Guesses what a message holds: markdown,
+	JSON, code per language, diff, tool calls, files.
+	* lib/tui/collapse.js: New. Alt-R folds the reasoning panels and
+	Alt-A the planner and sub-agent panels to one line each.
+	* lib/tui/tui.js (redrawPanels), session-ui.js (livePanel,
+	showPanel), chat-repl.js, keys-help.js, lib/boot/repl.js,
+	lib/planner/run.js (boxed), lib/agent/chat-round.js,
+	spawn-agent.js: Wire the two keys.
+	* tests/test-collapse.js: New. tests/test-keys-help.js,
+	doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md: Describe it.
+
 	* lib/gateway/selector.js: New. [PROVIDERS/]MODELS [+cap -cap] has one
 	parser, matcher and generator. A provider list covers the whole model
 	list, and the filters go at the end.

@@ -956,6 +956,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Ctrl-X Ctrl-S` | send the typed prompt now: it goes ahead of the queue and cancels the running request; on an empty line it sends the whole queue |
 | `Shift-Tab`, `Alt-Tab` | cycle the mode: plan, auto, manual, edits |
 | `Ctrl-O` | show or hide everything the model gets and says (verbose) |
+| `Alt-R` | fold or open the reasoning panels (one line: size and what is in it) |
+| `Alt-A` | fold or open the planner and sub-agent panels |
 
 #### Screen
 
