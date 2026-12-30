@@ -1,5 +1,28 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/capabilities.js (capsOfEntry, capsOfOllama, noteModelCaps,
+	learnCaps): New.  Read the capability tags from a model list, from
+	Ollama and from the gateway catalog; +tools now reads supports_tools.
+	* lib/gateway/modalities.js (TAGS): img, aud and vid mean reading;
+	imggen, vidgen, tts and stt mean making.
+	* lib/commands/model-caps.js (capsSummary, capsDetail, modelCaps): New.
+	/model caps [FILTER], for any provider.
+	* lib/gateway/media-view.js (mediaText): New.  /gateway media lists the
+	image, video, speech and transcription models.
+	* lib/commands/model.js (cmdModel), lib/commands/gateway-view.js,
+	lib/commands/gateway.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js, lib/tui/complete-args.js,
+	lib/gateway/model-pick.js, lib/clients/openai-client.js (listModels):
+	wire the two commands; model lists carry their declared tags.
+	* tests/test-model-caps.js: New.
+	* tests/test-modalities.js, tests/test-likely-models.js: follow the new
+	tags.
+	* lib/agent/turn.js (runPromptTurn): declare reasoning; a failsafe turn
+	threw a ReferenceError.
+	* tests/test-commands-registry.js: 74 commands, the count was stale.
+	* doc/09_MODALITIES.md, doc/15_DESIGNATORS.md, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md, TODO.md: document them.
+
 	* lib/commands/capture.js: New.  /screenshot and /record move here
 	from view.js; FILE takes ~ and quotes, and an existing file is not
 	overwritten.

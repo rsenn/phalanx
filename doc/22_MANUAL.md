@@ -33,7 +33,7 @@ driven in your own browser (`--provider bridge`).
   Attaching is limited, and the limits follow the model's context window (about 8% of it: 8 KB and 2 files at 16k,
   30 KB and 7 files at 128k, 64 KB and 12 files at the top): a glob that matches more files than that allows
   attaches nothing (it is named once, with its count), a bare wildcard (`*`, `**`, `./*`, `src/*`) is not a glob at all, literal paths are attached before a glob's matches and a
-  directory's picks, a glob inside double-quoted prose ("all *.js files are wrong") attaches nothing, and the rest is named with size and lines. `/attach PATH` sends an image or audio file with the next prompt; `/model list +img` (or `+aud`) lists the models that take one. `/noattach` turns the attaching off for the session (`/noattach off` resumes); a leading `!` stays the shell turn. See `doc/17_ARCHITECTURE.md`, "Attaching files named in a prompt".
+  directory's picks, a glob inside double-quoted prose ("all *.js files are wrong") attaches nothing, and the rest is named with size and lines. `/attach PATH` sends an image or audio file with the next prompt; `/model list +img` (or `+aud`) lists the models that take one, `/model caps` shows every capability. `/noattach` turns the attaching off for the session (`/noattach off` resumes); a leading `!` stays the shell turn. See `doc/17_ARCHITECTURE.md`, "Attaching files named in a prompt".
   Referencing one specific file also has its direct local imports/
   `#include`s extracted (`lib/project/imports.js`, a regex-based parser +
   `os.readdir()`-backed resolver) and named - not attached - in a note
@@ -371,6 +371,7 @@ Engaged at warp 9 in 3.2s - auto:fast -> kilo/nvidia/nemotron-3.5-lightning:free
 | `/gateway forecast` | Request quotas the providers reported, low balance, reset time |
 | `/gateway quota [FILTER]` | Per-model quota windows (requests/min, requests/day, tokens/min used vs limit) and monthly token budget, the models used today first (needs a dashboard session, see below) |
 | `/gateway models [FILTER]` | Models a request can use right now, with context window |
+| `/gateway media [image\|video\|tts\|stt] [FILTER] [all]` | Models that make images, video or speech, or transcribe it (not chat models); usable ones, `all` adds the rest. |
 | `/status` | Also the last route and the session's token totals |
 
 Per-model quotas live only in freellmapi's dashboard API. Give phalanx
@@ -1442,6 +1443,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   model that does not match is switched away from. Saved with the session; `/model unpin` lifts it.
 - `/config session noFailover on|off` - stop or allow all automatic switching in this session, at once.
   - `/model list` - table of the available models: number, name (coloured by strength tier, violet strongest to green weakest or unknown; on a gateway the strength column is the gateway's intelligence score in percent, else guessed from the name), provider, strength label, advertised token limits and status. Models on cooldown are left out until it ends.
+  - `/model caps [FILTER]` - per capability (`tools`, `img`, `aud`, `vid` read; `imggen`, `vidgen`, `tts`, `stt` make) how many models have it and which; a model's name alone lists its tags. From the endpoint's model list, Ollama, the gateway dashboard and probes (`doc/09_MODALITIES.md`).
   - `/model skip [PATTERN]` / `/model unskip [PATTERN]` - put the model in use (or the one the gateway last routed to, or every model matching `PATTERN`; `kilo/qwen*` takes a provider, and skips only models no other provider serves) on a 10 minute cooldown and switch to the next best model that is not skipped; `unskip` lifts it. Skipped models are left out of automatic selection. When a gateway answers "All models exhausted" (429 routing_exhausted) or that every route failed upstream (502 upstream_failed, empty completions), the round does this by itself and asks again (up to four skips a round).
   - `/model GLOB` (a pattern with `*`, e.g. `qwen*`) - switch to the first matching model; repeating the same pattern cycles through the matches.
 - `!COMMAND` - at the start of a prompt: run the shell command yourself (merged stdout and stderr, shown with a `$` prefix), hand the output to the model as a `run_command` result that names the command, and start a model round at once so the model reacts to it.

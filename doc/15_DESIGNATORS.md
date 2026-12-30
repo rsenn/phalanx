@@ -116,9 +116,12 @@ key to the models the mask names; `parseKeyScope` reads the syntax, `resolveKeyS
 
 | Word | Has it when |
 |---|---|
-| `tools` | the gateway's catalog says so, or a probe saw a tool call |
-| `img` (`image`) | `capabilitiesOf` (dashboard or probe) |
-| `aud` (`audio`), `vid` (`video`), `emb`, `dec`, `srch`, `fus` | `capabilitiesOf` |
+| `tools` | the model list says so, or a probe saw a tool call |
+| `img` (`image`), `aud` (`audio`), `vid` (`video`) | reads images, audio, video |
+| `imggen`, `vidgen`, `tts`, `stt` | generates, speaks, transcribes |
+| `emb`, `dec`, `srch`, `fus` | the dashboard's lists |
+
+Where the tags come from: `doc/09_MODALITIES.md`, "Capability tags and commands".
 
 - `+cap` needs a known capability; `-cap` is its exact opposite, so a model nothing is known about passes `-cap`.
 - Words are separated by spaces: `-` is part of model names.

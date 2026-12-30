@@ -32,7 +32,7 @@ check('probe beats declared', modalityOf({ models: { v1: { image: { ok: false, a
 const d2 = fromDashboard([{ modelId: 'meta/llama-3.2-11b-vision-instruct:free', supportsVision: true }], { models: [{ modelId: 'v', modality: 'video', enabled: true }, { modelId: 'w', modality: 'transcription', enabled: true }] }, { embeddings: { families: [{ family: 'e', providers: [{ modelId: 'e-1' }] }] }, decisions: [{ modelId: 'clef', enabled: true }], engines: [{ engineId: 's1' }], fusion: { config: { models: ['f'] } } });
 const cc = { models: { x: { audio: { ok: true, at: Date.now() } } }, declared: d2 };
 check('caps vision by tail', capabilitiesOf(cc, 'llama-3.2-11b-vision-instruct'), ['img']);
-check('caps many', [capabilitiesOf(cc, 'v'), capabilitiesOf(cc, 'w'), capabilitiesOf(cc, 'e-1'), capabilitiesOf(cc, 'clef'), capabilitiesOf(cc, 's1'), capabilitiesOf(cc, 'f')], [['vid'], ['aud'], ['emb'], ['dec'], ['srch'], ['fus']]);
+check('caps many', [capabilitiesOf(cc, 'v'), capabilitiesOf(cc, 'w'), capabilitiesOf(cc, 'e-1'), capabilitiesOf(cc, 'clef'), capabilitiesOf(cc, 's1'), capabilitiesOf(cc, 'f')], [['vidgen'], ['stt'], ['emb'], ['dec'], ['srch'], ['fus']]);
 check('caps probe', capabilitiesOf(cc, 'x'), ['aud']);
 check('caps none', capabilitiesOf(cc, 'nothing'), []);
 check('caps without declared', capabilitiesOf({ models: {} }, 'a'), []);

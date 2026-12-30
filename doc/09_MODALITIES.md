@@ -1,8 +1,44 @@
 # Which gateway models take images and audio
 
-The freellmapi `/v1/models` catalog has no modality field (only
-`supported_parameters`: sampling and tool options). The dashboard has
-more; a probe covers what it does not say.
+The freellmapi `/v1/models` catalog declares image input
+(`supports_vision`) and tools, nothing about audio or video. The
+dashboard has more; a probe covers what neither says.
+
+## Capability tags and commands (decided 2026-12-30)
+
+Reading and generating are separate tags, for every provider:
+
+| tag | the model | tag | the model |
+|---|---|---|---|
+| `tools` | calls tools | `imggen` | makes images |
+| `img` | reads images | `vidgen` | makes video |
+| `aud` | hears audio in chat | `tts` | text to speech |
+| `vid` | watches video | `stt` | speech to text |
+
+`emb dec srch fus` stay as they are. `+vid` and `+aud` no longer mean
+generation or speech endpoints.
+
+Where a tag comes from (a fresh probe "no" beats every declaration):
+
+- the model list of the endpoint: `supports_vision`, `supports_tools`
+  (freellmapi); `architecture.input_modalities` / `output_modalities`
+  (OpenRouter shape);
+- Ollama `/api/show` capabilities: `vision`, `audio`, `speech` (read as
+  tts), `image` (imggen), `embedding`, `tools`;
+- the freellmapi dashboard: the media, embedding, decision, search and
+  fusion lists;
+- the probe cache. Gemini declares nothing, so only probes speak there.
+
+A tag nobody declared counts as no: `+cap` wants a known yes.
+
+Commands:
+
+- `/model caps [FILTER]`: per tag, how many models of this provider have
+  it and which; FILTER naming one model lists its tags.
+- `/model list +img -tools`: the existing selector, now for Ollama too.
+- `/gateway media [image|video|tts|stt] [FILTER] [all]`: the gateway's
+  media models (not chat ids, so `/model` cannot list them); usable ones,
+  `all` adds those disabled or without a key.
 
 ## Sources, in order
 
@@ -100,11 +136,7 @@ The web console attaches images the way `phalanx-ctl send --attach` does:
 
 - A `Capabilities` column after `Quota / Reset`: tags `img vid aud emb
   dec srch fus` (the dashboard's model tabs), `-` when none.
-  - `img`: vision input (`supportsVision`) or image generation;
-    `vid`: video generation; `aud`: speech in or out (transcription,
-    text to speech) or a probed `input_audio` yes; `emb` embeddings
-    family; `dec` decision model; `srch` search engine; `fus` named in
-    the fusion setting's `models`.
+  - The tags are those of "Capability tags and commands" above.
   - Sources, all in the `declared` part of the cache (refreshed by
     `tools/modality-probe.js`): `/api/models`, `/api/media`,
     `/api/embeddings`, `/api/decisions/models`, `/api/search/engines`,

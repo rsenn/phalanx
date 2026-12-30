@@ -159,6 +159,8 @@ if the file has exactly one; an added `[redacted]` is refused, as are both in a 
 
 ## Open right now
 
+- [ ] **Y21** capability probes from inside phalanx: `tools/modality-probe.js` with the saved dashboard login, and
+  a probe from a slash command (`/model caps`, `/gateway media` are in).
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The
   `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.

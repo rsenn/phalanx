@@ -39,7 +39,7 @@ const S = {
   standbyReady: () => false,
   standby: { id: null, bad: new Set() },
   modelInfo: () => ({}),
-  capabilitiesOf: () => [],
+  capsList: () => [],
   availability: {
     byModel: new Map([
       ['g/m', { left: 500 }],

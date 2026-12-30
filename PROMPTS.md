@@ -3203,3 +3203,11 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 07:00 - roman
 
 > document and perfect both features, then commit and push
+
+## 2026-12-30 06:50 - roman
+
+> [Image #1] find out about image (and video+audio) generating or reading models... can why find out by querying the gateway which of those are reading media or generating etc.?
+
+## 2026-12-30 07:05 - roman
+
+> we need to have commands to be able to explore these and find models by these capabilites.. /gateway commands and commands unrelated to freellm gateway
