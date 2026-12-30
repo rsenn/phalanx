@@ -88,19 +88,6 @@
 
     qjsm tests/test-emulated-round.js
 
-- form-line-test-fails (tests/test-form-line.js): fails with the uncommitted
-  cache and planner edits of 2026-12-30, passes on a clean 779e8a7.
-
-    qjsm tests/test-form-line.js
-
-- web-commands-image-missing (web/commands.js): tests/test-web-commands.js fails at 13dde7b, /image is not in the web command list.
-
-        qjsm tests/test-web-commands.js
-
-- planner-remember-not-monitoring (tests/test-planner-remember.js): fails at 13dde7b with "a new model is opened monitoring", got false.
-
-        qjsm tests/test-planner-remember.js
-
 - doc-refs-missing-files (TODO.md, doc/17_ARCHITECTURE.md): tests/test-doc-refs.js fails on references to doc/session-analysis.md and doc/PLANNER.md, which are not in this repository.
 
         qjsm tests/test-doc-refs.js

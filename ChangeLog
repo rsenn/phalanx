@@ -1,6 +1,6 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
-	* BUGS: three tests that fail on a clean tree.
+	* BUGS: the doc references that fail test-doc-refs; form-line passes again.
 
 	* lib/tui/views.js (ViewLog, toView, nextView): New.  Gateway, exploration
 	and sub-agent messages are no longer in the conversation: Alt-V shows them
