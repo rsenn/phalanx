@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/command.js (cmdAgent): /agent close mentions the web chat
+	only for a bridge planner.
+
+	* tests/test-planner-remember.js: check it, and give the console back
+	before the checks, whose failures were swallowed.
+
 	* lib/agent/edit-recovery.js (nearLines, withRecovery): New. A failed
 	edit shows the one near block of the file ready to copy, and a call
 	without path is told the file read last.

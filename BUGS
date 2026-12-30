@@ -67,10 +67,6 @@
 
 - form-row-overdraw (lib/tui/form-view.js): a black box and white bar cover part of the mode and may rows
   of the /agent form under the line; seen in a screenshot, not reproduced, may be the terminal.
-- close-says-web-chat-for-local-model (lib/planner/command.js:134): /agent close of an ollama agent says its web chat stays, though it has none; seen with ollama:lfm3.
-
-    /agent ollama:lfm3 name=x
-    /agent close x
 - planner-remember-test-fails (tests/test-planner-remember.js:91): 8 checks fail, /monitor on an agent the first, since 553584c /agent refuses the made-up some-model the test opens, so remembered() has no critic
 
     qjsm tests/test-planner-remember.js

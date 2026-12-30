@@ -54,10 +54,12 @@ await cmdAgent('/agent some-model name=critic', null);
 await cmdAgent('/agent bridge:gemini name=web', null);
 await cmdAgent('/agent some-model', null);
 await cmdAgent('/agent list', null);
+console.log = log;
 const out = lines.join('\n');
 eq('opened again', out.includes('agent-4: planner some-model'), true);
 eq('then open', out.includes('agent-4: already open'), true);
 eq('unknown id', out.includes('no agent agent-9'), true);
+eq('a local agent has no web chat', /agent-4 closed\)?$/m.test(out), true);
 eq('a new one takes the lowest free number', out.includes('agent-1: planner some-model'), true);
 
 const listed = lines.slice(before).join('\n');
