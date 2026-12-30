@@ -93,10 +93,6 @@
 
         phalanx --root /some/plain/dir, then /diff
 
-- closed-terminal-spins (lib/tui, exact read handler not yet found): a session whose terminal goes away keeps running at 100% cpu; six such processes (fd 0 on a deleted pts, state R) were found on 2026-12-30, up to 8 hours old, load 16 on 8 cores.
-
-    start a session in a test pty, /restart it, close the pty without /exit
-
 - proxy-routing-gateway-stall-is-loud (lib/gateway/auto-proxy.js:autoProxy): one /api/keys request that runs into the 10 s metadata timeout while the gateway's event loop is stalled is shown as a red failure, though the next round just succeeds; no backoff as autoExit has.
 
     seen 2026-12-30 12:14 and 12:26, during the gateway's key health check

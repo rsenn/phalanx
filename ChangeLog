@@ -1,5 +1,13 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (termReadHandler), lib/tui/resume-picker.js: a
+	read of 0 or EIO means the terminal is gone; the session ends instead
+	of spinning on an input that stays readable.
+	* lib/boot/repl.js: on SIGTERM and SIGHUP a state save that throws no
+	longer keeps the process alive.
+	* tests/test-tty-hangup.js: New.
+	* BUGS (closed-terminal-spins): removed.
+
 	* lib/agent/tool-exception.js (toolThrew): New.  A tool call that
 	throws is shown in the TUI; the model only learns that an exception
 	happened and to try another call.
