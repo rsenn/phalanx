@@ -3289,3 +3289,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 09:21 - roman
 
 > remove task N2,N3,N4,N7 from TODO.md...
+
+## 2026-12-30 09:30 - roman
+
+> yes i move it to ~/.claude/CLAUDE.md
