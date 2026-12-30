@@ -6,6 +6,7 @@ import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
 import { rememberAgent, rememberSendAll, remembered } from '../lib/planner/remember.js';
 import { cmdSay, cmdAgent, cmdMonitor } from '../lib/planner/command.js';
+import { sendResult } from '../lib/commands/send-to.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -30,6 +31,11 @@ eq('a chat by title stays', (rememberAgent('agent-2', 'bridge:qwen', { chat: 'x'
 rememberSendAll('agent-2');
 eq('stop asking is kept', remembered('agent-2').sendAll, true);
 eq('not for an unknown id', (rememberSendAll('agent-8'), remembered('agent-8')), undefined);
+
+/* a brief sent with to= is said to be one, anything else is a goal */
+const said = [];
+for(const cmd of ['brief', 'handoff']) await sendResult('agent-4', null, async () => cmd, { cmd, say: async (id, text, client, how) => said.push([text, how.brief]) });
+eq('to=: a brief is no goal', said, [['brief', true], ['handoff', false]]);
 
 const lines = [],
   log = console.log;

@@ -2,7 +2,7 @@
 import { bridgeHolder } from '../lib/planner/command.js';
 import { goalFiles, goalPaths } from '../lib/planner/goal-files.js';
 import { makeOutbound, neverSendLines } from '../lib/planner/outbound.js';
-import { parseReply, toSpec } from '../lib/planner/protocol.js';
+import { briefingText, parseReply, toSpec } from '../lib/planner/protocol.js';
 import { createRecon } from '../lib/planner/recon.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 import { createMonitor } from '../lib/planner/monitor.js';
@@ -571,6 +571,18 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   await s.session.run('next');
   eq('restored history', s.session.messages.map(m => m.content.split('\n')[0]).slice(0, 3), ['old', 'reply', 'NEXT GOAL']);
   eq('the task counter goes on', s.session.taskNo, 4);
+}
+/* a brief is background: the goal that follows it still opens the run */
+{
+  const s = setup(['noted', json({ done: 'x' })]);
+  await s.session.observe(briefingText('the project greets people'));
+  has('brief: said to be no goal', s.sent[0], 'not a goal');
+  has('brief: whole', s.sent[0], 'the project greets people');
+  lacks('brief: no rules, no goal line', s.sent[0], 'REPLY FORMAT');
+  eq('brief: nothing runs', s.runs.length, 0);
+  await s.session.run('greet in French');
+  has('brief: the first goal brings the rules', s.sent[1], 'REPLY FORMAT');
+  lacks('brief: not repeated as the goal', s.sent[1], 'greets people');
 }
 /* /stop ends a retry pause */
 {
