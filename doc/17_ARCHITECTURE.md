@@ -323,6 +323,7 @@ window still throws; the error carries thinking and token counts.
 |---|---|
 | `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
+| `lib/session/context-selector.js` | `parseSelection`, `selectMessages`: which messages a text names (`24_CONTEXT-SELECTION.md`); shares `lib/filter-words.js` with the model selector. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
@@ -2479,6 +2480,16 @@ quip was picked from the phase of every frame, so the text jumped. Rules now:
   instead of showing two in a row;
 - the facts (phase text, rates) are rebuilt twice a second at most, and the rule is written only when its text changed;
 - `setPhase` redraws the status pane at most every 80 ms (leading edge at once, one trailing redraw).
+
+### An updated install (decided 2026-12-30)
+
+A running session notices a `cmake --install` that changed the code: `CODE_ID` (hash of the installed `bin` and `lib`,
+made at configure time) differs from the one read at start (`lib/session/update.js`). Web or doc changes do not count.
+
+- The status row shows `⟳ /restart` where `/help` was; both are clickable (`lib/tui/status-click.js`).
+- The first command typed after an install asks: restart, then run it / run it now / cancel. Once per install.
+  Prompts, remote lines, `/restart`, `/exit`, `/stop` are never held back.
+- The held command goes to the new process in the restart state (`thenRun`).
 
 ### phalanxd service (decided 2026-12-08)
 

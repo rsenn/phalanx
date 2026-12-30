@@ -437,6 +437,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   tips. `/about` shows it again.
 - The rule above the input shows the spinner and the elapsed time while
   the model works.
+- After a `cmake --install` that changed the code, `⟳ /restart` stands in the last status row instead of `/help`, and
+  the next command you type asks whether to restart first. A click on `/restart` or `/help` there runs it.
 - The status rows:
   - the mode as a badge and the project directory;
   - the model that actually answered, as the provider reported it, with
@@ -1381,6 +1383,22 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;
   `/view msg:5` opens them. A message keeps its number after others are removed or compacted.
+  After `msg:` also roles, patterns and filters (`24_CONTEXT-SELECTION.md`):
+
+  ```
+  msg:since:2h              the last two hours
+  msg:since:8:00pm          since 20:00
+  msg:since:20:00 until:21:30
+  msg:since:3p              from the third-last prompt to the end
+  msg:until:3p              everything before it
+  msg:since:2p until:1p     the second-last turn
+  msg:user/last:3           my last three prompts
+  msg:tool:run*/all         results of the run_* tools
+  msg:all +diff -tools      by what a message holds
+  msg:~"disk*full"          by its text
+  ```
+
+  A message without a time (from a session saved before times existed) matches every time filter.
   In the Tab box of `/copy` and `/say ID` several panels can be picked: Shift-↑/↓ selects a range, Space or Insert
   adds or removes one, Enter takes all marked (✓) rows. Not Shift-Enter: most terminals send it as plain Enter.
 - `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory.

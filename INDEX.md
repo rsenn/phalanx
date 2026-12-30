@@ -21,6 +21,7 @@ Jump targets (open directly, no search needed):
 - settings, env file: lib/config.js
 - live session state: lib/session/runtime.js
 - persistence, persistState, logTurn: lib/session/persist.js
+- updated install, restart offer, clickable /help /restart: lib/session/update.js, lib/tui/status-click.js
 - control a running session: ctl.js, lib/agent/control-socket.js
 
 Task -> files:

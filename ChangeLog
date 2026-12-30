@@ -1,5 +1,30 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/update.js: New. Notices an install that changed the code.
+	* lib/tui/status-click.js: New. The command under a column of the
+	status row.
+	* lib/tui/session-ui.js (statusLinesNow): Show /restart for /help
+	after an install.
+	* lib/tui/tui.js (statusCommandAt), chat-repl.js (handleMouse): Make
+	/help and /restart clickable; ask to restart before the next command.
+	* lib/session/restart.js, lib/boot/resume.js, start.js: Run the held
+	command after the restart; redraw the status after an install.
+	* CMakeLists.txt: Install CODE_ID, a hash of the code.
+	* tests/test-update.js: New. doc/17_ARCHITECTURE.md, doc/22_MANUAL.md.
+
+	* lib/session/context-selector.js: New. Reads a message specifier and
+	picks the messages it names.
+	* lib/filter-words.js: New. Word splitting shared with the model
+	selector.
+	* lib/gateway/selector.js (parseSelector): Use it.
+	* tests/test-context-selector.js: New.
+	* lib/commands/view.js (pickedMessages), lib/commands/help-detail.js,
+	doc/22_MANUAL.md: After msg: also roles, filters, patterns and clock
+	times as 8:00pm.
+	* lib/session/context-selector.js: since:Np and until:Np count prompts.
+	* lib/agent/turn.js: Mark a typed prompt that has no request.
+	* doc/24_CONTEXT-SELECTION.md, doc/17_ARCHITECTURE.md, TODO.md: Say so.
+
 	* lib/session/message-id.js: New. Every message gets a stable number and
 	a time.
 	* lib/session/session-store.js, lib/agent/tool-loop.js: Stamp them.

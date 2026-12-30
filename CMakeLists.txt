@@ -132,6 +132,7 @@ foreach(SCRIPT repl.js:phalanx ctl.js:phalanx-ctl)
   file(READ "${CMAKE_CURRENT_SOURCE_DIR}/${SCRIPT_SRC}" CONTENTS)
   string(REGEX REPLACE "(['\"])\\./lib/" "\\1${BIN_TO_LIB}/" CONTENTS "${CONTENTS}")
   file(WRITE "${BIN_BUILD_DIR}/${SCRIPT_NAME}" "${CONTENTS}")
+  string(APPEND PHALANX_CODE "${CONTENTS}")
   install(PROGRAMS "${BIN_BUILD_DIR}/${SCRIPT_NAME}" DESTINATION "${CMAKE_INSTALL_BINDIR}")
 endforeach()
 
@@ -145,9 +146,14 @@ foreach(LIB_FILE ${LIB_FILES})
   string(REGEX REPLACE "(\\.\\./)+quickjs/qjs-lws/lib/lws/" "lws/" CONTENTS "${CONTENTS}")
   string(REGEX REPLACE "(\\.\\./)+quickjs/qjs-lws/lib/" "" CONTENTS "${CONTENTS}")
   file(WRITE "${LIB_BUILD_DIR}/${LIB_FILE_REL}" "${CONTENTS}")
+  string(APPEND PHALANX_CODE "${LIB_FILE_REL}${CONTENTS}")
 endforeach()
 
 install(DIRECTORY "${LIB_BUILD_DIR}/" DESTINATION "${PHALANX_LIBDIR}" FILES_MATCHING PATTERN "*.js")
+# CODE_ID: a hash of the installed code, after the code itself; running sessions compare it (lib/session/update.js)
+string(MD5 PHALANX_CODE_ID "${PHALANX_CODE}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/CODE_ID" "${PHALANX_CODE_ID}\n")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CODE_ID" DESTINATION "share/phalanx")
 
 # ---- phalanxd: the web console, a runit service ---------------------------------------------------------------
 

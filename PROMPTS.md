@@ -3062,3 +3062,15 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 05:00 - roman
 
 > yes, start building, and add msg:5 to /view and /copy
+
+## 2026-12-30 05:20 - roman
+
+> msg:<expression>  will also accept patterns and filters, e.g. all messages of the last 2h ... or messages since 20:00 (8:00pm)
+
+## 2026-12-30 05:30 - roman
+
+> also "all messages since and up-to the last N prompts" how would we express that?
+
+## 2026-12-30 - roman
+
+> phalanx needs to detect that it was updated (show an indicator in the bottom status bar [Image #109], instead of the /help show /restart , make them both clickable)    and the next time the user issues a /command a dialog pane that asks if we should restart first will appear..
