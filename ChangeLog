@@ -12,6 +12,13 @@
 	* tests/test-sextant.js, tests/test-config.js, lib/INDEX.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: the
 	same.
 
+	* lib/planner/remember.js (openAgents, setOpen), lib/planner/command.js
+	(reopenAgents): agents stay open over /restart. The open ids are kept in
+	the session and opened again with their options and monitor setting.
+	* lib/boot/start.js (bootStart): opens them before the held command.
+	* lib/commands/help-text.js, doc/22_MANUAL.md: say so.
+	* tests/test-planner-reopen.js: New.
+
 	* lib/planner/command.js (cmdAgent): /agent close mentions the web chat
 	only for a bridge planner.
 
