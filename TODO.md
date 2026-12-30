@@ -42,6 +42,95 @@ decision or data first (partly), or a live session, model, terminal or another r
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
+## Bug batch 2026-12-30 (six entries of `BUGS`, planned, not started)
+
+One commit per bug, in this order (small and self-contained first). Each bug ends the same way: its test passes,
+its entry is removed from `BUGS`, a `ChangeLog` entry, `cmake` build + install + `sudo -n sv restart phalanxd`,
+commit (files by name), push to `origin` and `local`. Anchors are function names and quoted text, not line
+numbers. Another session may have edits in the tree: look at `git status` first, stage only your own hunks.
+
+### 1. agent-name-option-defined-twice (S)
+
+- [ ] `tests/test-planner.js`: `parseAgent` refuses a `name=` of 33 characters and takes one of 32 (fails now).
+- [ ] `lib/planner/agent-options.js`, `OPTIONS`: merge the two `{ name: 'name', ... }` rows into one: test
+  `/^[A-Za-z][\w-]{0,31}$/` plus the existing reserved-word test, help `'the id, default the lowest free agent-N'`.
+  Leave the reserved-word regex as is (it is `agent-name-prefix-refused`, not in this batch).
+
+### 2. planner-transcript-hidden-name (S)
+
+- [ ] `tests/test-planner.js`: a `transcriptName(root, now)` gives `NAME-now.md` for `.`, `./`, `/a/proj/`
+  (NAME is the real directory's name) and `root-now.md` for `/` (fails: no such function).
+- [ ] `lib/planner/run.js`: export `transcriptName`, built from `osRealpath(root)[0] ?? root`, trailing slashes
+  dropped, `'root'` when nothing is left; `openPlanner` uses it for `transcript` (now `root.split('/').pop()`).
+
+### 3. reviewer-refusal-read-as-none (M)
+
+Rule: a reply that is no verdict still steers nothing, but it is said, and its rounds are sent again.
+
+- [ ] `tests/test-supervisor-observation.js`: `parseDecision` of the refusal line in `BUGS`, of prose and of `''`
+  gives `action: 'none', unread: true`; `NONE` stays exactly `{ action: 'none', text: '' }`.
+- [ ] `lib/agent/supervisor.js`, `parseDecision`: the last `return` adds `unread: true`; update its comment table.
+- [ ] `tests/test-watch.js`: a reviewer that answers the refusal line: `judge()` returns `{}`, one warning is
+  emitted for the run, and the next prompt to the reviewer still holds the unjudged rounds.
+- [ ] `lib/agent/watch.js`, `judge`: keep `since.splice(0)` in a variable; on `d.unread` put those rounds back
+  (still at most 12, as in `round`), count `this.unread`, and on the first one `emit('failover', ..., 'warn')`
+  from `lib/events.js` with the first 120 characters of the reply (that kind is always shown). An empty reply
+  says "no answer". `this.calls` still counts, so `maxCalls` bounds the retries.
+- [ ] Check the other reader, `onRound` in `lib/agent/supervisor-client.js`: find who calls it
+  (`grep -rn onRound lib`) and give it the same warning if it is still used; if it is dead, say so, do not delete.
+
+### 4. rename-keeps-old-cache-key (M)
+
+Rule: after `/rename` moved the directory, nothing of the running session reads or writes the old one.
+Open file handles (`SessionLog`, `Transcript`) survive the move; stored path strings and captured `cacheKey`
+constants do not.
+
+- [ ] `tests/test-brief-rename.js`: after `cmdRename('/rename one')`, `runtime.cacheKey === 'one'`, and a save that
+  follows (a `saveSession` calling `saveSessionState(runtime.cacheKey, ...)`) does not recreate the old directory.
+- [ ] `lib/commands/session.js`, `cmdRename`: set `runtime.cacheKey` to the new key right after `rename()` gives 0,
+  before the `brief.json` move and `saveSession`; `markRunning` the new key (see `lib/boot/session.js`).
+- [ ] Boot captures: in `lib/boot/resume.js` (`rememberModel`, `usageSession`), `lib/boot/client.js` (`logUsage`)
+  and `lib/boot/repl.js` read `runtime.cacheKey` at call time instead of the destructured `cacheKey`.
+  Add any new read to `tests/test-boot-late-values.js` if its table asks for it.
+- [ ] Stored paths: list them (`grep -rn "sessionFile(\|sessionDir(" lib repl.js`) and move each that outlives the
+  call: `agent.store` (`lib/session/session-store.js`, private `#path`: add a setter), the `diffs` directory of
+  `agent.resetFiles`, the REPL history file, `suggestFile`, `.path` of the log and the journal. One function in
+  `lib/commands/session.js` or `lib/boot/resume.js` does all of them; a test case per holder.
+- [ ] `lib/session/session-cache.js`, the other rename (`cannot move`): find who calls it and check it can never
+  move the running session's own directory; if it can, route it through the same function.
+- [ ] Live check: `/rename other`, then `/brief`: the form is kept and the old directory stays gone.
+
+### 5. shared-cache-lost-updates (M)
+
+Rule: a write merges into what is on disk; an instance only overrides the models it has changed itself.
+
+- [ ] `tests/test-persist.js`: `loadCooldowns`, then another writer adds a learned model and a shadow block with
+  `updateProvider`, then `recordCooldownEvent` on a third model and `saveCooldowns`: all entries are in the file
+  (fails now). Also: the other writer's newer value of a model we only loaded stays.
+- [ ] `lib/gateway/availability.js`: keep a set of the model keys changed here (filled in `recordCooldownEvent`);
+  `saveCooldowns` reads `readProvider(...).cooldowns`, lays only those keys over `learned`, and per model keeps the
+  shadow block with the later `until` (expired ones dropped). Nothing removes a block early today, so none comes back.
+- [ ] `lib/session/provider-files.js`, `updateProvider`: temporary file `${path}.${getpid()}.tmp`, so two
+  processes never write one file. No lock: the read-to-rename window that stays is accepted, say so in the header.
+- [ ] Look, do not fix: other keys of the provider files and other shared cache files rewritten from memory;
+  each one found becomes its own `BUGS` entry.
+
+### 6. agent-unknown-model-opens-planner (M)
+
+Rule: a word that no model list has is refused; with no list to ask (offline, plain server) it is accepted as
+today.
+
+- [ ] `tests/test-planner.js`: a pure `modelFault(model, known)`: `bridge:SITE` must be in `BRIDGES`;
+  `ollama:X`, `ollama/X`, `freellm:X`, `openai:X` check `X` when a list for that provider is at hand, else pass;
+  a bare word must be in `known`; `known === null` passes everything. `nosuchmodelxyz` gives an error text.
+- [ ] `lib/planner/agent-options.js`: add `modelFault`.
+- [ ] `lib/planner/command.js`: collect `known` the way `lib/commands/model.js` does (`ollamaModels()`, else
+  `client.listModels()`, plus `runtime.availability.byModel`); check every `expandModel` result before the first
+  `open`, in `cmdAgent` (`start`), `cmdMonitor` and `/planner` / `/review` (`grep -n "open(" lib/planner/command.js`).
+  A remembered agent opened again (`revive`) is not checked.
+- [ ] `/monitor nosuchmodelxyz` and `/agent nosuchmodelxyz` answer `not a model ... (/model list)` and `/agent list`
+  stays empty; also tried with a `bridge:` model and a local one that must still open.
+
 ## Open right now
 
 - [ ] **(in progress)** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Steps, in order, each

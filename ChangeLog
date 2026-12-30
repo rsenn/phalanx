@@ -1,5 +1,8 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: A plan for six entries of BUGS, one section each with
+	bounded tasks.
+
 	* lib/tui/tui.js (width, grabLogbar, dragLogbar): The transcript has
 	a scrollbar; with a side pane it replaces the divider while scrolled
 	up.

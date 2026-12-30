@@ -3090,3 +3090,7 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 04:30 - roman
 
 > use-case: a wrong prompt landed in the wrong session [Image #4]   i would want to clean everything back (and including) to that wrong prompt
+
+## 2026-12-30 04:35 - roman
+
+> plan to fix these bugs: reviewer-refusal-read-as-none shared-cache-lost-updates rename-keeps-old-cache-key agent-name-option-defined-twice planner-transcript-hidden-name agent-unknown-model-opens-planner , write granular, bounded and anchored tasks to do it into a new section you add to TODO.md (with checkboxes)
