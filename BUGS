@@ -78,10 +78,6 @@
 
     qjsm tests/test-planner-remember.js
 
-- shared-cache-lost-updates (lib/gateway/availability.js:saveCooldowns): each instance rewrites the learned cooldowns of a provider from its own memory, so two running sessions drop each others. found by reading the code, not reproduced.
-
-    run /model explore in one session, then in another that started earlier: the first ones entries are gone
-
 - planner-patch-masked-text (lib/planner/session.js runPatch): the planner is sent masked text, and a patch holding [email] or [redacted] never matches the real file; the message says exactly once even for no match. seen in a shish planner run on a changelog.
 
     PATCH_FILE: ChangeLog with a context line 2026-12-30  Roman Senn  <[email]>

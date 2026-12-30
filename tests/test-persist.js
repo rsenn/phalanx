@@ -49,6 +49,22 @@ check('learned cooldown kept', getLearnedCooldown('kilo/x') === 60000);
 loadCooldowns('freellm', 'http://a');
 check('cooldowns load without error and keep the value', getLearnedCooldown('kilo/x') === 60000);
 
+/* N6: a write merges into what is on disk; an instance only overrides the models it changed itself */
+loadCooldowns('freellm', 'http://a');
+/* another writer adds a learned model and a shadow block while we hold ours */
+updateProvider('freellm', 'http://a', { cooldowns: {
+  learned: { ...readProvider('freellm', 'http://a').cooldowns?.learned, 'writer-model': { lastFailure: now - 90000, avgCooldown: 90000 } },
+  shadow: { ...(readProvider('freellm', 'http://a').cooldowns?.shadow ?? {}), 'writer-shadow': { until: now + 600000, reason: 'from the other writer' } },
+} });
+/* we change a third model, then save */
+recordCooldownEvent('kilo/y', 'failure', now - 30000);
+recordCooldownEvent('kilo/y', 'success', now);
+saveCooldowns();
+const merged = readProvider('freellm', 'http://a').cooldowns ?? {};
+check('our learned model is in the file', merged.learned?.['kilo/y']?.avgCooldown === 30000);
+check('the other writer\'s learned model is kept', merged.learned?.['writer-model']?.avgCooldown === 90000);
+check('the other writer\'s shadow block is kept', merged.shadow?.['writer-shadow']?.until === now + 600000);
+check('our earlier learned model is kept', merged.learned?.['kilo/x']?.avgCooldown === 60000);
 remove(usagePath());
 /* events of the kept kinds outlive the session */
 {

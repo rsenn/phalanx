@@ -1,5 +1,14 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/gateway/availability.js (saveCooldowns): merge the learned cooldowns
+	into what is on disk, laying only the model keys changed here over it, and
+	keep a shadow block with the later until, so two running sessions do not
+	drop each other's entries.
+	* lib/session/provider-files.js (updateProvider): a per-process temp name,
+	so two processes never write one file.
+	* tests/test-persist.js: the other writer's learned model and shadow block
+	are kept, and the models changed here override.
+
 	* web/style.css (#middle > h2): with the session chooser open, raise its
 	heading above a command form or popup, so the chooser is not drawn under it.
 
