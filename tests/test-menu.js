@@ -1,7 +1,7 @@
 /* test-menu.js: the context menu's pure functions (lib/tui/menu.js): model, box, placing, hit testing, keys */
 import { stringWidth, stripAnsi } from 'terminal';
 import { menuItems } from '../lib/tui/keys-help.js';
-import { drawBox, firstEnabled, menuHit, menuKey, menuLines, menuModel, placeMenu } from '../lib/tui/menu.js';
+import { ContextMenu, drawBox, firstEnabled, menuHit, menuKey, menuLines, menuModel, placeMenu } from '../lib/tui/menu.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-menu: ${what}`);
@@ -79,5 +79,23 @@ check('real hotkeys unique', new Set(real.items.map(i => i.hotkey).filter(Boolea
 /* drawing: the cursor is saved and restored, every line goes to its own row */
 const seq = drawBox(['ab', 'cd'], 7, 3);
 check('drawBox', seq.startsWith('\x1b7') && seq.endsWith('\x1b8') && seq.includes('\x1b[3;7Hab') && seq.includes('\x1b[4;7Hcd'));
+
+/* ContextMenu: opens into the tui it is given, Esc closes, Enter chooses after closing */
+let blocked = true;
+const chosen = [];
+const tui = {
+  width: 80, cols: 80, top: 20, overlay: null,
+  setOverlay(o) { this.overlay = o; },
+  clickAt: () => null,
+};
+const menu = new ContextMenu({ tui: () => tui, blocked: () => blocked, items: () => ({ title: 't', items: [{ label: 'one', run: '/one' }] }), choose: it => chosen.push([it.label, menu.isOpen]) });
+check('blocked: no menu', !menu.open() && !menu.isOpen);
+blocked = false;
+check('menu opens', menu.open() && menu.isOpen && !!tui.overlay);
+menu.key('\x1b');
+check('Esc closes it', !menu.isOpen && !tui.overlay);
+menu.open();
+menu.key('\r');
+check('Enter chooses, closed by then', chosen.join() === 'one,false' && !menu.isOpen);
 
 console.log('test-menu: ok');

@@ -2227,7 +2227,7 @@ pager / session browser / theme editor, the dialogs) and the manual. They are co
   `'idle'`: the item is greyed out in the other state (cancel and send-now need a running request). Input-line
   editing rows have no items. The commands that open a screen (`/theme`, `/sessions`, `/keys`) have no key, so they
   sit in their own table section "Commands with a screen of their own". `tests/test-keys-help.js` checks the shape.
-- **The menu box (built).** `lib/tui/menu.js` holds pure functions, no I/O: `menuModel(items)`
+- **The menu box (built).** `lib/tui/menu.js` holds `ContextMenu` (draws only through the `tui` it is given) and pure functions: `menuModel(items)`
   (a separator where the group changes; a hotkey per item, the first letter of a word of its label that no earlier
   item took, underlined; none for a disabled item), `availableItems(items, {running})` (sets `disabled` from `when`),
   `menuLines(model, {cursor, title, maxWidth})` (the box as SGR lines plus `rows[y]`, the item on each line),
@@ -2242,7 +2242,7 @@ pager / session browser / theme editor, the dialogs) and the manual. They are co
   specifics so it can move to `terminal/widgets`). A menu taller than the transcript area (17 items plus separators against about 20 rows on a 24-row terminal) shows a
   window of its rows that follows the cursor (`maxHeight`, `first`), with ▲ / ▼ in the border where rows are hidden.
   Tests: `tests/test-menu.js`, `tests/test-tui-overlay.js`.
-- **Input-event popover.** Ctrl-X M: `lib/tui/event-debug.js` (pure: `parseMouse`, `parseKey`, `inputState`,
+- **Input-event popover.** Ctrl-X M: `lib/tui/event-debug.js` (`EventDebugBox`, and pure: `parseMouse`, `parseKey`, `inputState`,
   `pushEvent`, `eventDebugLines`) draws buttons held, last x/y, modifiers and last key, then the last events, as a
   `Tui` overlay at the lower right; `ChatREPL#handleKey` logs keys, `#handleMouse` logs and swallows mouse reports
   while it is open. Test: `tests/test-event-debug.js`.

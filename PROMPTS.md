@@ -3529,3 +3529,7 @@ Relayed by the chat-bridge session:
 
 > I clicked update.. can we check it with chatgpt and the phalanx session?
 > We'll connect an agent to chatgpt web chat and let it receive a brief that the harness prepares and sends
+
+## 2026-12-30 18:26 - Roman Senn
+
+> don't change the handoff prompts.. read them and execute the tasks in them

@@ -4,11 +4,23 @@ import { open } from 'std';
 import { stripAnsi } from 'terminal';
 import { ChatREPL } from '../lib/tui/chat-repl.js';
 import { Tui } from '../lib/tui/tui.js';
-import { eventDebugLines, parseMouse, emptyState, inputState, parseKey, pushEvent, MAX } from '../lib/tui/event-debug.js';
+import { EventDebugBox, eventDebugLines, parseMouse, emptyState, inputState, parseKey, pushEvent, MAX } from '../lib/tui/event-debug.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-event-debug: ${what}`);
 };
+
+/* EventDebugBox: toggle opens and closes, add counts, clear empties the log */
+const fake = { width: 80, top: 20, overlay: null, setOverlay(o) { this.overlay = o; } };
+const shut = [];
+const popover = new EventDebugBox({ tui: () => fake, blocked: () => false, closeMenu: () => shut.push(1) });
+check('popover opens, the menu closes', popover.toggle() && popover.isOpen && !!fake.overlay && shut.length === 1);
+popover.add(parseKey('a'));
+const shown = () => stripAnsi(fake.overlay.lines.join('\n'));
+const listed = shown();
+popover.clear();
+check('add lists, clear empties', popover.isOpen && shown() !== listed);
+check('popover closes', !popover.toggle() && !popover.isOpen && !fake.overlay);
 
 let e = parseMouse('\x1b[<0;10;5M');
 check('left press', e.kind === 'left' && e.x === 10 && e.y === 5 && e.press && !e.mods.length);
