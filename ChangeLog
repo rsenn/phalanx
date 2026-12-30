@@ -1,5 +1,17 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/wire/wire-log.js (WireLog, WireLogger): the raw view shows only the
+	chat requests and answers; model lists and a gateway's admin API are
+	hidden until Alt-H and leave the buffer first, so they no longer drown the
+	chat.  request() returns the logger of its own answer, as a poll can
+	start while a chat answer streams.
+	* lib/clients/openai-client.js (OpenAIClient.fetchJSON, listModels): log
+	the answer with it.
+	* lib/tui/chat-repl.js, lib/tui/keys-help.js, lib/tui/tui.js: Alt-H.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: describe it.
+	* tests/test-wire-log.js, tests/test-keys-help.js,
+	tests/test-net-pane.js: cover it.
+
 	* lib/gateway/availability.js (saveCooldowns): merge the learned cooldowns
 	into what is on disk, laying only the model keys changed here over it, and
 	keep a shadow block with the later until, so two running sessions do not

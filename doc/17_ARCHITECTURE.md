@@ -1394,6 +1394,8 @@ memory (1 MB, a long body keeps head and tail), not the debug log. The transcrip
 drawn again on the way back; the input line stays. Traffic of worker threads is not in it.
 In the raw view Alt-W turns line wrapping off and on (off: one row per line, cut with `…`) and Alt-C the colours
 (decided 2026-12-30). Both start on, last for the session and do nothing outside the raw view.
+Only the chat exchange is shown; other requests (model lists, a gateway's admin API, which would drown it) are kept
+but hidden until Alt-H, and are the first to leave the buffer (decided 2026-12-30).
 
 ### Status bar (`statusLines`)
 

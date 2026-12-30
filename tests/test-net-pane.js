@@ -124,7 +124,7 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('nothing picked: the key is not taken', !pinCard(tui) && pin.key === null);
 
   wire.entries.length = 0;
-  log.request('POST', 'http://127.0.0.1:3001/v1/chat', {});
+  log.request('POST', 'http://127.0.0.1:3001/v1/chat/completions', {});
   log.body('sent-text', 'out');
   log.body('got-text');
   selection.key = 'p:1';

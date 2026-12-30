@@ -1006,6 +1006,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Ctrl-X then M` | open the input-event popover (lower right): buttons held, last cell, modifiers and last key on top, then every key and mouse report; keys still work, the mouse does not; Esc closes, `c` clears, Ctrl-X M again closes |
 | `Ctrl-W` | raw view on or off: what went over HTTP (headers, JSON, XML, binary as hex) in place of the transcript |
 | `Alt-W / Alt-C` | in the raw view: line wrapping off or on (off: one row per line, cut) / colours off or on |
+| `Alt-H` | in the raw view: also show the other requests (model lists, gateway admin API) or only the chat |
 | `Ctrl-L` | clear the transcript |
 
 #### Commands with a screen of their own
@@ -1104,6 +1105,8 @@ JSON has island pastels of its own: keys lagoon, strings coral, numbers mango, `
 (`JSON_KEY`, `JSON_STRING`, `JSON_NUMBER`, `JSON_LITERAL` in `/theme`, group `raw`).
 
 In the raw view Alt-W turns line wrapping off and on and Alt-C the colours.
+It shows only the chat requests and their answers; Alt-H also shows the other
+requests, such as model lists and the gateway's admin API.
 
 Ctrl-W (TUI) puts the raw view in place of the transcript and back: request and status lines with their headers
 (keys, tokens and cookies redacted), JSON with a line per array record, wrapped

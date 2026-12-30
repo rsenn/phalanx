@@ -3325,3 +3325,11 @@ Relayed by the chat-bridge session:
 ## 2026-12-30 10:40 - roman
 
 > [Image #12] triage the session and improve phalanx harness so errors like these (the path should have been scratchpad or project root, but not only this error, also all the others you find during triage)  don't happen again
+
+## 2026-12-30 11:30 - roman
+
+> [Image #13] instead of "more characters" can we show the end of the JSON payload instead inf RAW mode?
+
+## 2026-12-30 11:40 - roman
+
+> yeah well we see so much model info when its over freellm gateway, the other info drowns in it resp. isn't shown because of the "more characters" abbreviation.. somehow i'd like to filter this out

@@ -12,12 +12,12 @@ const ok = (name, cond) => {
 const plain = width => wire.rows(width).join('\n').replace(/\x1b\[[0-9;]*m/g, '');
 
 const logger = new WireLogger('/dev/null', false);
-logger.request('POST', 'https://x.test/v1?key=SECRET1&alt=sse', { authorization: 'Bearer SECRET2', 'x-goog-api-key': 'SECRET3', 'content-type': 'application/json' });
+logger.request('POST', 'https://x.test/v1/chat/completions?key=SECRET1&alt=sse', { authorization: 'Bearer SECRET2', 'x-goog-api-key': 'SECRET3', 'content-type': 'application/json' });
 logger.body({ model: 'm', messages: [] });
 logger.response(200, 'OK', new Map([['set-cookie', 'SECRET4'], ['server', 'nginx']]));
 
 const out = plain(200);
-ok('request line', out.includes('→ POST https://x.test/v1?key=[redacted]&alt=sse'));
+ok('request line', out.includes('→ POST https://x.test/v1/chat/completions?key=[redacted]&alt=sse'));
 ok('status line and header', out.includes('← 200 OK') && out.includes('server: nginx'));
 ok('secrets redacted', !out.includes('SECRET'));
 ok('one json line', out.includes('{"model":"m","messages":[]}'));
@@ -28,6 +28,23 @@ ok('binary string is hex', bodyEntry('a\x00\x1b').text.startsWith('00000000  61 
 ok('bytes are hex', bodyEntry(new Uint8Array([0x89, 0x50]).buffer).text.includes('89 50'));
 ok('long body keeps both ends', /^x+\n\.\.\. \d+ more characters \.\.\.\ny+$/.test(bodyEntry('x'.repeat(20000) + 'y'.repeat(20000)).text));
 ok('wrapped to the width', wire.rows(20).every(r => r.replace(/\x1b\[[0-9;]*m/g, '').length <= 20));
+
+/* side traffic is hidden, also when it starts while a chat answer streams */
+const poll = logger.request('GET', 'http://x.test:3001/api/models', {});
+logger.request('POST', 'https://x.test/v1/chat/completions', {});
+const late = logger.request('GET', 'http://x.test:3001/v1/usage', {});
+logger.body({ delta: 'CHATCHUNK' });
+poll.body({ table: 'ADMINTABLE' });
+late.body({ used: 'USAGEROW' });
+ok('only the chat is shown', plain(200).includes('CHATCHUNK') && plain(200).includes('/chat/completions') && !/api\/models|ADMINTABLE|v1\/usage|USAGEROW/.test(plain(200)));
+wire.all = true;
+ok('all shows the rest', plain(200).includes('ADMINTABLE') && plain(200).includes('USAGEROW'));
+wire.all = false;
+ok('gemini chat url counts as chat', (logger.request('POST', 'https://x.test/v1beta/models/g:streamGenerateContent?alt=sse', {}), plain(200).includes(':streamGenerateContent')));
+
+const before = wire.entries.filter(e => !e.side).length;
+for(let i = 0; i < 100; i++) poll.body('z'.repeat(20000));
+ok('side traffic is dropped first', wire.entries.filter(e => !e.side).length === before);
 
 const strip = rows => rows.map(r => r.replace(/\x1b\[[0-9;]*m/g, ''));
 ok('indented json', indentJson('{"a":[1,{}],"b":"x, {y}"}') === '{\n  "a": [\n    1,\n    {}\n  ],\n  "b": "x, {y}"\n}');
