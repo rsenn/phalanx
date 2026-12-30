@@ -1,5 +1,11 @@
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (cmdExport), lib/commands/index.js,
+	lib/commands/help-text.js: /export - prints the transcript without a
+	dialog, so ctl send returns it; a dismissed export dialog no longer
+	saves a file.
+	* tests/test-export.js: New.  doc/22_MANUAL.md: document it.
+
 	* lib/tui/lamp.js: New.  lib/tui/session-ui.js (statusLinesNow,
 	setPhase): the last status row starts with a gradient lamp saying idle,
 	thinking, tool-call or responding, which swells 3 times when it changes.

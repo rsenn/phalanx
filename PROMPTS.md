@@ -3155,3 +3155,15 @@ Prompts are verbatim, secrets replaced by `[redacted]`.
 ## 2026-12-30 06:08 - roman
 
 > the background of this indicator could swell on and off when it changes for like 2-3 cycles..
+
+## 2026-12-30 06:14 - roman
+
+> there are those unicode sextant chars (64 of them to represent 6bits) ... i want the spinner to use these... and that not only a 6-step "running light" is possible... it should be able to do both, run in a circle, but also be able to output elaborate patterns... and control foreground color... (sweep through a gradient or rainbow or other patterns) ...   make an universal sextant char generator (for one or more of them, controlled as a bit matrix) in some separate file..
+
+## 2026-12-30 06:16 - roman
+
+> use phalanx-ctl on the -s phalanx session to let it report back to you how far it has come on the N2-N7 handoff
+
+## 2026-12-30 06:18 - roman
+
+> quota limit... establish a path that it is doable with sending it a /context all (context dump) or an /export or /copy command...  phalanx-ctl must be able to get the response of such a command

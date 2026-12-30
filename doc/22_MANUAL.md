@@ -165,8 +165,8 @@ driven in your own browser (`--provider bridge`).
   terminal, and across runs (opened in append mode). This is a read-only
   transcript; `session.json` (see "Session persistence" above) is the
   actual resumable conversation state.
-- **Thinking indicator.** A small animated spinner (cycling through the
-  four Unicode quadrant-block glyphs) shows while waiting on the model,
+- **Thinking indicator.** A small animated spinner, drawn from the Unicode
+  sextant characters, shows while waiting on the model,
   replaced by the reply the moment the first token (or the whole
   non-streamed reply) arrives; a dim line like "Made it so in 3.2s"
   follows once a turn is fully done. Instead of "Thinking..." the spinner
@@ -181,6 +181,13 @@ driven in your own browser (`--provider bridge`).
   gap between chunks once a streamed reply is under way - a connection
   that goes silent past that window is force-closed and the turn fails
   with a clear error instead of leaving the spinner running forever.
+- **Spinner looks.** `/config set spinner NAME` picks the pattern: `orbit`
+  (default, one pixel around one cell), `comet`, `snake`, `twin`, `wave`,
+  `scanner`, `bars`, `rain`, `sparkle`, `ball`, `helix`, `stripes`.
+  `/config set spinnerColor NAME` picks its colour sweep: `rainbow`
+  (default), `aurora`, `fire`, `ocean`, `matrix`, `pulse`, `none`. Both are
+  used at once. `qjsm tools/spinner-demo.js` in the checkout animates them
+  all. Colour shows in the TUI only, not in the raw or scrolled-back rule.
 
 ## Using `OllamaClient`/`GeminiClient`/`OpenAIClient` directly
 
@@ -1424,7 +1431,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   In the Tab box of `/copy` and `/say ID` several panels can be picked: Shift-↑/↓ selects a range, Space or Insert
   adds or removes one, Enter takes all marked (✓) rows. Not Shift-Enter: most terminals send it as plain Enter.
 - `/export msg:SELECTION` - the same for those messages only.
-- `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory.
+- `/export` - export the whole conversation as a plain-text transcript (speaker labels, tool calls inline, nothing clipped): copy it to the clipboard when a clipboard tool is installed, or save it to `<YYYY-MM-DD-HHMMSS>-<session>.txt` in the working directory. Esc exports nothing.
+- `/export - [msg:SELECTION]` - print the transcript, without a dialog: `phalanx-ctl -s SESSION send '/export -'` returns it (`/context all` returns a one-line-per-message dump).
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).
 - `/compact msg:SELECTION` - replace only those messages with one summary, the rest stays; asked first, `/undo` undoes it.
 - `/compact [N]` - summarize the older turns now and keep the last `N` (default 3) verbatim, see [Compaction](#compaction).
