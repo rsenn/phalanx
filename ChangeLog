@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (toolCallLine, onArgBg): The background of an argument
+	that takes several rows reaches the right edge of the card.
+	* lib/palette.js (ARG_BG): A darker grey, #1c1c1c.
+	* tests/test-tool-call-line.js: Check both.
+
 	* lib/tui/proxy-pane.js: New.  The proxy info is a pane (Alt-8), with
 	colours and tables in box lines.
 	* lib/commands/proxy.js (cmdProxy, showProxy): /proxy opens that pane;

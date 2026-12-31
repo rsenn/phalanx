@@ -3790,3 +3790,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:18 - Roman Senn
 
 > [Image #7] one more good idea i have is: when the turn has finished, and the output halted in the main log pane, then the snake of the spinner could escape, it will flee into the white space above, and skip some paragraphs and sneak beyond them and go hide ;-)
+
+## 2027-01-01 00:21 - Roman Senn
+
+> [Image #14] when the tool-call argument "gets a paragraph" like this, can we make the gray background extend to the right?  also, make it a bit a darker gray
