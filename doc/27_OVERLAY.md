@@ -35,6 +35,51 @@ view (frame) --MessagePort--> userscript --GM storage--> console tab --ws--> ser
 - `console.html?view=chat` without `embed` is a normal console page, logged in
   like the console.
 
+## The script (version 9)
+
+One file, two roles, chosen by the address it runs on:
+
+| Runs on | Role |
+|---|---|
+| a chat site (`@match`) | the box |
+| `transistorisiert.ch/phalanx/*` | the relay, under the Web Lock `phalanx-relay` |
+
+The `⧉` window is on the console's address too, so it can take the lock and
+relay. That works like any console tab, and the lock passes on when it closes.
+
+| Function | What it does |
+|---|---|
+| `makeRelay` | console tab: one websocket per `cid`, filtered by `PASS`, swept when idle |
+| `makeBridge` | chat tab: port messages to storage and back, the `no console tab` timeout |
+| `insertText` | into the focused or last visible input box; else the clipboard |
+| `panel` | the box: shadow root, frame or window, move, resize, fold, address watch |
+| `storage` | `GM_getValue`, `GM_setValue`, `GM_deleteValue`, `GM_addValueChangeListener` |
+
+Grants are those four; `@noframes` keeps it out of frames.
+
+### Port messages (view <-> script)
+
+| Direction | Message | Meaning |
+|---|---|---|
+| script -> frame or window | `{phalanx:'port'}` + port | the channel, posted after each load |
+| window -> opener | `{phalanx:'ready'}` | the `⧉` window asks for its port |
+| view -> script | `{ws:'open'}` | open a websocket for this tab |
+| view -> script | `{ws:'send', data}` | one frame to the server |
+| view -> script | `{insert: text}` | put into the chat's input box |
+| script -> view | `{ws:'opened'}`, `{ws:'data', data}`, `{ws:'closed'}` | the socket |
+| script -> view | `{ws:'page', url}` | the chat's address, for the URL field |
+
+### Storage keys
+
+| Key | Written by | Holds |
+|---|---|---|
+| `up` | chat tab | `{cid, op:'open'\|'send', data}`, the last one stays stored |
+| `down.<cid>` | relay | `{op:'opened'\|'data'\|'closed'}`; removed when the chat tab goes |
+| `phalanx-overlay` | chat tab | `{x, y, w, h, min}` of the box |
+
+So the last line typed in the view, and the session text of an open tab, pass
+through Tampermonkey's storage on disk.
+
 ## Actions
 
 | Action | What it does |
@@ -73,6 +118,16 @@ or, with the `⧉` window, try to hand in a port of its own first. That port
 would get what the user types there and show made-up output; it gives no access
 to a session. Install the script only if the chat sites are trusted that far.
 
+## Trouble
+
+| Seen | Cause |
+|---|---|
+| `phalanx · no console tab` | no logged-in console tab in this browser |
+| the box stays empty | the site forbids the frame: use `⧉` |
+| empty box after closing the `⧉` window | a known bug: reload the chat page |
+| `429 ... limit reached` | the chat site's own quota |
+| `input box holds text the bridge did not type` | empty that box in the bridge's browser |
+
 ## Install
 
 1. Tampermonkey: Utilities, "Import from file" (or paste into a new script).
@@ -82,6 +137,54 @@ to a session. Install the script only if the chat sites are trusted that far.
 
 Tampermonkey updates the script from `main` on GitHub (`@updateURL`). A change
 of the script reaches it only with a higher `@version`.
+
+## History
+
+| Version | Commit | Change |
+|---|---|---|
+| 6 | `8fb45c6` | first: an own panel in the script (session, planner line, output, approvals) |
+| 7 | `e0290a4` | `@updateURL` |
+| 8 | `c2ab48e` | the update address is `raw.githubusercontent.com` |
+| 9 | `3a452a4` | the own panel is gone: it frames the console's chat view and relays it |
+
+Why 9: the panel was too big on the page and rebuilt the console's view in the
+script. The view now lives in the console, so it is changed in one place.
+
+Ruled out on the way:
+
+- framing the normal console: the `SameSite=Strict` cookie is not sent;
+- a token in the script: a chat page is somebody else's code;
+- framing on every site: CSP (above).
+
+## State (2026-12-31)
+
+| What | State |
+|---|---|
+| `console.html?view=chat`, demo session, headless Chrome | works |
+| `&embed` with the port, a stand-in for the script | works |
+| command lines, prompts, relay, port socket | `tests/test-phalanx-overlay.js` passes |
+| installed, `phalanxd` restarted, pushed to `origin` and `local` | done |
+| the script in Tampermonkey, on any chat site | **not tried** |
+| the `⧉` window | **not tried** |
+
+The CSP findings come from the sites' response headers: Gemini, ChatGPT and
+Mistral limit `frame-src`; Kimi, DeepSeek and Qwen sent no CSP header. The
+other sites were not checked. A logged-in page may answer differently.
+
+## Pending (`TODO.md` W7)
+
+1. Live test with the frame: kimi, deepseek or qwen. Box opens, sessions
+   list, transcript, a line reaches the session, approvals answer.
+2. Live test with `⧉`: gemini or chatgpt. The window needs `opener` to get its
+   port; a site's `Cross-Origin-Opener-Policy` could cut that.
+3. The actions on a real chat: each prompt lands in the input box; planner and
+   monitor start on the chat's URL.
+4. Kimi showed `no relay` with the old script while the console was open in
+   another browser. Confirm it connects with both in one browser.
+5. Fix `overlay-popup-closed-no-frame` (`BUGS`).
+
+Not planned, known limits: a console tab has to be open in the same browser;
+no attachments or pictures in the box.
 
 ## Test
 

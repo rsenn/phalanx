@@ -3612,3 +3612,7 @@ Relayed by the chat-bridge session:
 > we want to have a clear model of selectors (model, view and message selectors) and use them throughout the codebase... plan to factor this out into a base class lib/selector.js and lib/selector/{model,view,message}.js
 >
 > it should be a pure design and the gateway selector in lib/gateway/selector.js will be a specialization of the class
+
+## 2026-12-31 21:40 - Roman Senn
+
+> write all about the userscript into some documentation file in doc/ ... also the current state and pending tasks

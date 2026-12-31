@@ -60,3 +60,7 @@
 
         a row whose stringWidth differs from the width the terminal draws it at would do it
 
+
+- overlay-popup-closed-no-frame (scripts/phalanx-overlay.user.js:fold): after the separate window opened with the popout button is closed, unfolding the box shows it empty, because win stays set and fold only makes a frame when win is null; found by reading the code, not reproduced in a browser.
+
+    note: open the box, press the popout button, close the window, unfold; reload of the chat page brings the frame back

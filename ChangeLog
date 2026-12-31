@@ -1,5 +1,10 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md, doc/INDEX.md, BUGS: The overlay's document has
+	the script's parts, port messages and storage keys, its history, the
+	current state and the pending tasks; the closed popout window that
+	leaves the box empty is logged.
+
 	* doc/25_SELECTORS.md, doc/INDEX.md, TODO.md (Y15): Plan model, view and message
 	selectors on a pure base class; the gateway's selector specializes
 	the model one.
