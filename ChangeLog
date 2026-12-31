@@ -1,5 +1,10 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/persist.js (trimLogs), tests/test-events-trim.js,
+	doc/17_ARCHITECTURE.md: events.jsonl keeps a repeated event once an
+	hour, as one failover loop had filled it with 430000 equal lines (49
+	MB). tests/test-events-trim.js is New.
+
 	* lib/agent/edit-check.js (repeatsChange), lib/agent/loop-control.js
 	(finishedTask), lib/agent/turn.js (runPromptTurn, taskCommit),
 	tests/test-edit-check.js, tests/test-loop-control.js,

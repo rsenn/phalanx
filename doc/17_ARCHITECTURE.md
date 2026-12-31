@@ -1729,7 +1729,7 @@ A `/image` run is followed by the client that sent it, without holding up the se
 | `~/.cache/phalanx/facts.jsonl` | `lib/session/facts.js` | probes, rating events, probe claims of all sessions (doc/23_SHARED-STATE.md) |
 | `~/.cache/phalanx/usage.jsonl` | `appendUsage` | one line per request (trimmed to 90 days); the other clients (explore, standby, sub-agent) log theirs with `label`, the main client has none, and the baseline counts turns from the unlabelled rows only; `attempt` = n-th automatic skip retry of its round (0, the first try, is not written); `proxied` = upstream went through the gateway's socks proxy (true/false, absent if unknown), the baseline lists a proxied platform as its own row (`kilo +socks`) |
 | `~/.cache/phalanx/turns.jsonl` | `appendTurn` | one line per tool loop (a user turn, or a sub-agent run with `agent`), 90 days: the outcome of the turn for fitting the rating (F8), see "Turn outcomes" |
-| `~/.cache/phalanx/events.jsonl` | `appendEvent` | the `quota`, `failover` and `proxy` events (30 days), read back with `readEvents` |
+| `~/.cache/phalanx/events.jsonl` | `appendEvent` | the `quota`, `failover` and `proxy` events (30 days; `trimLogs` keeps a repeated text once an hour), read back with `readEvents` |
 | `~/.cache/phalanx/providers/<provider>.json` | `provider-files.js` | per URL: dashboard token, quota snapshot, model catalog, cooldowns (see "Provider files") |
 | `~/.cache/phalanx/quota.jsonl` | `saveQuota` | 15-minute quota history (180 days) |
 | `~/.cache/phalanx/logs/` | `session-cache.js` `debugLogPath` | `-x` debug logs |
