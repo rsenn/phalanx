@@ -1,5 +1,15 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/report-pane.js (viewLines), lib/commands/view.js (cmdSplit),
+	lib/tui/session-ui.js, lib/tui/chat-repl.js, lib/boot/repl.js,
+	web/commands.js: The pane /report opens is side pane view 7:
+	/split report, Alt-7, Ctrl-X r, and part of the F2 cycle. With
+	nothing typed it shows the report of the last turn.
+	* lib/tui/complete-args.js, lib/tui/keys-help.js,
+	lib/commands/help-text.js, lib/commands/help-detail.js,
+	tests/test-report.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md,
+	doc/26_REPORT.md: Likewise.
+
 	* scripts/phalanx-overlay.user.js (framingRefused, panel),
 	tests/test-phalanx-overlay.js, doc/27_OVERLAY.md, BUGS: On a chat site
 	that forbids the frame the box offers the separate window instead of

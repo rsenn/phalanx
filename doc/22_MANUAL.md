@@ -526,7 +526,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   (its size), waiting for the model, waiting for the first token,
   receiving or streaming the reply (chunks, rate, bytes), receiving a tool
   call, running a tool, waiting for you.
-- `/split [diff|git|status|net|context|off]` opens a pane right of the transcript
+- `/split [diff|git|status|net|quota|context|report|off]` (Alt-1 to Alt-7) opens a pane right of the transcript
   (80 columns at least): `diff` this session's file changes, newest first,
   as numbered diffs; `git` the project's `git diff`, refreshed after each
   turn; `status` the live state - the phase, the current request (route,
@@ -1025,8 +1025,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 
 | Keys | What it does |
 | --- | --- |
-| `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context) |
-| `Alt-1 to Alt-6` | diff, git, status, net, quota, context |
+| `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context, report) |
+| `Alt-1 to Alt-7` | diff, git, status, net, quota, context, report |
 | `Alt-E`, `Alt-O` | changes view: the full diffs / a diffstat, one row per file (the bar at its bottom shows them) |
 | `Click on a change` | changes view: the transcript goes to its tool call (in the stat view, the last one of that file) |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
@@ -1040,7 +1040,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-←`, `Alt-→` | git diff, changes and pinned-connection traffic: scroll sideways, 16 columns at a time |
 | `Alt-Shift-←`, `Alt-Shift-→` | move the divider 8 columns left (pane wider) or right (pane narrower) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
-| `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
+| `Ctrl-X then d g s n q c r o Tab` | diff, git, status, net, quota, context, report, off, next view (where the terminal does not pass the keys above) |
 | `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓ enter it too): ↑↓ field, ←→ and space change, Enter run, Esc close and clear the line, Ctrl-X back to the line (the bare command opens the same form as a dialog) |
 | `Ctrl-X y` | copy all model replies, reasoning and tool calls currently visible in the scrollback to the clipboard (tool results are not copied) |
 

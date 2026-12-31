@@ -76,6 +76,9 @@ Turn
 
 ## Live pane
 
+The same pane is side pane view 7 (`/split report`, Alt-7, Ctrl-X r, part of the F2 cycle): with nothing typed it
+shows the report of the last turn (2026-12-31).
+
 While the input line is `/report` or `/report …`, the side pane shows what Enter would do
 (`lib/tui/report-pane.js`).
 

@@ -1358,7 +1358,7 @@ input rows (grow with text); status rows (3). Everything printed with
 - **Split pane** (`setPane(fn)`, `drawPane`): right-hand column (≥80 cols);
   content from `paneLines` (`repl.js`): `diff`, `git`, `status`, `net`.
   `/split [diff|git|status|net|off|next|prev]`; keys in `ChatREPL`:
-  F2/Shift-F2, Alt-1..4, Alt-0, Alt-\\, Ctrl-X d/g/s/n/o/Tab (`SPLIT_CHORD`).
+  F2/Shift-F2, Alt-1..7, Alt-0, Alt-\\, Ctrl-X d/g/s/n/q/c/r/o/Tab (`SPLIT_CHORD`).
   `tui.width` excludes the pane; use `panelInner()` for table widths.
   A pane with more lines than rows shows a scrollbar in the last terminal column (decided 2026-12-28); the pane
   function is then asked again for one column less. Its thumb can be dragged with the mouse; a press on the track

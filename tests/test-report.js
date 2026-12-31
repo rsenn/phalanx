@@ -174,4 +174,14 @@ await runSlashCommand('/brief report');
 const brief = runtime.agent.messages[0].content;
 check('the brief has the recent work once', brief.startsWith('(project brief') && brief.split('## Recent work').length === 2 && brief.includes('split it') && runtime.agent.baseMessageCount === 2);
 
+/* /split report: the pane as view 7 */
+let reads = 0;
+const viewTalk = delegating.slice();
+const viewPane = new ReportPane({ tui: {}, messages: () => viewTalk, rows: () => (reads++, []), session: () => 's', opts: () => ({}), restore: () => {} });
+const shown = viewPane.viewLines(60);
+check('the view shows the last turn', shown[0].includes('report') && shown.join('\n').includes('split it'));
+check('the view is gathered once', viewPane.viewLines(60) === shown && reads === 1);
+viewTalk.push({ role: 'user', content: 'and then' });
+check('a new message gathers it again', viewPane.viewLines(60) !== shown && reads === 2);
+
 console.log('test-report: ok');

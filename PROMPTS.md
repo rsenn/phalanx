@@ -3727,3 +3727,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:50 - Roman Senn
 
 > the userscript currently doesn't work [screenshots: gemini.google.com, the box shows "This content is blocked"]
+
+## 2026-12-31 23:40 - Roman Senn
+
+> make the sidepane that /report opens the sidepane No. 7 (accessed with alt+7)..
