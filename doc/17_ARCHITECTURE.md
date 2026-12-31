@@ -2972,6 +2972,8 @@ The default pattern `auto` tells a short story by the age of the wait:
 - Every wait starts at one cell, so a quick answer never shows more.
 - `lib/tui/life.js` is the engine and the creatures; it knows nothing about spinners. The world is larger than the
   view, and the camera goes where cells are changing.
+- The view starts where the seed has the most live cells; every 40 generations it jumps to another spot where cells
+  are changing, so any part of the world gets shown (2026-12-31).
 - Only patterns that never end: oscillators, a shuttle and a gun in a world with a dead edge, spaceships on a
   torus. The next one takes over after a while.
 - The world is kept across waits, so it goes on where it was; a Life frame is therefore not a function of `n`.

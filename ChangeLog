@@ -1,5 +1,10 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/life.js (LifeShow), tests/test-life.js,
+	doc/17_ARCHITECTURE.md: The Life spinner's view starts where the seed
+	has the most live cells, and every 40 generations jumps to another spot
+	where cells are changing, so any part of the world gets shown.
+
 	* web/commands.js, lib/commands/session.js (cmdCompact, compactPicked,
 	cmdHandoff, cmdHandoffModel), lib/commands/project.js (cmdBrief),
 	lib/failover/handoff.js (modelFault, handoffNow),

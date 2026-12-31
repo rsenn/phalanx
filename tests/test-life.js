@@ -1,6 +1,6 @@
 /* test-life.js: the Game of Life engine, its creatures and the window on them */
 import { exit } from 'std';
-import { CREATURES, cellsOf, Life, LifeShow, WATCH } from '../lib/tui/life.js';
+import { CREATURES, cellsOf, Life, LifeShow, STAY, WATCH } from '../lib/tui/life.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-life: ${what}`);
@@ -50,6 +50,19 @@ console.log(`  window: ${Math.round(100 * full)}% lit, ${Math.round(100 * moved)
 check('every creature gets its turn', names.size === CREATURES.length);
 check('the window is rarely empty', full > 0.9);
 check('and keeps changing', moved > 0.85);
+
+/* one block at the far end and a lone cell: the window starts on the block */
+const corner = new LifeShow(4, 4, [{ name: 'c', rle: '2o$2o!', width: 40, height: 40, at: [[0, 0], [38, 38]] }, ]);
+check('starts inside the world', corner.x === 0 && corner.y === 0 && corner.has(0, 0));
+const far = new LifeShow(6, 4, [{ name: 'f', rle: '2o$2o!', width: 40, height: 20, at: [[20, 9]] }]);
+check('starts on the seed', far.has(3, 2) && far.has(4, 3));
+
+/* two blinkers far apart: following alone never leaves the first, a jump does */
+const two = { name: 't', rle: '3o!', width: 60, height: 20, at: [[2, 2], [52, 15]] };
+const tour = new LifeShow(8, 6, [two], () => 0.99);
+const at = [tour.x];
+for(let n = 0; n < STAY; n++) at.push(tour.step().x);
+check('jumps to the other part', at[0] < 10 && at.at(-1) > 40);
 
 console.log('test-life: ok');
 exit(0);
