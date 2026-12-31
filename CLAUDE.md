@@ -88,6 +88,19 @@ Always classify every `TODO.md` item as `<LETTER><number>[.<sub-task>]`: `H9`, `
 - sub-tasks are `.1`, `.2` under their item, one level only.
 - an item covering several old IDs takes one and names the others: `**B3** (with B4, B5)`.
 
+## Userscript version
+
+Every committed change of `scripts/phalanx-overlay.user.js` raises its `@version`, in the same commit: Tampermonkey
+updates an installed copy only for a higher number. The number is `major.minor.patch`:
+
+| Part | Raised for |
+|---|---|
+| major | the console and the script no longer work with the other's older version |
+| minor | a new or changed feature |
+| patch | a fix, comments, metadata |
+
+Name the new version in the history table of `doc/27_OVERLAY.md`.
+
 ## "Where is X?" answers
 
 Every time the user asks where a facility or functionality of this project is located:

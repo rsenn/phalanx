@@ -37,7 +37,7 @@ view (frame) --MessagePort--> userscript --GM storage--> console tab --ws--> ser
 - `console.html?view=chat` without `embed` is a normal console page, logged in
   like the console.
 
-## The script (version 10)
+## The script (version 10.1.0)
 
 One file, two roles, chosen by the address it runs on:
 
@@ -186,6 +186,7 @@ of the script reaches it only with a higher `@version`.
 | 8 | `c2ab48e` | the update address is `raw.githubusercontent.com` |
 | 9 | `3a452a4` | the own panel is gone: it frames the console's chat view and relays it |
 | 10 | | a refused frame gives way to a window button |
+| 10.1.0 | | numbers are `major.minor.patch` from here on; no change in behaviour |
 
 Why 9: the panel was too big on the page and rebuilt the console's view in the
 script. The view now lives in the console, so it is changed in one place.

@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* scripts/phalanx-overlay.user.js: Version 10.1.0, major.minor.patch
+	from here on.
+	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js: Likewise.
+
 	* doc/27_OVERLAY.md, TODO.md: W8, the planned link dialog of the web
 	chats.
 

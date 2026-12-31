@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         phalanx overlay: planner and control on web chats
 // @namespace    https://github.com/rsenn/phalanx
-// @version      10
+// @version      10.1.0
 // @description  the phalanx console's chat view in a box on web chats, to prompt them, run a planner or a monitor
 // @updateURL    https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
 // @downloadURL  https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js

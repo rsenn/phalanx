@@ -3830,3 +3830,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:55 - Roman Senn
 
 > in the Web UI, make the button "Monitor" a button that changes between "Raw" and "Monitor"... and it lights up red on "Raw"
+
+## 2027-01-01 01:05 - Roman Senn
+
+> record in CLAUDE.md that for every commited change on the userscript we have to bump its version number... maybe we should make a major.minor.patchlevel number
