@@ -40,9 +40,8 @@ repl.handleKey('>');
 check('Ctrl-X >: back', tui.paneWidth === w1);
 
 repl.handleKey('\x1b[1;3D');
-check('Alt-Left: the pane 2 columns wider', tui.paneWidth === w1 + 2);
 repl.handleKey('\x1b[1;3C');
-check('Alt-Right: back', tui.paneWidth === w1);
+check('Alt-Left/Right leave the divider alone', tui.paneWidth === w1);
 
 /* from the narrowest pane (30), so that 8 columns stay inside the bounds */
 repl.handleKey('\x1b[1;4C');

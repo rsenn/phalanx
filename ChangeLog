@@ -1,5 +1,12 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/net-pane.js (scrollDump), lib/wire/wire-log.js (traffic),
+	lib/tui/chat-repl.js: Alt-Left/Right scroll the raw traffic of a pinned
+	connection sideways instead of moving the divider; Alt-Shift-Left/Right,
+	Ctrl-X < > and dragging still resize the pane.
+	* lib/session/state.js, lib/tui/keys-help.js, doc/22_MANUAL.md: Likewise.
+	* tests/test-net-pane.js, tests/test-pane-drag.js: Likewise.
+
 	* lib/look.js (argSyntax, toolCallLine): Colour the text arguments of a
 	tool call by their syntax: diff, shell, JSON or source.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.

@@ -3666,3 +3666,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:15 - Roman Senn
 
 > [Image #4]  let content="" or other fields which have text/code have syntax highlighting in case we identified the syntax
+
+## 2026-12-31 23:00 - Roman Senn
+
+> [Image #5]  remove the Alt-left/right keybindings for resizing the sidepane.. re-assign them for scrolling horizontally in the traffic dump in the lower right pane

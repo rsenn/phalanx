@@ -616,7 +616,8 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   click it: it stays at the top, the others are hidden, and below it runs the
   traffic recorded for its server port since the last response began, received
   light blue, sent yellow-orange (theme keys `NET_RAW_IN`, `NET_RAW_OUT`),
-  one row per line, cut at the pane's width. It is the HTTP of the model
+  one row per line, cut at the pane's width; Alt-←/→ scroll it sideways,
+  16 columns at a time, up to the end of the longest line. It is the HTTP of the model
   clients, as in the Ctrl-W raw view; connections to the same port share it.
   The view follows the newest line unless you scroll up (wheel, Alt-↑/↓).
   Alt-Enter goes back, and so does a second click on the card.
@@ -1036,8 +1037,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back. A click on a connection pins it, a second click lets it go |
 | `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
-| `Alt-←`, `Alt-→` | move the divider 2 columns left (pane wider) or right (pane narrower) |
-| `Alt-Shift-←`, `Alt-Shift-→` | the same, 8 columns at a time |
+| `Alt-←`, `Alt-→` | net view with a pinned connection: scroll its raw traffic sideways, 16 columns at a time |
+| `Alt-Shift-←`, `Alt-Shift-→` | move the divider 8 columns left (pane wider) or right (pane narrower) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d, g, s, n, q, c, o, Tab` | diff, git, status, net, quota, context, off, next view (where the terminal does not pass the keys above) |
 | `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓ enter it too): ↑↓ field, ←→ and space change, Enter run, Esc close and clear the line, Ctrl-X back to the line (the bare command opens the same form as a dialog) |

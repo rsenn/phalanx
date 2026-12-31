@@ -1,5 +1,5 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
-import { clickCard, pin, pinCard, block, legendChip, netPaneLines, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { clickCard, pin, pinCard, block, legendChip, netPaneLines, scrollDump, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
 import { wire, WireLogger } from '../lib/wire/wire-log.js';
 import { getColor, getPanelMode, setPanelMode } from '../lib/palette.js';
 
@@ -121,7 +121,7 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   const log = new WireLogger('/dev/null');
 
   selection.key = null;
-  check('nothing picked: the key is not taken', !pinCard(tui) && pin.key === null);
+  check('nothing picked: the key is not taken', !pinCard(tui) && pin.key === null && !scrollDump(tui, 16));
 
   wire.entries.length = 0;
   log.request('POST', 'http://127.0.0.1:3001/v1/chat/completions', {});
@@ -140,6 +140,14 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   log.body(`long-${'x'.repeat(200)}`);
   const long = netPaneLines(60, sockets, [], 5000).filter(l => strip(l).includes('xxx'));
   check('a long line is cut, not wrapped', long.length === 1 && strip(long[0]).length <= 60 && strip(long[0]).endsWith('…'));
+  const dump = () => netPaneLines(60, sockets, [], 5000).map(strip);
+  check('Alt-Right scrolls the dump', scrollDump(tui, 16) && pin.x === 16 && !dump().some(l => l.includes('long-')));
+  check('the rule shows the column', dump().some(l => l.startsWith('─ ← 16 ─')));
+  scrollDump(tui, 10000);
+  const end = dump().find(l => l.includes('xxx'));
+  check('stops at the end of the longest line', pin.x > 16 && pin.x < 10000 && end.endsWith('x') && end.length >= 50);
+  scrollDump(tui, -10000);
+  check('Alt-Left back to the start', pin.x === 0 && dump().some(l => l.includes('long-')));
   log.response(200, 'OK', {});
   log.body('next-reply');
   const next = strip(netPaneLines(60, sockets, [], 5000).join('\n'));
