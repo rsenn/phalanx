@@ -3624,3 +3624,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 21:44 - Roman Senn
 
 > record all your progress in ChangeLog, TODO.md and doc/, then commit and push
+
+## 2026-12-31 21:47 - Roman Senn
+
+> ~/claude-session-bg.png  this is quite a good session overview, we need that in phalanx too..

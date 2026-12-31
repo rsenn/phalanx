@@ -47,6 +47,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **H18** session overview, asked 2026-12-31: `/sessions` grouped into Needs input, Working and Completed, one
+  status line per session, read from a state file each session writes. Design in `doc/28_SESSION-OVERVIEW.md`,
+  **waiting for approval**.
 - [ ] **W7** (built, not tried on a chat site) overlay redesign, asked 2026-12-31: chat view served by the web server,
   userscript only frames and relays it (`doc/27_OVERLAY.md`). Left: live test on a site with the frame (kimi, deepseek,
   qwen) and one with the `⧉` window (gemini, chatgpt); the "no relay" on kimi.ai (console tab was in another browser).
