@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         phalanx overlay: planner and control on web chats
 // @namespace    https://github.com/rsenn/phalanx
-// @version      9
+// @version      10
 // @description  the phalanx console's chat view in a box on web chats, to prompt them, run a planner or a monitor
 // @updateURL    https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
 // @downloadURL  https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
@@ -129,6 +129,10 @@
     };
   }
 
+  /* true for the violation of a chat page that forbids our frame; a
+   * report-only policy blocks nothing */
+  const framingRefused = e => e.disposition === 'enforce' && /^(frame|child|default)-src/.test(e.effectiveDirective) && e.blockedURI.startsWith(ORIGIN);
+
   const CSS = `
     .box { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; overflow: hidden; resize: both; min-width: 280px; min-height: 220px; max-width: 98vw; max-height: 96vh; font: 12px monospace; color: #e6e6e6; background: #0a0a0a; border: 1px solid #444; border-radius: 6px }
     .bar { padding: 3px 6px; gap: 6px; display: flex; cursor: move; touch-action: none; user-select: none; white-space: nowrap }
@@ -136,7 +140,9 @@
     button { font: inherit; color: inherit; background: #161b22; border: 1px solid #444; border-radius: 3px; cursor: pointer }
     iframe { flex: 1; width: 100%; border: 0; min-height: 0 }
     .box.min { width: auto !important; height: auto !important; min-width: 0; min-height: 0; resize: none }
-    .box.min iframe { display: none }`;
+    .note { margin: auto; padding: 12px; text-align: center }
+    .note button { display: block; margin: 8px auto 0; padding: 4px 10px }
+    .box.min iframe, .box.min .note { display: none }`;
 
   const h = (tag, props, ...children) => {
     const node = Object.assign(document.createElement(tag), props);
@@ -180,7 +186,8 @@
 
     let frame = null,
       win = null,
-      port = null;
+      port = null,
+      note = null; /* stands for the frame on a site that forbids it */
     const save = () => {
       const open = !box.classList.contains('min');
       gm.set(KEY, { ...gm.get(KEY, {}), x: box.offsetLeft, y: box.offsetTop, min: !open, ...(open ? { w: box.offsetWidth, h: box.offsetHeight } : {}) });
@@ -206,13 +213,29 @@
     const fold = folded => {
       box.classList.toggle('min', folded);
       min.textContent = folded ? '□' : '_';
-      if(!folded && !frame && !win) {
+      if(!folded && !frame && !note && (!win || win.closed)) {
         frame = h('iframe', { src: VIEW, allow: 'clipboard-write' });
         frame.onload = () => connect(frame.contentWindow);
         box.append(frame);
       }
       place(box.offsetLeft, box.offsetTop);
     };
+    const popOut = e => {
+      if(!e.isTrusted) return;
+      win = window.open(VIEW, 'phalanx-chat', 'popup,width=520,height=720');
+      frame?.remove();
+      frame = null;
+      fold(true);
+    };
+
+    /* before the first fold, which may make the frame */
+    document.addEventListener('securitypolicyviolation', e => {
+      if(!frame || !framingRefused(e)) return;
+      frame.remove();
+      frame = null;
+      note = h('div', { className: 'note' }, 'this site forbids the frame', h('button', { onclick: popOut }, '⧉ open in a window'));
+      box.append(note);
+    });
 
     box.style.width = `${saved.w ?? 420}px`;
     box.style.height = `${saved.h ?? 520}px`;
@@ -226,14 +249,7 @@
       fold(!box.classList.contains('min'));
       save();
     };
-    /* for sites whose policy forbids the frame */
-    pop.onclick = e => {
-      if(!e.isTrusted) return;
-      win = window.open(VIEW, 'phalanx-chat', 'popup,width=520,height=720');
-      frame?.remove();
-      frame = null;
-      fold(true);
-    };
+    pop.onclick = popOut;
     addEventListener('message', e => e.origin === ORIGIN && win && e.source === win && e.data?.phalanx === 'ready' && connect(win));
 
     bar.onpointerdown = down => {
@@ -268,7 +284,7 @@
     listen: (key, fn) => GM_addValueChangeListener(key, (k, old, value, remote) => remote && value && fn(value)),
   });
 
-  if(typeof document === 'undefined') globalThis.phalanxOverlay = { makeRelay, makeBridge };
+  if(typeof document === 'undefined') globalThis.phalanxOverlay = { makeRelay, makeBridge, framingRefused };
   else if(!location.href.startsWith(CONSOLE)) panel(storage());
   else
     /* one console tab relays; another takes over when it closes */

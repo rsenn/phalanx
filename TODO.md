@@ -63,7 +63,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   **waiting for approval**.
 - [ ] **W7** (built, not tried on a chat site) overlay redesign, asked 2026-12-31: chat view served by the web server,
   userscript only frames and relays it (`doc/27_OVERLAY.md`). Left: live test on a site with the frame (kimi, deepseek,
-  qwen) and one with the `⧉` window (gemini, chatgpt); the "no relay" on kimi.ai (console tab was in another browser).
+  qwen) and one with the `⧉` window (gemini, chatgpt; version 10 offers the window there by itself); the "no relay" on kimi.ai (console tab was in another browser).
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
   pushed: Done: 1-6 (6 was already in), 8; 9 (was already in), 10; 7 (a live edit, uses quota) waits for a yes.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,

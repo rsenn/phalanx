@@ -30,12 +30,14 @@ view (frame) --MessagePort--> userscript --GM storage--> console tab --ws--> ser
   from the tab; no answer for 10 s shows `no console tab`.
 - **One console tab has to stay open and logged in, in the same browser.**
   With several, one of them relays (a Web Lock).
-- Gemini, ChatGPT and Mistral forbid the frame (CSP `frame-src`). There `⧉`
-  opens the view in its own window; it is connected the same way.
+- Gemini, ChatGPT and Mistral forbid the frame (CSP `frame-src`). The script
+  sees the violation and puts an `⧉ open in a window` button in the box; the
+  window is connected the same way. A button, since a browser only lets a
+  click open a window.
 - `console.html?view=chat` without `embed` is a normal console page, logged in
   like the console.
 
-## The script (version 9)
+## The script (version 10)
 
 One file, two roles, chosen by the address it runs on:
 
@@ -123,8 +125,7 @@ to a session. Install the script only if the chat sites are trusted that far.
 | Seen | Cause |
 |---|---|
 | `phalanx · no console tab` | no logged-in console tab in this browser |
-| the box stays empty | the site forbids the frame: use `⧉` |
-| empty box after closing the `⧉` window | a known bug: reload the chat page |
+| `this site forbids the frame` | use the `⧉` button |
 | `429 ... limit reached` | the chat site's own quota |
 | `input box holds text the bridge did not type` | empty that box in the bridge's browser |
 
@@ -146,6 +147,7 @@ of the script reaches it only with a higher `@version`.
 | 7 | `e0290a4` | `@updateURL` |
 | 8 | `c2ab48e` | the update address is `raw.githubusercontent.com` |
 | 9 | `3a452a4` | the own panel is gone: it frames the console's chat view and relays it |
+| 10 | | a refused frame gives way to a window button |
 
 Why 9: the panel was too big on the page and rebuilt the console's view in the
 script. The view now lives in the console, so it is changed in one place.
@@ -181,7 +183,6 @@ other sites were not checked. A logged-in page may answer differently.
    monitor start on the chat's URL.
 4. Kimi showed `no relay` with the old script while the console was open in
    another browser. Confirm it connects with both in one browser.
-5. Fix `overlay-popup-closed-no-frame` (`BUGS`).
 
 Not planned, known limits: a console tab has to be open in the same browser;
 no attachments or pictures in the box.

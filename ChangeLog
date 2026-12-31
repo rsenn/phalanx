@@ -1,5 +1,11 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* scripts/phalanx-overlay.user.js (framingRefused, panel),
+	tests/test-phalanx-overlay.js, doc/27_OVERLAY.md, BUGS: On a chat site
+	that forbids the frame the box offers the separate window instead of
+	staying dead, and unfolding after that window is closed frames the view
+	again.  Version 10.
+
 	* lib/tui/life.js (LifeShow), tests/test-life.js,
 	doc/17_ARCHITECTURE.md: The Life spinner's view starts where the seed
 	has the most live cells, and every 40 generations jumps to another spot

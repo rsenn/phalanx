@@ -8,7 +8,7 @@ import { BRIDGES, parseAgent } from '../lib/planner/agent-options.js';
 import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
-const { makeRelay, makeBridge } = globalThis.phalanxOverlay;
+const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
 const { siteOf, actionLine, promptText, portSocket } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
@@ -115,6 +115,12 @@ await flush();
 late.at(-1)();
 await flush();
 eq('no relay, closed', closed, true);
+
+/* a chat page's policy that forbids the frame */
+const violation = (effectiveDirective, blockedURI, disposition = 'enforce') => framingRefused({ effectiveDirective, blockedURI, disposition });
+const viewURL = 'https://transistorisiert.ch/phalanx/console.html';
+eq('the frame is refused', [violation('frame-src', viewURL), violation('default-src', 'https://transistorisiert.ch')], [true, true]);
+eq('not ours, not a frame, report only', [violation('frame-src', 'https://ads.example/x'), violation('connect-src', viewURL), violation('frame-src', viewURL, 'report')], [false, false, false]);
 
 /* what the frame loads without the login cookie */
 eq('the view is public', ['/console.html', '/app.js', '/chat-view.js', '/style.css', '/lib/planner/agent-options.js'].map(isPublic), [true, true, true, true, true]);

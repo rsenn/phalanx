@@ -3723,3 +3723,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:43 - Roman Senn
 
 > /phalanx-drive phalanx mode=handoff granular Implement doc/25_SELECTORS.md
+
+## 2026-12-31 23:50 - Roman Senn
+
+> the userscript currently doesn't work [screenshots: gemini.google.com, the box shows "This content is blocked"]
