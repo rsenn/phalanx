@@ -2917,6 +2917,7 @@ sh plan.sh rollback   # restore the tree from the per-step backups
 
 A tool call's text arguments (`content`, `old_string`, `command`, ...) are coloured by their syntax when it is known:
 diff, shell, JSON or source, by the `path` or the text itself (`argSyntax`, `lib/look.js`); else grey.
+A string argument in double quotes (`command="..."`) is on a dark gray background (`ARG_BG`), the name is not.
 
 One concept for the transcript and for the panes. A line is one of four kinds; the colours are the same in all of
 them.

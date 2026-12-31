@@ -3735,3 +3735,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:55 - Roman Senn
 
 > [Image #11] in the sidepane on the right nothing should be abbreviated like this... in case content is wider than the pane, make it horizontally scrollable (show scrollbar on the bottom)
+
+## 2026-12-31 23:59 - Roman Senn
+
+> [Image #12] let the tool call options like command= have a dark-gray background when they are within a double-quoted string

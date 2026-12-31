@@ -1,5 +1,13 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (toolCallLine, onArgBg), lib/palette.js,
+	lib/tui/theme-editor.js: A quoted string argument of a tool call,
+	such as command="...", has a dark gray background (theme key
+	ARG_BG).
+	* lib/tui/theme-sample.js (sampleLines): Shows ARG_BG and the shell
+	colours, which were missing.
+	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
+
 	* lib/tui/side-scroll.js (sideScrolled, scrollSide, grabSideBar,
 	dragSideBar), lib/tui/session-ui.js (paneLinesNow),
 	lib/tui/ansi.js (hbar, hbarLine): Every side pane view with a line
@@ -102,6 +110,8 @@
 
 	* lib/look.js (argSyntax, toolCallLine): Colour the text arguments of a
 	tool call by their syntax: diff, shell, JSON or source.
+	* lib/tui/theme-sample.js (sampleLines): Shows ARG_BG and the shell
+	colours, which were missing.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
 	* BUGS: Log the failing test-planner-remember.
 
@@ -125,6 +135,8 @@
 	* lib/look.js (toolCallLine), lib/tui/tui.js (foldPanel): Show every
 	argument of a tool call; one that does not fit the line goes below it.
 	* lib/tui/copy-visible.js (extractBlocks): Copy those rows too.
+	* lib/tui/theme-sample.js (sampleLines): Shows ARG_BG and the shell
+	colours, which were missing.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
 
 	* doc/30_ENGINE.md: New.  Plan phalanx as an engine under phalanxd with

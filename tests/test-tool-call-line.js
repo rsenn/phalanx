@@ -42,4 +42,15 @@ if(!piped && colours(code) < 5) throw new Error('code not coloured');
 const prose = toolCallLine('write_file', { path: 'a.txt', content: 'just some words here' }, 80);
 if(colours(prose) !== colours(toolCallLine('read_file', { path: 'a.txt' }, 80))) throw new Error('prose coloured');
 
-console.log('9 tests succeeded.');
+/* a quoted string is on a dark background, its name and other values not */
+if(!piped) {
+  const BG = '\x1b[48;2;38;38;38m';
+  const bare = s => s.replace(/\x1b\[48;2;38;38;38m.*?\x1b\[49m/g, '');
+  const out = toolCallLine('run_command', { command: 'git commit -m "x" && ls', timeout: 5 }, 80);
+
+  if(!out.includes(BG)) throw new Error('no background');
+  eq(stripAnsi(bare(out)), '● run_command command= timeout=5');
+  if(toolCallLine('run_command', { command }, 60).split('\n').slice(1).some(l => !l.includes(BG))) throw new Error('wrapped row without background');
+}
+
+console.log('10 tests succeeded.');
