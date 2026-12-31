@@ -1,6 +1,6 @@
 # Selecting and editing the session context (2026-12-30)
 
-Built, except completion (`TODO.md`). Occasion: a prompt reached the `phalanx` session by mistake and there was no way
+Built. Occasion: a prompt reached the `phalanx` session by mistake and there was no way
 to take it, and what followed from it, out of the context.
 
 ## Required
@@ -81,7 +81,8 @@ The message list of `/split context` selects messages and writes the specifier. 
   `lib/filter-words.js`.
 - `lib/session/context-edit.js` removes and puts back; `parseContextArgs` (`lib/tui/context-view.js`) finds the
   selection among the words of `/context`.
-- Completion of the filters shares a helper with the model selector's `+cap` completion (not built).
+- Tab completes a filter after `msg:` and in `/context`: `+`/`-` gives the kinds, `s`/`u` the usual `since:` and
+  `until:` times. `signed()` in `lib/filter-words.js` also completes the model selector's `+cap`.
 
 ## Commands
 

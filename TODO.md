@@ -110,8 +110,7 @@ In this order; C13 (live checks) belongs to it and stays below.
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The
   `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
-- [ ] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane too; left:
-  - [ ] **I8.5** completion of the specifier's filters (shared with the model selector's `+cap`)
+- [x] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane and completion too.
 - [ ] **Y15** selectors as one concept (`lib/selector.js`, `lib/selector/`): design in `doc/25_SELECTORS.md`, **waiting for
   approval**, nothing to be built before it.
 

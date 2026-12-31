@@ -1,4 +1,5 @@
 /* context-selector: which messages a text names */
+import { completeArgs } from '../lib/tui/complete-args.js';
 import { parseSelection, formatSelection, selectionOfIds, selectMessages } from '../lib/session/context-selector.js';
 
 const same = (a, b, what) => {
@@ -67,5 +68,13 @@ const text = 'user,tool:ls/2,5-7,last:3 -code since:10m ~"a b"';
 same(formatSelection(parseSelection(text)), text, 'writes it back');
 same(selectionOfIds([7, 2, 5, 6, 2]), '2,5-7', 'condensed');
 same(selectionOfIds([1, 2, 4]), '1,2,4', 'two stay a list');
+
+/* completion of the filters */
+const complete = (cmd, args, word) => completeArgs(cmd, args, word) ?? [];
+same(complete('/view', ['msg:user/all'], '-di').join(), '-diff', 'a kind after msg:');
+same(complete('/copy', [], 'msg:+js').join(), 'msg:+json,msg:+js', 'glued to msg:');
+same(complete('/context', ['find'], 'since:1').slice(0, 3).join(), 'since:10m,since:1h,since:1d', 'times in /context find');
+same(complete('/context', [], 'sh').includes('show'), true, '/context words stay');
+same(complete('/view', [], '-di').includes('-diff'), false, 'no filters without msg:');
 
 console.log('test-context-selector: ok');

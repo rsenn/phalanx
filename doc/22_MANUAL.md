@@ -1567,7 +1567,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   without opening the pager. `/copy 4 5 7` puts several panels there, each under its title.
   `/copy msg:5` (`msg:3-7`, `msg:1,4`) takes messages of the context, numbered as `/context all` lists them;
   `/view msg:5` opens them. A message keeps its number after others are removed or compacted.
-  After `msg:` also roles, patterns and filters (`24_CONTEXT-SELECTION.md`):
+  After `msg:` also roles, patterns and filters (`24_CONTEXT-SELECTION.md`; Tab completes a filter, there and in
+  `/context`):
 
   ```
   msg:since:2h              the last two hours

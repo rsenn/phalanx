@@ -1,5 +1,11 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/context-selector.js (selectionCandidates),
+	lib/filter-words.js (signed), lib/tui/complete-args.js (completeArgs),
+	tests/test-context-selector.js, doc/24_CONTEXT-SELECTION.md,
+	doc/22_MANUAL.md, TODO.md: Tab completes the filters of a message
+	selection, after msg: and in /context.
+
 	* lib/commands/image.js (post, paint), lib/image/history.js
 	(formatHistory), tests/test-image.js, doc/28_IMAGES.md,
 	doc/22_MANUAL.md: A failed picture request is kept in the image history
