@@ -36,6 +36,8 @@ Completed
 
 ## Open
 
+Attaching and starting background sessions are designed in `30_ENGINE.md` (proposed).
+
 - Enter on a session that runs elsewhere: attach to it through its control socket, or only inspect (recommended
   first).
 - The same screen for `-r` without an id and in the web console: later (recommended).

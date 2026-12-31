@@ -3628,3 +3628,15 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 21:47 - Roman Senn
 
 > ~/claude-session-bg.png  this is quite a good session overview, we need that in phalanx too..
+
+## 2026-12-31 21:55 - Roman Senn
+
+> if we want detachable sessions in phalanx like claude has (~/claude-session-bg.png) how would we implement this?
+
+## 2026-12-31 22:00 - Roman Senn
+
+> no, i don't want to do it with tmux...  we already have a server for phalanx, phalanxd... we could make phalanx an engine which runs tasks... no matter where... and their are snapshot'able and restartable, and could be moved from one runtime/process to another.. how about that?
+
+## 2026-12-31 22:05 - Roman Senn
+
+> yes, write it up as doc/30_ENGINE.md with TODO items

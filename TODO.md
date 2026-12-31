@@ -31,7 +31,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | G | events, statistics and persistence (quota history, `/events`) | 1 | S | H, U | G2 waits on B3/B4; G1 and G6 need one look in a session | partly |
 | H | terminal UI: panes, popovers, keys, layout | 3 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
 | I | files, context and compaction: attaching, takeover, prompt budget, Context view | 2 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
-| J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 9 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
+| J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 10 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
 | K | chat-bridge parity: what the bridge sites lack compared with real providers | 7 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
 | M | documentation and the demo (README, `/help`, ARCHITECTURE kept true) | 1 | S-M | H | M3 is continuous; M1 re-runs the binding demo with a model | partly |
@@ -47,6 +47,15 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **J19** engine: detachable, resumable, movable sessions under `phalanxd`, asked 2026-12-31 (no tmux). Design in
+  `doc/30_ENGINE.md`, proposed; nothing built. In this order:
+  - [ ] **J19.1** (M) engine mode without a terminal; `phalanxd` starts, stops and lists engines, which survive its
+    restart and get the asker's environment.
+  - [ ] **J19.2** (L) checkpoints in `runToolLoop`, loop counters into one object, owner lock, no call run twice;
+    `/restart` keeps the running turn.
+  - [ ] **J19.3** (L) TUI as a client of the engine: structured events for all it draws, detach and attach; then the
+    H18 screen attaches and starts background sessions.
+  - [ ] **J19.4** (L) move between machines; postponed until J19.1-3 are done.
 - [ ] **H18** session overview, asked 2026-12-31: `/sessions` grouped into Needs input, Working and Completed, one
   status line per session, read from a state file each session writes. Design in `doc/29_SESSION-OVERVIEW.md`,
   **waiting for approval**.
