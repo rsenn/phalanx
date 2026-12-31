@@ -115,7 +115,13 @@ In this order; C13 (live checks) belongs to it and stays below.
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
 - [x] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane and completion too.
 - [ ] **Y15** model, view and message selectors on one pure base class (`lib/selector.js`, `lib/selector/`): plan in
-  `doc/25_SELECTORS.md`, approved; step 1 (`lib/selector.js`) done, steps 2-4 open.
+  `doc/25_SELECTORS.md`, approved. One commit per step, in this order; step 1 (the base class) is done.
+  - [ ] **Y15.2** `selector/message.js` (`MessageSelector`) replaces `session/context-selector.js`;
+    `tests/test-context-selector.js` changes only its import.
+  - [ ] **Y15.3** `selector/model.js` (`ModelSelector`) and `GatewaySelector` in `gateway/selector.js`; `capsOk` takes
+    `has` instead of reading `runtime`. The model needs its own `static words` and `split` (comma lists).
+  - [ ] **Y15.4** `selector/view.js` (`ViewSelector`); `cmdView`, `cmdCopy` and the planner's `run` use it, `/view 2 5`
+    opens both panels. Open in the doc: designators as a fourth selector, one case-insensitive mask reader.
 
 - [ ] **K5** shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.

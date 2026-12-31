@@ -3620,3 +3620,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 21:40 - Roman Senn
 
 > write all about the userscript into some documentation file in doc/ ... also the current state and pending tasks
+
+## 2026-12-31 21:44 - Roman Senn
+
+> record all your progress in ChangeLog, TODO.md and doc/, then commit and push
