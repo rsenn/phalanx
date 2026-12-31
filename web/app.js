@@ -1633,7 +1633,7 @@ function updateNet(socks, reqs = [], cards = null) {
 
 function setView(v) {
   $("middle").dataset.view = v;
-  $("viewbtn").classList.toggle("on", v == "monitor");
+  $("viewbtn").classList.toggle("on", v == "raw");
   $("viewbtn").textContent = v == "monitor" ? "Monitor" : "Raw";
 }
 

@@ -17,4 +17,7 @@ for(const c of SLASH) {
   check(`${c[0]}: description missing`, typeof c[2] == 'string' && c[2].length > 0);
 }
 check('names are unique', have.size == SLASH.length);
+/* the view button lights (red) on Raw, not on Monitor */
+check('view button lit on raw', read('../web/app.js').includes('$("viewbtn").classList.toggle("on", v == "raw")'));
+check('view button lit red', /#viewbtn\.on \{[^}]*#e5352b/.test(read('../web/style.css')));
 console.log('test-web-commands: ok', SLASH.length, 'commands');

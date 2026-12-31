@@ -3818,3 +3818,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:37 - Roman Senn
 
 > also parser, validator and completion will be generated then
+
+## 2027-01-01 00:55 - Roman Senn
+
+> in the Web UI, make the button "Monitor" a button that changes between "Raw" and "Monitor"... and it lights up red on "Raw"

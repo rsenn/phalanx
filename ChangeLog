@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (setView), web/style.css, web/console.html: The
+	Monitor/Raw button now lights up red on Raw, and is unlit on Monitor.
+	* tests/test-web-commands.js: Check it.
+
 	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, doc/18_PLAN.md,
 	doc/00_J1-STATE.md: Describe the prompt's model and spinner, and name
 	the files the file tools live in now.
