@@ -9,6 +9,8 @@ const check = (what, ok) => {
 };
 
 check('repeat request', repeatsChange('add a comment to every function in path.h'));
+check('many of one file is one target', !repeatsChange('update the README with all the new flags') && !repeatsChange('fix the TypeError in view.js so it works in all cases'));
+check('several targets', ['rename it in all 12 places', 'add a header to *.c, all of them', 'update all exported functions', 'fix each of a.js and b.js'].every(repeatsChange));
 check('single request', !repeatsChange('add a comment to slugify'));
 check('all without a change verb', !repeatsChange('list all functions'));
 check('quantifier and verb in two sentences', !repeatsChange('Goal: every task in handoff/ is done\nWork on it. Fix what fails.'));

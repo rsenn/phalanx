@@ -1,5 +1,5 @@
 /* test-loop-control.js: when the nudge fires and when the tool loop stops for lack of news */
-import { claimsDone, FEW_TURNS, READ_ONLY, CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
+import { finishedTask, claimsDone, FEW_TURNS, READ_ONLY, CONCLUDED, WITHDRAWN_NOTE, scratchFiles, COMPACT_HINT_TOKENS, CONTINUE_ROUNDS, callSig, continueStatus, createCoverage, createProgress, createReadStreak, createStopGate, hadToolError, isBareContinue, isQuestion, itemMissed, shouldNudge, shouldRetryItem, stopGateText, stopLine, wantsChange } from '../lib/agent/loop-control.js';
 import { createInterrupt } from '../lib/tui/press-counter.js';
 
 const check = (what, ok) => {
@@ -130,6 +130,10 @@ const ifail = (name, out) => {
   g.result(name, out);
   return g.result(name, out); // second call, to see if first tripped
 };
+const done = p => p === 'task-1.txt.done';
+check('finished task file', finishedTask('execute @task-1.txt', done) === 'task-1.txt');
+check('a new file of the same name runs', finishedTask('execute @task-1.txt', () => true) === '');
+check('never run file', finishedTask('execute @task-1.txt', () => false) === '');
 check('isFailure: pre-write edit rejection (for_each nudge) is NOT a failure', !ifail('edit_file', 'error: this request repeats over many things - list every item and call for_each once'));
 check('isFailure: pre-write edit rejection (insert too long) is NOT a failure', !ifail('insert_above', 'error: the text is 50 lines, more than 40 - insert only what the task asks for'));
 check('isFailure: pre-write edit rejection (comment only) is NOT a failure', !ifail('insert_above', 'error: this task only adds comments, but the text has a line that is not a comment'));

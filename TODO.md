@@ -255,8 +255,6 @@ time); K, I5, H7, W2, W3 (other repositories).
 
 Findings, metrics and the full tables are in the document; the ids below are its ids.
 
-- [ ] **R10** session-analysis M6, M8 (H, S, P1): `for_each` redirect, finished task files
-  (`/ledger` D3, edit recovery M7, task budget C4 and auto continue C5 are done).
 - [ ] **R11** session-analysis M9, M10, C6, C7, C8, D4-D6, L2, L3 (P2): see the document.
 
 ## Checks and install

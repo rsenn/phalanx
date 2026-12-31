@@ -1,5 +1,12 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/edit-check.js (repeatsChange), lib/agent/loop-control.js
+	(finishedTask), lib/agent/turn.js (runPromptTurn, taskCommit),
+	tests/test-edit-check.js, tests/test-loop-control.js,
+	doc/17_ARCHITECTURE.md, doc/session-analysis.md, TODO.md: The for_each
+	hint needs several targets now, and a task file renamed to .done is not
+	started again. A commit that names the task file is mentioned.
+
 	* lib/session/context-selector.js (selectionCandidates),
 	lib/filter-words.js (signed), lib/tui/complete-args.js (completeArgs),
 	tests/test-context-selector.js, doc/24_CONTEXT-SELECTION.md,

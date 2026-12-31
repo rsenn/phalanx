@@ -1125,6 +1125,11 @@ nudge, the turn row, the status line, the end-of-task card and `/task` all read 
 - Limit: `passed` means some test or build passed, also one the model wrote itself. Only `check=` is independent. Rows from before `check` say
   `not recorded`, never `unchecked`.
 
+### Finished task files
+
+A prompt whose job file is gone while `FILE.done` exists is not started (`finishedTask`); a commit naming a file that
+is still there is only mentioned, since a commit that added the task names it too.
+
 ### Edit checks (`lib/agent/edit-check.js`, decided 2026-12-04, L1 and L2)
 
 Rules that reject a write before it happens, in `runToolLoop`, so no file is touched and nothing has to be
@@ -1132,7 +1137,8 @@ undone: the model gets an `error: ...` result and tries again. A rejection is ch
 auto-`/undo` after the write (the journal restores whole files, and a wrong write may already have been read back).
 
 1. **`for_each` for a repeated job (L1).** The request (the last user message that has `.request`) repeats a
-   change (`repeatsChange`: every/each/all and a change verb, the same test that adds the `for_each` note to
+   change (`repeatsChange`: every/each/all, a change verb and several targets - a counted or plural thing, a glob or
+   two files, so that `all the flags` in one README is no batch - the same test that adds the `for_each` note to
    the prompt) and the model starts with `insert_above`, `edit_file` or `write_file` without having called `for_each`
    in this loop: the first such write is refused with "use for_each". Once per loop: a model that insists
    goes through on its second try, so a request that only sounds repeated is never blocked. Only where
