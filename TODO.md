@@ -48,11 +48,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
-  pushed: Done: 1-6 (6 was already in), 8; 7 waits for a yes, 9 (was already in); now 10.
+  pushed: Done: 1-6 (6 was already in), 8; 9 (was already in), 10; 7 (a live edit, uses quota) waits for a yes.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
   (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
-  before sending), (8) Y26 live check, (9) H9.2, (10) I8.4. Found, not yet in chat-bridge `BUGS`: `images`
-  subcommands ignore `--attach --port` and use the default bridge.
+  before sending), (8) Y26 live check, (9) H9.2, (10) I8.4.
 - [x] **K10** batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Y24-Y28 and the image docs done; open: Y23.3, Y27.4, Y29 (needs C15). N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.
@@ -110,13 +109,8 @@ In this order; C13 (live checks) belongs to it and stays below.
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The
   `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
-- [ ] **I8** (in progress) select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Steps, in order, each
-  tested, committed and installed:
-  - [x] **I8.1** message ids and times; `/view msg:N`, `/copy msg:N`
-  - [x] **I8.2** the specifier parser `lib/session/context-selector.js`, its word layer shared with `lib/gateway/selector.js`
-  - [x] **I8.3** the commands: `/context`, `/clear`, `/compact` (selection only, one summary), `/export`, `/handoff`, `/say`;
-    removal as tool-call pairs, shown first, `/undo` puts it back
-  - [ ] **I8.4** the context pane: mouse and Alt-Up/Down (Shift: range), toggle key, search, time filter, writes the specifier
+- [ ] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane too; left:
+  - [ ] **I8.5** completion of the specifier's filters (shared with the model selector's `+cap`)
 - [ ] **Y15** selectors as one concept (`lib/selector.js`, `lib/selector/`): design in `doc/25_SELECTORS.md`, **waiting for
   approval**, nothing to be built before it.
 

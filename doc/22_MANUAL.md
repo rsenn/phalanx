@@ -1027,6 +1027,8 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context) |
 | `Alt-1 to Alt-6` | diff, git, status, net, quota, context |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
+| `Alt-Shift-↑`, `Alt-Shift-↓` | in the context view: a range of messages; Alt-↑, Alt-↓ pick one (click, Shift-click and Ctrl-click do the same) |
+| `Alt-S`, `Alt-I` | in the context view: mark the picked messages so they stay picked / write msg:2,5-7 into the input line |
 | `Ctrl-X then PgUp, PgDn` | scroll the pane by a page (the wheel over the pane does the same) |
 | `Alt-↑`, `Alt-↓` | scroll the pane one line up / down; in the net view pick the connection above / below (framed), up from the first picks none |
 | `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back. A click on a connection pins it, a second click lets it go |
@@ -1633,6 +1635,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   `inspect()`-formatted and colored on a TTY) when run with `-x`
 - `/log` - same, but just the conversation so far (no system
   prompt/project scan)
+- `/context find SELECTION` - the context view of the split pane lists only these messages (`~error`,
+  `since:10m`); without `SELECTION` all of them again. In that view a click or Alt-Up/Down picks a message, Shift
+  takes a range, Ctrl-click or Alt-S marks several, and Alt-I writes `msg:2,5-7` into the input line.
 - `/context tools`, `/log tools` - only the tool calls and their results
   (one line each, with the message numbers of the full list)
 

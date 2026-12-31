@@ -319,6 +319,8 @@ window still throws; the error carries thinking and token counts.
 | `lib/clients/pricing.js` | `PRICES`, `priceOf`, `estimateCost`, `fmtUsd` (cost estimate for endpoints that report none). |
 | `lib/tui/quota-pane.js` | `quotaPaneLines`: the `/split quota` pane (Alt-5) from `gateway.quotaData()`. |
 | `lib/tui/context-pane.js` | `contextPaneLines`: the `/split context` pane (window rows, messages) from `inspectPayload().context`. |
+| `lib/tui/context-select.js` | what is picked in that pane (cursor, range, marks, `/context find`) and its `msg:` specifier; pure. |
+| `lib/tui/context-keys.js` | the pane's keys and clicks on the running TUI: move, mark, insert the specifier. |
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |

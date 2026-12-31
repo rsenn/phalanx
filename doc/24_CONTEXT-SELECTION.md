@@ -1,7 +1,6 @@
 # Selecting and editing the session context (2026-12-30)
 
-Being built, order in `TODO.md`. Built: everything but the context
-pane (and completion). Occasion: a prompt reached the `phalanx` session by mistake and there was no way
+Built, except completion (`TODO.md`). Occasion: a prompt reached the `phalanx` session by mistake and there was no way
 to take it, and what followed from it, out of the context.
 
 ## Required
@@ -45,6 +44,23 @@ user/all since:10m       tool/all +diff       3,5-9 -code       user,assistant/l
 - A destructive command never reads an empty or unparsed selection as `all`. Plain `/clear` and `/compact` keep
   today's meaning.
 - The pane writes it back with ranges condensed (`2,5-7`), and it parses to the same set.
+
+## The pane (2026-12-31, I8.4)
+
+The message list of `/split context` selects messages and writes the specifier. It runs no command itself.
+
+| what | how |
+| --- | --- |
+| select one | click its row; a second click takes the selection away. Alt-Up/Down moves |
+| a range | Shift-click, Alt-Shift-Up/Down (from where the selection started) |
+| mark several apart | Ctrl-click, Alt-S marks the selected ones and they stay while moving on |
+| search, time span | `/context find ~text since:10m` (any specifier); `/context find` clears |
+| write it | Alt-I, or a click on the `selected` line: `msg:2,5-7` goes into the input line |
+
+- Alt-Up/Down start at the newest message; the pane scrolls with the cursor (the wheel and PgUp scroll it freely).
+- With a `find`, only the matches are listed, and ranges run over them.
+- The pane only lists the newest messages (`lib/agent/inspect.js`); so does a selection made in it.
+- Open: a terminal keeps Shift-click for itself unless told otherwise; the keys always work.
 
 ## Editing
 

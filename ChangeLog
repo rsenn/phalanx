@@ -1,5 +1,17 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/context-pane.js (contextPaneLines), lib/tui/session-ui.js
+	(paneLinesNow), lib/tui/chat-repl.js, lib/tui/keys-help.js,
+	lib/commands/view.js (cmdContextFind), lib/commands/help-text.js,
+	doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, doc/24_CONTEXT-SELECTION.md,
+	tests/test-context-select.js, tests/test-keys-help.js, TODO.md: show
+	the pick, /context find filters the list, the keys and clicks.
+
+	* lib/tui/context-select.js, lib/tui/context-keys.js: New. Pick
+	messages in the context pane and write their msg: specifier (I8.4):
+	click, Ctrl-click, Shift range, Alt-Up/Down, Alt-Shift-Up/Down, Alt-S,
+	Alt-I.
+
 	* tests/test-tool-card.js, TODO.md: a live call's own line opens its
 	box after the result line too; H9.2 was already in, H9 is closed.
 
