@@ -1,5 +1,8 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-tool-card.js, TODO.md: a live call's own line opens its
+	box after the result line too; H9.2 was already in, H9 is closed.
+
 	* web/style.css (.picpaint img): The mask painter is exactly the size
 	of the picture.
 

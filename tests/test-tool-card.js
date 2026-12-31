@@ -39,6 +39,15 @@ card.set('⚙ grep · done', 'pattern=needle\nfound-it');
 check('an open box follows the result', rowOf('found-it') >= 0);
 check('a second click closes it', click('found-it') && rowOf('found-it') < 0 && rowOf('● grep needle') >= 0);
 
+/* a live call: its line and, later, the result's line, both of one card */
+const two = toolCard(tui, { n: 2 });
+two.set('⚙ read · running', 'path=a');
+two.print(() => '● read a', { tag: true });
+two.set('⚙ read · done', 'path=a\ncontent-of-a');
+two.print(() => '⎿ 1 line');
+check('the call line opens it', click('● read a') && rowOf('content-of-a') >= 0);
+check('and closes it again', click('content-of-a') && rowOf('● read a') >= 0);
+
 const entries = replayEntries(
   [
     { role: 'user', content: 'go' },
