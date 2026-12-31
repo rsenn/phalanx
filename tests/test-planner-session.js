@@ -650,6 +650,20 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   has('brief: the first goal brings the rules', s.sent[1], 'REPLY FORMAT');
   lacks('brief: not repeated as the goal', s.sent[1], 'greets people');
 }
+/* a block whose content holds END_FILE with the same fence is cut short: refused, not written */
+{
+  const nested = 'WRITE_FILE: `task.txt`\n~~~~\nWRITE_FILE: `b.js`\n~~~~\nx\n~~~~\nEND_FILE\n~~~~\nEND_FILE';
+  has('nested blocks', parseReply(nested).error, 'longer fence');
+  eq('a longer fence holds them', parseReply(nested.replace(/^(.*\n)~~~~/, '$1~~~~~').replace(/~~~~\nEND_FILE$/, '~~~~~\nEND_FILE')).value[0].content, 'WRITE_FILE: `b.js`\n~~~~\nx\n~~~~\nEND_FILE\n');
+}
+/* done after a refused write is questioned once */
+{
+  const file = 'WRITE_FILE: `n.txt`\n~~~~\nhi\n~~~~\nEND_FILE';
+  const { session, sent } = setup([`${json({ tasks: [{ goal: 'g', files: 'n.txt' }] })}\n${file}`, json({ done: 'Created n.txt' }), json({ done: 'none needed' })]);
+  const end = await session.run('make n.txt', { index: 'greet.js' });
+  has('the planner is told nothing was written', sent[2], 'Nothing was written');
+  eq('a second done stands', [end.ok, end.summary], [true, 'none needed']);
+}
 /* /stop ends a retry pause */
 {
   const naps = [];

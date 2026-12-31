@@ -1,5 +1,13 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (createPlanSession): a planner "done" after a
+	reply whose writes were refused or a patch that was not applied is
+	questioned once: nothing was written. lib/planner/file-blocks.js
+	(fileBlocks), lib/planner/protocol.js (parseReply),
+	lib/planner/apply-reply.js (planReply): a block whose content holds
+	END_FILE after the same fence is refused instead of written cut short.
+	tests/test-planner-session.js: both cases.
+
 	* lib/commands/session.js (repointSession, cmdRename),
 	lib/boot/resume.js, lib/boot/client.js, lib/boot/repl.js,
 	lib/session/session-store.js, lib/project/file-exchange.js,

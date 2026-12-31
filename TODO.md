@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
-  pushed: Done: 1-3; now 4.
+  pushed: Done: 1-4; now 5.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
   (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
   before sending), (8) Y26 live check, (9) H9.2, (10) I8.4. Found, not yet in chat-bridge `BUGS`: `images`
