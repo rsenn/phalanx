@@ -1,5 +1,5 @@
 /* test-turn-guards.js: overnight turn guards for task-file turns */
-import { unfinishedJob, createReadStreak, createCoverage, isTaskFile, taskFileBudget, taskFileOf } from '../lib/agent/loop-control.js';
+import { unfinishedJob, createReadStreak, createCoverage, isTaskFile, taskFileBudget, taskFileOf, taskFileSpent } from '../lib/agent/loop-control.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-turn-guards: ${what}`);
@@ -54,6 +54,10 @@ check('taskFile with small budget keeps it', taskFileBudget('task-7-g4.txt', { t
 check('taskFile exactly at cap keeps it', taskFileBudget('task-7-g4.txt', { tokenBudget: 200000 }) === 200000);
 check('non-task keeps its budget', taskFileBudget('', { tokenBudget: 0 }) === 0);
 check('non-task with budget keeps it', taskFileBudget('', { tokenBudget: 120000 }) === 120000);
+check('tokens spent before the task file do not count', taskFileSpent('task-a.txt', 689000) === 0);
+check('tokens since the task file count, over several turns', taskFileSpent('task-a.txt', 700000) === 11000);
+check('each task file counts for itself', taskFileSpent('task-b.txt', 700000) === 0);
+check('statistics that start again restart the count', taskFileSpent('task-a.txt', 500) === 0);
 
 /* (e) no-write + .done warning: both conditions must hold */
 const g4warning = (taskFile, writeCount, writesAtStart, doneExists) =>

@@ -47,6 +47,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
+  pushed: (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
+  (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
+  before sending), (8) Y26 live check, (9) H9.2, (10) I8.4. Found, not yet in chat-bridge `BUGS`: `images`
+  subcommands ignore `--attach --port` and use the default bridge.
 - [x] **K10** batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Y24-Y28 and the image docs done; open: Y23.3, Y27.4, Y29 (needs C15). N26 and N29 are committed (`2e2a51d`,
   `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
   commit, push.

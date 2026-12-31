@@ -1,3 +1,10 @@
+2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/agent/loop-control.js (taskFileSpent): New.
+	lib/agent/tool-loop.js, tests/test-turn-guards.js: The token cap of a
+	task file counts the tokens spent on that file, not those of the whole
+	session.
+
 2026-12-30  Roman Senn  <roman.l.senn@gmail.com>
 
 	* TODO.md (Y23.3): The FLUX.2 edit waits for the daily allowance.

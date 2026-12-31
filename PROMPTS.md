@@ -3561,3 +3561,11 @@ Relayed by the chat-bridge session:
 
 > The violet background is better. .
 > And the minigun looks skeleton like.  It must have an opaque filled background, do you know how i mean?
+
+## 2026-12-31 17:50 - Roman Senn
+
+> Collect bugs and pending tasks.. show me the first 10, the ones you would do next
+
+## 2026-12-31 17:55 - Roman Senn
+
+> Yes, do those tasks
