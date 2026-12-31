@@ -183,6 +183,9 @@ driven in your own browser (`--provider bridge`).
   gap between chunks once a streamed reply is under way - a connection
   that goes silent past that window is force-closed and the turn fails
   with a clear error instead of leaving the spinner running forever.
+- **Prompt.** The TUI prompt reads `◆ <provider/model> ❯❯`, the model in its
+  strength colour. A spinner wider than one cell takes the model's place,
+  two rows high; while it is one cell it stays in the rule above.
 - **Spinner looks.** `/config set spinner NAME` picks the pattern: `snake`
   (default, the game on five cells; it avoids running along itself), `orbit`, `comet`, `twin`, `wave`,
   `scanner`, `bars`, `rain`, `sparkle`, `ball`, `helix`, `stripes`.

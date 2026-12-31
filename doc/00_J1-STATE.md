@@ -23,7 +23,7 @@ In `main()`: `messages`, `baseMessageCount`, `saved`, `client`, `ctxWindow`, `st
 `repl`, `allowedAlways`, `selfAllowed`, `compacting`, `compactedAt`, `typeahead`, `prevRoot`, `rootsList`, `startRoot`, `opts`
 (mode, model, provider, root, name).
 
-Module level: `writeCount` and the undo journal (`tool-requests.js`), `subAgentInfo`, `activeSubClients`, `activePeerHandles`,
+Module level: `writeCount` and the undo journal (`file-edit.js`), `subAgentInfo`, `activeSubClients`, `activePeerHandles`,
 `stopRequested`, `usageAttempt`, `ctxWindowNow`, `failoverHook`, `autoSkipHook`, `skipError`, `skipRetryMs`, `approveWrite`,
 `approveSelf`, `confirmAst`, `shellUi`, `shellRun`, `shellLeft`, `prefillHook`, `compactHook`, `handoffHook`, `providerHook`,
 `providerNoted`, `usageSession`, `usageProvider`, `lastDelegate`, `delegateNotesOn`, `skillNotesOn`, `bgAgents`, `delegateLocks`

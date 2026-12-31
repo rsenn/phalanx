@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, doc/18_PLAN.md,
+	doc/00_J1-STATE.md: Describe the prompt's model and spinner, and name
+	the files the file tools live in now.
+
 	* web/app.js (paintPick), web/style.css: An empty session list on web
 	chats now says when there is no connection, and to log in to the
 	console in the same browser.  It said no session before.

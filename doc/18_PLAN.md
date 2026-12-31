@@ -258,7 +258,7 @@ Harness side (H) unless marked G.
 
 - **J1. Several conversations in one process (L).** Picked with up/down + Enter. `main()` keeps everything in one
   closure (messages, client, opts, stats, log, store, sentFiles, fileExchange, baseMessageCount, abortRef, the busy
-  queue): turn it into an `Agent` class; module-global state becomes per agent (`tool-requests.js` undo journal and
+  queue): turn it into an `Agent` class; module-global state becomes per agent (`file-edit.js` undo journal and
   `writeCount`, `repl.js` failoverHook, approveWrite, ui); the event loop already runs several requests at once; the
   TUI gets an agent list (down on an empty input, or a key), output buffered per agent and replayed on switch, and
   background approvals queued and shown in the status line. Depends on H3.

@@ -152,7 +152,7 @@ alone, and 12 shared by 5 to 9 files).
 | `lib/tui/` | everything drawn: `tui`, `chat-repl`, `pager`, `markdown`, `rawcolor`, panes, transcript text |
 | `lib/project/` | the project's files: file blocks, exchange and references, sent files, the brief, imports, binding context, resources |
 | `lib/session/` | what a session keeps and counts: the cache, log, name, store, `persist`, usage and its statistics and baseline |
-| `lib/agent/` | the turn's tools and helpers: `tool-requests`, `modes`, `skills`, `delegates`, `harness-error`, `diagnose`, and the control socket with `peer` |
+| `lib/agent/` | the turn's tools and helpers: `tool-requests`, `tool-read`, `file-edit`, `command-output`, `modes`, `skills`, `delegates`, `harness-error`, `diagnose`, and the control socket with `peer` |
 
 Rules: a new file starts in the directory of the one area that uses it; when a second area imports it, it moves
 to the base. Imports between the directories are allowed; a cycle between two directories is a reason to move the
@@ -1184,7 +1184,7 @@ A failed edit call is answered with what the next call needs, else the model tur
   Two equal candidates show no block: a wrong one ready to copy is worse than none.
 - no `path`: the file read last is named.
 
-### Tool hardening (`lib/agent/tool-requests.js`, decided 2026-12-08)
+### Tool hardening (`tool-requests.js`, `tool-read.js`, `file-edit.js` in `lib/agent/`, decided 2026-12-08)
 
 Rules against wasted turns; every refusal starts with lowercase `error:` (the loop and the panels test `^error`).
 
