@@ -2,7 +2,8 @@
 import { profileFor, toolLimits, PROFILE_NOTES, WORK_STYLE, SEAM_RULE, resolvePromptTier, tierOptions } from '../lib/agent/model-profiles.js';
 import { promptNotes } from '../lib/agent/state.js';
 import { createStopGate, isFailure, createProgress } from '../lib/agent/loop-control.js';
-import { clipMiddle, executeTool, TIMEOUT_HINT } from '../lib/agent/tool-requests.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
+import { clipMiddle, TIMEOUT_HINT } from '../lib/agent/command-output.js';
 import { open } from 'std';
 import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';

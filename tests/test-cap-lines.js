@@ -1,5 +1,5 @@
 /* test-cap-lines.js: a sub-agent's tool results are cut to the first N lines of the tools that have a cap */
-import { capLines } from '../lib/agent/tool-requests.js';
+import { capLines } from '../lib/agent/command-output.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-cap-lines: ${what}`);

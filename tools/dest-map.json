@@ -69,5 +69,9 @@
   "inSubdirs": "lib/agent/tool-read.js",
   "looksLikeTranscript": "lib/agent/tool-read.js",
   "readFile": "lib/agent/tool-read.js",
-  "forgetReads": "lib/agent/tool-read.js"
+  "forgetReads": "lib/agent/tool-read.js",
+  "clipMiddle": "lib/agent/command-output.js",
+  "clipLines": "lib/agent/command-output.js",
+  "capLines": "lib/agent/command-output.js",
+  "TIMEOUT_HINT": "lib/agent/command-output.js"
 }

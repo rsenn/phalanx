@@ -2,7 +2,8 @@
 import * as std from 'std';
 import { getcwd, mkdir } from 'quickjs:os';
 import { rmSync } from 'fs';
-import { executeTool, clipLines } from '../lib/agent/tool-requests.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
+import { clipLines } from '../lib/agent/command-output.js';
 
 const dir = `${getcwd()[0]}/tests/.tmp-soft-read`;
 rmSync(dir, { recursive: true, force: true });

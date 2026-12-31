@@ -26,6 +26,11 @@
 	* doc/27_OVERLAY.md: Say so.
 	* tests/test-phalanx-overlay.js: Check it.
 
+	* lib/agent/command-output.js: New.  Cutting tool output, moved from
+	lib/agent/tool-requests.js.
+	* lib/agent/tool-requests.js, lib/agent/tool-loop.js, tests: import
+	from the new place.
+
 	* lib/agent/tool-read.js: New.  Reading and listing files, moved from
 	lib/agent/tool-requests.js.
 	* lib/agent/tool-requests.js, lib/agent/file-edit.js, tests: import

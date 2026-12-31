@@ -208,6 +208,7 @@ window still throws; the error carries thinking and token counts.
 | File | Exports / role |
 |---|---|
 | `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`. |
+| `lib/agent/command-output.js` | cutting tool output: `clipMiddle`, `clipLines`, `capLines`, `TIMEOUT_HINT`. |
 | `lib/agent/tool-read.js` | reading and listing: `readFile`, `listFiles`, path resolution, read dedupe (`forgetReads`), `nearEntries`. |
 | `lib/agent/file-edit.js` | writing files: path guard, edits, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`). |
 | `lib/agent/task-budget.js` | requests and tokens of a task over its turns; when to ask before going on. |
@@ -2838,7 +2839,7 @@ does not repaint the terminal each time. The spinner frame comes from `Date.now(
 A sub-agent keeps its tools (list_directory, read_file, grep; run_command unless `read_only`), also on a small local model: it
 can call them. What sank it was the size of one result (a `list_directory` of 1042 lines filled the 4B context), so the loop
 cuts what a sub-agent sees: `SUB_LINE_CAPS` (repl.js) = list_directory 100 lines, run_command 50, with the hint "output
-truncated to save context. Please narrow your search." (`capLines`, lib/agent/tool-requests.js; `opts.lineCaps` is set only
+truncated to save context. Please narrow your search." (`capLines`, lib/agent/command-output.js; `opts.lineCaps` is set only
 for sub-agents). The docs brief and DELEGATE_NOTES tell it to use targeted paths. The primary is told the sub-agent can explore
 ("Search the repo and summarize ...") and need not find the files itself.
 

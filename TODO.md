@@ -7,7 +7,7 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
 Handed to smaller models, one file each in `handoff/` (untracked), still open there: N5, N18, J13.2,
-J13.4, J13.5, H12.3, H12.4, Y28.3.
+H12.3, H12.4, Y28.3.
 
 ## Task IDs: what each letter has in common
 
@@ -55,9 +55,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   help synopsis and the rest generated from it
   (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
 
-- [ ] **J13** (in progress) J13.3, J13.4, J13.5 from `handoff/`, in this order, asked 2026-12-31: one commit each.
-  J13.3 is done. The `phalanx` session has edits in `lib/commands/session.js` and doc/17: commit
-  only own hunks, no install while its work is unfinished.
 - [ ] **H22** idea only, not planned (2026-12-31): a 5x3 cell spinner (10 x 9 pixels) running a Pac-Man and ghost
   chase (no maze) or Space Invaders with a ship. Colour is per cell. A third row needs a line above the rule,
   which the two-row spinner decision (doc/17) rules out today.
@@ -423,12 +420,12 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 
 - [ ] **J12** `repl.js` migration is done (`repl.js` 113 lines). Open: split `lib/session/state.js`, `lib/agent/state.js`,
   `lib/gateway/state.js` by owner; the import cycles with `lib/tui/session-ui.js`.
-- [ ] **J13** split the 3 biggest files (plan of 2026-12-28, nothing moved yet). Targets: tool-requests.js ~250 lines
+- [ ] **J13** split the 3 biggest files (plan of 2026-12-28; file editing, reading and output cutting are out). Targets: tool-requests.js ~250 lines
   (now 1159), tui.js ~450 (1360), chat-repl.js ~650 (1908). One commit per step, its tests green before the next.
   - `lib/agent/tool-requests.js` (move-function, `--dry` first, then `--move`, reviewed picks into
     `tools/dest-map.json`; the destinations extract-js proposes for it are mostly wrong, give them by hand):
-    - [ ] **J13.5** clipMiddle, clipLines, capLines, TIMEOUT_HINT to `command-output.js`; then cut the run_command and grep
-      branches out of runTool (191 lines) with `extract-js --list-branches` / `--split-branch`, or by hand
+    - [ ] **J13.5** (cutting moved to `command-output.js`) still to do: cut the run_command and grep branches out of
+      runTool (191 lines) with `extract-js --list-branches` / `--split-branch`, or by hand
   - `lib/tui/tui.js` (class methods: the tools do not move them). Each block becomes a class that owns its
     #fields and gets the Tui as host (`live()`, `write()`); Tui keeps one-line delegates and getters, so callers
     and tests stay. No prototype mixins: they cannot reach `#` fields.
