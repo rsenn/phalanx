@@ -1,5 +1,8 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
 import { clickCard, pin, pinCard, block, legendChip, netPaneLines, scrollDump, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
+import { stringWidth } from 'terminal';
+import { dragSideBar, grabSideBar, scrollSide, sideScrolled } from '../lib/tui/side-scroll.js';
+import { runtime } from '../lib/session/runtime.js';
 import { wire, WireLogger } from '../lib/wire/wire-log.js';
 import { getColor, getPanelMode, setPanelMode } from '../lib/palette.js';
 
@@ -143,6 +146,17 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   const dump = () => netPaneLines(60, sockets, [], 5000).map(strip);
   check('Alt-Right scrolls the dump', scrollDump(tui, 16) && pin.x === 16 && !dump().some(l => l.includes('long-')));
   check('the rule shows the column', dump().some(l => l.startsWith('─ ← 16 ─')));
+  const thumb = () => strip(netPaneLines(60, sockets, [], 5000).foot[0]);
+  check('a scrollbar stays under the wide traffic', stringWidth(thumb()) === pin.bar.width && thumb().includes('━'));
+  Object.assign(tui, { pane: true, top: 21, width: 40 });
+  runtime.split = { mode: 'net' };
+  check('a press beside the bar is not taken', grabSideBar(tui, 50, 19) === null);
+  const grab = grabSideBar(tui, 43 + pin.bar.from, 20);
+  dragSideBar(tui, 43 + 99, grab);
+  check('dragged to the end', grab === 0 && pin.x === pin.bar.total - pin.bar.width && thumb().endsWith('━'));
+  dragSideBar(tui, 43, grab);
+  check('dragged back', pin.x === 0 && thumb().startsWith('━'));
+  scrollDump(tui, 16);
   scrollDump(tui, 10000);
   const end = dump().find(l => l.includes('xxx'));
   check('stops at the end of the longest line', pin.x > 16 && pin.x < 10000 && end.endsWith('x') && end.length >= 50);
@@ -157,6 +171,20 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   selection.key = null;
   wire.entries.length = 0;
 }
+/* git diff and changes: Alt-←/→ shift all lines but the title */
+{
+  const tui = { pane: true, drawPane: () => {} };
+  const lines = () => sideScrolled(['title', `\x1b[32m+${'a'.repeat(30)}END\x1b[0m`, 'short'], 20, 'git').map(strip);
+
+  runtime.split = { mode: 'git' };
+  scrollSide(tui, 16);
+  check('git diff shifts', lines()[0] === 'title' && lines()[1].endsWith('END') && lines()[2] === '');
+  scrollSide(tui, 1000);
+  check('stops at the longest line', lines()[1].length === 20);
+  scrollSide(tui, -1000);
+  check('and back', lines()[1].startsWith('+a'));
+}
+
 /* a click on a card pins it; the header and a second click do nothing */
 {
   const tui = { paneOff: 0, drawPane: () => {} };

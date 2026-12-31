@@ -1,5 +1,14 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/side-scroll.js (sideScrolled, scrollSide, grabSideBar,
+	dragSideBar), lib/tui/ansi.js (skipCells): New.
+	* lib/tui/chat-repl.js, lib/tui/session-ui.js (paneLinesNow): Alt-Left
+	and Alt-Right also scroll the git diff and changes panes sideways.
+	* lib/tui/net-pane.js (pinnedLines): A horizontal scrollbar under traffic
+	wider than the pane, draggable.
+	* lib/tui/keys-help.js, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md,
+	tests/test-net-pane.js: Likewise.
+
 	* lib/look.js (mute, toolCallLine, toolLine), tests/test-highlight.js:
 	The colours of code in a tool call's arguments are paler and darker.
 

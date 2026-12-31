@@ -324,6 +324,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/context-keys.js` | the pane's keys and clicks on the running TUI: move, mark, insert the specifier. |
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
+| `lib/tui/side-scroll.js` | `sideScrolled`, `scrollSide`, `grabSideBar`, `dragSideBar`: Alt-Left/Right in the git diff, changes and pinned-traffic panes (16 cells, title line stays), and the draggable horizontal scrollbar under the traffic (the pane's `foot` row). |
 | `lib/tui/highlight-c.js` | `cPainter`, `isC`: C and C++ lines in `c` fences (reasoning, replies) and in tool arguments for C files, in the 8-colour scheme of qjs-modules `utilities/highlight.js` (fixed, not themed). |
 | `lib/tui/highlight-sh.js` | `shPainter`, `isShell`: the same for shell: `sh` fences, `command` and `script` arguments, `.sh` files, the `$ command` line of a tool call (`paintShell` in `look.js`); open quotes and here-documents run over lines. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
