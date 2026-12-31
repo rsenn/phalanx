@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md: A link is not remembered; a chat is connected to
+	the session whose agent is on it.
+
 	* scripts/phalanx-overlay.user.js: Version 10.1.0, major.minor.patch
 	from here on.
 	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js: Likewise.

@@ -114,9 +114,21 @@ tested without a browser, and the script needs no new version.
 | chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
 | session controls the chat | the session's model writes to the chat by itself | no such command |
 
+Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
+live session has an agent on the chat of this page, the view connects to that
+session by itself.
+
+| Step | Where |
+|---|---|
+| a session lists its agents' chats (`{agent, site, url}`) in its `<pid>.json` | the harness |
+| the list of sessions carries them | `web/server.js` |
+| the view picks the session whose chat is the page's address | `web/chat-view.js` |
+
+Open: an agent started with `chat=new` or `chat="TITLE"` has no address in the
+harness yet; it has to be asked from chat-bridge. Open: two sessions on one chat.
+
 Open questions:
 
-- Is a link remembered (per chat URL, offered again), or only a command sent once?
 - Does "session controls the chat" mean the session's main model, or an agent in it?
 - Is a handover sent by itself, or only put into the input box to be sent by hand?
 

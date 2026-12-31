@@ -3834,3 +3834,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:05 - Roman Senn
 
 > record in CLAUDE.md that for every commited change on the userscript we have to bump its version number... maybe we should make a major.minor.patchlevel number
+
+## 2027-01-01 00:59 - Roman Senn
+
+> 1. a link shouldn't be remembered, BUT you will correlate with phalanx-session that have an agent running... if we're that particular chat an agent linked to, then we automatically establish the connection
