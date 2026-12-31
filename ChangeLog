@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/25_SELECTORS.md, doc/INDEX.md, TODO.md (Y15): Plan model, view and message
+	selectors on a pure base class; the gateway's selector specializes
+	the model one.
+
 	* web/chat-view.js: New. The chat view can be opened by itself, with
 	actions for a web chat. console.html?view=chat shows the middle pane
 	alone: put a system prompt into the chat, start a planner with a goal,

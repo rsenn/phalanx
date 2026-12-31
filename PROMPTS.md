@@ -3606,3 +3606,9 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 21:25 - Roman Senn
 
 > yes, you got clipboard recon right.. yeah, well, lets do the middle-pane work in phalanx Web UI.. i don't want that code in the user-script.... we want to be able to have the "chat view", or "main scrollback log" of phalanx served from the web server
+
+## 2026-12-31 21:35 - Roman Senn
+
+> we want to have a clear model of selectors (model, view and message selectors) and use them throughout the codebase... plan to factor this out into a base class lib/selector.js and lib/selector/{model,view,message}.js
+>
+> it should be a pure design and the gateway selector in lib/gateway/selector.js will be a specialization of the class

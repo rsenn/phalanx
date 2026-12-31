@@ -1,73 +1,97 @@
-# Selectors: one concept for "which ones" (proposed, not built)
+# Selectors: one concept for "which ones" (design, not built)
 
-One grammar, one base class, one module per kind of thing selected. Behaviour of the texts typed today does not
-change.
+A pure base class, `Selector`, and one subclass per kind of thing selected: models, panels of the view, messages.
+Every command that says "which ones" reads its text through one of them. Texts typed today keep their meaning.
 
 ```
-[SCOPES/]ITEMS [FILTER ...]        items are a union, filters must all hold, scopes narrow the pool
-kilo,groq/qwen*,glm* -tools        providers / model names and masks / capabilities
-user,tool:run_*/last:20 since:2h   roles     / ids and ranges       / kinds, times, ~text
+[SCOPES/]ITEMS [FILTER ...]     items are a union, filters must all hold, scopes narrow the pool
+kilo,groq/qwen*,glm* -tools     model:   providers / names and masks / capabilities
+2 5 7  |  agent-1  |  msg:3-9   view:    panel numbers, a planner's panels, or messages
+user,tool:run_*/last:20 ~disk   message: roles / ids and ranges / kinds, times, text
 ```
 
 ## Files
 
-| File | Holds |
-|---|---|
-| `lib/selector.js` | `Selector` base class; `words`, `unquoted`, `commaList`, `maskRe`, `textMatcher` |
-| `lib/selector/model.js` | `ModelSelector`: today's `lib/gateway/selector.js` without its `runtime` parts |
-| `lib/selector/message.js` | `MessageSelector`: today's `lib/session/context-selector.js` |
-| `lib/selector/designator.js` | today's `lib/gateway/designator.js` (step 3) |
+| File | Class | Holds |
+|---|---|---|
+| `lib/selector.js` | `Selector` | reading, writing, composing; `words`, `unquoted`, `commaList`, `maskRe`, `textMatcher`, `signed` |
+| `lib/selector/model.js` | `ModelSelector` | the grammar and matching of `lib/gateway/selector.js` |
+| `lib/selector/view.js` | `ViewSelector` | which panels: what `/view`, `/copy` and `/say` each read by hand |
+| `lib/selector/message.js` | `MessageSelector` | today's `lib/session/context-selector.js` |
+| `lib/gateway/selector.js` | `GatewaySelector extends ModelSelector` | what the gateway knows: providers, who serves a model, capabilities |
 
-`lib/filter-words.js` goes away into `lib/selector.js`.
+`lib/filter-words.js` and `lib/session/context-selector.js` go away; their importers import the new modules.
+
+## Pure
+
+`lib/selector.js` and `lib/selector/*` import only each other: no `runtime`, `tui`, gateway or command, no clock,
+no printing. What they must know comes in as arguments, `ctx` for reading and `env` for evaluating. A test reads the
+imports and fails on any other.
+
+`GatewaySelector` is the specialization that knows the gateway: it fills `ctx` and `env` from `runtime`, so callers
+no longer pass `selectorContext()` around.
 
 ## The base class
 
 ```js
 const s = MessageSelector.parse('user/last:3 -code', ctx); // a selector, or { error }
 s.toString();                      // 'user/last:3 -code'
-s.select(messages, { now });       // [4, 9]   positions, ascending
-s.matches(one, env);               // true / false, for kinds whose items do not depend on the list
+s.select(messages, env);           // [4, 9]   positions, ascending
+s.matches(one, env);               // true / false, where an item does not depend on the list
 const t = s.withFilter('~disk');   // a new selector; withItem, withScope, without(word) alike
 ```
 
-The base does the reading (words, scopes before `/`, items, filters at the end), the writing and the composing.
-A subclass says only what its words mean:
+The base splits words, scopes before `/`, items and the trailing filters. A subclass only says what its words mean:
 
 ```js
 class MessageSelector extends Selector {
   static scope(word, ctx) {}       // is it a role
   static item(word, ctx) {}        // '3-7' -> { from: 3, to: 7 }, or null
   static filters = [ /* { match, parse, test, format } */ ];
-  static empty = 'error';          // ModelSelector: 'all'
+  static empty = 'error';
   pool(list, env) {}               // the candidates the items pick from
 }
 ```
 
-A selector is immutable: composing returns a new one, so the context pane and the model dialog can build the text
-by clicking and every step is a value that can be tested.
-
-## Pure
-
-Nothing under `lib/selector*` imports `runtime`, `tui` or a command, reads a clock or prints. What it must know
-comes in as arguments: `ctx` for reading (`providers`, `isModel`), `env` for evaluating (`platformsOf`,
-`has(id, cap)`, `partial`, `now`). `selectorContext`, `noTools` and `excludesTools` gather those from `runtime`
-and stay in `lib/gateway/selector-context.js`. A test reads the imports and fails on a forbidden one.
+A selector is immutable: composing returns a new one, so a pane or a dialog builds the text by clicking and every
+step is a value that can be tested.
 
 ## Differences that stay
 
-| | models | messages |
-|---|---|---|
-| empty text | everything | error: a removal must never take more than was said |
-| prefix | read only if all are known providers (`meta-llama/x` is a name) | roles, anything else is an error |
-| items | names, masks | ids, ranges, `last:N`, `all` |
-| filters | `+cap -cap` | `+kind -kind since: until: ~text` |
+| | model | view | message |
+|---|---|---|---|
+| empty text | everything | the last panel | error: a removal never takes more than was said |
+| scope | providers, only if all are known (`meta-llama/x` is a name) | none | roles, anything else is an error |
+| items | names, masks | `N`, `#N`, planner id | ids, ranges, `last:N`, `all` |
+| filters | `+cap -cap` | none | `+kind -kind since: until: ~text` |
+| `toString` | the text | the text | the text |
+
+`msg:SEL` in `/view`, `/copy`, `/say` and `/report` is a `MessageSelector`; `ViewSelector.parse` returns it as the
+selector's `messages` instead of panel items. In `/say`, a text that is not a view selector is the goal.
+
+## Users
+
+| Selector | Read by |
+|---|---|
+| model | `commands/model*.js`, `commands/selector-build.js`, `failover/failover-mask.js`, `agent/tool-loop.js`, `agent/start-control.js`, `failover/standby.js` |
+| view | `commands/view.js` (`cmdView`, `cmdCopy`), `planner/command.js` (`run`), `tui/complete-args.js` |
+| message | `session/context-edit.js`, `commands/session.js`, `commands/report.js`, `tui/context-view.js`, `tui/context-select.js`, `tui/complete-args.js` |
+
+`lib/tui/views.js` (the Alt-V logs) is not part of this: nothing is selected there.
 
 ## Steps
 
-1. `lib/selector.js` and `message.js`; the old tests pass with only the import changed.
-2. `model.js` and `selector-context.js`; `capsOk` takes `has` instead of reading `runtime`.
-3. `designator.js`, and the mask helpers of `lib/failover/failover-mask.js`.
+Each step is one commit with the old tests passing.
+
+1. `lib/selector.js`, with `tests/test-selector-base.js` (grammar, composing, pure imports).
+2. `selector/message.js`; `tests/test-context-selector.js` changes only its import.
+3. `selector/model.js` and `GatewaySelector`; `capsOk` takes `has` instead of reading `runtime`.
+4. `selector/view.js`; `cmdView`, `cmdCopy` and the planner's `run` use it. One change of behaviour: `/view 2 5`
+   opens both panels, as `/copy 2 5` copies both.
 
 ## Open
 
-- Step 3: include the designator grammar (recommended, it is the third "which ones" reader) or leave it.
+- The designator (`provider#key/model`, `lib/gateway/designator.js`) is a fourth "which ones" reader: a later
+  `selector/designator.js` (recommended) or left as it is.
+- Two mask readers differ: `maskRe` ignores case, `modelGlobRe` (`lib/match.js`, used by skips and pins) does not.
+  One case-insensitive reader is recommended.
