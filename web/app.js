@@ -66,6 +66,7 @@ let ws = null;
 let reconnectTimer = null;
 let stale = []; // ids to attach anew: attached on a WebSocket that closed
 let sessions = []; // last sessions_list
+let listed = false; // a sessions_list came over the open socket
 let shown = null; // id of the displayed session
 /* the page's own verbose switch (Ctrl-O in the TUI is the session's, the two are independent); kept in this browser */
 let webVerbose = false;
@@ -1186,6 +1187,9 @@ function renderSessions() {
   paintPick();
 }
 
+/* why the chooser is empty before the server has answered */
+const NO_LIST = "not connected: log in to the console in this browser and keep that tab open";
+
 /* the session chooser: a dropdown under the button, filtered by what is typed in its search box */
 function paintPick() {
   const q = $("spq").value.trim().toLowerCase();
@@ -1194,7 +1198,7 @@ function paintPick() {
   paint(
     $("splist"),
     list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}</li>`).join("") ||
-      `<li class="none">${sessions.length ? "no match" : "no session yet"}</li>`,
+      `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
   );
 }
 
@@ -1842,6 +1846,8 @@ function connect() {
   sock.onclose = () => {
     if(ws !== sock) return;
     ws = null;
+    listed = false;
+    paintPick();
     stale = [...views].filter(([, v]) => v.attached).map(([id]) => id);
     $("wsstate").textContent = "closed";
     staleAsks();
@@ -1863,6 +1869,7 @@ function connect() {
         const first = !sessions.length;
         const was = sessions;
         sessions = m.data;
+        listed = true;
         followRestarts(was);
         reattach(stale.splice(0));
         renderSessions();

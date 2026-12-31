@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (paintPick), web/style.css: An empty session list on web
+	chats now says when there is no connection, and to log in to the
+	console in the same browser.  It said no session before.
+	* BUGS: ws-upgrade-without-login-gets-no-reply.
+	* tests/test-phalanx-overlay.js: Check it.
+
 	* doc/31_COMMANDS.md: New.  Every command is to be declared as data and
 	its parser, validator, completion, help and forms generated.
 
