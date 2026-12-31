@@ -5,7 +5,7 @@ import { exit, getenv, loadFile, setenv, unsetenv } from 'std';
 import { getpid, mkdir, readdir } from 'os';
 import { exec } from 'quickjs:os';
 import { answerImage, base64, imageExt, imageRequest, linkedImages, parseImageArgs } from '../lib/image/request.js';
-import { readBytes, saveImage } from '../lib/image/save.js';
+import { preview, readBytes, saveImage } from '../lib/image/save.js';
 import { cmdImage, forgetImageState, saveLinkedImages } from '../lib/commands/image.js';
 import { editRequest, formatOps, parseLibraryArgs, queryPath, validRegion } from '../lib/image/library.js';
 import { OpenAIClient } from '../lib/clients/openai-client.js';
@@ -300,6 +300,12 @@ await quiet(async () => {
 });
 eq('the cap stops the client, not the terminal', [seen.length - asked, events.at(-1).ok, /limit of 2 pictures/.test(events.at(-1).error)], [2, false, true]);
 runtime.cacheKey = null;
+
+/* a png with a broken data chunk: timg never finishes it */
+const damaged = saveImage(Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAb0lEQVR4nO3PQQ0AIBDAMMC/58MCP7KkVbDv9swKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+NcAE0UBv7jS4ekAAAAASUVORK5CYII='), c => c.charCodeAt(0)).buffer, `${tmp}/damaged.png`);
+const started = Date.now();
+preview(damaged, 64, 20, 1);
+eq('a damaged picture does not hang the preview', Date.now() - started < 8000, true);
 
 server.stop(true);
 exec(['rm', '-rf', tmp]);

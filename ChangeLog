@@ -1,5 +1,12 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/style.css (.picpaint img): The mask painter is exactly the size
+	of the picture.
+
+	* lib/image/save.js (preview), tests/test-image.js: a damaged picture
+	no longer freezes the session: timg spins on it forever, so it gets 10
+	seconds and no stdin.
+
 	* lib/commands/image.js (spendClientPictures, cmdImage, library):
 	phalanx-ctl and the web app get at most 10 pictures a day per session,
 	PHALANX_IMAGE_LIMIT sets another number; typing at the terminal is not

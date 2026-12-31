@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
-  pushed: Done: 1-6 (6 was already in); now 7.
+  pushed: Done: 1-6 (6 was already in), 8; 7 waits for a yes; now 9.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
   (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
   before sending), (8) Y26 live check, (9) H9.2, (10) I8.4. Found, not yet in chat-bridge `BUGS`: `images`
@@ -95,8 +95,8 @@ In this order; C13 (live checks) belongs to it and stays below.
     (429). Send it again on a later day.
 - [x] **Y24** (H, M) web: see results and send references (2026-12-30, `doc/28_IMAGES.md`).
 - [x] **Y25** (H, M) web: Edit, Reference, Retry on a result, and the mask painter.
-- [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Not tried
-  against a live session yet.
+- [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Checked
+  2026-12-31 against a live session in headless Chrome with a mock image server, not with a real model.
 - [ ] **Y27** (H, S-M each) TUI
   - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can. Not done: the transcript rewraps
     and redraws its lines, which breaks those escape sequences; needs picture support in the TUI first.
