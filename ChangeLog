@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/project.js (evalCaptured): /js keeps the result and
+	errors the REPL prints, so /js view, /js copy and phalanx-ctl get them.
+	tests/test-js-command.js: New.
+
 	* lib/agent/loop-control.js (taskFileSpent): New.
 	lib/agent/tool-loop.js, tests/test-turn-guards.js: The token cap of a
 	task file counts the tokens spent on that file, not those of the whole

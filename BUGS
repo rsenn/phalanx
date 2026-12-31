@@ -71,6 +71,3 @@
 
     open a planner with may=none and ask it to write task files that themselves contain WRITE_FILE blocks
 
-- js-result-escapes-capture (lib/commands/project.js:578): /js captures stdout.puts, but the quickjs repl prints results with ttyWrite, so the result goes to the terminal only, /js says no output yet, view and copy have nothing and phalanx-ctl gets nothing.
-
-    phalanx-ctl send "/js 1+1"
