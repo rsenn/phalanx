@@ -1,5 +1,14 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/changes-pane.js (changesPaneLines, showChangeView): New.  The
+	changes pane shows the full diffs (Alt-E) or a diffstat (Alt-O), with a
+	bar of these hotkeys at its bottom.
+	* lib/tui/tui.js (Tui): Keep the rows of lines.foot at the pane's bottom.
+	* lib/tui/session-ui.js, lib/tui/chat-repl.js, lib/session/state.js,
+	lib/tui/keys-help.js, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md,
+	lib/INDEX.md, tests/test-changes-pane.js: Likewise.
+	* BUGS: Log the failing test-diff.
+
 	* lib/look.js (toolCallLine), lib/tui/tui.js (foldPanel): Show every
 	argument of a tool call; one that does not fit the line goes below it.
 	* lib/tui/copy-visible.js (extractBlocks): Copy those rows too.

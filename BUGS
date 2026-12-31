@@ -64,3 +64,7 @@
 - overlay-popup-closed-no-frame (scripts/phalanx-overlay.user.js:fold): after the separate window opened with the popout button is closed, unfolding the box shows it empty, because win stays set and fold only makes a frame when win is null; found by reading the code, not reproduced in a browser.
 
     note: open the box, press the popout button, close the window, unfold; reload of the chat page brings the frame back
+
+- diff-test-plain-directory-wraps (tests/test-diff.js:27): the test fails, also on HEAD c23f019: /diff in a plain directory is expected as one line but the output has more.
+
+    qjsm tests/test-diff.js, under script with a 120 column terminal

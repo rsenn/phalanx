@@ -3654,3 +3654,7 @@ Relayed by the chat-bridge session:
 >
 > ● grep file="."
 >   pattern="(README|TODO|\.md)"
+
+## 2026-12-31 22:45 - Roman Senn
+
+> [Image #3] the changes sidepane will have keyboard shortcuts to change the view, from full diff to "diffstat" and maybe other modes... at the bottom of the pane is a bar which shows the hotkeys
