@@ -1,5 +1,14 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js (repointSession, cmdRename),
+	lib/boot/resume.js, lib/boot/client.js, lib/boot/repl.js,
+	lib/session/session-store.js, lib/project/file-exchange.js,
+	lib/tui/chat-repl.js: after /rename the running session reads and
+	writes only under the new directory: its key, pid file, store, log,
+	transcript, diffs and history move along. lib/session/session-cache.js
+	(renameSession): refuses the running session, only /rename moves its
+	paths. tests/test-brief-rename.js: cases for both.
+
 	* lib/commands/project.js (evalCaptured): /js keeps the result and
 	errors the REPL prints, so /js view, /js copy and phalanx-ctl get them.
 	tests/test-js-command.js: New.

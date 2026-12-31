@@ -58,10 +58,6 @@
 
     repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
 
-- rename-keeps-old-cache-key (lib/commands/session.js:cmdRename): /rename moves the session's cache directory but runtime.cacheKey keeps the old key, so until a restart the files of the session (forms.json among them) are read and written under the old name. seen by reading the code, runtime.cacheKey is only assigned in lib/boot/session.js.
-
-    /rename other, then /brief: the form starts empty and the old directory is made again
-
 - raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
   level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
 
