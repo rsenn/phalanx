@@ -1,5 +1,10 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (argSyntax, toolCallLine): Colour the text arguments of a
+	tool call by their syntax: diff, shell, JSON or source.
+	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
+	* BUGS: Log the failing test-planner-remember.
+
 	* lib/tui/changes-pane.js (clickChange), lib/tui/tui.js (scrollToPanel,
 	paneLineAt): New.  A click on a change in the changes pane takes the
 	transcript to its tool call.

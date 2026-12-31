@@ -1,4 +1,5 @@
 import { toolCallLine } from '../lib/look.js';
+import { piped } from '../lib/ansi.js';
 import { extractBlocks } from '../lib/tui/copy-visible.js';
 import { stripAnsi, stringWidth } from 'terminal';
 
@@ -25,4 +26,20 @@ eq(huge.at(-1), '  … 81 more lines');
 const hist = ['● grep path="."', '  pattern="x"', '  ⎿ 3 lines'];
 eq(extractBlocks(hist, [0, 0, 0], [false, false, false], [1, 1, 2], 0, 2)[0].text, '● grep path="."\n  pattern="x"');
 
-console.log('6 tests succeeded.');
+/* text of a known syntax is coloured, the visible text stays */
+const colours = s => new Set(s.match(/\x1b\[[\d;]*m/g)).size;
+const patch = { path: 'fix.patch', content: 'diff --git a/x b/x\n@@ -1 +1 @@\n-a\n+b' };
+const painted = toolCallLine('write_file', patch, 80);
+eq(stripAnsi(painted), '● write_file path="fix.patch"\n  content="diff --git a/x b/x\n  @@ -1 +1 @@\n  -a\n  +b"');
+const rows = painted.split('\n');
+/* piped output has no colours to check */
+if(!piped && (rows[3] === rows[4].replace('+b', '-a') || colours(painted) < 5)) throw new Error('diff not coloured');
+
+const code = toolCallLine('write_file', { path: 'a.c', content: 'static int x = 1; // one' }, 80);
+eq(stripAnsi(code), '● write_file path="a.c" content="static int x = 1; // one"');
+if(!piped && colours(code) < 5) throw new Error('code not coloured');
+
+const prose = toolCallLine('write_file', { path: 'a.txt', content: 'just some words here' }, 80);
+if(colours(prose) !== colours(toolCallLine('read_file', { path: 'a.txt' }, 80))) throw new Error('prose coloured');
+
+console.log('9 tests succeeded.');

@@ -3662,3 +3662,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:00 - Roman Senn
 
 > if you click on a change in the sidepane, the main-pane will jump to the place in the transcript where the tool-call happened
+
+## 2026-12-31 23:15 - Roman Senn
+
+> [Image #4]  let content="" or other fields which have text/code have syntax highlighting in case we identified the syntax

@@ -68,3 +68,7 @@
 - diff-test-plain-directory-wraps (tests/test-diff.js:27): the test fails, also on HEAD c23f019: /diff in a plain directory is expected as one line but the output has more.
 
     qjsm tests/test-diff.js, under script with a 120 column terminal
+
+- planner-remember-test-fails (tests/test-planner-remember.js:1): most of its checks fail (opened again, unknown id, monitor names and more), also on HEAD 88c350a.
+
+    qjsm tests/test-planner-remember.js, under script
