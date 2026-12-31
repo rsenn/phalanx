@@ -1031,6 +1031,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context, report) |
 | `Alt-1 to Alt-7` | diff, git, status, net, quota, context, report |
 | `Alt-E`, `Alt-O` | changes view: the full diffs / a diffstat, one row per file (the bar at its bottom shows them) |
+| `Click on pane 5 to 7` | quota, context, report: open in the pager at the same line; a message row still picks |
 | `Click on a change` | changes view: the transcript goes to its tool call (in the stat view, the last one of that file) |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Alt-Shift-↑`, `Alt-Shift-↓` | in the context view: a range of messages; Alt-↑, Alt-↓ pick one (click, Shift-click and Ctrl-click do the same) |

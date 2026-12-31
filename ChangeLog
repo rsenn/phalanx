@@ -1,5 +1,13 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/pane-pager.js: New.  A click on the quota, context or report
+	pane opens it in the pager at the line it is scrolled to.
+	* lib/tui/pager.js (Pager): Takes `line`, the text line shown first.
+	* lib/tui/chat-repl.js, lib/tui/session-ui.js (paneViewLines),
+	lib/tui/keys-help.js: Likewise.
+	* tests/test-pane-pager.js: New.
+	* lib/INDEX.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: Likewise.
+
 	* lib/agent/inspect.js (inspectPayload), lib/tui/session-ui.js
 	(paneViewLines): The context pane shows message previews of up to
 	1000 characters and scrolls sideways; the web page keeps 80.

@@ -3759,3 +3759,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:55 - Roman Senn
 
 > also sidepanes 6 & 7 (alt+6 and alt+7) should support horizontal scrolling
+
+## 2026-12-31 23:58 - Roman Senn
+
+> in sidepane 5-7, if we click on them we'll see them fullscreen in the pager, at the position we currently are scrolled to
