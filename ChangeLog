@@ -1,5 +1,11 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/session-ui.js (tuiSpinner), lib/tui/tui.js (setActivity),
+	lib/boot/start.js: The spinner is 2 rows high, the rule and the prompt;
+	the row above the rule is the transcript's again.
+	* tests/test-sextant.js, tests/test-tui-activity.js,
+	doc/17_ARCHITECTURE.md: Likewise.
+
 	* lib/tui/side-scroll.js (sideScrolled, scrollSide, grabSideBar,
 	dragSideBar), lib/tui/ansi.js (skipCells): New.
 	* lib/tui/chat-repl.js, lib/tui/session-ui.js (paneLinesNow): Alt-Left

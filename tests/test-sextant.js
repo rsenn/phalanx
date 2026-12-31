@@ -48,17 +48,17 @@ check('auto: then grows a cell at a time to five', widths.every((w, n) => !n || 
 check('auto: the crawl ends where the snake starts', stringWidth(plain(BORED + 7)) === 5);
 check('auto: then life', new Set(Array.from({ length: 40 }, (_, i) => plain(SNAKE_UNTIL + i))).size > 3);
 
-/* three rows: the TUI's spinner, above the rule, in it and in the prompt */
+/* two rows: the TUI's spinner, in the rule and in the prompt */
 for(const pattern of PATTERN_NAMES) {
-  const frames = Array.from({ length: 60 }, (_, n) => spinnerFrame(n, { pattern, color: null, rows: 3 }));
-  check(`${pattern}: three rows of five cells`, frames.every(f => f.length === 3 && f.every(l => stringWidth(l) === 5)));
-  check(`${pattern}: moves in three rows`, new Set(frames.map(String)).size > 1);
+  const frames = Array.from({ length: 60 }, (_, n) => spinnerFrame(n, { pattern, color: null, rows: 2 }));
+  check(`${pattern}: two rows of five cells`, frames.every(f => f.length === 2 && f.every(l => stringWidth(l) === 5)));
+  check(`${pattern}: moves in two rows`, new Set(frames.map(String)).size > 1);
 }
-const tall = new SextantMatrix(1, 3).set(0, 0).set(1, 8);
-check('a tall matrix', tall.toString() === `${sextant(1)}\n \n${sextant(32)}`);
-check('one cell circles in the middle row', spinnerFrame(0, { color: null, rows: 3 }).map(l => l.trim().length).join('') === '010');
-check('the tall snake stays inside', snakeRun(3).every(f => f.body.every(([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 9)));
-check('the tall snake uses all rows', new Set(snakeRun(3).map(f => Math.floor(f.body[0][1] / 3))).size === 3);
+const tall = new SextantMatrix(1, 2).set(0, 0).set(1, 5);
+check('a tall matrix', tall.toString() === `${sextant(1)}\n${sextant(32)}`);
+check('one cell circles in the prompt row', spinnerFrame(0, { color: null, rows: 2 }).map(l => l.trim().length).join('') === '01');
+check('the tall snake stays inside', snakeRun(2).every(f => f.body.every(([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 6)));
+check('the tall snake uses both rows', new Set(snakeRun(2).map(f => Math.floor(f.body[0][1] / 3))).size === 2);
 
 check('rainbow changes colour', spinnerFrame(0, { pattern: 'orbit' }).split('m')[0] !== spinnerFrame(6, { pattern: 'orbit' }).split('m')[0]);
 check('none is uncoloured', !spinnerFrame(0, { color: 'none' }).includes('\x1b'));

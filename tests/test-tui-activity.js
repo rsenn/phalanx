@@ -43,21 +43,20 @@ check('coloured rule fills the row', rule().split(' ')[1].length === tui.cols - 
 
 tui.close();
 
-/* headRows: the spinner's top above the rule, its bottom in the prompt's slot */
+/* the spinner's second row goes into the prompt's slot */
 {
   const out2 = open(`${path}.2`, 'w');
-  const t = new Tui({ status: () => 'status', out: out2, mouse: false, headRows: 1 });
+  const t = new Tui({ status: () => 'status', out: out2, mouse: false });
   const text = () => (out2.flush(), loadFile(`${path}.2`));
   t.start();
-  check('a row is reserved above the rule', t.inputTop === t.top + 2 && t.top === t.rows - t.inputRows - t.statusRows - 1);
+  check('no row is reserved above the rule', t.inputTop === t.top + 1 && t.top === t.rows - t.inputRows - t.statusRows);
   t.drawEditor(`> ${PROMPT_SLOT} $ `, '', 'typed', 5);
   wait(80);
-  t.setActivity('MID waiting', ['TOPTOP', 'BOTTOM']);
-  check('top, rule and prompt are drawn', ['TOPTOP', 'MID waiting', 'BOTTOM'].every(w => text().includes(w)));
+  t.setActivity('MID waiting', 'BOTTOM');
+  check('rule and prompt are drawn', ['MID waiting', 'BOTTOM'].every(w => text().includes(w)));
   wait(80);
-  check('the screen text has the top row', t.screenText().includes('TOPTOP'));
   t.setActivity('');
-  check('cleared: the slot is blank again', t.screenText().split('\n').some(l => l.startsWith('>       $ typed')) && !t.screenText().includes('TOPTOP'));
+  check('cleared: the slot is blank again', t.screenText().split('\n').some(l => l.startsWith('>       $ typed')));
   t.close();
 }
 console.log('test-tui-activity: ok');
