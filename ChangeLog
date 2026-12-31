@@ -1,5 +1,15 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md, BUGS: N5 live check and H12.3 done; N10.2 and Y23.3 results
+	noted.
+
+	* lib/session/state.js (paneLinesMemo): a slow side pane is logged with
+	the view that drew it, as paneLines:MODE in lag.jsonl.
+
+	* lib/tui/tui.js (#shownCount, scrollBy): scrolling stays fast in a
+	long session. A scroll counts lines from the end only as far as it
+	goes, instead of filtering the whole history.
+
 	* lib/planner/run.js (transcriptDir, openPlanner), doc/22_MANUAL.md,
 	tests/test-planner.js: planner transcripts are written to
 	~/.cache/phalanx/planner/ instead of ~/.config/phalanx/planner/.

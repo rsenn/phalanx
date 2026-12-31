@@ -75,8 +75,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
 
-- [ ] **N5** (rest) after `handoff/N5.md`: live check, `/rename other`, then `/brief`: the form is kept and the old
-  directory stays gone.
 
 ### Image generation and editing (Y23-Y29, from the review of 2026-12-30)
 
@@ -86,6 +84,9 @@ In this order; C13 (live checks) belongs to it and stays below.
   waits for the live check.
   - [ ] **Y23.3** live check, ask before sending: one edit and one masked edit. Open: which mask pixels aihorde
     repaints (`-m` means the see-through ones)
+    2026-12-31: the whole-picture edit works (`freellm/@cf/black-forest-labs/flux-2-klein-4b`; asked `.png`
+    512x512, got `.jpg` 1024x1024). That model refuses a mask; only aihorde takes one, and `freellm/Deliberate`
+    gave no picture in 600s. The mask question is still open.
     Tried 2026-12-30 with `freellm/Dreamshaper` (aihorde): the gateway took both requests, neither gave a picture
     (one `Image generation timed out`, one no answer within 900s). The mask question is still open.
     A FLUX.2 klein edit failed inside the gateway (`doc/10_GATEWAY-PROPOSALS.md` 4.5): the edit path waits for that
@@ -126,7 +127,9 @@ In this order; C13 (live checks) belongs to it and stays below.
 - [ ] **Y16** (proposed, waits for the user) `replace_declaration(path, name, text)` harness tool, JS first, in `lib/`
 - [ ] **N10** (waiting for evidence) BUGS batch 2026-12-28, one commit each, in this order:
   - [x] **N10.1** `shells-pane-tail-stops` (83cfda5)
-  - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: `tools/perf-stalls.js` runs (24 h or 20 slices, pid in `~/.cache/phalanx/perf-stalls/pid`); read its `*.txt`, then fix
+  - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: the perf slices of `tools/perf-stalls.js` name C functions only and are mostly of one session. Seen
+    2026-12-31 in `lag.jsonl`: most slow timed sections are `paneLines` (about 200 ms), the view not recorded.
+    Its rows are now `paneLines:MODE`; after some days of use read which view it is and fix that
   - [ ] **N10.3** `stream-dropped-in-long-reasoning` (qjs-lws lib/lws/protocols.js): not reproduced over TLS/h2, no code change, waits for a real drop
 - [ ] **N11** why the chat-bridge processes of the qjs-sound session died (ECONNREFUSED; they are restarted now)
 - [ ] **L9** (paused) USB-MIDI bridge through the planner; executor qwen3.8-27b (`/model pin qwen3.8-27b`, no quotes;
@@ -350,7 +353,7 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **H12** TUI performance (H, S each; numbers and method in `doc/21_TUI-PERF.md`, 2026-12-27; the user picks
   which of the rest to fix):
   - [ ] **H12.1** lws share with the pane open (`lwsjs_log_user_line`, `cclosure_call`)
-  - [ ] **H12.3** `scrollBy`: do not filter the whole history per event
+  - [x] **H12.3** `scrollBy`: do not filter the whole history per event (2.9 to 2.0 ms a scroll at 10000 lines)
   - [ ] **H12.4** resize: cap panel text before rendering; why two redraws per resize
   - [ ] **H12.5** pane: redraw per scrolled line (1 MB for a 10 kB reply)
 - [ ] **N1** rest (with X8): `loadavailability-stalls-the-loop`, `ui-stalls-in-pane-and-model-lists`, `stream-dropped-in-long-reasoning`

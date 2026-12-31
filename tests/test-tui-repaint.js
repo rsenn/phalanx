@@ -105,4 +105,22 @@ tui.close();
   t2.close();
 }
 
+/* a scroll counts only as far as it goes, and still stops at the top */
+{
+  const out3 = open(`${process.env.TMPDIR ?? '/tmp'}/phalanx-test-scrollcount-${Date.now()}.out`, 'w');
+  const t3 = new Tui({ status: () => 'status', out: out3, mouse: false });
+  t3.start();
+  for(let i = 0; i < 100; i++) t3.write(`row ${i}\n`);
+  t3.writeVerbose('hidden\n');
+  t3.scrollBy(-5);
+  check('scroll: five lines up', t3.scrollOff === 5);
+  t3.scrollBy(-1000);
+  const top = t3.scrollOff;
+  check('scroll: stops at the top, hidden lines not counted', top === 100 + 1 - (t3.top - 1));
+  check('scroll: nothing above the top', t3.scrollBy(-1) === false && t3.scrollOff === top);
+  t3.scrollEnd();
+  check('scroll: back at the end', t3.scrollOff === 0);
+  t3.close();
+}
+
 console.log('test-tui-repaint: ok');
