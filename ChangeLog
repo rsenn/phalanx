@@ -1,5 +1,13 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/changes-pane.js (clickChange), lib/tui/tui.js (scrollToPanel,
+	paneLineAt): New.  A click on a change in the changes pane takes the
+	transcript to its tool call.
+	* lib/agent/tool-loop.js, lib/tui/tool-card.js: Keep the panel ids of a
+	change's tool call.
+	* lib/tui/chat-repl.js, lib/tui/keys-help.js, doc/22_MANUAL.md,
+	doc/17_ARCHITECTURE.md, tests/test-changes-pane.js: Likewise.
+
 	* lib/tui/changes-pane.js (changesPaneLines, showChangeView): New.  The
 	changes pane shows the full diffs (Alt-E) or a diffstat (Alt-O), with a
 	bar of these hotkeys at its bottom.

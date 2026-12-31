@@ -1027,6 +1027,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context) |
 | `Alt-1 to Alt-6` | diff, git, status, net, quota, context |
 | `Alt-E`, `Alt-O` | changes view: the full diffs / a diffstat, one row per file (the bar at its bottom shows them) |
+| `Click on a change` | changes view: the transcript goes to its tool call (in the stat view, the last one of that file) |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Alt-Shift-↑`, `Alt-Shift-↓` | in the context view: a range of messages; Alt-↑, Alt-↓ pick one (click, Shift-click and Ctrl-click do the same) |
 | `Alt-S`, `Alt-I` | in the context view: mark the picked messages so they stay picked / write msg:2,5-7 into the input line |

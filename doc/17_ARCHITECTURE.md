@@ -318,7 +318,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/usage-stats.js` | `UsageStats` (session ledger), `fitTable`, `formatTable`, `fmtNum`, `fmtMs`, `routeLine`, `routeName`, `formatMeta`. |
 | `lib/clients/pricing.js` | `PRICES`, `priceOf`, `estimateCost`, `fmtUsd` (cost estimate for endpoints that report none). |
 | `lib/tui/quota-pane.js` | `quotaPaneLines`: the `/split quota` pane (Alt-5) from `gateway.quotaData()`. |
-| `lib/tui/changes-pane.js` | `changesPaneLines`: the changes pane (`/split diff`), views in `CHANGE_VIEWS` with Alt hotkeys, shown in a bar that `tui.js` pins at the bottom (`lines.foot`). Alt-letters, as plain ones belong to the input line. |
+| `lib/tui/changes-pane.js` | `changesPaneLines`: the changes pane (`/split diff`), views in `CHANGE_VIEWS` with Alt hotkeys, shown in a bar that `tui.js` pins at the bottom (`lines.foot`). Alt-letters, as plain ones belong to the input line. A click on a change (`clickChange`) goes to its tool call through the panel ids kept in `changes[].panels` (`Tui.scrollToPanel`); changes made before a resume have none. |
 | `lib/tui/context-pane.js` | `contextPaneLines`: the `/split context` pane (window rows, messages) from `inspectPayload().context`. |
 | `lib/tui/context-select.js` | what is picked in that pane (cursor, range, marks, `/context find`) and its `msg:` specifier; pure. |
 | `lib/tui/context-keys.js` | the pane's keys and clicks on the running TUI: move, mark, insert the specifier. |

@@ -3658,3 +3658,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 22:45 - Roman Senn
 
 > [Image #3] the changes sidepane will have keyboard shortcuts to change the view, from full diff to "diffstat" and maybe other modes... at the bottom of the pane is a bar which shows the hotkeys
+
+## 2026-12-31 23:00 - Roman Senn
+
+> if you click on a change in the sidepane, the main-pane will jump to the place in the transcript where the tool-call happened

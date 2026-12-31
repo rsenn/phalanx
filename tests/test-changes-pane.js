@@ -1,5 +1,5 @@
 /* test-changes-pane.js: the views of the changes pane, their hotkey bar and that the pane keeps it at the bottom */
-import { changesPaneLines, countChange, showChangeView, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
+import { changesPaneLines, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
 import { numberedDiff } from '../lib/look.js';
 import { runtime } from '../lib/session/runtime.js';
 import { Tui } from '../lib/tui/tui.js';
@@ -42,6 +42,21 @@ if(!tui.setPane(w => changesPaneLines(w, many, runtime.split.diffView), 'diff'))
   tui.scrollPane(5);
   showChangeView(tui, 'stat');
   check('the hotkey switches the view from the top', runtime.split.diffView === 'stat' && tui.paneOff === 0);
+
+  /* a click on a change: the transcript goes to the panel of its tool call */
+  const id = tui.panelOf(() => tui.write('CALL of a.c\n'));
+  for(let i = 0; i < 100; i++) tui.write(`later ${i}\n`);
+  const linked = [{ ...changes[0], panels: [id] }];
+  const draw = () => tui.setPane(w => changesPaneLines(w, linked, runtime.split.diffView), 'diff');
+  runtime.split.diffView = 'full';
+  draw();
+  check('the pinned bar is no line of the pane', tui.paneLineAt(height) === -1 && tui.paneLineAt(1) === 0);
+  check('a click on the heading does nothing', !clickChange(tui, 1, linked));
+  check('a click on a change is taken', clickChange(tui, 3, linked));
+  const state = tui.transcriptState();
+  const top = state.hist.length + 1 - state.scrollOff - (state.top - 1);
+  check('the call shows near the top', state.hist.slice(top, top + 3).some(l => l.includes('CALL of a.c')));
+  check('a change without a panel says so', !tui.scrollToPanel([]));
 }
 
 tui.stop?.();
