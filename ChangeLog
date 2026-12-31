@@ -117,8 +117,6 @@
 
 	* lib/look.js (argSyntax, toolCallLine): Colour the text arguments of a
 	tool call by their syntax: diff, shell, JSON or source.
-	* lib/tui/theme-sample.js (sampleLines): Shows ARG_BG and the shell
-	colours, which were missing.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
 	* BUGS: Log the failing test-planner-remember.
 
@@ -142,8 +140,6 @@
 	* lib/look.js (toolCallLine), lib/tui/tui.js (foldPanel): Show every
 	argument of a tool call; one that does not fit the line goes below it.
 	* lib/tui/copy-visible.js (extractBlocks): Copy those rows too.
-	* lib/tui/theme-sample.js (sampleLines): Shows ARG_BG and the shell
-	colours, which were missing.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
 
 	* doc/30_ENGINE.md: New.  Plan phalanx as an engine under phalanxd with
