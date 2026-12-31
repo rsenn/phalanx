@@ -26,6 +26,8 @@
 	* doc/27_OVERLAY.md: Say so.
 	* tests/test-phalanx-overlay.js: Check it.
 
+	* BUGS: Log move-function-leaves-broken-files.
+
 	* lib/agent/command-output.js: New.  Cutting tool output, moved from
 	lib/agent/tool-requests.js.
 	* lib/agent/tool-requests.js, lib/agent/tool-loop.js, tests: import
