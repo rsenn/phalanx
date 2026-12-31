@@ -1,4 +1,4 @@
-# Selectors: one concept for "which ones" (design, not built)
+# Selectors: one concept for "which ones" (step 1 of 4 built)
 
 A pure base class, `Selector`, and one subclass per kind of thing selected: models, panels of the view, messages.
 Every command that says "which ones" reads its text through one of them. Texts typed today keep their meaning.
@@ -14,13 +14,13 @@ user,tool:run_*/last:20 ~disk   message: roles / ids and ranges / kinds, times, 
 
 | File | Class | Holds |
 |---|---|---|
-| `lib/selector.js` | `Selector` | reading, writing, composing; `words`, `unquoted`, `commaList`, `maskRe`, `textMatcher`, `signed` |
+| `lib/selector.js` | `Selector` | reading, writing, composing; `words`, `unquoted`, `commaList`, `splitAtFilters`, `maskRe`, `textMatcher`, `signed` |
 | `lib/selector/model.js` | `ModelSelector` | the grammar and matching of `lib/gateway/selector.js` |
 | `lib/selector/view.js` | `ViewSelector` | which panels: what `/view`, `/copy` and `/say` each read by hand |
 | `lib/selector/message.js` | `MessageSelector` | today's `lib/session/context-selector.js` |
 | `lib/gateway/selector.js` | `GatewaySelector extends ModelSelector` | what the gateway knows: providers, who serves a model, capabilities |
 
-`lib/filter-words.js` and `lib/session/context-selector.js` go away; their importers import the new modules.
+`lib/session/context-selector.js` goes away; their importers import the new modules.
 
 ## Pure
 
@@ -48,8 +48,9 @@ class MessageSelector extends Selector {
   static scope(word, ctx) {}       // is it a role
   static item(word, ctx) {}        // '3-7' -> { from: 3, to: 7 }, or null
   static filters = [ /* { match, parse, test, format } */ ];
-  static empty = 'error';
-  pool(list, env) {}               // the candidates the items pick from
+  static empty = 'error';          // no items and no filters
+  static pick(item, pool, list, env) {} // for an item that depends on the list: last:N
+}
 }
 ```
 

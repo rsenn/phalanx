@@ -3613,6 +3613,10 @@ Relayed by the chat-bridge session:
 >
 > it should be a pure design and the gateway selector in lib/gateway/selector.js will be a specialization of the class
 
+## 2026-12-31 21:38 - Roman Senn
+
+> approved, implement step 1 of the selector plan
+
 ## 2026-12-31 21:40 - Roman Senn
 
 > write all about the userscript into some documentation file in doc/ ... also the current state and pending tasks

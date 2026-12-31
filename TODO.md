@@ -115,7 +115,7 @@ In this order; C13 (live checks) belongs to it and stays below.
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
 - [x] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane and completion too.
 - [ ] **Y15** model, view and message selectors on one pure base class (`lib/selector.js`, `lib/selector/`): plan in
-  `doc/25_SELECTORS.md`, **waiting for approval**, nothing to be built before it.
+  `doc/25_SELECTORS.md`, approved; step 1 (`lib/selector.js`) done, steps 2-4 open.
 
 - [ ] **K5** shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.

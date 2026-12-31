@@ -324,6 +324,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
+| `lib/selector.js` | `Selector`, the pure base of "which ones" (`25_SELECTORS.md`): words, scopes, items, filters, composing; `maskRe`, `textMatcher`. Imports nothing. |
 | `lib/content-kind.js` | guesses what a message holds (markdown, code, files, tool calls), for a folded panel's line. |
 | `lib/tui/tool-card.js` | `toolCard`, `toolBox`: the compact view's tool lines that a click opens and closes. Test: `tests/test-tool-card.js`. |
 | `lib/tui/line-window.js` | `lineWindow`: a panel longer than its height shows a window of its lines, which the wheel moves (`Tui.onPanelRender`, `render.scroll`). Every cut panel of the transcript uses it, so a new one must too. Test: `tests/test-panel-wheel.js`. |
@@ -342,7 +343,7 @@ window still throws; the error carries thinking and token counts.
 |---|---|
 | `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
-| `lib/session/context-selector.js` | `parseSelection`, `selectMessages`: which messages a text names (`24_CONTEXT-SELECTION.md`); shares `lib/filter-words.js` with the model selector. |
+| `lib/session/context-selector.js` | `parseSelection`, `selectMessages`: which messages a text names (`24_CONTEXT-SELECTION.md`); shares the word helpers of `lib/selector.js` with the model selector. |
 | `lib/tui/open-message.js` | `openMessage`: a clicked message of the log in the pager. |
 | `lib/session/context-edit.js` | `withPairs`, `removeMessages`, `restoreMessages`: `/clear msg:`, `/compact msg:`, `/undo`. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |

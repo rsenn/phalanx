@@ -78,11 +78,11 @@ The message list of `/split context` selects messages and writes the specifier. 
 ## Code
 
 - `lib/session/context-selector.js`, a sibling of `lib/gateway/selector.js`; both split words and comma lists with
-  `lib/filter-words.js`.
+  `lib/selector.js`.
 - `lib/session/context-edit.js` removes and puts back; `parseContextArgs` (`lib/tui/context-view.js`) finds the
   selection among the words of `/context`.
 - Tab completes a filter after `msg:` and in `/context`: `+`/`-` gives the kinds, `s`/`u` the usual `since:` and
-  `until:` times. `signed()` in `lib/filter-words.js` also completes the model selector's `+cap`.
+  `until:` times. `signed()` in `lib/selector.js` also completes the model selector's `+cap`.
 
 ## Commands
 

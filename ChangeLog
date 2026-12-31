@@ -5,6 +5,17 @@
 	current state and the pending tasks; the closed popout window that
 	leaves the box empty is logged.
 
+	* lib/selector.js (Selector, words, maskRe, textMatcher): New. The
+	pure base class of the selectors: scopes, items and filters, read,
+	written, composed and evaluated.
+
+	* lib/filter-words.js: Removed, its helpers are in lib/selector.js.
+
+	* lib/session/context-selector.js, lib/gateway/selector.js,
+	lib/gateway/designator.js, lib/tui/complete-args.js: Use them.
+
+	* tests/test-selector-base.js: New.
+
 	* doc/25_SELECTORS.md, doc/INDEX.md, TODO.md (Y15): Plan model, view and message
 	selectors on a pure base class; the gateway's selector specializes
 	the model one.
