@@ -1,5 +1,5 @@
 /* test-handoff.js: buildHandoff() with one long turn (no older turn to summarize) */
-import { buildHandoff, knowledgeModel, HANDOFF_MODEL, KNOWLEDGE_MODEL } from '../lib/failover/handoff.js';
+import { buildHandoff, knowledgeModel, modelFault, HANDOFF_MODEL, KNOWLEDGE_MODEL } from '../lib/failover/handoff.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-handoff: ${what}`);

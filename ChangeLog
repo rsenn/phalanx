@@ -1,5 +1,21 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js, lib/commands/session.js (cmdCompact, compactPicked,
+	cmdHandoff, cmdHandoffModel), lib/commands/project.js (cmdBrief),
+	lib/failover/handoff.js (modelFault, handoffNow),
+	lib/failover/compact-hook.js (compactNow), lib/project/brief-spec.js
+	(parseBrief): /brief, /handoff and /compact can name the model that
+	writes, with model=NAME. It holds for that one run and must be a local
+	ollama model; on /handoff it implies local=on.
+	* lib/commands/dialogs.js, lib/commands/form-line.js,
+	lib/tui/complete-args.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js: A model field in the dialogs, completion
+	and help for it.
+	* tests/test-handoff.js, tests/test-form-line.js,
+	tests/test-option-dialog.js, tests/test-help-complete.js,
+	tests/test-form-view.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md:
+	Likewise.
+
 	* lib/tui/session-ui.js (tuiSpinner), lib/tui/tui.js (setActivity),
 	lib/boot/start.js: The spinner is 2 rows high, the rule and the prompt;
 	the row above the rule is the transcript's again.

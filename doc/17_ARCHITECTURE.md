@@ -959,6 +959,11 @@ kind of failure) and the transcript names the switch once (`providerNoted`). Whe
 primary route is tried again, which is wanted: the local model is a stop-gap, not a new home. A user who wants
 to stay switches the model with `/model`.
 
+**`model=NAME` on `/brief`, `/handoff` and `/compact` (decided 2026-12-31, I9).** It names a local ollama model that
+writes this one run; `/handoff-model` and the saved session stay as they are. The name is checked like
+`/handoff-model`'s. On `/handoff` it implies `local=on` (without it the chat model writes). Where no model is called
+(`/brief show|save|copy|report`, `/handoff for=planner`) it is refused, not ignored.
+
 **Why the provider fallback and `/handoff-model` stay outside the one order (decided 2026-12-04, D14).** The one
 next-model order (`pickNext`: standby, then best rated, steps 4 and 5) ranks models *of one gateway* by routing
 score and rating. The provider fallback (step 7) is a different thing: it leaves the endpoint, and its candidate

@@ -42,8 +42,8 @@ eq('and back to the default', press('/brief explore', 'left'), '/brief');
 eq('enter', view.key('/brief', { name: 'return' }, size).action, 'submit');
 eq('esc', view.key('/brief', { name: 'escape' }, size).action, 'cancel');
 
-/* the text field of /handoff: local, size, replace, text */
-let line = press('/handoff', 'down', 'down', 'down');
+/* the text field of /handoff: local, model, size, replace, text */
+let line = press('/handoff', 'down', 'down', 'down', 'down');
 line = text(line, 'keep the plan');
 eq('typed text keeps its blanks', line, '/handoff keep the plan');
 

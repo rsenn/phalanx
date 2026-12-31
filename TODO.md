@@ -29,8 +29,8 @@ decision or data first (partly), or a live session, model, terminal or another r
 | E | proxy, Tor and the exit address | 1 | S-M | H | real address changes, a second model for `/proxy keyless fix` | no |
 | F | exploration and rating: probing models, identity, tiers, rating weights | 3 | S-M (F8 M) | H, U | F8 weeks of `turns.jsonl`; F1 and F10/F12 a user decision or a look; probes spend quota | partly |
 | G | events, statistics and persistence (quota history, `/events`) | 1 | S | H, U | G2 waits on B3/B4; G1 and G6 need one look in a session | partly |
-| H | terminal UI: panes, popovers, keys, layout | 3 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
-| I | files, context and compaction: attaching, takeover, prompt budget, Context view | 3 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
+| H | terminal UI: panes, popovers, keys, layout | 4 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
+| I | files, context and compaction: attaching, takeover, prompt budget, Context view | 2 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
 | J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 10 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
 | K | chat-bridge parity: what the bridge sites lack compared with real providers | 7 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
 | L | coding quality of the models: assessments of how well they edit and use tools | 4 | S-M | H | a model has to run each task; every failure becomes a `BUGS` entry | no |
@@ -47,8 +47,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **I9** (S, in progress) `/brief`, `/handoff` and `/compact` take a `model=NAME` argument (completion, dialogs, help,
-  manual), asked 2026-12-31, next.
+- [ ] **H19** (S, in progress) the Life spinner's window starts on the seeded live cells of its world and can show any
+  position of it, moving (`lib/tui/life.js`, `LifeShow`), asked 2026-12-31.
+- [ ] **Y15** (after H19) steps 2-4 of `doc/25_SELECTORS.md`, run by the `phalanx` session from `handoff/selectors/`
+  (`/phalanx-drive phalanx mode=handoff granular`), asked 2026-12-31. Details under Y15 below.
 - [ ] **J19** engine: detachable, resumable, movable sessions under `phalanxd`, asked 2026-12-31 (no tmux). Design in
   `doc/30_ENGINE.md`, proposed; nothing built. In this order:
   - [ ] **J19.1** (M) engine mode without a terminal; `phalanxd` starts, stops and lists engines, which survive its

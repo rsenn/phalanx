@@ -3715,3 +3715,11 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:40 - Roman Senn
 
 > make the spinner only 2 rows, the quip and the editline row
+
+## 2026-12-31 23:42 - Roman Senn
+
+> the spinner in game-of-life mode could show the window at any position within the world and change it... it should start at where the game-of-life is seeded with active pixels
+
+## 2026-12-31 23:43 - Roman Senn
+
+> /phalanx-drive phalanx mode=handoff granular Implement doc/25_SELECTORS.md

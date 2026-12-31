@@ -56,6 +56,7 @@ eq('a bad value is not taken', await optionDialog(spec(), bad), {});
 eq('and said', bad.said.length, 1);
 
 eq('brief', [briefLine({}), briefLine({ source: 'recon', size: '4000', state: 'off' }), briefLine({ source: 'from', file: 'a b.txt', size: '900' })], ['/brief', '/brief recon 4000 state=off', '/brief from a b.txt 900']);
+eq('model= lines', [briefLine({ source: 'recon', model: 'x' }), handoffLine({ model: 'x', text: 'keep' })], ['/brief recon model=x', '/handoff model=x keep']);
 eq('brief focus', briefLine({ source: 'explore', focus: 'monitor role' }), '/brief explore "monitor role"');
 eq('brief line parses', parseBrief('recon 4000 state=off refresh').error, undefined);
 eq('handoff', handoffLine({ local: 'on', size: '900', text: 'keep the plan' }), '/handoff local=on size=900 keep the plan');
@@ -118,7 +119,7 @@ eq('review values', tab('/review agent-1 files='), ['files=session', 'files=all'
 eq('review list values', tab('/review agent-1 include=calls,')[0], 'include=calls,prompts');
 eq('review file', tab('/review agent-1 lib/'), null);
 eq('handoff values', tab('/handoff local='), ['local=on', 'local=off']);
-eq('handoff once', tab('/handoff local=on '), ['size=', 'replace=']);
+eq('handoff once', tab('/handoff local=on '), ['size=', 'replace=', 'model=']);
 eq('brief size', tab('/brief recon ')[0], '4000');
 eq('brief values', tab('/brief ctx='), ['ctx=0', 'ctx=2', 'ctx=5']);
 exec(['rm', '-rf', tmp]);
