@@ -289,6 +289,18 @@ await quiet(() => saveLinkedImages(`![image](${url}/images/files/img-1.png)`, cl
 eq('a linked picture is saved', readBytes(`${tmp}/image.png`)?.byteLength, 10);
 client.destroy();
 
+/* C15: control clients have a cap per day, the terminal has none */
+setenv('PHALANX_IMAGE_LIMIT', '2');
+runtime.cacheKey = `img-limit-${getpid()}`;
+const asked = seen.length;
+await quiet(async () => {
+  await fromClient('/image -n 2 -o cap.png --model flux two');
+  await fromClient('/image one too many');
+  await cmdImage('/image typed at the terminal');
+});
+eq('the cap stops the client, not the terminal', [seen.length - asked, events.at(-1).ok, /limit of 2 pictures/.test(events.at(-1).error)], [2, false, true]);
+runtime.cacheKey = null;
+
 server.stop(true);
 exec(['rm', '-rf', tmp]);
 console.log(failed ? `test-image: ${failed} failed` : 'test-image: ok');

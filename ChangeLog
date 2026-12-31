@@ -1,5 +1,11 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/image.js (spendClientPictures, cmdImage, library):
+	phalanx-ctl and the web app get at most 10 pictures a day per session,
+	PHALANX_IMAGE_LIMIT sets another number; typing at the terminal is not
+	limited. doc/28_IMAGES.md, doc/22_MANUAL.md, tests/test-image.js: the
+	cap. TODO.md: C15 done, C14 was already in.
+
 	* lib/planner/session.js (createPlanSession): a planner "done" after a
 	reply whose writes were refused or a patch that was not applied is
 	questioned once: nothing was written. lib/planner/file-blocks.js

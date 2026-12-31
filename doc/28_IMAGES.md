@@ -32,6 +32,13 @@ measurements of what each gateway route and model takes.
 - Pictures stored by chat-bridge have versions: `/image list`, `info`, `ops`,
   `link`, `get`, `refine`.
 
+### Cap for control clients
+
+A session makes at most 10 pictures a day (UTC) on lines of `phalanx-ctl` or
+the web app; `PHALANX_IMAGE_LIMIT` sets another number. Lines typed at the
+terminal are not counted. A picture is counted when it is asked for, failed
+or not: the request can cost quota either way.
+
 ## Pictures and the chat model
 
 `/attach FILE`, Ctrl-V and a drop put `[Image #N]` into the line. A model that
@@ -70,4 +77,4 @@ The session tells the page with two control events:
   redraws its lines, which breaks those sequences. `timg` draws block
   characters instead.
 - The chat model has no tool to make a picture and judge it (TODO Y29, after
-  the quota guard C15).
+  a quota guard of its own).

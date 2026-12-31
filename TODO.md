@@ -48,7 +48,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
-  pushed: Done: 1-4; now 5.
+  pushed: Done: 1-6 (6 was already in); now 7.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
   (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
   before sending), (8) Y26 live check, (9) H9.2, (10) I8.4. Found, not yet in chat-bridge `BUGS`: `images`
@@ -81,7 +81,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ### Image generation and editing (Y23-Y29, from the review of 2026-12-30)
 
-In this order; C13 (live checks), C14 (beside a turn) and C15 (quota guard) belong to it and stay below.
+In this order; C13 (live checks) belongs to it and stays below.
 
 - [ ] **Y23** (H, S) picture requests reach the gateway (`doc/09_MODALITIES.md`): built and tested against a mock,
   waits for the live check.
@@ -310,10 +310,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this
   edit"`, read each row's `models`, not `requested`; update the report. No limit/rating/breaker changes.
   Check whether other boot modules destructure `runtime` at load time (the `prefillHook` class of bug).
-- [ ] **C14** (U/H, S) `/image` waits behind a running turn: run it beside one like the other instant commands
-  (`lib/tui/instant-commands.js`; the job events are there). Not asked for yet.
-- [ ] **C15** (U/H, S) no quota guard on `/image` through `phalanx-ctl`: a limit per session, or an approval. Not
-  asked for yet.
 - [ ] **C13** (U/H, S) `/image` against the real Gemini web (quota: about 3 pictures a day, ask before sending):
   one generation with a reference, `-e last`, `-e last -m MASK.png`, and a `--model gemini-image` chat turn.
   And `/image refine ID region=... composite=on` (`edits` by `image_id` has no live run); list, info,

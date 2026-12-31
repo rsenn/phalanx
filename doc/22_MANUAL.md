@@ -1202,6 +1202,8 @@ foreground child process writes past the harness is not recorded.
 - After a picture the harness says who drew it (the gateway's route, else the model asked) and how many pictures
   that model made today. `/image history [N]` lists the last N (20) with model, prompt, inputs and files; it is kept
   in `~/.cache/phalanx/images.jsonl`, over all sessions.
+- `phalanx-ctl` and the web app get at most 10 pictures a day per session (`PHALANX_IMAGE_LIMIT`); lines typed at
+  the terminal are not limited.
 - A source picture or `-m` is refused before sending when the gateway's list says the model takes none
   (`/gateway media image`, column `edit`).
 - Bare `/model image` in the TUI offers the gateway's image models; Tab completes their ids after `--model`.
