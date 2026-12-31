@@ -1,5 +1,10 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (toolCallLine), lib/tui/tui.js (foldPanel): Show every
+	argument of a tool call; one that does not fit the line goes below it.
+	* lib/tui/copy-visible.js (extractBlocks): Copy those rows too.
+	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
+
 	* doc/30_ENGINE.md: New.  Plan phalanx as an engine under phalanxd with
 	detachable, resumable and movable sessions.
 	* doc/29_SESSION-OVERVIEW.md, doc/INDEX.md, TODO.md (J19): Refer to

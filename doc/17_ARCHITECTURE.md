@@ -682,8 +682,9 @@ as a live panel, first-token timeout (`--first-token-timeout`), `control.activit
 events, the closing "cogitated" line with `routeLine(meta)`.
 
 **Tool call line (compact view).** Outside the verbose view every tool call is
-one line in the transcript, no panel: `● name  key=value ...`, the name in its
-tool colour, the arguments dim grey, cut to the screen width with `…`
+`● name key="value" ...` in the transcript, no panel, the name in its tool
+colour, the arguments dim grey. No argument is cut to the width: one that does
+not fit goes below, indented and wrapped, and only past 20 rows ends in a count
 (`toolCallLine` in `lib/look.js`, written with `inKind(2, ...)` so Ctrl-O
 swaps it for the ⚙ panel and back). The result follows as the `⎿ 6 lines, 238 chars`
 line (`toolResult`, also kind 2); the panel (verbose) has the full text.

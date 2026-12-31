@@ -80,7 +80,7 @@ const tr = transcriptText([
 ], { width: 80 });
 check('transcript is coloured', tr.includes('\x1b[38;2;45;212;191m❯') && tr.includes('\x1b[1m'));
 check('transcript prompt and reply', strip(tr).includes('hi there') && strip(tr).includes('a bold reply') && !strip(tr).includes('**'));
-check('transcript call line', strip(tr).includes('read_file') && strip(tr).includes('path=a.js'));
+check('transcript call line', strip(tr).includes('read_file') && strip(tr).includes('path="a.js"'));
 check('transcript object content as JSON', strip(tr).includes('{"ok":1}') || strip(tr).includes('1 lines'));
 check('transcript has no system prompt, no frame', !strip(tr).includes('sys') && !strip(tr).includes('earlier in this session') && !strip(tr).includes('── now'));
 check('transcript has no verbose panels', !strip(tr).includes('result ·'));

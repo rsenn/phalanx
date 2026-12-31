@@ -3640,3 +3640,17 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 22:05 - Roman Senn
 
 > yes, write it up as doc/30_ENGINE.md with TODO items
+
+## 2026-12-31 22:30 - Roman Senn
+
+> [Image #1]  on tool-calls like run_command, can you put the argument that is and maybe cut at the end of the log line, so the others - short ones - will all be shown?   maybe never abbreviate an argument... maybe we should output tool-calls like this:
+>
+> ● edit_file old_string="Blah"
+>              new_string="Lala"
+>
+> ● edit_file
+>   old_string="Blah"
+>   new_string="Lala"
+>
+> ● grep file="."
+>   pattern="(README|TODO|\.md)"
