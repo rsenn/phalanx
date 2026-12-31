@@ -1,7 +1,7 @@
 /* test-tui-activity.js: the activity line (spinner) is redrawn at most ~15 times a second; a burst of frames draws the
    first, a clear is always drawn, and the last text is drawn by the next frame after the pause */
 import { loadFile, open } from 'std';
-import { Tui } from '../lib/tui/tui.js';
+import { Tui, PROMPT_SLOT } from '../lib/tui/tui.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-tui-activity: ${what}`);
@@ -42,4 +42,22 @@ check('colour is kept', loadFile(path).includes('38;2;1;2;3m\u{1FB00}') || (out.
 check('coloured rule fills the row', rule().split(' ')[1].length === tui.cols - '─ X col-x '.length);
 
 tui.close();
+
+/* headRows: the spinner's top above the rule, its bottom in the prompt's slot */
+{
+  const out2 = open(`${path}.2`, 'w');
+  const t = new Tui({ status: () => 'status', out: out2, mouse: false, headRows: 1 });
+  const text = () => (out2.flush(), loadFile(`${path}.2`));
+  t.start();
+  check('a row is reserved above the rule', t.inputTop === t.top + 2 && t.top === t.rows - t.inputRows - t.statusRows - 1);
+  t.drawEditor(`> ${PROMPT_SLOT} $ `, '', 'typed', 5);
+  wait(80);
+  t.setActivity('MID waiting', ['TOPTOP', 'BOTTOM']);
+  check('top, rule and prompt are drawn', ['TOPTOP', 'MID waiting', 'BOTTOM'].every(w => text().includes(w)));
+  wait(80);
+  check('the screen text has the top row', t.screenText().includes('TOPTOP'));
+  t.setActivity('');
+  check('cleared: the slot is blank again', t.screenText().split('\n').some(l => l.startsWith('>       $ typed')) && !t.screenText().includes('TOPTOP'));
+  t.close();
+}
 console.log('test-tui-activity: ok');

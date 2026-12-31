@@ -1,5 +1,14 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/chat-repl.js (setPromptName), lib/tui/tui.js (PROMPT_SLOT,
+	setActivity), lib/tui/session-ui.js (tuiSpinner): The spinner is 3 rows
+	high, in the prompt where the model name was, the rule and the row
+	above it.
+	* lib/tui/sextant.js (SextantMatrix), lib/tui/spinner-anim.js
+	(spinnerFrame): Matrices of several character rows.
+	* lib/boot/start.js, lib/boot/repl.js, doc/17_ARCHITECTURE.md: Likewise.
+	* tests/test-sextant.js, tests/test-tui-activity.js: Likewise.
+
 	* lib/tui/highlight-c.js (cPainter, isC): New.  Highlight C and C++ in
 	c fences of reasoning and replies and in tool arguments for C files, in
 	the colours of qjs-modules utilities/highlight.js.

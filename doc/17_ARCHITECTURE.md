@@ -2943,6 +2943,16 @@ The spinner is drawn from a matrix of sextant pixels (a character cell is 2 x 3)
   visible width. Inverse rows (raw view, scrolled back) and the plain (no TUI) spinner are uncoloured: a
   foreground colour would become the background there, and plain output is read by delegates.
 
+### Three-row spinner in the prompt (decided 2026-12-31)
+
+The TUI prompt is `◆ ····· ❯❯`, without the model name (the status lines have it). The spinner is 5 cells wide
+and 3 rows high (10 x 9 pixels), in the same columns of the row above the rule, the rule and the prompt's slot.
+
+- The row above the rule is reserved for it (`new Tui({ headRows: 1 })`), so the transcript is never drawn over
+  and nothing shifts when a wait starts.
+- The slot stays 5 blanks while idle, so the typed text does not move.
+- The plain (no TUI) spinner stays one row high.
+
 ### The bored spinner and Life (decided 2026-12-30)
 
 The default pattern `auto` tells a short story by the age of the wait:

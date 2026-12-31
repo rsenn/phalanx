@@ -3674,3 +3674,36 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:05 - Roman Senn
 
 > [Image #6] in this ```c ``` block we should have syntax highlighting for C too.. if you don't have a highlighter for C yet, take at least the colorscheme from there ~/Sources/qjs-modules/utilities/highlight.js
+
+## 2026-12-31 23:10 - Roman Senn
+
+> we don't need the model name in the prompt.. we could use that area for the spinner:
+>
+> old area:
+>
+> ─ 🬧🬴🬂🬂🬂 Waiting in the gover
+> ◆ qwen3.8-27b ❯❯ 
+> ──────────────────────────── 
+>
+> new area:
+>
+>   🬴🬴🬴🬴🬴                          
+> ─ 🬧🬴🬂🬂🬂 Waiting in the gover
+> ◆ 🬴🬴🬴🬴🬴 ❯❯ 
+> ──────────────────────────── 
+
+## 2026-12-31 23:11 - Roman Senn
+
+> [Image #8] i'd like to have this kind of highlight for shell language
+
+## 2026-12-31 23:13 - Roman Senn
+
+> also in "git diff" and "changes" sidepane i want Alt-Left/Right to scroll horizontally
+
+## 2026-12-31 23:20 - Roman Senn
+
+> all "/brief|handoff|compact" commands should have a model= argument
+
+## 2026-12-31 23:22 - Roman Senn
+
+> [Image #9] let the traffic on the bottom of the right sidepane have a horizontal scrollbar in case it is wider than the pane
