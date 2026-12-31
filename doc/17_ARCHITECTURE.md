@@ -325,6 +325,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/tui/net-pane.js` | `netPaneLines`, `hopsOf`, `kindOf`, `TYPES`, `annotateRates`: the `/split net` pane. |
 | `lib/events.js` | `emit`, `setSink`, `setNamer`, `eventLine`, `eventsText`, `recent`: the background event channel. |
 | `lib/tui/highlight-c.js` | `cPainter`, `isC`: C and C++ lines in `c` fences (reasoning, replies) and in tool arguments for C files, in the 8-colour scheme of qjs-modules `utilities/highlight.js` (fixed, not themed). |
+| `lib/tui/highlight-sh.js` | `shPainter`, `isShell`: the same for shell: `sh` fences, `command` and `script` arguments, `.sh` files, the `$ command` line of a tool call (`paintShell` in `look.js`); open quotes and here-documents run over lines. |
 | `lib/tui/markdown.js` | `MarkdownStream`, `formatOutput`, `isMarkdown`: markdown for the terminal, line by line; table rows are held until the table ends. `Tui.start` and `emitReport` pass printed text through `formatOutput`, which leaves colored lines alone. |
 | `lib/selector.js` | `Selector`, the pure base of "which ones" (`25_SELECTORS.md`): words, scopes, items, filters, composing; `maskRe`, `textMatcher`. Imports nothing. |
 | `lib/content-kind.js` | guesses what a message holds (markdown, code, files, tool calls), for a folded panel's line. |

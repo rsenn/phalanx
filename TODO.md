@@ -29,7 +29,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | E | proxy, Tor and the exit address | 1 | S-M | H | real address changes, a second model for `/proxy keyless fix` | no |
 | F | exploration and rating: probing models, identity, tiers, rating weights | 3 | S-M (F8 M) | H, U | F8 weeks of `turns.jsonl`; F1 and F10/F12 a user decision or a look; probes spend quota | partly |
 | G | events, statistics and persistence (quota history, `/events`) | 1 | S | H, U | G2 waits on B3/B4; G1 and G6 need one look in a session | partly |
-| H | terminal UI: panes, popovers, keys, layout | 6 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
+| H | terminal UI: panes, popovers, keys, layout | 5 | S-M | H, Q | a real terminal; H7 moves helpers to qjs-modules (the Q session) | partly |
 | I | files, context and compaction: attaching, takeover, prompt budget, Context view | 3 | S-M | H | I4 design (abort and resume), I5 lives in chat-bridge, I6 needs live runs | partly |
 | J | agents, peers, sessions, providers (`Agent` class, delegation, headless Claude) | 10 | L (J5, J6 S) | H | big refactor of `main()` locals; J4 must never read the OAuth token | yes, but large |
 | K | chat-bridge parity: what the bridge sites lack compared with real providers | 7 | not sized | H | chat-bridge work only resumes in the qjs-lws checkout | no |
@@ -47,10 +47,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **H20** (S, in progress) shell code highlighted in the colours of qjs-modules `utilities/highlight.js`, asked 2026-12-31:
-  `lib/tui/highlight-sh.js` (written), then `sh` fences in `markdown.js` and `rawcolor.js`, commands and `.sh`
-  files in `look.js` in place of `paintShell`, test.
-- [ ] **H21** (S) Alt-Left/Right scroll the "git diff" and "changes" side panes horizontally, after H20.
+- [ ] **H21** (S, in progress) Alt-Left/Right scroll the "git diff" and "changes" side panes horizontally.
 - [ ] **I9** (S) `/brief`, `/handoff` and `/compact` take a `model=NAME` argument (completion, dialogs, help,
   manual), asked 2026-12-31, after H21.
 - [ ] **H22** (S) horizontal scrollbar under the traffic dump (lower right pane) when a line is wider than the pane,

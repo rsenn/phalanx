@@ -1,5 +1,12 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/highlight-sh.js (shPainter, isShell): New.
+	* lib/look.js (paintShell, argSyntax), lib/tui/markdown.js
+	(MarkdownStream), lib/tui/rawcolor.js (colorReasoning): Shell code in
+	the colours of qjs-modules utilities/highlight.js.
+	* tests/test-highlight.js: New.
+	* doc/17_ARCHITECTURE.md: Likewise.
+
 	* lib/tui/chat-repl.js (setPromptName), lib/tui/tui.js (PROMPT_SLOT,
 	setActivity), lib/tui/session-ui.js (tuiSpinner): The spinner is 3 rows
 	high, in the prompt where the model name was, the rule and the row
