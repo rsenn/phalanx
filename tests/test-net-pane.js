@@ -1,6 +1,7 @@
 /* test-net-pane.js: cards of one kind one under the other are told apart by a black line in fill mode */
 import { clickCard, pin, pinCard, block, legendChip, netPaneLines, scrollDump, selectCard, selection, stackBlocks, stableOrder } from '../lib/tui/net-pane.js';
 import { stringWidth } from 'terminal';
+import { ReportPane } from '../lib/tui/report-pane.js';
 import { dragSideBar, grabSideBar, scrollSide, sideScrolled } from '../lib/tui/side-scroll.js';
 import { runtime } from '../lib/session/runtime.js';
 import { wire, WireLogger } from '../lib/wire/wire-log.js';
@@ -199,6 +200,25 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('dragged to the end', strip(sideScrolled(wide(), 20, 'quota')[1]).length === 20);
   dragSideBar(tui, 43, grab);
   check('dragged back', strip(sideScrolled(wide(), 20, 'quota')[1]).length === 50);
+}
+
+/* the live /report pane lies over the /split view and scrolls by itself */
+{
+  const tui = { pane: null, setPane(fn) { this.pane = fn; }, drawPane: () => {} };
+  const pane = new ReportPane({ tui, messages: () => [{ role: 'user', content: 'go' }, { role: 'assistant', content: 'x'.repeat(90) }], rows: () => [], session: () => 's', opts: () => ({}), restore: () => {} });
+  runtime.split = { mode: null };
+  runtime.reportPane = pane;
+  pane.update('/report');
+
+  const lines = () => tui.pane(30, 40);
+  check('a scrollbar for a wide report', strip(lines().foot.at(-1)).includes('━'));
+  const before = strip(lines().join('\n'));
+  scrollSide(tui, 16);
+  check('Alt-Right shifts it without a /split view', strip(lines().join('\n')) !== before);
+
+  /* its gathering timer must not outlive the test */
+  pane.update('');
+  runtime.reportPane = null;
 }
 
 /* a card is as wide as its longest line, nothing is cut */

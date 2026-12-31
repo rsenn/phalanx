@@ -1,5 +1,13 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/inspect.js (inspectPayload), lib/tui/session-ui.js
+	(paneViewLines): The context pane shows message previews of up to
+	1000 characters and scrolls sideways; the web page keeps 80.
+	* lib/tui/report-pane.js (ReportPane), lib/tui/side-scroll.js: The
+	live /report pane has the horizontal scrollbar and Alt-Left/Right.
+	* tests/test-context-pane.js, tests/test-net-pane.js,
+	doc/17_ARCHITECTURE.md: Likewise.
+
 	* lib/look.js (toolCallLine, onArgBg), lib/palette.js,
 	lib/tui/theme-editor.js: A quoted string argument of a tool call,
 	such as command="...", has a dark gray background (theme key

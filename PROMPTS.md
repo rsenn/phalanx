@@ -3755,3 +3755,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:59 - Roman Senn
 
 > when the snake only runs in circles on the lower left character of the spinner, then also only show the most left characters...  (move quip and "❯❯" left 4 characters)
+
+## 2026-12-31 23:55 - Roman Senn
+
+> also sidepanes 6 & 7 (alt+6 and alt+7) should support horizontal scrolling

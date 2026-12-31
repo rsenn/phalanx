@@ -18,5 +18,8 @@ check('the tool name sits in its own colour', /\x1b\[[0-9;]*mrun_command\x1b\[/.
 const plainRows = contextPaneLines(60, inspectPayload({ messages: [{ role: 'user', content: 'aaa' }, { role: 'tool', name: 'run_command', content: 'bbb' }, { role: 'assistant', content: 'ccc' }], window: 1000 }).context).map(l => l.replace(/\x1b\[[0-9;]*m/g, '')).filter(l => /^ +\d /.test(l));
 check('previews start in one column', new Set(plainRows.map(l => l.search(/aaa|bbb|ccc/))).size === 1);
 check('the size is coloured', /\x1b\[[0-9;]*m {0,4}\d+(\.\d)?k?\x1b\[/.test(tool));
+const long = [{ role: 'user', content: `${'word '.repeat(60)}END` }];
+check('the preview is 80 characters for the web page', inspectPayload({ messages: long }).context.messages[0].preview.length === 80);
+check('the pane can ask for a longer one', contextPaneLines(60, inspectPayload({ messages: long, previewChars: 1000 }).context).join('\n').includes('word END'));
 check('no data', contextPaneLines(40, null).join('\n').includes('no data yet'));
 console.log('test-context-pane: ok');
