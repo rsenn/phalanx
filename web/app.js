@@ -1194,13 +1194,18 @@ function paintPick() {
   paint(
     $("splist"),
     list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}</li>`).join("") ||
-      '<li class="none">no match</li>',
+      `<li class="none">${sessions.length ? "no match" : "no session yet"}</li>`,
   );
 }
+
+/* console.html?view=chat: the chooser is the first screen, see doc/27_OVERLAY.md */
+const chatView = document.documentElement.dataset.view == "chat";
 
 function openPick(open) {
   const pop = $("sppop");
 
+  /* nothing to go back to before the first session is picked */
+  if(!open && chatView && shown == null) return;
   pop.hidden = !open;
   if(!open) return;
 
@@ -1861,7 +1866,7 @@ function connect() {
         followRestarts(was);
         reattach(stale.splice(0));
         renderSessions();
-        if(first && sessions.length) select(sessions.find(s => s.id == savedSession())?.id ?? sessions[0].id);
+        if(first && sessions.length && !chatView) select(sessions.find(s => s.id == savedSession())?.id ?? sessions[0].id);
         break;
       }
       /* the messages of one session are handled in order: history draws in chunks, what follows waits for it */
@@ -1985,6 +1990,7 @@ setView("raw");
 $("verbose").onclick = toggleVerbose;
 $("spbtn").onclick = () => openPick($("sppop").hidden);
 $("spq").oninput = paintPick;
+if(chatView) openPick(true);
 $("spq").onkeydown = e => {
   if(e.key == "Escape") openPick(false);
   if(e.key == "Enter") $("splist").querySelector("li[data-id]")?.click();
@@ -1993,8 +1999,8 @@ $("splist").onclick = e => {
   const li = e.target.closest("li[data-id]");
 
   if(!li) return;
-  openPick(false);
   select(li.dataset.id);
+  openPick(false);
 };
 document.addEventListener("click", e => {
   if(!$("sppop").hidden && !e.target.closest("#sessionpick")) openPick(false);

@@ -82,6 +82,13 @@ Grants are those four; `@noframes` keeps it out of frames.
 So the last line typed in the view, and the session text of an open tab, pass
 through Tampermonkey's storage on disk.
 
+## Session selector
+
+The chat view (`?view=chat`, framed or not) starts on a full-screen session
+selector and attaches nothing until a session is picked: the view is small and
+the last session is often not the one wanted for this chat. It is the header's
+session chooser, filling the view; the header button brings it back.
+
 ## Actions
 
 | Action | What it does |

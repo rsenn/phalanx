@@ -19,6 +19,10 @@ function eq(name, got, want) {
 
 const chat = 'https://gemini.google.com/app/7c97e1b5b94b1153';
 
+/* the chat view starts on the session chooser: app.js is not importable */
+const app = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../web/app.js`);
+eq('the chat view opens the chooser and attaches nothing', [/if\(chatView\) openPick\(true\);/.test(app), /first && sessions\.length && !chatView\) select\(/.test(app)], [true, true]);
+
 eq('site', [siteOf(chat), siteOf('https://www.kimi.ai/chat/x'), siteOf('https://example.org'), siteOf('nonsense')], ['gemini', 'kimi', null, null]);
 const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];
 eq('every bridge has a host', HOME.map(h => `bridge:${siteOf(`https://${h}/c/1`)}`), BRIDGES);

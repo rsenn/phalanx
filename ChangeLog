@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (openPick), web/style.css: The chat view on web chats
+	starts with a full-screen list of sessions.  Nothing is attached until
+	one is picked, and the header button brings the list back.
+	* doc/27_OVERLAY.md: Say so.
+	* tests/test-phalanx-overlay.js: Check it.
+
 	* lib/tui/changes-pane.js (gitPaneLines, changesPaneLines, changeLog):
 	Alt-G shows git log in the git pane, and the project's ChangeLog in
 	the changes pane where there is one.

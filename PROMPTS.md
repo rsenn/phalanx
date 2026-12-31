@@ -3798,3 +3798,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:30 - Roman Senn
 
 > sidepane 2 will have another alt-option which will show "git log" , scrollable....   and sidepane 1 with the same hotkey, will show ChangeLog if one is present in the project
+
+## 2027-01-01 00:32 - Roman Senn
+
+> scripts/phalanx-overlay.user.js   first it should display a session-selector screen...
