@@ -60,8 +60,3 @@
 
         a row whose stringWidth differs from the width the terminal draws it at would do it
 
-- image-job-ends-silently (lib/commands/image.js): a masked edit with freellm/Deliberate left /image jobs after
-  more than 610s with no picture and no error text in the export, images.jsonl or session.log. reported by the
-  paco-paco session on 2026-12-31, not reproduced.
-
-        /image -e src.png -m mask.png -o out.png --model freellm/Deliberate PROMPT

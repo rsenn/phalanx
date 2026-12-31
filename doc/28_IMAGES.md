@@ -28,7 +28,9 @@ measurements of what each gateway route and model takes.
 - A request is sent once, never retried. With the TUI on it runs as a job:
   `/image jobs`, `/image cancel N`.
 - Each picture is reported with the model that drew it and the day's count, and
-  kept in `~/.cache/phalanx/images.jsonl` (`/image history [N]`).
+  kept in `~/.cache/phalanx/images.jsonl` (`/image history [N]`). A failed or
+  cancelled request is kept too, with its error and how long it ran, so that it
+  can still be read once the screen is gone; it counts no picture.
 - Pictures stored by chat-bridge have versions: `/image list`, `info`, `ops`,
   `link`, `get`, `refine`.
 

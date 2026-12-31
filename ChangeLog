@@ -1,5 +1,11 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/image.js (post, paint), lib/image/history.js
+	(formatHistory), tests/test-image.js, doc/28_IMAGES.md,
+	doc/22_MANUAL.md: A failed picture request is kept in the image history
+	with its error and time. It is also written to session.log, as a
+	failure was only printed on screen.
+
 	* TODO.md, BUGS: N5 live check and H12.3 done; N10.2 and Y23.3 results
 	noted.
 

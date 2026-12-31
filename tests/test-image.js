@@ -204,6 +204,8 @@ eq('job events', events.map(e => [e.type, e.id, e.ok, e.path]), [['job', events[
 events.length = 0;
 await quiet(() => fromClient('/image refuse'));
 eq('a failed job says why', [events.at(-1).ok, events.at(-1).error], [false, 'quota']);
+await quiet(() => cmdImage('/image history 1'));
+eq('and stays in the history', /  refuse\n    failed after \d+s: quota\n/.test(log.at(-1)), true);
 
 events.length = 0;
 await quiet(() => fromClient('/image -r missing.png x'));
