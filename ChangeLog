@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/31_COMMANDS.md: New.  Every command is to be declared as data and
+	its parser, validator, completion, help and forms generated.
+
+	* TODO.md, doc/INDEX.md: Y32, the new note.
+
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
 	* web/app.js (openPick), web/style.css: The chat view on web chats
 	starts with a full-screen list of sessions.  Nothing is attached until
 	one is picked, and the header button brings the list back.

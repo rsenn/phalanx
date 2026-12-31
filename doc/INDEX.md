@@ -12,6 +12,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [25_SELECTORS.md](25_SELECTORS.md) | model, view and message selectors on one base class (proposed) |
 | [29_SESSION-OVERVIEW.md](29_SESSION-OVERVIEW.md) | sessions grouped by what they need from the user (proposed) |
 | [30_ENGINE.md](30_ENGINE.md) | engine under `phalanxd`: detachable, resumable, movable sessions (proposed) |
+| [31_COMMANDS.md](31_COMMANDS.md) | every command declared as data, the rest generated (wanted) |
 | [22_MANUAL.md](22_MANUAL.md) | user manual: every feature, option, command and key |
 | [18_PLAN.md](18_PLAN.md) | the open work as coarse tasks with steps and order |
 | [runtime-environment.md](runtime-environment.md) | what qjsm and qjs-modules give a phalanx or qjs-* script |
