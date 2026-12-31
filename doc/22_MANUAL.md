@@ -612,6 +612,9 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `/model` command picked: the next start of the session goes on with it unless `--model` is given).
   KEY is the `--name`, else the model plus a hash of the project root.
   Output files `<model>-output-N.ext` stay in the project.
+- **Wide side pane.** Nothing in the side pane is abbreviated. A view with a
+  line wider than the pane shows a scrollbar at its bottom: drag it, or use
+  Alt-←/→.
 - **Pinned connection.** Pick a card with Alt-↑/↓ and press Alt-Enter, or
   click it: it stays at the top, the others are hidden, and below it runs the
   traffic recorded for its server port since the last response began, received
@@ -1037,7 +1040,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-Enter` | net view: pin the picked connection, its raw traffic below (received light blue, sent yellow-orange); again: back. A click on a connection pins it, a second click lets it go |
 | `Alt-Home`, `Alt-End` | top / bottom of the pane |
 | `Drag the divider` | resize the split: a marker follows the pointer, the panes are drawn again when the button is released (/split %30 sets it as a share) |
-| `Alt-←`, `Alt-→` | git diff, changes and pinned-connection traffic: scroll sideways, 16 columns at a time |
+| `Alt-←`, `Alt-→` | side pane: scroll sideways, 16 columns at a time (or drag its scrollbar) |
 | `Alt-Shift-←`, `Alt-Shift-→` | move the divider 8 columns left (pane wider) or right (pane narrower) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
 | `Ctrl-X then d g s n q c r o Tab` | diff, git, status, net, quota, context, report, off, next view (where the terminal does not pass the keys above) |

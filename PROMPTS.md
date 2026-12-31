@@ -3731,3 +3731,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:40 - Roman Senn
 
 > make the sidepane that /report opens the sidepane No. 7 (accessed with alt+7)..
+
+## 2026-12-31 23:55 - Roman Senn
+
+> [Image #11] in the sidepane on the right nothing should be abbreviated like this... in case content is wider than the pane, make it horizontally scrollable (show scrollbar on the bottom)

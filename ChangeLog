@@ -1,5 +1,20 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/side-scroll.js (sideScrolled, scrollSide, grabSideBar,
+	dragSideBar), lib/tui/session-ui.js (paneLinesNow),
+	lib/tui/ansi.js (hbar, hbarLine): Every side pane view with a line
+	wider than the pane has a draggable scrollbar at its bottom and
+	Alt-Left/Right shift it.
+	* lib/tui/changes-pane.js, lib/tui/context-pane.js,
+	lib/tui/quota-pane.js, lib/tui/role-block.js, lib/planner/pane.js,
+	lib/tui/session-ui.js (statusPane, workLines): Paths, names, models
+	and tasks are no longer cut with an ellipsis.
+	* lib/tui/net-pane.js (block, netPaneLines, pinnedLines): Cards are
+	as wide as their longest line; fitLine is gone.
+	* lib/tui/keys-help.js, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md,
+	tests/test-net-pane.js, tests/test-changes-pane.js,
+	tests/test-planner-pane.js: Likewise.
+
 	* lib/tui/report-pane.js (viewLines), lib/commands/view.js (cmdSplit),
 	lib/tui/session-ui.js, lib/tui/chat-repl.js, lib/boot/repl.js,
 	web/commands.js: The pane /report opens is side pane view 7:

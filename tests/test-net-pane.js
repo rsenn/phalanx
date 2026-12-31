@@ -185,6 +185,32 @@ check('the text is the same within one second', at(1100) === at(1900) && at(1900
   check('and back', lines()[1].startsWith('+a'));
 }
 
+/* any view: a scrollbar when a line is too wide, none otherwise */
+{
+  const tui = { pane: true, top: 21, width: 40, drawPane: () => {} };
+  const wide = () => Object.assign(['title', 'b'.repeat(50)], { foot: ['keys'] });
+
+  runtime.split = { mode: 'quota' };
+  check('no scrollbar when all fits', sideScrolled(['title', 'b'], 20, 'quota').foot === undefined);
+  const out = sideScrolled(wide(), 20, 'quota');
+  check('the scrollbar is the last row', out.foot.length === 2 && strip(out.foot[1]).includes('━') && stringWidth(strip(out.foot[1])) === 20);
+  const grab = grabSideBar(tui, 43, 20);
+  dragSideBar(tui, 43 + 99, grab);
+  check('dragged to the end', strip(sideScrolled(wide(), 20, 'quota')[1]).length === 20);
+  dragSideBar(tui, 43, grab);
+  check('dragged back', strip(sideScrolled(wide(), 20, 'quota')[1]).length === 50);
+}
+
+/* a card is as wide as its longest line, nothing is cut */
+{
+  const model = `provider/${'m'.repeat(80)}`;
+  const card = netPaneLines(40, [sk('w:1')], [{ label: 'main', t0: 1000, meta: { url: 'http://127.0.0.1:3001/v1', requested: model } }], 2000).map(strip);
+  const rows = card.slice(card.findIndex(l => l.includes('w:1')));
+
+  check('the model is whole', rows.some(l => l.includes(model)));
+  check('the card has one width', new Set(rows.filter(l => l.trim()).map(l => stringWidth(l))).size === 1);
+}
+
 /* a click on a card pins it; the header and a second click do nothing */
 {
   const tui = { paneOff: 0, drawPane: () => {} };

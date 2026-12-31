@@ -24,6 +24,9 @@ const stat = text(changesPaneLines(60, changes, 'stat'));
 check(`stat: one row per file\n${stat.join('\n')}`, stat.filter(l => l.startsWith('a.c')).length === 1 && stat.some(l => /^a\.c\s+2× \+3 -2 \++-+$/.test(l)));
 check('stat: the total', stat.at(-1) === '2 files, +4 -3');
 
+const long = `lib/${'deep/'.repeat(20)}message.js`;
+check('stat: a long path is whole', text(changesPaneLines(60, [edit(long, '', 'x', 1)], 'stat')).some(l => l.startsWith(`${long} `) && l.includes('+1')));
+
 const foot = text(changesPaneLines(60, [], 'stat').foot);
 check('the bar names every hotkey', CHANGE_VIEWS.every(v => foot[1].includes(`${v.name} ${v.label}`)));
 
