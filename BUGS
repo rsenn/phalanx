@@ -58,8 +58,8 @@
 
     repl.readlineStart('', () => {}); repl.pasting = null; for(const c of '\x1b\x1b[5~') repl.handleByte(c.charCodeAt(0));
 
-- raw-view-stray-cell (lib/wire/wire-log.js): a single r shows right of the pane divider in the raw view,
-  level with a row near a cut mark; seen in a screenshot, not reproduced, cause unknown.
+- log-row-overruns-pane (lib/tui/tui.js:#rowsFrame): a log row can end two cells past its width, seen once
+  as a stray r right of the divider in the raw view. the pane now clears that gap, but why the row overran is
+  unknown and not reproduced.
 
-- form-row-overdraw (lib/tui/form-view.js): a black box and white bar cover part of the mode and may rows
-  of the /agent form under the line; seen in a screenshot, not reproduced, may be the terminal.
+        a row whose stringWidth differs from the width the terminal draws it at would do it

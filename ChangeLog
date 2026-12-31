@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (#paneFrame): the side pane no longer keeps a stray
+	character beside its divider. A redraw writes the blank column next to
+	the divider as well as the divider.
+
 	* lib/tui/context-pane.js (contextPaneLines), lib/tui/session-ui.js
 	(paneLinesNow), lib/tui/chat-repl.js, lib/tui/keys-help.js,
 	lib/commands/view.js (cmdContextFind), lib/commands/help-text.js,

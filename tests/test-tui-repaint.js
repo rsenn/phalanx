@@ -73,6 +73,11 @@ check('a scroll with a pane sends no newline for the terminal to scroll', !/\r\n
 check('the rows are padded, not erased to their end', !/\x1b\[K/.test(s));
 check('the pane is not written again by a scroll', !s.includes('PANE-'));
 check('the newest line is on screen', s.includes(`line ${tui.rows + 3}`));
+/* a stray cell right of the divider goes away with the next pane draw */
+tui.drawPane();
+s = fresh();
+check('the pane itself is not written again', !s.includes('PANE-'));
+check('the divider and the gap beside it are repainted', s.includes('\x1b[2m│\x1b[0m '));
 
 tui.close();
 
