@@ -51,6 +51,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   help synopsis and the rest generated from it
   (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
 
+- [ ] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion,
+  help synopsis and the rest generated from it
+  (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
+
 - [ ] **J13** (in progress) J13.3, J13.4, J13.5 from `handoff/`, in this order, asked 2026-12-31: one commit each.
   J13.3 is done. The `phalanx` session has edits in `lib/commands/session.js` and doc/17: commit
   only own hunks, no install while its work is unfinished.

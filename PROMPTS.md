@@ -3810,3 +3810,11 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:37 - Roman Senn
 
 > also parser, validator and completion will be generated then
+
+## 2027-01-01 00:37 - Roman Senn
+
+> "Command lines as data" is interesting.. i anyway want for lib/commands/  that every command is declared as data, and that its help-synopsis and other things will be generated
+
+## 2027-01-01 00:37 - Roman Senn
+
+> also parser, validator and completion will be generated then
