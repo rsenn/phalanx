@@ -59,4 +59,23 @@ tui.close();
   check('cleared: the slot is blank again', t.screenText().split('\n').some(l => l.startsWith('>       $ typed')));
   t.close();
 }
+
+/* idle, the slot names the model; the input is laid out with what it holds */
+{
+  const out3 = open(`${path}.3`, 'w');
+  const t = new Tui({ status: () => 'status', out: out3, mouse: false, idleSlot: () => '\x1b[1mprov/model\x1b[0m' });
+  const row = () => t.screenText().split('\n').find(l => l.includes('typed'));
+  t.start();
+  t.drawEditor(`> ${PROMPT_SLOT} $ `, '', 'typed', 5);
+  check('the model is in the slot', row().startsWith('> prov/model $ typed'));
+  wait(80);
+  t.setActivity('MID', 'X');
+  check('a one-column spinner takes one column', row().startsWith('> X $ typed'));
+  wait(80);
+  t.setActivity('MID', 'XXXXX');
+  check('and moves on as it grows', row().startsWith('> XXXXX $ typed'));
+  t.setActivity('');
+  check('the model is back', row().startsWith('> prov/model $ typed'));
+  t.close();
+}
 console.log('test-tui-activity: ok');

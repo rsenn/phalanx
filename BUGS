@@ -68,3 +68,7 @@
 - planner-remember-test-fails (tests/test-planner-remember.js:1): most of its checks fail (opened again, unknown id, monitor names and more), also on HEAD 88c350a.
 
     qjsm tests/test-planner-remember.js, under script
+
+- model-status-reset-wide-over-midnight (tests/test-model-status.js:81): a cooldown that ends on another day shows 10m · 1.1. 00:07, 16 columns, over the 15 the test allows; it fails in the minutes before midnight.
+
+    qjsm tests/test-model-status.js, run at 23:57

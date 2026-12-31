@@ -50,12 +50,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **J13** (in progress) J13.3, J13.4, J13.5 from `handoff/`, in this order, asked 2026-12-31: one commit each.
   J13.3 is done. The `phalanx` session has edits in `lib/commands/session.js` and doc/17: commit
   only own hunks, no install while its work is unfinished.
-- [ ] **H19** asked 2026-12-31, after J13.3 is committed: where no spinner runs, the prompt line is
-  `◆ <provider/model> ❯❯`, the model in its strength colour (today `◆       ❯❯`).
-- [ ] **H21** asked 2026-12-31, with H19: while the spinner uses only its first cell (the orbit), the quip and `❯❯`
-  sit 4 columns further left; in general they follow the spinner's current width.
-- [ ] **H20** asked 2026-12-31, after H19: the snake game in the prompt keeps a little distance from itself; it
-  runs along its own body on adjacent pixels only when there is no other way. Order: J13.3, H19, H20, J13.4, J13.5.
+- [ ] **H22** idea only, not planned (2026-12-31): a 5x3 cell spinner (10 x 9 pixels) running a Pac-Man and ghost
+  chase (no maze) or Space Invaders with a ship. Colour is per cell. A third row needs a line above the rule,
+  which the two-row spinner decision (doc/17) rules out today.
+- [ ] **H23** idea (2027-01-01): when a turn is done and the transcript has stopped, the snake escapes the spinner,
+  flees up into the blank space, slips behind paragraphs and hides. Blank cells only; any output, scroll or key
+  takes it away.
 - [ ] **Y15** (in progress) steps 2-4 of `doc/25_SELECTORS.md`, run by the `phalanx` session from `handoff/selectors/`
   (`/phalanx-drive phalanx mode=handoff granular`), asked 2026-12-31. Details under Y15 below.
 - [ ] **J19** engine: detachable, resumable, movable sessions under `phalanxd`, asked 2026-12-31 (no tmux). Design in

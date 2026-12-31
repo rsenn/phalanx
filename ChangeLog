@@ -36,6 +36,18 @@
 	* tests/test-context-pane.js, tests/test-net-pane.js,
 	doc/17_ARCHITECTURE.md: Likewise.
 
+	* lib/tui/tui.js (Tui), lib/tui/session-ui.js (promptModel),
+	lib/boot/start.js: While no spinner runs, the prompt shows the model
+	in its strength colour.  The slot is as wide as its content.
+	* lib/tui/spinner-anim.js (spinnerFrame, snakeRun): Two-row frames are
+	no longer padded to five cells.  The snake moves beside its own body
+	only when there is no other way.
+	* lib/tui/spinner-anim.js (oneCell, crawl): A one-cell spinner is in
+	the rule only, and the prompt keeps the model.
+	* tests/test-tui-activity.js, tests/test-sextant.js,
+	doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: Likewise.
+	* BUGS, TODO.md: Log model-status-reset-wide-over-midnight, record H22 and H23.
+
 	* lib/look.js (toolCallLine, onArgBg), lib/palette.js,
 	lib/tui/theme-editor.js: A quoted string argument of a tool call,
 	such as command="...", has a dark gray background (theme key

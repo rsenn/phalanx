@@ -3760,9 +3760,18 @@ Relayed by the chat-bridge session:
 
 > also sidepanes 6 & 7 (alt+6 and alt+7) should support horizontal scrolling
 
+## 2026-12-31 23:57 - Roman Senn
+
+> if the spinner would be 5x3 characters, would the resolution be enough to run a pacman+ghosts and space invaders+ship through it?
+> only record it as an idea
+
 ## 2026-12-31 23:58 - Roman Senn
 
 > in sidepane 5-7, if we click on them we'll see them fullscreen in the pager, at the position we currently are scrolled to
+
+## 2026-12-31 23:59 - Roman Senn
+
+> when the spinner is not yet bored (still only an 1-char sextant) we show it on the upper line and on the lower beginning with "◆ " we still show the model name
 
 ## 2027-01-01 00:00 - Roman Senn
 
@@ -3771,3 +3780,13 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:10 - Roman Senn
 
 > make the proxy info [Image #13]   a pane and highlight the content and unicode line art for the table
+
+## 2027-01-01 00:20 - Roman Senn
+
+> yes, can we make it so that the model-specific use of proxy gets turned on or off with /proxy ?
+
+> make it the other way 'round:   /proxy global on|off sets the global setting and plain /proxy on|off model-specific
+
+## 2027-01-01 00:18 - Roman Senn
+
+> [Image #7] one more good idea i have is: when the turn has finished, and the output halted in the main log pane, then the snake of the spinner could escape, it will flee into the white space above, and skip some paragraphs and sneak beyond them and go hide ;-)

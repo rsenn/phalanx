@@ -51,12 +51,18 @@ check('auto: then life', new Set(Array.from({ length: 40 }, (_, i) => plain(SNAK
 /* two rows: the TUI's spinner, in the rule and in the prompt */
 for(const pattern of PATTERN_NAMES) {
   const frames = Array.from({ length: 60 }, (_, n) => spinnerFrame(n, { pattern, color: null, rows: 2 }));
-  check(`${pattern}: two rows of five cells`, frames.every(f => f.length === 2 && f.every(l => stringWidth(l) === 5)));
+  /* a one-cell phase has no second row: the prompt keeps the model */
+  const lines = n => (['orbit', 'comet'].includes(pattern) || (pattern === 'auto' && n <= BORED) ? 1 : 2);
+  check(`${pattern}: as wide in two rows as in one`, frames.every((f, n) => f.length === lines(n) && f.every(l => stringWidth(l) === stringWidth(spinnerFrame(n, { pattern, color: null })))));
   check(`${pattern}: moves in two rows`, new Set(frames.map(String)).size > 1);
 }
 const tall = new SextantMatrix(1, 2).set(0, 0).set(1, 5);
 check('a tall matrix', tall.toString() === `${sextant(1)}\n${sextant(32)}`);
-check('one cell circles in the prompt row', spinnerFrame(0, { color: null, rows: 2 }).map(l => l.trim().length).join('') === '01');
+check('both rows are as wide as the pattern is now', [0, BORED + 2].every(n => spinnerFrame(n, { color: null, rows: 2 }).map(stringWidth).every(w => w === stringWidth(plain(n)))));
+check('one cell circles in the rule only', spinnerFrame(0, { color: null, rows: 2 }).join() === plain(0));
+/* steps whose head lies beside the body behind its neck */
+const hugging = run => run.filter(({ body: [h, ...rest] }) => rest.slice(1).some(p => Math.abs(p[0] - h[0]) + Math.abs(p[1] - h[1]) === 1)).length / run.length;
+check('the snake mostly keeps off itself', [1, 2].every(rows => hugging(snakeRun(rows)) < 0.15));
 check('the tall snake stays inside', snakeRun(2).every(f => f.body.every(([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 6)));
 check('the tall snake uses both rows', new Set(snakeRun(2).map(f => Math.floor(f.body[0][1] / 3))).size === 2);
 

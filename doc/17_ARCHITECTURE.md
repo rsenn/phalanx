@@ -2950,17 +2950,21 @@ The spinner is drawn from a matrix of sextant pixels (a character cell is 2 x 3)
   `orbit` is the old one-cell running light.
 - `snake` is the game on 5 cells: it heads for the food with a random turn now and then, grows by eating, and is
   cut short when it gets long or trapped. It is a fixed run of frames, so frame `n` is the same every time.
+- The snake keeps off its own body: it takes a move beside itself only when there is no other.
 - The TUI rule is dim: a coloured spinner switches dim off for itself and back on, and the rule is measured by its
   visible width. Inverse rows (raw view, scrolled back) and the plain (no TUI) spinner are uncoloured: a
   foreground colour would become the background there, and plain output is read by delegates.
 
 ### Two-row spinner in the prompt (decided 2026-12-31)
 
-The TUI prompt is `◆ ····· ❯❯`, without the model name (the status lines have it). The spinner is 5 cells wide
-and 2 rows high (10 x 6 pixels): in the rule next to the quip, and in the prompt's slot below it.
+The TUI prompt is `◆ ····· ❯❯`; its slot holds the spinner while one runs, else the model (`promptModel`, in its
+strength colour; `idleSlot` of `Tui`). The spinner is at most 5 cells wide and 2 rows high (10 x 6 pixels): in the
+rule next to the quip, and in the prompt's slot below it. While it is one cell (`orbit`, `comet`, `auto` before it
+is bored) it is in the rule only, and the prompt keeps the model.
 
 - No row above the rule: the transcript keeps its height.
-- The slot stays 5 blanks while idle, so the typed text does not move.
+- The slot is as wide as its content (decided 2026-12-31), so the quip and `❯❯` follow a one-cell spinner.
+  The typed text moves with it; a change of the slot lays the input out again.
 - The plain (no TUI) spinner stays one row high.
 
 ### The bored spinner and Life (decided 2026-12-30)
