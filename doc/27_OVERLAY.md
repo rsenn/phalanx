@@ -89,6 +89,37 @@ selector and attaches nothing until a session is picked: the view is small and
 the last session is often not the one wanted for this chat. It is the header's
 session chooser, filling the view; the header button brings it back.
 
+## Link dialog (planned, `TODO.md` W8)
+
+Asked 2027-01-01. The first screen (the session selector) also gets a dialog
+that links this web chat with a phalanx session. Nothing of it is built.
+
+To offer:
+
+- the ways to link the chat and a session;
+- which side controls which;
+- which side is asked to write a handover for the other;
+- an agent in phalanx for this chat: planner, monitor or reviewer.
+
+Proposed: the dialog is in `web/chat-view.js`, under the session list, and only
+builds command lines for the picked session, as `actionLine` does. So it can be
+tested without a browser, and the script needs no new version.
+
+| Choice | Does | Today |
+|---|---|---|
+| chat plans, session works | `/planner bridge:SITE chat=URL GOAL` | exists |
+| chat monitors the session | `/agent bridge:SITE role=monitor monitor=on chat=URL` | exists |
+| chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
+| session hands over to the chat | `/handoff`, its text into the chat's input box | the text does not reach the view |
+| chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
+| session controls the chat | the session's model writes to the chat by itself | no such command |
+
+Open questions:
+
+- Is a link remembered (per chat URL, offered again), or only a command sent once?
+- Does "session controls the chat" mean the session's main model, or an agent in it?
+- Is a handover sent by itself, or only put into the input box to be sent by hand?
+
 ## Actions
 
 | Action | What it does |

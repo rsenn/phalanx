@@ -3819,6 +3819,14 @@ Relayed by the chat-bridge session:
 
 > also parser, validator and completion will be generated then
 
+## 2027-01-01 00:53 - Roman Senn
+
+> lets make a lib/ subdirectory with pure models, and begin with one for conversation message.. and use it everywhere throughout the codebase
+
+## 2027-01-01 00:55 - Roman Senn
+
+> ask the 'phalanx' claude session all about the userscript, we want to continue on it...  on the first screen which is the session chooser, there should also be a configuration dialog... it offers to link up the web-chat with the phalanx session in numerous way and allows  to configure which side controls which, or which side to prompt to send the other side a handover ... and set-up for an agent associated with the web-chat in phalanx.. a planner, monitor or reviewer
+
 ## 2027-01-01 00:55 - Roman Senn
 
 > in the Web UI, make the button "Monitor" a button that changes between "Raw" and "Monitor"... and it lights up red on "Raw"

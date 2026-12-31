@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md, TODO.md: W8, the planned link dialog of the web
+	chats.
+
 	* web/app.js (setView), web/style.css, web/console.html: The
 	Monitor/Raw button now lights up red on Raw, and is unlit on Monitor.
 	* tests/test-web-commands.js: Check it.

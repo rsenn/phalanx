@@ -47,10 +47,18 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion,
-  help synopsis and the rest generated from it
-  (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
+- [ ] **W8** (design, open questions) link dialog on the web chats' session
+  selector: link chat and session, who controls whom, handovers, a planner,
+  monitor or reviewer for the chat (`doc/27_OVERLAY.md` "Link dialog").
+  Nothing built.
 
+- [ ] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
+  is in and used by the files that had no open edits. Left, once the selector
+  work (Y15) is committed: `lib/commands/session.js`,
+  `lib/session/context-edit.js`, `lib/tui/context-view.js` (its own
+  `isToolMessage`), `lib/tui/context-select.js`, `lib/selector/message.js`;
+  then the tool literals in `lib/agent/turn.js` and `tandem-run.js`, the one
+  in `lib/failover/handoff.js`, and `repl.js`.
 - [ ] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion,
   help synopsis and the rest generated from it
   (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
