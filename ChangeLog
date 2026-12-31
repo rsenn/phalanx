@@ -1,5 +1,8 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (mute, toolCallLine, toolLine), tests/test-highlight.js:
+	The colours of code in a tool call's arguments are paler and darker.
+
 	* lib/tui/highlight-sh.js (shPainter, isShell): New.
 	* lib/look.js (paintShell, argSyntax), lib/tui/markdown.js
 	(MarkdownStream), lib/tui/rawcolor.js (colorReasoning): Shell code in

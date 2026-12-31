@@ -1,6 +1,8 @@
 /* the shell and C line painters: colours by token, characters unchanged */
+import * as os from 'os';
 import { exit } from 'std';
 import { isShell, shPainter } from '../lib/tui/highlight-sh.js';
+import { toolCallLine } from '../lib/look.js';
 import { isC } from '../lib/tui/highlight-c.js';
 
 let failed = 0;
@@ -27,6 +29,11 @@ const h = run(["cat <<'END' >f", "don't", 'END', 'fi']);
 check('a here-document is a string up to its word', spans(h[1]) === "36:don't" && spans(h[2]) === '33:END' && spans(h[3]) === '31:fi');
 check('<< in a string or <<< opens none', spans(run(['echo "<<X" <<<y', 'fi'])[1]) === '31:fi');
 check('fence words', isShell('bash') && isShell('sh') && !isShell('js') && !isC('sh'));
+
+/* in a tool call's arguments the colours are paler 24-bit ones */
+const call = toolCallLine('run_command', { command: 'if x; then ls; fi' }, 80);
+check('argument text is unchanged', plain(call).includes('command="if x; then ls; fi"'));
+check('arguments are muted 24-bit', !os.isatty(1) || call.includes('38;2;181;99;106m') && !/\x1b\[1;3\dm/.test(call));
 
 console.log(failed ? `test-highlight: ${failed} failed` : 'test-highlight: ok');
 exit(failed ? 1 : 0);

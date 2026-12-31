@@ -3707,3 +3707,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:22 - Roman Senn
 
 > [Image #9] let the traffic on the bottom of the right sidepane have a horizontal scrollbar in case it is wider than the pane
+
+## 2026-12-31 23:27 - Roman Senn
+
+> [Image #10] make the syntax highlighting when it is a tool-call argument a bit paler/fainter/darker... resp. desaturate a bit and make it darker to match the grayscale tone of new_string
