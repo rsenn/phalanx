@@ -1,5 +1,5 @@
 /* test-changes-pane.js: the views of the changes pane, their hotkey bar and that the pane keeps it at the bottom */
-import { changesPaneLines, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
+import { changesPaneLines, gitPaneLines, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
 import { numberedDiff } from '../lib/look.js';
 import { runtime } from '../lib/session/runtime.js';
 import { Tui } from '../lib/tui/tui.js';
@@ -29,6 +29,12 @@ check('stat: a long path is whole', text(changesPaneLines(60, [edit(long, '', 'x
 
 const foot = text(changesPaneLines(60, [], 'stat').foot);
 check('the bar names every hotkey', CHANGE_VIEWS.every(v => foot[1].includes(`${v.name} ${v.label}`)));
+
+const git = ' a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n\x1b[1mdiff --git a/a.c b/a.c\x1b[m\n-old\n+new';
+check('git full: the whole output', text(gitPaneLines(60, git)).join('\n') === `git diff\n${stripAnsi(git)}`);
+check('git stat: up to the first diff', text(gitPaneLines(60, git, 'stat')).join('\n') === 'git diff --stat\n a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)');
+check('git stat: no diff to cut', text(gitPaneLines(60, '(not a git repository: /x)', 'stat'))[1] === '(not a git repository: /x)');
+check('git: no changes, the bar stays', text(gitPaneLines(60, '')).includes('(no changes)') && gitPaneLines(60, '').foot.length === 2);
 
 const path = '/tmp/phalanx-test-changes-pane.out';
 const out = std.open(path, 'w');
@@ -60,6 +66,12 @@ if(!tui.setPane(w => changesPaneLines(w, many, runtime.split.diffView), 'diff'))
   const top = state.hist.length + 1 - state.scrollOff - (state.top - 1);
   check('the call shows near the top', state.hist.slice(top, top + 3).some(l => l.includes('CALL of a.c')));
   check('a change without a panel says so', !tui.scrollToPanel([]));
+}
+
+runtime.split.mode = 'git';
+if(tui.pane) {
+  showChangeView(tui, 'stat');
+  check('the hotkey switches the git view, not the changes view', runtime.split.gitView === 'stat' && runtime.split.diffView === 'full');
 }
 
 tui.stop?.();

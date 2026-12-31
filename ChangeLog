@@ -1,3 +1,11 @@
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/tui/changes-pane.js (gitPaneLines, showChangeView),
+	lib/tui/session-ui.js (paneViewLines), lib/session/state.js: The git
+	pane has Alt-E and Alt-O too: the whole diff or only its diffstat.
+	* lib/tui/chat-repl.js, lib/tui/keys-help.js, lib/commands/help-detail.js,
+	tests/test-changes-pane.js, doc/22_MANUAL.md: Likewise.
+
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/tui/pane-pager.js: New.  A click on the quota, context or report

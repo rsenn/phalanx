@@ -3763,3 +3763,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:58 - Roman Senn
 
 > in sidepane 5-7, if we click on them we'll see them fullscreen in the pager, at the position we currently are scrolled to
+
+## 2027-01-01 00:00 - Roman Senn
+
+> the sidepane 1 which show the `git diff` should also have Alt+E and Alt+O to show the diffstat of the git diff
