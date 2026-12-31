@@ -17,7 +17,8 @@ import { exit, getenv, getenviron, loadFile, open as fopen, popen, out as stdout
 import { getcwd, realpath, stat, S_IFDIR } from "quickjs:os";
 import { rmSync } from "fs";
 import { OllamaClient } from "../lib/clients/ollama-client.js";
-import { TOOLS, executeTool, resetJournal } from "../lib/agent/tool-requests.js";
+import { TOOLS, executeTool } from "../lib/agent/tool-requests.js";
+import { resetJournal } from "../lib/agent/file-edit.js";
 import { Delegates, KINDS, stateFile as delegatesStateFile } from "../lib/agent/delegates.js";
 import { configDir } from "../lib/config.js";
 import { expandHome } from "../lib/paths.js";

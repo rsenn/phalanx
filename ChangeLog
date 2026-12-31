@@ -8,6 +8,13 @@
 	colours, which were missing.
 	* tests/test-tool-call-line.js, doc/17_ARCHITECTURE.md: Likewise.
 
+	* lib/agent/file-edit.js: New.  The write side of the file tools and the
+	/undo journal, moved from lib/agent/tool-requests.js.
+	* lib/agent/tool-requests.js (warn, forgetReads): exported.
+	* lib/agent/approvals.js, lib/agent/tool-loop.js, lib/agent/turn.js,
+	lib/commands/run-line.js, lib/commands/session.js,
+	tools/delegate-sweep.js, tests: import from the new place.
+
 	* lib/tui/side-scroll.js (sideScrolled, scrollSide, grabSideBar,
 	dragSideBar), lib/tui/session-ui.js (paneLinesNow),
 	lib/tui/ansi.js (hbar, hbarLine): Every side pane view with a line

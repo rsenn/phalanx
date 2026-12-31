@@ -8,7 +8,8 @@ import {
   isInScratch,
   bareTmpWrite,
 } from '../lib/session/scratchpad.js';
-import { executeTool, journalPaths } from '../lib/agent/tool-requests.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
+import { journalPaths } from '../lib/agent/file-edit.js';
 import { runtime } from '../lib/session/runtime.js';
 import { mkdir, remove, realpath, stat } from 'quickjs:os';
 import { exit, loadFile } from 'std';

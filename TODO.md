@@ -6,7 +6,7 @@ several sessions. Owner: U the user, H this harness, G the freellmapi gateway, Q
 `BUGS`; facts behind the health work in `doc/16_HEALTH-EXPERIMENTS.md`, gateway wishes in `doc/10_GATEWAY-PROPOSALS.md`
 (policy A2: nobody patches freellmapi, the harness mitigates).
 
-Handed to smaller models, one file each in `handoff/` (untracked), still open there: N5, N18, J13.2, J13.3,
+Handed to smaller models, one file each in `handoff/` (untracked), still open there: N5, N18, J13.2,
 J13.4, J13.5, H12.3, H12.4, Y28.3.
 
 ## Task IDs: what each letter has in common
@@ -47,6 +47,15 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **J13** (in progress) J13.3, J13.4, J13.5 from `handoff/`, in this order, asked 2026-12-31: one commit each.
+  J13.3 is done. The `phalanx` session has edits in `lib/commands/session.js` and doc/17: commit
+  only own hunks, no install while its work is unfinished.
+- [ ] **H19** asked 2026-12-31, after J13.3 is committed: where no spinner runs, the prompt line is
+  `◆ <provider/model> ❯❯`, the model in its strength colour (today `◆       ❯❯`).
+- [ ] **H21** asked 2026-12-31, with H19: while the spinner uses only its first cell (the orbit), the quip and `❯❯`
+  sit 4 columns further left; in general they follow the spinner's current width.
+- [ ] **H20** asked 2026-12-31, after H19: the snake game in the prompt keeps a little distance from itself; it
+  runs along its own body on adjacent pixels only when there is no other way. Order: J13.3, H19, H20, J13.4, J13.5.
 - [ ] **Y15** (in progress) steps 2-4 of `doc/25_SELECTORS.md`, run by the `phalanx` session from `handoff/selectors/`
   (`/phalanx-drive phalanx mode=handoff granular`), asked 2026-12-31. Details under Y15 below.
 - [ ] **J19** engine: detachable, resumable, movable sessions under `phalanxd`, asked 2026-12-31 (no tmux). Design in

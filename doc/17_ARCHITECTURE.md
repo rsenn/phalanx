@@ -207,7 +207,8 @@ window still throws; the error carries thinking and token counts.
 
 | File | Exports / role |
 |---|---|
-| `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`), `listFiles`. |
+| `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `listFiles`. |
+| `lib/agent/file-edit.js` | writing files: path guard, edits, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`). |
 | `lib/agent/task-budget.js` | requests and tokens of a task over its turns; when to ask before going on. |
 | `lib/agent/edit-recovery.js` | what a failed edit call is answered with: the one near block of the file, the file read last. |
 | `lib/agent/limits.js` | `LIMITS` (every loop limit and detector: default, group, text), `limitOf`/`limitsFor` (layers cli > session > profile > settings > default; 0 = off for detectors), `setSessionLimit`, `hits`. `/limits` is `lib/commands/limits.js`. |
@@ -695,7 +696,7 @@ line (`toolResult`, also kind 2); the panel (verbose) has the full text.
 
 State shared across rounds: `messages` (the one conversation array; mutated in
 place; callers snapshot `messages.length` to roll back), `writeCount`
-(`tool-requests.js`, counts file writes), `shownMessages` (WeakMap: what the
+(`file-edit.js`, counts file writes), `shownMessages` (WeakMap: what the
 verbose panel already printed).
 
 ## 8. Model clients

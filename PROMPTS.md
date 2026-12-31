@@ -3736,6 +3736,22 @@ Relayed by the chat-bridge session:
 
 > [Image #11] in the sidepane on the right nothing should be abbreviated like this... in case content is wider than the pane, make it horizontally scrollable (show scrollbar on the bottom)
 
+## 2026-12-31 23:52 - Roman Senn
+
+> [attached handoff/J13.3.md, J13.4.md, J13.5.md and a pasted session report, no other text]
+
+## 2026-12-31 23:55 - Roman Senn
+
+> show the model (colored with its strength color) on the "◆       ❯❯" prompt, respectively when there is no spinner...    just ◆ <full-provider-model-specifier> ❯❯
+
+## 2026-12-31 23:58 - Roman Senn
+
+> the snake-game in the prompt, now that we have more space, let the snake usually keep a bit distance from itself (don't "snake along" on adjacent pixels, only sometimes, when there is no other way)
+
 ## 2026-12-31 23:59 - Roman Senn
 
 > [Image #12] let the tool call options like command= have a dark-gray background when they are within a double-quoted string
+
+## 2026-12-31 23:59 - Roman Senn
+
+> when the snake only runs in circles on the lower left character of the spinner, then also only show the most left characters...  (move quip and "❯❯" left 4 characters)

@@ -4,7 +4,7 @@ Task -> files:
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js
 - a tool call that throws: agent/tool-exception.js
-- tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
+- tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/file-edit.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js
 - session/boot: session/*.js, boot/*.js
@@ -26,6 +26,7 @@ Task -> files:
 Key files:
 agent/tool-loop.js 824 — tool-calling loop
 agent/tool-requests.js 1159 — tool implementations (read_file, list_directory, outline, write_file, run_command, ...)
+agent/file-edit.js — path guard, write_file and edit_file, the /undo journal
 agent/chat-round.js 487 — failover/streaming chat round
 agent/spawn-agent.js 306 — sub-agent dispatch
 agent/state.js 294 — runtime state, DOCS_BRIEF, systemNotes

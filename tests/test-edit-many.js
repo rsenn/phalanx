@@ -1,6 +1,7 @@
 /* test-edit-many.js: several edits of one file in one edit_file call, all or none */
 import * as std from 'std';
-import { executeTool, writeProblem } from '../lib/agent/tool-requests.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
+import { writeProblem } from '../lib/agent/file-edit.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-edit-many: ${what}`);

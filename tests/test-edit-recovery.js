@@ -3,7 +3,7 @@
 //   qjsm tests/test-edit-recovery.js
 import { exit, puts } from 'std';
 import { nearLines, withRecovery } from '../lib/agent/edit-recovery.js';
-import { writeProblem } from '../lib/agent/tool-requests.js';
+import { writeProblem } from '../lib/agent/file-edit.js';
 
 let failed = 0;
 const ok = (name, cond) => {

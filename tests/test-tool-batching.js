@@ -1,6 +1,7 @@
 /* test-tool-batching.js: read_file ranges, grep context, and the changed lines in the result of an edit */
 import * as std from 'std';
-import { executeTool, snippet, TOOLS } from '../lib/agent/tool-requests.js';
+import { executeTool, TOOLS } from '../lib/agent/tool-requests.js';
+import { snippet } from '../lib/agent/file-edit.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-tool-batching: ${what}`);
