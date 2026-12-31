@@ -1,10 +1,11 @@
 /* test-changes-pane.js: the views of the changes pane, their hotkey bar and that the pane keeps it at the bottom */
-import { changesPaneLines, gitPaneLines, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
+import { changesPaneLines, gitPaneLines, changeLog, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
 import { numberedDiff } from '../lib/look.js';
 import { runtime } from '../lib/session/runtime.js';
 import { Tui } from '../lib/tui/tui.js';
 import { stripAnsi } from 'terminal';
 import * as std from 'std';
+import * as os from 'os';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-changes-pane: ${what}`);
@@ -27,14 +28,32 @@ check('stat: the total', stat.at(-1) === '2 files, +4 -3');
 const long = `lib/${'deep/'.repeat(20)}message.js`;
 check('stat: a long path is whole', text(changesPaneLines(60, [edit(long, '', 'x', 1)], 'stat')).some(l => l.startsWith(`${long} `) && l.includes('+1')));
 
-const foot = text(changesPaneLines(60, [], 'stat').foot);
-check('the bar names every hotkey', CHANGE_VIEWS.every(v => foot[1].includes(`${v.name} ${v.label}`)));
+const foot = text(changesPaneLines(60, [], 'stat', ['x']).foot);
+check('the bar names every hotkey', CHANGE_VIEWS.every(v => foot[1].includes(`${v.name} ${v.id === 'log' ? 'ChangeLog' : v.label}`)));
 
 const git = ' a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n\x1b[1mdiff --git a/a.c b/a.c\x1b[m\n-old\n+new';
 check('git full: the whole output', text(gitPaneLines(60, git)).join('\n') === `git diff\n${stripAnsi(git)}`);
 check('git stat: up to the first diff', text(gitPaneLines(60, git, 'stat')).join('\n') === 'git diff --stat\n a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)');
 check('git stat: no diff to cut', text(gitPaneLines(60, '(not a git repository: /x)', 'stat'))[1] === '(not a git repository: /x)');
 check('git: no changes, the bar stays', text(gitPaneLines(60, '')).includes('(no changes)') && gitPaneLines(60, '').foot.length === 2);
+
+check('git log: its own text', text(gitPaneLines(60, git, 'log', 'commit abc\n  first')).join('\n') === 'git log\ncommit abc\n  first');
+check('git log: none yet', text(gitPaneLines(60, git, 'log', '')).includes('(no commits)'));
+
+/* the ChangeLog view is offered only where the project has one */
+const root = `/tmp/phalanx-test-changes-pane-${Date.now()}`;
+os.mkdir(root);
+check('no ChangeLog: none', changeLog(root) === null);
+check('no ChangeLog: not in the bar', !stripAnsi(changesPaneLines(60, changes, 'log', null).foot[1]).includes('Alt-G'));
+check('no ChangeLog: the diffs', stripAnsi(changesPaneLines(60, changes, 'log', null)[0]) === 'changes (3), newest first');
+const file = std.open(`${root}/ChangeLog`, 'w');
+file.puts('2027-01-01  A  <a@b>\n\n\t* a.c: x.\n');
+file.close();
+const logged = changesPaneLines(60, changes, 'log', changeLog(root));
+check('ChangeLog: its lines', text(logged).join('\n') === 'ChangeLog\n\n2027-01-01  A  <a@b>\n\n  * a.c: x.');
+check('ChangeLog: named in the bar', stripAnsi(logged.foot[1]).includes('Alt-G ChangeLog'));
+os.remove(`${root}/ChangeLog`);
+os.remove(root);
 
 const path = '/tmp/phalanx-test-changes-pane.out';
 const out = std.open(path, 'w');

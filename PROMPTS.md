@@ -3794,3 +3794,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:21 - Roman Senn
 
 > [Image #14] when the tool-call argument "gets a paragraph" like this, can we make the gray background extend to the right?  also, make it a bit a darker gray
+
+## 2027-01-01 00:30 - Roman Senn
+
+> sidepane 2 will have another alt-option which will show "git log" , scrollable....   and sidepane 1 with the same hotkey, will show ChangeLog if one is present in the project

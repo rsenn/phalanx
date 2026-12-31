@@ -90,3 +90,10 @@ console.log('test-run-command: detached ok');
   if(asked) throw new Error('asked to approve an empty command');
   console.log('test-run-command: empty command ok');
 }
+
+{
+  const cut = await runCommand('head -c 40000 /dev/zero | tr "\\0" a');
+  const whole = await runCommand('head -c 40000 /dev/zero | tr "\\0" a', { maxBytes: 64 * 1024 });
+  if(!cut.output.includes('(truncated:') || whole.output.length !== 40000) throw new Error('maxBytes: ' + cut.output.length + ' ' + whole.output.length);
+  console.log('test-run-command: maxBytes ok');
+}

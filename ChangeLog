@@ -1,5 +1,14 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/changes-pane.js (gitPaneLines, changesPaneLines, changeLog):
+	Alt-G shows git log in the git pane, and the project's ChangeLog in
+	the changes pane where there is one.
+	* lib/session/state.js (refreshGit): Collect git log too.
+	* lib/run-command.js (runCommand): New option maxBytes.
+	* lib/tui/keys-help.js, lib/commands/help-detail.js, doc/22_MANUAL.md:
+	Say so.
+	* tests/test-changes-pane.js, tests/test-run-command.js: Check it.
+
 	* lib/look.js (toolCallLine, onArgBg): The background of an argument
 	that takes several rows reaches the right edge of the card.
 	* lib/palette.js (ARG_BG): A darker grey, #1c1c1c.
