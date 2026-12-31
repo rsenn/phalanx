@@ -7,7 +7,7 @@
   "taskDir": "lib/paths.js",
   "resolveDir": "lib/paths.js",
   "subAgentDir": "lib/paths.js",
-  "normalizePath": "lib/paths.js",
+  "normalizePath": "lib/agent/tool-read.js",
   "omitToolsFor": "lib/agent/edit-check.js",
   "formatElapsed": "lib/session/usage-stats.js",
   "compactTable": "lib/session/usage-stats.js",
@@ -58,5 +58,16 @@
   "writeProblem": "lib/agent/file-edit.js",
   "editFile": "lib/agent/file-edit.js",
   "planEditMany": "lib/agent/file-edit.js",
-  "writeEditMany": "lib/agent/file-edit.js"
+  "writeEditMany": "lib/agent/file-edit.js",
+  "listFiles": "lib/agent/tool-read.js",
+  "isListable": "lib/agent/tool-read.js",
+  "resolveBase": "lib/agent/tool-read.js",
+  "readRanges": "lib/agent/tool-read.js",
+  "liveRead": "lib/agent/tool-read.js",
+  "covered": "lib/agent/tool-read.js",
+  "nearEntries": "lib/agent/tool-read.js",
+  "inSubdirs": "lib/agent/tool-read.js",
+  "looksLikeTranscript": "lib/agent/tool-read.js",
+  "readFile": "lib/agent/tool-read.js",
+  "forgetReads": "lib/agent/tool-read.js"
 }

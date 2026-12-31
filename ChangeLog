@@ -6,6 +6,11 @@
 	* doc/27_OVERLAY.md: Say so.
 	* tests/test-phalanx-overlay.js: Check it.
 
+	* lib/agent/tool-read.js: New.  Reading and listing files, moved from
+	lib/agent/tool-requests.js.
+	* lib/agent/tool-requests.js, lib/agent/file-edit.js, tests: import
+	from the new place.
+
 	* lib/tui/changes-pane.js (gitPaneLines, changesPaneLines, changeLog):
 	Alt-G shows git log in the git pane, and the project's ChangeLog in
 	the changes pane where there is one.

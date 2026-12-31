@@ -1,6 +1,7 @@
 /* test-read-hint.js: a bare file name missing at the root names the subdirectories that have it */
 import * as std from 'std';
-import { executeTool, inSubdirs } from '../lib/agent/tool-requests.js';
+import { executeTool } from '../lib/agent/tool-requests.js';
+import { inSubdirs } from '../lib/agent/tool-read.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-read-hint: ${what}`);

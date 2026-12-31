@@ -207,7 +207,8 @@ window still throws; the error carries thinking and token counts.
 
 | File | Exports / role |
 |---|---|
-| `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`, `listFiles`. |
+| `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`. |
+| `lib/agent/tool-read.js` | reading and listing: `readFile`, `listFiles`, path resolution, read dedupe (`forgetReads`), `nearEntries`. |
 | `lib/agent/file-edit.js` | writing files: path guard, edits, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`). |
 | `lib/agent/task-budget.js` | requests and tokens of a task over its turns; when to ask before going on. |
 | `lib/agent/edit-recovery.js` | what a failed edit call is answered with: the one near block of the file, the file read last. |
@@ -486,7 +487,7 @@ the newest 4 stay (cut rarely and much).
 The fixed load (system prompt, user messages with their attached files and `/skill`, `load_skill` results) is never
 cut and does not count against the 24k (decided 2026-12-28): counted, a 24 KB task file alone left no room and
 models re-read until the repeat guard stopped them. It does count against the window.
-(3) `read_file` (`readFile` in `tool-requests.js`) answers a range that is inside earlier reads of the same unchanged
+(3) `read_file` (`readFile` in `tool-read.js`) answers a range that is inside earlier reads of the same unchanged
 file (size:mtime) with one line when that text is still in the conversation (`limits.scope` = the messages; found by
 the text itself, tool call ids repeat), else the text. A sub-agent has its own scope. Fewer rounds (decided
 2026-12-09): `read_file` takes `ranges` (up to 6 slices), `grep` takes `context` (0-5), the system prompt says several
@@ -663,7 +664,7 @@ rule here first.
 - *A not-found read names the near misses* (decided 2026-12-09; agnes guessed `readme.list`, `DSP.txt`, ... in turn).
   `read_file` of a missing path lists up to 3 entries of the parent directory whose name matches by case, by stem
   (`DSP` for `DSP.txt`) or by containment: `(not found: ./readme.list - did you mean ./README.md?)`. No match: the old
-  text. Pure function `nearEntries` in `lib/agent/tool-requests.js`.
+  text. Pure function `nearEntries` in `lib/agent/tool-read.js`.
 - *A pasted chat transcript is read from its tail* (decided 2026-12-09; a 17.5 KB Claude Code transcript was read whole).
   A whole-file `read_file` over `SOFT_READ_BYTES` whose first 60 lines hold at least two transcript markers (a line
   starting with `❯` or `▐▛`) returns the last 120 lines and says `(transcript, N lines: the last 120 are shown; read

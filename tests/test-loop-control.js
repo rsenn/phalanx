@@ -192,7 +192,7 @@ console.log('test-loop-control: ok');
 }
 
 {
-  const { nearEntries, looksLikeTranscript } = await import('../lib/agent/tool-requests.js');
+  const { nearEntries, looksLikeTranscript } = await import('../lib/agent/tool-read.js');
   const { backoffSecs } = await import('../lib/tui/transcript-text.js');
   const ok = (what, v) => { if(!v) { console.log(`FAIL test-loop-control: ${what}`); process.exit(1); } };
   ok('near: case', nearEntries('readme.md', ['README.md', 'src']).join() === 'README.md');
