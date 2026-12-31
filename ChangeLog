@@ -1,5 +1,8 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: Alt-PgUp and Alt-PgDn under tmux no longer type into the input
+	line, fixed in qjs-modules 0447b32f.
+
 	* lib/tui/tui.js (#paneFrame): the side pane no longer keeps a stray
 	character beside its divider. A redraw writes the blank column next to
 	the divider as well as the divider.
