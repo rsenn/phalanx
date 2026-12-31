@@ -3670,3 +3670,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 23:00 - Roman Senn
 
 > [Image #5]  remove the Alt-left/right keybindings for resizing the sidepane.. re-assign them for scrolling horizontally in the traffic dump in the lower right pane
+
+## 2026-12-31 23:05 - Roman Senn
+
+> [Image #6] in this ```c ``` block we should have syntax highlighting for C too.. if you don't have a highlighter for C yet, take at least the colorscheme from there ~/Sources/qjs-modules/utilities/highlight.js

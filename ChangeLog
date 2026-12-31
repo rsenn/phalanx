@@ -1,5 +1,12 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/highlight-c.js (cPainter, isC): New.  Highlight C and C++ in
+	c fences of reasoning and replies and in tool arguments for C files, in
+	the colours of qjs-modules utilities/highlight.js.
+	* lib/tui/rawcolor.js (colorReasoning), lib/tui/markdown.js, lib/look.js
+	(argSyntax): Use it.
+	* tests/test-rawcolor-reasoning.js, doc/17_ARCHITECTURE.md: Likewise.
+
 	* lib/tui/net-pane.js (scrollDump), lib/wire/wire-log.js (traffic),
 	lib/tui/chat-repl.js: Alt-Left/Right scroll the raw traffic of a pinned
 	connection sideways instead of moving the divider; Alt-Shift-Left/Right,
