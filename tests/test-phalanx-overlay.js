@@ -163,7 +163,7 @@ eq('no relay, closed', closed, true);
 
 /* Tampermonkey takes an update only from these headers */
 const header = std.loadFile('scripts/phalanx-overlay.user.js').split('==/UserScript==')[0];
-eq('update URLs', (header.match(/@(update|download)URL +https:\/\/github\.com\/rsenn\/phalanx\/raw\/.*\.user\.js$/gm) ?? []).length, 2);
+eq('update URLs', (header.match(/@(update|download)URL +https:\/\/raw\.githubusercontent\.com\/rsenn\/phalanx\/.*\.user\.js$/gm) ?? []).length, 2);
 
 console.log(failed ? `${failed} failed` : 'phalanx-overlay: all ok');
 exit(failed ? 1 : 0);

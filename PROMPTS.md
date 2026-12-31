@@ -3597,3 +3597,8 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 21:14 - Roman Senn
 
 > the user-script could have https://github.com/rsenn/phalanx/raw/refs/heads/main/scripts/phalanx-overlay.user.js as update URL, so tampermonkey can update it directly from its repository..
+
+## 2026-12-31 21:20 - Roman Senn
+
+> or would it be better to have the direct URL as update URL: https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
+>  ?

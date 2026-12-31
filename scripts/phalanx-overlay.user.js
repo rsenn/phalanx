@@ -1,9 +1,9 @@
 // ==UserScript==
 // @name         phalanx overlay: planner and control on web chats
 // @namespace    https://github.com/rsenn/phalanx
-// @version      7
-// @updateURL    https://github.com/rsenn/phalanx/raw/refs/heads/main/scripts/phalanx-overlay.user.js
-// @downloadURL  https://github.com/rsenn/phalanx/raw/refs/heads/main/scripts/phalanx-overlay.user.js
+// @version      8
+// @updateURL    https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
+// @downloadURL  https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
 // @description  from a web chat, open a phalanx planner on it, talk to the session's model and control the harness
 // @match        https://chat.deepseek.com/*
 // @match        https://chat.qwen.ai/*

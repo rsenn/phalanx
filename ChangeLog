@@ -2,7 +2,8 @@
 
 	* scripts/phalanx-overlay.user.js, doc/27_OVERLAY.md,
 	tests/test-phalanx-overlay.js, TODO.md: Tampermonkey updates the
-	overlay from the repository (@updateURL, @downloadURL; version 7).
+	overlay from the repository (@updateURL, @downloadURL, the raw.githubusercontent.com address;
+	version 8).
 
 	* web/history.js (loadLog), lib/session/transcript.js,
 	lib/session/session-log.js, lib/boot/resume.js, lib/session/state.js,
