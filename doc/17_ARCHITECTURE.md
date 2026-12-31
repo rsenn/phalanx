@@ -2685,9 +2685,10 @@ The console can start and steer sessions, and nginx publishes it, so it needs a 
   `SameSite=Strict` (this also stops cross-site websocket hijacking), `Secure` when `X-Forwarded-Proto` is https,
   `Max-Age` one year, `Path` = the directory the page is served from (so under nginx's `/phalanx/` the cookie is not sent
   to other apps on the host). A wrong token waits 1 s and answers 401.
-- Every request except `login`, `login.html`, `sw.js`, the manifest and the icons needs the cookie (browsers fetch the
-  manifest and icons without credentials, so these stay public). Without it `/` answers 401 with the login page; the
-  websocket upgrade answers 401. An installed app and the browser share the cookie, so the PWA never asks again.
+- `isPublic` (`web/auth.js`) lists what needs no cookie: `login`, `login.html`, `sw.js`, the manifest, the icons
+  (browsers fetch these without credentials) and the console's static code, for the chat view framed on another site
+  (`doc/27_OVERLAY.md`). Data and the websocket upgrade answer 401 without it, `/` the login page. An installed app and
+  the browser share the cookie, so the PWA never asks again.
 - `--no-auth` switches it off (development, tests). `web/auth.js` holds the pure parts (`parseCookies`, `safeEqual`,
   `cookiePath`), tested by `tests/test-web-auth.js`.
 

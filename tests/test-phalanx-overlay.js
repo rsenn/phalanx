@@ -1,10 +1,15 @@
-/* test-phalanx-overlay.js: the pure parts of scripts/phalanx-overlay.user.js. */
+/* test-phalanx-overlay.js: the pure parts of scripts/phalanx-overlay.user.js
+ * and web/chat-view.js. */
 import * as std from 'std';
 import { exit } from 'std';
 import '../scripts/phalanx-overlay.user.js';
-import { BRIDGES, parseAgent, words } from '../lib/planner/agent-options.js';
+import '../web/chat-view.js';
+import { BRIDGES, parseAgent } from '../lib/planner/agent-options.js';
+import { parseReply } from '../lib/planner/protocol.js';
+import { isPublic } from '../web/auth.js';
 
-const { siteOf, agentLine, addEntry, plain, makeLink, makeRelay, relaySocket } = globalThis.phalanxOverlay;
+const { makeRelay, makeBridge } = globalThis.phalanxOverlay;
+const { siteOf, actionLine, promptText, portSocket } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -18,15 +23,33 @@ eq('site', [siteOf(chat), siteOf('https://www.kimi.ai/chat/x'), siteOf('https://
 const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];
 eq('every bridge has a host', HOME.map(h => `bridge:${siteOf(`https://${h}/c/1`)}`), BRIDGES);
 
-const { line } = agentLine(chat);
-const parsed = parseAgent(line.slice('/agent '.length));
-eq('the harness takes the line', [words(line)[1], parsed.ok, parsed.errors ?? []], ['bridge:gemini', true, []]);
-eq('one chat=', agentLine(chat, 'chat=old turns=5').line, `/agent bridge:gemini turns=5 chat=${chat}`);
-eq('a goal makes it /planner', agentLine(chat, 'turns=5', 'read\n a.txt').line, `/planner bridge:gemini turns=5 chat=${chat} read a.txt`);
-eq('a start page is a new chat', ['https://gemini.google.com/app', 'https://chat.qwen.ai/'].map(u => agentLine(u, '').line), ['/agent bridge:gemini chat=new', '/agent bridge:qwen chat=new']);
-eq('no site, no line', Object.keys(agentLine('https://example.org')), ['error']);
+for(const [action, cmd] of [['planner', '/planner '], ['monitor', '/agent ']]) {
+  const { line } = actionLine(action, chat, 'read\n a.txt');
+  /* /planner's goal follows the options */
+  const parsed = parseAgent(line.slice(cmd.length).replace(/ read a\.txt$/, ''));
+  eq(`the harness takes the ${action} line`, [line.startsWith(cmd), parsed.ok, parsed.errors ?? []], [true, true, []]);
+}
+eq('the goal ends the planner line', actionLine('planner', chat, 'do x').line.endsWith(`chat=${chat} do x`), true);
+eq('a start page is a new chat', actionLine('monitor', 'https://chat.qwen.ai/').line.endsWith(' chat=new'), true);
+eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
+eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
+eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);
 
-/* a socket that records what is sent */
+/* a view in one tab, the relay in another: a write reaches the others only,
+ * delivered later, as Tampermonkey does */
+const listeners = [],
+  queue = [];
+const flush = async () => {
+  for(let i = 0; i < 20; i++) {
+    await null;
+    while(queue.length) queue.shift()();
+  }
+};
+const tab = () => {
+  const gm = { set: (key, v) => listeners.filter(l => l.gm !== gm && l.key === key).forEach(l => queue.push(() => l.fn(v))), listen: (key, fn) => listeners.push({ gm, key, fn }) };
+  return gm;
+};
+
 const socks = [];
 class Fake {
   constructor() {
@@ -37,129 +60,65 @@ class Fake {
   send(s) {
     this.sent.push(JSON.parse(s));
   }
-  say(m) {
-    this.onmessage({ data: JSON.stringify(m) });
+  close() {
+    this.readyState = 3;
   }
 }
-eq('terminal text is stripped', plain('\x1b[32mok\x1b[0m\r\n\x1eAST {}\nnext'), 'ok\nnext');
-eq('answer pieces join', ['he', 'llo'].reduce((e, t) => addEntry(e, 'answer', t), []), [{ kind: 'answer', text: 'hello' }]);
-
-const log = [],
-  seen = [];
-let time = 0;
-const link = makeLink({ Socket: Fake, url: 'ws://x', log: t => log.push(t), later: f => f(), show: (k, t) => seen.push([k, t]), now: () => time });
-
-link.connect();
-socks[0].onopen();
-socks[0].say({ type: 'sessions_list', data: [{ id: '1', name: 'a' }] });
-eq('input needs an attach', link.input('hi'), false);
-link.attach('1');
-link.input('/agent x');
-socks[0].say({ type: 'event', session_id: '1', data: { type: 'accepted' } });
-eq('sent', socks[0].sent.slice(0, 3), [{ type: 'list' }, { type: 'attach', session_id: '1' }, { type: 'input', session_id: '1', data: '/agent x\n' }]);
-eq('accepted is shown', seen.at(-1), ['note', 'accepted']);
-
-const ev = data => socks[0].say({ type: 'event', session_id: '1', data }),
-  out = data => socks[0].say({ type: 'output', session_id: '1', data });
-
-ev({ type: 'activity', phase: 'answer', text: 'yes' });
-eq('the answer is shown, the session busy', [seen.at(-1), link.busy], [['answer', 'yes'], true]);
-ev({ type: 'activity', phase: 'idle' });
-eq('idle', link.busy, false);
-ev({ type: 'activity', phase: 'panel', id: 'r1', title: 'agent-1', text: 'hi' });
-eq('a panel is shown and is no turn', [seen.at(-1), link.busy], [['panel', '▤ agent-1\nhi'], false]);
-const before = seen.length;
-ev({ type: 'activity', phase: 'panel', vonly: true, title: 'headers' });
-eq('a verbose-only panel is left out', seen.length, before);
-eq('a redrawn panel replaces itself', ['a', 'b'].reduce((e, t) => addEntry(e, 'panel', t, 'r1'), []), [{ kind: 'panel', text: 'b', id: 'r1' }]);
-
-out('the list');
-eq('a command shows its output', seen.at(-1), ['output', 'the list']);
-time = 10000;
-out('later noise');
-eq('only for a while', seen.at(-1), ['output', 'the list']);
-
-ev({ type: 'ask_open', promptId: 'p1', kind: 'approval', title: 'run ls?', options: ['Yes', 'No'] });
-eq('an ask waits', [...link.asks.keys()], ['p1']);
-link.answer('p1', { choice: 1 });
-eq('its answer', socks[0].sent.at(-1), { type: 'ask_reply', session_id: '1', promptId: 'p1', choice: 1 });
-ev({ type: 'ask_resolved', promptId: 'p1', by: 'web' });
-eq('and is gone', link.asks.size, 0);
-socks[0].say({ type: 'event', session_id: '9', data: { type: 'ask_open', promptId: 'p2' } });
-eq('another session is not ours', link.asks.size, 0);
-
-socks[0].onclose();
-socks[1].onopen();
-eq('attached again after a reconnect', socks[1].sent, [{ type: 'list' }, { type: 'attach', session_id: '1' }]);
-socks[1].say({ type: 'sessions_list', data: [{ id: '2', name: 'a' }] });
-eq('a restarted session is followed', [link.attached.id, socks[1].sent.at(-1)], ['2', { type: 'attach', session_id: '2' }]);
-socks[1].say({ type: 'session_moved', session_id: '2', to: '3', list: [{ id: '3', name: 'a' }] });
-eq('a moved session is followed', link.attached.id, '3');
-
-/* a reloaded page: the panel asks for the session it had, once listed */
-const fresh = makeLink({ Socket: Fake, url: 'ws://x', log: () => {} });
-fresh.want = 'b';
-fresh.connect();
-socks.at(-1).onopen();
-socks.at(-1).say({ type: 'sessions_list', data: [{ id: '4', name: 'a' }] });
-eq('not another session', fresh.attached, null);
-socks.at(-1).say({ type: 'sessions_list', data: [{ id: '5', name: 'b' }] });
-eq('the wanted one is attached', socks.at(-1).sent.at(-1), { type: 'attach', session_id: '5' });
-
-/* relay and chat tab over a shared storage: a write reaches the others only */
-const listeners = [],
-  queue = [];
-/* delivered later, as Tampermonkey does */
-const flush = () => {
-  while(queue.length) queue.shift()();
-};
-const tab = () => {
-  const gm = { set: (key, v) => listeners.filter(l => l.gm !== gm && l.key === key).forEach(l => queue.push(() => l.fn(v))), listen: (key, fn) => listeners.push({ gm, key, fn }) };
-  return gm;
-};
 let clock = 0,
-  tick;
-socks.length = 0;
-makeRelay({ gm: tab(), Socket: Fake, url: 'ws://x', later: () => {} });
-socks[0].onopen();
-const RelaySocket = relaySocket({ gm: tab(), now: () => clock, every: f => (tick = f), stop: () => {} });
-const got = [],
-  far = makeLink({ Socket: RelaySocket, url: '', log: () => {}, later: () => {}, show: (k, t) => got.push([k, t]) });
-far.connect();
-flush();
-eq('the relay answers the ping', far.state, 'open');
-eq('list reaches the server', socks[0].sent, [{ type: 'list' }]);
-socks[0].say({ type: 'sessions_list', data: [{ id: '1', name: 'a' }] });
-flush();
-far.attach('1');
-far.input('hi');
-flush();
-eq('attach and input pass', socks[0].sent.slice(1), [{ type: 'attach', session_id: '1' }, { type: 'input', session_id: '1', data: 'hi\n' }]);
-socks[0].say({ type: 'event', session_id: '1', data: { type: 'activity', phase: 'answer', text: 'ho' } });
-flush();
-eq('the answer comes back', got.at(-1), ['answer', 'ho']);
-socks[0].say({ type: 'event', session_id: '1', data: { type: 'ask_open', promptId: 'q', title: 't', options: [] } });
-flush();
-far.attach('1'); /* as after a reload of the chat page */
-eq('attach drops what the tab knew', far.asks.size, 0);
-flush();
-eq('and the relay repeats the open question', [...far.asks.keys()], ['q']);
-new RelaySocket().send(JSON.stringify({ type: 'shutdown' }));
-flush();
-eq('other types are not passed on', socks[0].sent.some(m => m.type === 'shutdown'), false);
+  sweep;
+makeRelay({ gm: tab(), Socket: Fake, url: 'ws://x', now: () => clock, every: f => (sweep = f) });
 
-/* no relay: the socket closes after a while */
+/* the MessageChannel between the view and the userscript */
+const inserted = [],
+  late = [];
+let hear;
+const viewPort = { postMessage: m => queue.push(() => hear(m)) };
+const scriptPort = { postMessage: m => queue.push(() => viewPort.onmessage({ data: m })) };
+hear = makeBridge({ gm: tab(), cid: 'a', port: scriptPort, insert: t => inserted.push(t), later: f => late.push(f), cancel: () => {} });
+
+const Socket = portSocket(Promise.resolve(viewPort));
+const view = new Socket(),
+  got = [];
+view.onopen = () => got.push('open');
+view.onmessage = e => got.push(e.data);
+view.onclose = () => got.push('closed');
+await flush();
+socks[0].onopen();
+await flush();
+eq('the view gets its own socket', [socks.length, view.readyState, got], [1, 1, ['open']]);
+
+view.send(JSON.stringify({ type: 'list' }));
+view.send(JSON.stringify({ type: 'shutdown' }));
+await flush();
+eq('only known types pass', socks[0].sent, [{ type: 'list' }]);
+socks[0].onmessage({ data: '{"type":"sessions_list","data":[]}' });
+await flush();
+eq('frames come back as they are', got.at(-1), '{"type":"sessions_list","data":[]}');
+
+viewPort.postMessage({ insert: 'hello' });
+await flush();
+eq('text for the chat box', inserted, ['hello']);
+
+clock += 400000;
+sweep();
+eq('an idle view is closed', socks[0].readyState, 3);
+view.send('{"type":"list"}');
+await flush();
+eq('and told so on its next frame', [got.at(-1), view.readyState], ['closed', 3]);
+
+/* no console tab: the view is told after a while */
 listeners.length = 0;
-const Lonely = relaySocket({ gm: tab(), now: () => clock, every: f => (tick = f), stop: () => {} });
-const lonely = new Lonely();
+const lonely = new Socket();
 let closed = false;
 lonely.onclose = () => (closed = true);
-clock += 5000;
-tick();
-eq('not given up at once', closed, false);
-clock += 6000;
-tick();
+await flush();
+late.at(-1)();
+await flush();
 eq('no relay, closed', closed, true);
+
+/* what the frame loads without the login cookie */
+eq('the view is public', ['/console.html', '/app.js', '/chat-view.js', '/style.css', '/lib/planner/agent-options.js'].map(isPublic), [true, true, true, true, true]);
+eq('the data is not', ['/', '/ws', '/server.js', '/upload', '/pictures', '/quota.json', '/web-token'].map(isPublic), [false, false, false, false, false, false, false]);
 
 /* Tampermonkey takes an update only from these headers */
 const header = std.loadFile('scripts/phalanx-overlay.user.js').split('==/UserScript==')[0];

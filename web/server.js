@@ -10,7 +10,7 @@ import fs from "fs";
 import { loadHistory } from "./history.js";
 import { MAX_IMAGE, uploadDir, saveUpload, isUpload } from "./upload.js";
 import { readPictures, pictureType, maySee } from "./pictures.js";
-import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken } from "./auth.js";
+import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken, isPublic } from "./auth.js";
 import { dashboardTokens, fetchWithTokens } from "./dashboard-token.js";
 
 const USAGE = `usage: server.js [options]
@@ -628,9 +628,6 @@ function input(ws, id, data, files = []) {
 
 /* ---- login (doc/17_ARCHITECTURE.md, "Web console login") ---- */
 
-/* reachable without the cookie: the login page and what a browser fetches without credentials */
-const PUBLIC = /^\/(login\.html|sw\.js|manifest\.webmanifest|icon[\w.-]*\.(svg|png))$/;
-
 function page(name, status = 200) {
   return new Response(fs.readFileSync(`${dir}/${name}`, "utf8"), { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
@@ -724,7 +721,7 @@ const server = Bun.serve({
 
     if(req.method == "POST" && path == "/login") return login(req);
 
-    if(!authed && !PUBLIC.test(path)) {
+    if(!authed && !isPublic(path)) {
       log("  401 (no valid cookie)");
       return path == "/" ? page("login.html", 401) : new Response("unauthorized", { status: 401 });
     }

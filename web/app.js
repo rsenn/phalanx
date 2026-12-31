@@ -1807,7 +1807,8 @@ function toggleSelect(name) {
 function wsUrl() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   // Ensure directory base ends with '/' so `new URL('ws', base)` resolves to `<base>/ws`
-  const basePath = location.pathname.endsWith("/") ? location.pathname : `${location.pathname}/`;
+  const dir = location.pathname.replace(/[^/]*\.html$/, ""); // console.html?view=chat is opened by name
+  const basePath = dir.endsWith("/") ? dir : `${dir}/`;
   return new URL("ws", `${proto}//${location.host}${basePath}`).toString();
 }
 
@@ -1824,7 +1825,7 @@ function connect() {
 
   $("wsstate").textContent = "connecting";
   const url = wsUrl();
-  const sock = new WebSocket(url);
+  const sock = window.phalanxSocket?.() ?? new WebSocket(url);
   ws = sock;
 
   sock.onopen = () => {
@@ -2406,7 +2407,7 @@ setInterval(() => sendMsg({ type: "list" }), 5000); // sessions started later sh
 
 /* ---- self update: web/version.json {build, notes}, written by cmake --install ---- */
 
-const SHELL_FILES = ["./", "app.js", "command-form.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const SHELL_FILES = ["./", "app.js", "chat-view.js", "command-form.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const BUILD_KEY = "phalanx.build";
 let runningBuild = 0;
 let updating = false;
@@ -2482,7 +2483,7 @@ async function applyUpdate(v) {
 }
 
 async function checkUpdate() {
-  if(updating || new URLSearchParams(location.search).has("demo")) return;
+  if(updating || /[?&](demo|embed)\b/.test(location.search)) return;
   const v = await fetchVersion();
 
   if(!v) return;
@@ -2492,7 +2493,7 @@ async function checkUpdate() {
 
 /* at load: the build we run is the server's; a higher one than last time means an update just happened */
 (async () => {
-  const v = await fetchVersion();
+  const v = window.phalanxSocket ? null : await fetchVersion();
 
   if(!v) return;
   runningBuild = v.build;

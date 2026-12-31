@@ -1,6 +1,7 @@
 # web/ index (read this first; paths relative to repo root)
 server.js 745 — HTTP+WS proxy; /login /upload /quota.json /ws; session scan/attach/follow; Shell harness LLM proxy
 app.js 2469 — console client: ws dispatch, rendering, completion, uploads, queue, telemetry, reconnect, update check
+chat-view.js — `?view=chat`: the middle pane alone with actions for a web chat; websocket over a MessagePort
 console.html — console DOM: 3 panes, modal, input bar, right tabs
 login.html — token login form (POST /login JSON {token,path})
 index.html — Shell harness demo UI (trace / AST / execution)
@@ -12,7 +13,7 @@ commands.js — SLASH completion table
 image-ui.js — pictures: result cards, job lines, mask painter, picture panel
 image-lines.js — imageLine, retryLine: the `/image` line the page writes
 pictures.js — readPictures, maySee: history and which files /picture serves
-sw.js — service worker cache phalanx-shell-9
+sw.js — service worker cache phalanx-shell-10
 manifest.webmanifest — PWA manifest
 icon-app.svg — app and tab icon; icon-app-192.png, icon-app-512.png are made from it
 style.css — styles

@@ -570,3 +570,13 @@ figure img { display:block; max-width:min(100%,320px); max-height:320px; border:
 .picpaint canvas { position:absolute; inset:0; width:100%; height:100%; opacity:.55; touch-action:none; cursor:crosshair; }
 .picform textarea, .picform input, .picform select { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:4px 6px; font:inherit; }
 .picrow figcaption a { color:var(--fg); }
+
+/* console.html?view=chat: the middle pane alone */
+html[data-view=chat] #left, html[data-view=chat] #right, html[data-view=chat] #tabs { display:none !important; }
+html[data-view=chat] #grid { grid-template-columns:1fr; }
+html[data-view=chat] #middle { display:block; }
+/* no login in a frame: uploads and pictures need it */
+html[data-embed] #attach, html[data-embed] #gallery { display:none; }
+#actions { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+#actions[hidden], #actions [hidden] { display:none; }
+#actions input[type=url], #actions input[type=text] { flex:1; min-width:10em; }

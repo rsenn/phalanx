@@ -3602,3 +3602,7 @@ Relayed by the chat-bridge session:
 
 > or would it be better to have the direct URL as update URL: https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
 >  ?
+
+## 2026-12-31 21:25 - Roman Senn
+
+> yes, you got clipboard recon right.. yeah, well, lets do the middle-pane work in phalanx Web UI.. i don't want that code in the user-script.... we want to be able to have the "chat view", or "main scrollback log" of phalanx served from the web server

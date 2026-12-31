@@ -1,5 +1,24 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js: New. The chat view can be opened by itself, with
+	actions for a web chat. console.html?view=chat shows the middle pane
+	alone: put a system prompt into the chat, start a planner with a goal,
+	start a monitor. With &embed the websocket goes over a MessagePort.
+
+	* web/app.js (wsUrl): The console connects when opened as
+	console.html too.
+
+	* web/app.js (connect, checkUpdate), web/console.html, web/style.css,
+	web/sw.js, web/auth.js (isPublic), web/server.js: The console's static
+	code is readable without login, for the framed view; data and /ws are
+	not.
+
+	* scripts/phalanx-overlay.user.js, tests/test-phalanx-overlay.js,
+	doc/27_OVERLAY.md, doc/17_ARCHITECTURE.md, web/INDEX.md,
+	scripts/INDEX.md, TODO.md: The overlay is a small box, movable,
+	resizable and collapsible, which frames the chat view and relays its
+	frames through a console tab; version 9.
+
 	* scripts/phalanx-overlay.user.js, doc/27_OVERLAY.md,
 	tests/test-phalanx-overlay.js, TODO.md: Tampermonkey updates the
 	overlay from the repository (@updateURL, @downloadURL, the raw.githubusercontent.com address;

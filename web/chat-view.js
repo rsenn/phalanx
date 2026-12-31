@@ -1,0 +1,226 @@
+/* chat-view: the console's middle pane alone, console.html?view=chat, with
+ * actions for a web chat (doc/27_OVERLAY.md).
+ *
+ * ```js
+ * ?view=chat          opened by itself, logged in as the console is
+ * ?view=chat&embed    in the userscript's frame or window: no login cookie,
+ *                     the websocket goes over a MessagePort it hands in
+ * ```
+ *
+ * a classic script, loaded before app.js
+ */
+(() => {
+  'use strict';
+
+  const HOSTS = {
+    'chat.deepseek.com': 'deepseek',
+    'chat.qwen.ai': 'qwen',
+    'gemini.google.com': 'gemini',
+    'kimi.ai': 'kimi',
+    'kimi.com': 'kimi',
+    'chat.mistral.ai': 'mistral',
+    'chatgpt.com': 'chatgpt',
+    'openrouter.ai': 'openrouter',
+    'duck.ai': 'duck',
+    'deepai.org': 'deepai',
+  };
+  /* a chat model may read and plan, its tasks may not write */
+  const FLAGS = 'tools=emulated role=planner feed=index allow=prompt,status may=none mode=auto style=readable max-chars=20000 turns=100';
+
+  /* what "system prompt it" puts into the chat's input box */
+  const PROMPTS = {
+    emulated: `You can read my project through tool calls written as text. To call, reply with
+exactly one \`\`\`json block and then stop:
+
+\`\`\`json
+{"calls": [{"read": "list_directory", "path": "."}, {"read": "grep", "pattern": "main", "path": "lib"}, {"read": "read_file", "path": "README.md"}]}
+\`\`\`
+
+The calls are read_file, list_directory, grep and outline. The results come back in
+my next message. When you need no more, answer in plain text.`,
+    clipboard: `You cannot see my files. Ask for what you need with shell commands: one \`\`\`sh
+block per reply that prints everything and copies it to my clipboard, like this:
+
+\`\`\`sh
+{ echo '=== README.md ==='; cat README.md; echo '=== grep main ==='; grep -rn main lib; } 2>&1 | xclip -selection clipboard
+\`\`\`
+
+Only read, never change anything. I run the block and paste its output as my next
+message.`,
+  };
+
+  /* 'https://gemini.google.com/app/ab' -> 'gemini', null for an unknown site */
+  function siteOf(url) {
+    try {
+      return HOSTS[new URL(url).hostname.replace(/^www\./, '')] ?? null;
+    } catch(e) {
+      return null;
+    }
+  }
+
+  /* the text of the checked prompts, '' for none */
+  const promptText = names => names.map(n => PROMPTS[n]).filter(Boolean).join('\n\n');
+
+  /* the command for a chat URL: { line } | { error }.
+   *
+   *   string  action  'planner' or 'monitor'
+   *   string  chat    a chat's URL; a site's start page means a new chat
+   *   string  goal    the planner's goal
+   */
+  function actionLine(action, chat, goal = '') {
+    const url = String(chat).trim(),
+      site = siteOf(url),
+      task = String(goal).replace(/\s+/g, ' ').trim();
+
+    if(!site || /\s/.test(url)) return { error: 'not the URL of a known chat site' };
+    if(action == 'planner' && !task) return { error: 'enter a goal' };
+
+    const at = `chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? 'new' : url}`;
+
+    if(action == 'planner') return { line: `/planner bridge:${site} ${FLAGS} ${at} ${task}` };
+    return { line: `/agent bridge:${site} role=monitor monitor=on mode=auto ${at}` };
+  }
+
+  /* a WebSocket look-alike whose frames go over a port that arrives later.
+   *
+   *   Promise  port  resolves to a MessagePort
+   */
+  function portSocket(port) {
+    let current = null;
+
+    port.then(p => {
+      p.onmessage = e => current?.hear(e.data);
+    });
+
+    return class {
+      constructor() {
+        this.readyState = 0;
+        current = this;
+        port.then(p => p.postMessage({ ws: 'open' }));
+        this.port = port;
+      }
+      send(data) {
+        port.then(p => p.postMessage({ ws: 'send', data }));
+      }
+      close() {
+        this.hear({ ws: 'closed' });
+      }
+      hear(m) {
+        if(m?.ws == 'opened') {
+          this.readyState = 1;
+          this.onopen?.();
+        } else if(m?.ws == 'data') this.onmessage?.({ data: m.data });
+        else if(m?.ws == 'page') this.onpage?.(m.url);
+        else if(m?.ws == 'closed' && this.readyState != 3) {
+          this.readyState = 3;
+          this.onclose?.();
+        }
+      }
+    };
+  }
+
+  /* the action row above the input; put(line) sends a line as if typed,
+   * insert(text) puts text into the chat page's input box */
+  function actions(bar, { put, insert }) {
+    const h = (tag, props, ...children) => {
+      const node = Object.assign(document.createElement(tag), props);
+
+      node.append(...children);
+      return node;
+    };
+    const check = (value, label) => h('label', {}, h('input', { type: 'checkbox', value, checked: value == 'emulated' }), ` ${label}`);
+    const pick = h('select', { title: 'action' }, ...[['prompt', 'System prompt'], ['planner', 'Planner'], ['monitor', 'Monitor']].map(([value, text]) => h('option', { value }, text))),
+      url = h('input', { type: 'url', placeholder: 'chat URL' }),
+      goal = h('input', { type: 'text', placeholder: 'goal' }),
+      checks = h('span', {}, check('emulated', 'emulated tool calls'), check('clipboard', 'clipboard recon')),
+      go = h('button', { type: 'button' }),
+      note = h('span', { className: 'muted' });
+    const paint = () => {
+      checks.hidden = pick.value != 'prompt';
+      url.hidden = pick.value == 'prompt';
+      goal.hidden = pick.value != 'planner';
+      go.textContent = { prompt: 'Put in chat box', planner: 'Start', monitor: 'Start' }[pick.value];
+      note.textContent = '';
+    };
+
+    pick.onchange = paint;
+    go.onclick = () => {
+      note.textContent = '';
+      if(pick.value == 'prompt') {
+        const text = promptText([...checks.querySelectorAll('input:checked')].map(c => c.value));
+
+        if(text) insert(text);
+        note.textContent = text ? 'done: send it in the chat' : 'check one';
+        return;
+      }
+      const r = actionLine(pick.value, url.value, goal.value);
+
+      if(r.line) put(r.line);
+      note.textContent = r.error ?? '';
+    };
+    goal.onkeydown = e => e.key == 'Enter' && (e.preventDefault(), go.onclick());
+
+    bar.append(pick, checks, url, goal, go, note);
+    paint();
+    return { page: u => (url.value = u) };
+  }
+
+  const api = { siteOf, actionLine, promptText, portSocket };
+
+  if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
+
+  const params = new URLSearchParams(location.search);
+
+  if(params.get('view') != 'chat') return;
+
+  const embed = params.has('embed'),
+    root = document.documentElement;
+
+  root.dataset.view = 'chat';
+  if(embed) root.dataset.embed = '';
+
+  let insert = text => navigator.clipboard?.writeText(text),
+    view = null,
+    page = '';
+
+  if(embed) {
+    /* the first port from the frame's parent or the window's opener */
+    let port = null;
+    const arrived = new Promise(resolve => {
+      addEventListener('message', e => {
+        if(port || e.data?.phalanx != 'port' || !e.ports[0] || (e.source != parent && e.source != opener)) return;
+        port = e.ports[0];
+        resolve(port);
+      });
+    });
+    const Socket = portSocket(arrived);
+
+    insert = text => port?.postMessage({ insert: text });
+    window.phalanxSocket = () => {
+      const s = new Socket();
+
+      s.onpage = u => view?.page((page = u));
+      return s;
+    };
+    opener?.postMessage({ phalanx: 'ready' }, '*');
+  }
+
+  addEventListener('DOMContentLoaded', () => {
+    const bar = document.getElementById('actions'),
+      input = document.getElementById('input');
+
+    bar.hidden = false;
+    view = actions(bar, {
+      insert: t => insert(t),
+      put(line) {
+        const typed = input.value;
+
+        input.value = line;
+        document.getElementById('inputbar').requestSubmit();
+        input.value = typed;
+        input.dispatchEvent(new Event('input'));
+      },
+    });
+    if(page) view.page(page);
+  });
+})();

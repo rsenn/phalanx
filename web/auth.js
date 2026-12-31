@@ -76,3 +76,10 @@ export function loadToken(dir) {
 
   return t;
 }
+
+/* reachable without the cookie: the login page, what a browser fetches
+ * without credentials, and the code of the chat view, which the userscript
+ * frames on other sites where the cookie is not sent. all data needs it */
+const PUBLIC = /^\/(login\.html|sw\.js|manifest\.webmanifest|icon[\w.-]*\.(svg|png)|console\.html|style\.css|(app|commands|command-form|chat-view|quips|image-lines|image-ui)\.js|lib\/(commands\/form-line|project\/brief-spec|planner\/agent-options|planner\/review-options|count-arg)\.js)$/;
+
+export const isPublic = path => PUBLIC.test(path);
