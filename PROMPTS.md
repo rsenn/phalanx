@@ -3589,3 +3589,11 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 20:30 - Roman Senn
 
 > pick the next 3 bugs or pending tasks and do them
+
+## 2026-12-31 21:10 - Roman Senn
+
+> ./scripts/phalanx-overlay.user.js UI is too big on the page [Image #24]  and it should stay very simple... it should be freely resizeable and collapsible and it should show the original middle pane  of phalanx web UI [Image #25]  ... then it should have simple actions you can choose from: 1. system prompt it -> with some options: emulated tool calls, clipboard recon etc.   2. act as planner (with a GOAL you enter) 3. start monitor
+
+## 2026-12-31 21:14 - Roman Senn
+
+> the user-script could have https://github.com/rsenn/phalanx/raw/refs/heads/main/scripts/phalanx-overlay.user.js as update URL, so tampermonkey can update it directly from its repository..

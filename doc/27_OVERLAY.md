@@ -44,6 +44,9 @@ trusted that far.
 2. Open the console, log in, leave the tab open.
 3. Open a chat site; the folded panel is at the top right. Click `□`.
 
+Tampermonkey updates the script from `main` on GitHub (`@updateURL`). A change
+of the script reaches it only with a higher `@version`.
+
 ## Use
 
 Pick a session and press Attach. An attach outlives a reconnect, a `/restart`

@@ -1,4 +1,5 @@
 /* test-phalanx-overlay.js: the pure parts of scripts/phalanx-overlay.user.js. */
+import * as std from 'std';
 import { exit } from 'std';
 import '../scripts/phalanx-overlay.user.js';
 import { BRIDGES, parseAgent, words } from '../lib/planner/agent-options.js';
@@ -159,6 +160,10 @@ eq('not given up at once', closed, false);
 clock += 6000;
 tick();
 eq('no relay, closed', closed, true);
+
+/* Tampermonkey takes an update only from these headers */
+const header = std.loadFile('scripts/phalanx-overlay.user.js').split('==/UserScript==')[0];
+eq('update URLs', (header.match(/@(update|download)URL +https:\/\/github\.com\/rsenn\/phalanx\/raw\/.*\.user\.js$/gm) ?? []).length, 2);
 
 console.log(failed ? `${failed} failed` : 'phalanx-overlay: all ok');
 exit(failed ? 1 : 0);

@@ -47,6 +47,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **W7** (in progress) overlay redesign (`scripts/phalanx-overlay.user.js`, `doc/27_OVERLAY.md`), asked 2026-12-31: much
+  smaller and very simple; freely resizeable and collapsible; shows the web console's middle pane; simple actions:
+  (1) system prompt the chat (options: emulated tool calls, clipboard recon, ...), (2) act as planner with a GOAL,
+  (3) start monitor. Waits on: how to show the middle pane (chat sites' CSP and the SameSite=Strict cookie rule out
+  framing the console). Also look at "no relay" on kimi.ai with a console tab open.
 - [ ] **A12** batch of 2026-12-31, "do those tasks", in this order, each tested, installed, committed and
   pushed: Done: 1-6 (6 was already in), 8; 9 (was already in), 10; 7 (a live edit, uses quota) waits for a yes.
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,

@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* scripts/phalanx-overlay.user.js, doc/27_OVERLAY.md,
+	tests/test-phalanx-overlay.js, TODO.md: Tampermonkey updates the
+	overlay from the repository (@updateURL, @downloadURL; version 7).
+
 	* web/history.js (loadLog), lib/session/transcript.js,
 	lib/session/session-log.js, lib/boot/resume.js, lib/session/state.js,
 	lib/agent/tool-loop.js, lib/agent/tandem-run.js,
