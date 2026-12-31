@@ -1,5 +1,5 @@
 /* test-ledger: turn rows as tasks with an outcome, the card, and /task's pieces */
-import { ledgerTasks, ledgerText } from '../lib/session/ledger.js';
+import { ledgerTasks, ledgerText, spendText } from '../lib/session/ledger.js';
 import { continuesTask } from '../lib/session/task.js';
 import { turnCard } from '../lib/agent/turn-record.js';
 import { parseRun } from '../lib/commands/task.js';
@@ -41,5 +41,9 @@ check('parse run', parseRun('run t.txt check="make test"').gate === 'make test' 
 /* a piped check keeps its exit code where the shell can */
 const piped = await runCommand('false | cat', { pipefail: true });
 check('pipefail', piped.status === (shellIsShish() ? 1 : 0));
+
+const spent = spendText(ledgerTasks([checked('passed')]), 4000);
+check(`spend: ${spent}`, /checked +1k tok +25% +1 tasks, 2 requests/.test(spent) && /outside tasks +3k tok +75%/.test(spent));
+check('no spend', spendText([], 0) === '');
 
 console.log('test-ledger: ok');

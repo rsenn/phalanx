@@ -79,7 +79,10 @@ export function loadLog(d) {
 
   for(const line of text.split("\n").slice(-LOG_KEEP * 3)) {
     try {
-      evs.push(JSON.parse(line));
+      const ev = JSON.parse(line);
+
+      /* the replies are in the conversation already */
+      if(!ev.reply) evs.push(ev);
     } catch {}
   }
 

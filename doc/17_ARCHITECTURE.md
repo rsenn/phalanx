@@ -1113,13 +1113,17 @@ nudge, the turn row, the status line, the end-of-task card and `/task` all read 
   other pipes: `grep x f | wc -l` must not start failing. Exit 141 (reader closed the pipe) is `masked`.
 - A reply that would end a turn with `unchecked` or `masked` code is sent back once (`limits.checkNudge`, 0 off).
   Not in plan mode, sub-agents, the final round, or without `run_command`.
-- The turn row gains `taskId`, `abort` (who stopped it), `check`, `shellEdits`, `files`, `guards`. `verified` keeps
+- The turn row gains `taskId`, `abort` (who stopped it), `check`, `shellEdits`, `files`, `guards`, `guardEdit`
+  (per guard, 1 if an edit succeeded within the 6 calls after it; `tools/turn-stats.js --guards`). `verified` keeps
   its old, looser meaning (any run that exited 0), rows stay comparable.
 - A **task** (`lib/session/task.js`) is a prompt and the `continue`s and corrections after it; its id is kept in
   `state.json`. `/task run FILE check=CMD` makes the harness the judge: it runs CMD after the turn, sends a failure
   back twice at most, and renames FILE to `FILE.done` only on exit 0. Without `check=` nothing is marked.
 - A **job file** (nudged until `.done`) is `task*`/`improve*`, or a file the prompt says to execute; a `.txt` the
   job merely reads is data.
+- `/usage` ends with today's tokens by task outcome (`spendText`); what no task accounts for is "outside tasks".
+- `session.log` has every tool call. `transcript.jsonl` lines each have an id, replies included
+  (`reply: true`, skipped by the web history, which has the conversation).
 - `/ledger` (`lib/session/ledger.js`, `tools/ledger.js`) groups turn rows by task. `/task run`'s verdict is its
   own row (`type: 'gate'`), written after the turns, and wins over what a turn's own check said.
 - Limit: `passed` means some test or build passed, also one the model wrote itself. Only `check=` is independent. Rows from before `check` say

@@ -3,6 +3,7 @@ import fs from 'fs';
 import { rmSync } from 'fs';
 import { utimes } from 'quickjs:os';
 import { historyDir, loadHistory, fitFrame, FRAME_MAX, TEXT_MAX } from '../web/history.js';
+import { Transcript } from '../lib/session/transcript.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-web-history: ${what}`);
@@ -72,6 +73,16 @@ fs.writeFileSync(`${dir}/transcript.jsonl`, [
 ].map(e => JSON.stringify(e)).join('\n') + '\n');
 const cl = loadHistory({ name: 'work', root: proj });
 check('lines from before /clear are dropped', cl.log.map(e => e.text).join() === 'new prompt,new');
+
+/* L2: every line has an id, a stored reply is not drawn a second time, a live panel keeps its first time */
+const journal = new Transcript(`${sess}/work/transcript.jsonl`);
+journal.add({ n: 1, note: true, text: 'a note' });
+journal.add({ n: 2, reply: true, text: 'a reply' });
+journal.add({ n: 3, at: 5, id: 'p1', title: 't', text: 'b' });
+journal.close();
+const kept = loadHistory({ name: 'work', root: proj }).log;
+check('replies are left out', kept.map(e => e.text).join() === 'a note,b');
+check('ids and times', kept[0].id?.startsWith('t') && kept[1].id === 'p1' && kept[1].at === 5);
 
 rmSync(tmp, { recursive: true, force: true });
 console.log('test-web-history: ok');

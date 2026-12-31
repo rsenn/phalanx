@@ -1,6 +1,7 @@
 /* test-turn-record.js: the row of one tool loop, read from the messages and usage records */
 import { gatewayFault } from '../lib/failover/gateway-errors.js';
-import { createTurnFacts, stopOf, turnRow } from '../lib/agent/turn-record.js';
+import { createTurnFacts, markGuards, stopOf, turnRow } from '../lib/agent/turn-record.js';
+import { guardStats, guardStatsText } from '../lib/session/turn-stats.js';
 
 const check = (what, ok) => {
   if(!ok) { console.log(`FAIL test-turn-record: ${what}`); process.exit(1); }
@@ -75,5 +76,15 @@ check('abort: the key', cut('Esc', new Error('interrupted')) === 'Esc');
 check('abort: reported as dropped', cut('Esc', new Error('connection failed: dropped')) === 'Esc');
 check('abort: nobody said', cut(null, new Error('interrupted')) === 'harness');
 check('abort: a plain error has none', cut(null, new Error('boom')) === undefined);
+
+/* D4: did an edit follow a guard within 6 calls */
+const guarded = createTurnFacts();
+guarded.guards = { check: 1, empty: 1, broken: 1 };
+markGuards({ guards: { check: 1 }, guardAt: guarded.guardAt }, messages.slice(0, 4));
+guarded.guardAt.broken = { role: 'tool' };
+const g = turnRow({ facts: guarded, messages, from: 2, records, opts: {}, result: 'x', startAt: 1, request: 'x', build: 'b' });
+check(`guardEdit: ${JSON.stringify(g.guardEdit)}`, g.guardEdit.check === 1 && g.guardEdit.empty === 0 && !('broken' in g.guardEdit));
+const board = guardStats([g, { ...g, guardEdit: undefined }]);
+check('scoreboard', board.find(e => e.guard === 'check').fired === 2 && board.find(e => e.guard === 'check').measured === 1 && /1\/1/.test(guardStatsText(board)));
 
 console.log('ok test-turn-record');

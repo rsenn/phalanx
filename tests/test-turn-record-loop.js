@@ -39,10 +39,12 @@ const client = {
 const messages = [{ role: 'system', content: 'sys' }, { role: 'user', content: 'list the files', request: 'list the files' }];
 const opts = { provider: 'openai', model: 'fake-model', stream: false, quiet: true, maxRounds: 5, mode: 'auto', root: `${dir}/proj`, tools: true };
 const abortRef = { current: null };
-const log = new Proxy({}, { get: () => () => {} });
+const logged = [];
+const log = new Proxy({}, { get: (_, name) => text => void (name === 'toolResults' && logged.push(text)) });
 
 const out = await runToolLoop(client, messages, opts, log, async () => true, async () => '', abortRef, null);
 check('the loop answered', /empty/.test(String(out)));
+check(`session.log has the call: ${logged}`, logged.length === 1 && logged[0].startsWith('list_directory({"path":"."})\n'));
 
 const rows = readTurns({});
 check(`one row (${rows.length}) in ${turnsPath()}`, rows.length === 1);

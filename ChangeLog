@@ -1,5 +1,23 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/history.js (loadLog), lib/session/transcript.js,
+	lib/session/session-log.js, lib/boot/resume.js, lib/session/state.js,
+	lib/agent/tool-loop.js, lib/agent/tandem-run.js,
+	doc/17_ARCHITECTURE.md, tests: The session logs are complete now.
+	session.log has every tool call, and each transcript.jsonl line has an
+	id and the time it first appeared, replies included.
+
+	* lib/session/ledger.js (spendText), lib/commands/gateway.js
+	(cmdUsage), lib/commands/help-text.js, doc/22_MANUAL.md,
+	tests/test-ledger.js, TODO.md: /usage ends with what today's tokens
+	went to, by the outcome of the tasks.
+
+	* lib/agent/turn-record.js (markGuards, turnRow),
+	lib/agent/tool-loop.js, lib/session/turn-stats.js (guardStats),
+	tools/turn-stats.js, tests: turn rows record whether an edit followed a
+	guard within 6 calls, and turn-stats.js --guards lists that per guard,
+	model family and build.
+
 	* lib/commands/report.js (parseReportArgs, cmdReport),
 	lib/session/report.js (turnsHolding), lib/session/session-report.js
 	(sessionReport), doc/22_MANUAL.md, doc/26_REPORT.md,

@@ -255,7 +255,7 @@ time); K, I5, H7, W2, W3 (other repositories).
 
 Findings, metrics and the full tables are in the document; the ids below are its ids.
 
-- [ ] **R11** session-analysis M9, M10, C6, C8, D4-D6, L2 (P2): see the document.
+- [ ] **R11** session-analysis M9, M10, C6, C8, D5 (P2): see the document.
 
 ## Checks and install
 
