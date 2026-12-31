@@ -3569,3 +3569,7 @@ Relayed by the chat-bridge session:
 ## 2026-12-31 17:55 - Roman Senn
 
 > Yes, do those tasks
+
+## 2026-12-31 18:43 - Roman Senn
+
+> The agent transcript shouldn't be saved in .config directory, rather in .cache

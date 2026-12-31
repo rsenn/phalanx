@@ -1451,7 +1451,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   replies and tool calls since the last time, and may steer or stop it. `may=write_tests,build,testsuite`
   by default; `install`, `commit`, `push` only when named. `cap=N` is the tokens one worker run may use (default
   100000, at most 1000000; a worker whose requests are 20k gets five with the default). Files named in `.phalanx-never-send` (globs, `=text`
-  lines) are never sent. Transcripts are in `~/.config/phalanx/planner/`. `style=readable` (default) keeps the web
+  lines) are never sent. Transcripts are in `~/.cache/phalanx/planner/`. `style=readable` (default) keeps the web
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
 - `/agent MODEL monitor=on` - the planner is sent every turn of the main model once it is over: the prompt, the

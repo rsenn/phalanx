@@ -9,7 +9,8 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { listWithSubmodules } from '../lib/project/project-brief.js';
 import { exit } from 'std';
 import { exec, realpath as osRealpath, setTimeout } from 'os';
-import { transcriptName } from '../lib/planner/run.js';
+import { transcriptDir, transcriptName } from '../lib/planner/run.js';
+import { cacheDir } from '../lib/session/session-cache.js';
 
 let failed = 0;
 const eq = (name, got, want) => {
@@ -223,6 +224,7 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   eq('transcriptName for ./', transcriptName('./', 5), `${real}-5.md`);
   eq('transcriptName for /a/proj/', transcriptName('/a/proj/', 5), 'proj-5.md');
   eq('transcriptName for /', transcriptName('/', 5), 'root-5.md');
+  eq('transcripts are in the cache', transcriptDir().endsWith('/phalanx/planner') && transcriptDir() === `${cacheDir()}/planner`, true);
 }
 
 /* J15: another provider's model is not checked against this one's list */

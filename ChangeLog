@@ -1,5 +1,9 @@
 2026-12-31  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/run.js (transcriptDir, openPlanner), doc/22_MANUAL.md,
+	tests/test-planner.js: planner transcripts are written to
+	~/.cache/phalanx/planner/ instead of ~/.config/phalanx/planner/.
+
 	* BUGS: Alt-PgUp and Alt-PgDn under tmux no longer type into the input
 	line, fixed in qjs-modules 0447b32f.
 
