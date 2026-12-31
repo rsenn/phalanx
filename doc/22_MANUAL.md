@@ -526,17 +526,18 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   (its size), waiting for the model, waiting for the first token,
   receiving or streaming the reply (chunks, rate, bytes), receiving a tool
   call, running a tool, waiting for you.
-- `/split [diff|git|status|net|quota|context|report|off]` (Alt-1 to Alt-7) opens a pane right of the transcript
+- `/split [diff|git|status|net|quota|context|report|proxy|off]` (Alt-1 to Alt-8) opens a pane right of the transcript
   (80 columns at least): `diff` this session's file changes, newest first,
   as numbered diffs; `git` the project's `git diff`, refreshed after each
   turn; `status` the live state - the phase, the current request (route,
   bytes out and in, chunks, time to headers and first token, proxied),
   the TCP sockets of the process's lws contexts with the traffic over each (kernel TCP_INFO through lws.so, no `ss`), memory
   and descriptors, the running sub-agents at the top (id, model, time, task), plus a `local work` section while a brief, compaction or exploration runs (no bar), refreshed every second while a request runs, every 3 s otherwise; `quota` (Alt-5) the gateway's month budget and a meter per model and limit window; `context` (Alt-6) where the window goes and the messages in it. `/split` alone toggles.
-- `/proxy` reports the socks proxy the gateway sends upstream requests
+- `/proxy` opens the proxy pane (`/split proxy`, Alt-8) on the socks proxy the gateway sends upstream requests
   through (here the anon service): its settings, bypassed platforms,
   per-key proxies, the latency it adds and the time to first byte per
-  platform in this session. `/proxy probe` measures it (curl to an LLM
+  platform in this session, the tables in box lines. Without room for a pane,
+  or typed by a remote client, it prints them. `/proxy probe` measures it (curl to an LLM
   host, direct and through the proxy, median of 3), `/proxy exit` asks
   for a new exit (NEWNYM on Tor's control port, over a TCP connection of
   its own: `TORHOST`, `CTRLPORT` 9051 and `CTRLPASS` as the script's
@@ -1028,10 +1029,10 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 
 | Keys | What it does |
 | --- | --- |
-| `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context, report) |
-| `Alt-1 to Alt-7` | diff, git, status, net, quota, context, report |
+| `F2 / Shift-F2` | next / previous view (off, diff, git, status, net, quota, context, report, proxy) |
+| `Alt-1 to Alt-8` | diff, git, status, net, quota, context, report, proxy |
 | `Alt-E`, `Alt-O` | changes and git view: the full diffs / a diffstat, one row per file (the bar at its bottom shows them) |
-| `Click on pane 5 to 7` | quota, context, report: open in the pager at the same line; a message row still picks |
+| `Click on pane 5 to 8` | quota, context, report, proxy: open in the pager at the same line; a message row still picks |
 | `Click on a change` | changes view: the transcript goes to its tool call (in the stat view, the last one of that file) |
 | `Alt-0 / Alt-\` | turn the pane off / on or off |
 | `Alt-Shift-↑`, `Alt-Shift-↓` | in the context view: a range of messages; Alt-↑, Alt-↓ pick one (click, Shift-click and Ctrl-click do the same) |
@@ -1044,7 +1045,7 @@ contains the word. The table is generated from `lib/tui/keys-help.js`, so it can
 | `Alt-←`, `Alt-→` | side pane: scroll sideways, 16 columns at a time (or drag its scrollbar) |
 | `Alt-Shift-←`, `Alt-Shift-→` | move the divider 8 columns left (pane wider) or right (pane narrower) |
 | `Ctrl-X then [N] <, >` | move the divider N columns (default 2) left or right, e.g. Ctrl-X 10 < (where the terminal sends no drag reports) |
-| `Ctrl-X then d g s n q c r o Tab` | diff, git, status, net, quota, context, report, off, next view (where the terminal does not pass the keys above) |
+| `Ctrl-X then d g s n q c r p o Tab` | diff, git, status, net, quota, context, report, proxy, off, next view (where the terminal does not pass the keys above) |
 | `Ctrl-X then f` | edit the typed /brief, /handoff or /agent line as a form under it (↑↓ enter it too): ↑↓ field, ←→ and space change, Enter run, Esc close and clear the line, Ctrl-X back to the line (the bare command opens the same form as a dialog) |
 | `Ctrl-X y` | copy all model replies, reasoning and tool calls currently visible in the scrollback to the clipboard (tool results are not copied) |
 

@@ -3767,3 +3767,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:00 - Roman Senn
 
 > the sidepane 1 which show the `git diff` should also have Alt+E and Alt+O to show the diffstat of the git diff
+
+## 2027-01-01 00:10 - Roman Senn
+
+> make the proxy info [Image #13]   a pane and highlight the content and unicode line art for the table

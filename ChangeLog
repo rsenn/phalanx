@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/proxy-pane.js: New.  The proxy info is a pane (Alt-8), with
+	colours and tables in box lines.
+	* lib/commands/proxy.js (cmdProxy, showProxy): /proxy opens that pane;
+	without room for it, or from a remote client, it prints the lines.
+	* lib/gateway/state.js (proxyText, median): Remove.
+	* lib/commands/view.js (cmdSplit), lib/tui/session-ui.js,
+	lib/tui/pane-pager.js, lib/tui/chat-repl.js, lib/tui/complete-args.js,
+	lib/tui/keys-help.js, lib/commands/help-text.js,
+	lib/commands/help-detail.js: Add the view.
+	* tests/test-proxy-pane.js: New.
+	* lib/INDEX.md, doc/17_ARCHITECTURE.md, doc/22_MANUAL.md: Likewise.
+
 	* lib/tui/changes-pane.js (gitPaneLines, showChangeView),
 	lib/tui/session-ui.js (paneViewLines), lib/session/state.js: The git
 	pane has Alt-E and Alt-O too: the whole diff or only its diffstat.

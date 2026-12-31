@@ -34,7 +34,7 @@ agent/system-prompt.js 133 — built-in system prompt
 agent/outline.js — function/class/heading outline extractor
 gateway/availability.js 812, gateway/auto-proxy.js 654, gateway/freellm.js 669
 clients/ollama-client.js 645, clients/openai-client.js 897, clients/gemini-client.js 479
-tui/session-ui.js 900, tui/changes-pane.js — views of /split diff, tui/pane-pager.js — a click on panes 5-7 opens the pager, tui/tui.js 1360, tui/ansi.js — ANSI escape helpers, tui/chat-repl.js 1908, tui/lamp.js 110 — status-bar activity lamp
+tui/session-ui.js 900, tui/changes-pane.js — views of /split diff, tui/proxy-pane.js — /split proxy, tui/pane-pager.js — a click on panes 5-8 opens the pager, tui/tui.js 1360, tui/ansi.js — ANSI escape helpers, tui/chat-repl.js 1908, tui/lamp.js 110 — status-bar activity lamp
 tui/line-window.js — the wheel-scrolled window of a long panel
 tui/life.js — Game of Life world, its creatures, the window on it
 tui/sextant.js — SextantMatrix: bit matrix to sextant characters
