@@ -1,6 +1,7 @@
 /* test-report: a conversation as report data and markdown, and /report's arguments */
 import * as std from 'std';
 import { buildReport, renderReport, looksLikeReport, workRecord } from '../lib/session/report.js';
+import { turnsHolding } from '../lib/session/report.js';
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
 import { ReportPane, typedArgs, isReportLine } from '../lib/tui/report-pane.js';
 import { setTimeout } from 'quickjs:os';
@@ -77,6 +78,11 @@ check('report look', looksLikeReport('## Result') && looksLikeReport('1. a\n2. b
 const args = parseReportArgs('/report 3 by=local full save=r.md');
 check('args', args.last === 3 && args.by === 'local' && args.full && args.to === 'save' && args.file === 'r.md');
 check('all, raw', parseReportArgs('/report all -').last === Infinity && parseReportArgs('/report -').raw);
+const sel = parseReportArgs('/report full msg:user/all since:10m');
+check('msg: takes the rest', sel.full && sel.msg === 'user/all since:10m' && sel.last === Infinity);
+check('msg: alone', !!parseReportArgs('/report msg:').error);
+const talk = [{ role: 'user', typed: true, content: 'one' }, { role: 'assistant', content: 'a' }, { role: 'user', typed: true, content: 'two' }, { role: 'assistant', content: 'b' }];
+check('a selected message brings its turn', turnsHolding(talk, [talk[3]]).map(m => m.content).join() === 'two,b');
 check('unknown', !!parseReportArgs('/report nope').error);
 
 const written = await overviewBy(one, 'm2', { ask: async () => ({ content: 'all good' }) });

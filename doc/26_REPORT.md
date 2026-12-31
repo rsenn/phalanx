@@ -117,3 +117,8 @@ One record of the work, made without a model, is shared by them.
 
 - A report of a session that is not running (from its saved state).
 - `msg:SELECTION` as a range.
+
+## A selection
+
+`/report msg:SELECTION` (`24_CONTEXT-SELECTION.md`) reports every turn that holds a selected message, whole: a
+turn cut in the middle would list calls without their task. Planner runs are left out, no message stands for them.

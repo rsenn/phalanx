@@ -89,6 +89,8 @@ const SLASH = [
   ["/review", "/review [ID|MODEL [name=value ...] [FILE ...]]", "let a planner review the changes and commit what it approves; alone opens a form"],
   ["/task", "/task [run FILE check=CMD|check]", "a job the harness judges: CMD runs after it, FILE becomes FILE.done only on exit 0", ["run", "check"]],
   ["/ledger", "/ledger [here] [DAYS]", "what became of the tasks of the last days: checked, not checked, no change", ["here"]],
+  ["/done", "/done", "mark the last task as done, for /ledger"],
+  ["/failed", "/failed", "mark the last task as failed, for /ledger"],
   ["/system", "/system [default|+TEXT|file PATH|off|TEXT]", "show or set the system prompt", ["default", "file", "off"]],
   ["/stream", "/stream [on|off]", "token streaming", ["on", "off"]],
   ["/redraw", "/redraw", "draw the screen again (TUI)"],

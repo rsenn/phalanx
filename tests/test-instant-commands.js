@@ -8,7 +8,7 @@ const check = (what, ok) => {
 
 const NOW = [
   '/delegate', '/delegate models', '/delegate ban x', '/delegate pin docs x', '/mode plan', '/think off', '/limits set readBytes 1',
-  '/route fast', '/diff', '/log', '/ledger', '/attach a.png', '/tools', '/tools off', '/proxy probe', '/skill', '/skill list',
+  '/route fast', '/diff', '/log', '/ledger', '/done', '/failed', '/attach a.png', '/tools', '/tools off', '/proxy probe', '/skill', '/skill list',
   '/goal', '/task', '/tandem worker=x', '/triage here', '/image jobs', '/review agent-1', '/model', '/context all',
 ];
 const WAITS = [
