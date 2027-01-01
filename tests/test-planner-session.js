@@ -498,6 +498,17 @@ for(const [goal, replies] of [
   has('broken block: complaint', s.sent[1], 'not usable');
 }
 
+/* a report without a next step is the result once DONE: follows */
+{
+  const s = setup(['The plan:\n1. read\n2. wire', json({ done: 'reported' })]);
+  eq('report: kept', (await s.session.run('g')).summary, 'The plan:\n1. read\n2. wire\n\nreported');
+  has('report: said so', s.sent[1], 'the report is kept');
+  const t = setup(['I will look now.', json({ calls: [{ read: 'file', path: 'greet.js' }] }), json({ done: 'ok' })]);
+  eq('report: dropped by a next step', (await t.session.run('g')).summary, 'ok');
+  const u = setup(['{"done": "x",}', json({ done: 'ok' })]);
+  eq('report: a broken block is none', (await u.session.run('g')).summary, 'ok');
+}
+
 /* monitor: background reports and what becomes of the answer */
 {
   const seen = [],

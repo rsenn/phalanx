@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (go): A planner's report sent as prose, with
+	no next step, is kept and heads the result when DONE: follows; the
+	result was the DONE: line alone.
+	* tests/test-planner-session.js, doc/17_ARCHITECTURE.md, PROMPTS.md:
+	follow.
+
 	* lib/planner/recon.js (shellForm): New.  A planner's READ: grep word
 	dir/ searches that directory; it was one pattern for the whole tree,
 	30 s in a project with large untracked build output, and no match.

@@ -2504,6 +2504,9 @@ The harness can edit and restart itself (`/restart`, the `restart_harness` tool)
   lines and non-breaking spaces as indentation, which `JSON.parse` rejects.
   `dropGutter` in `lib/planner/protocol.js` handles that shape; test a saved
   reply with `parseReply` when "I could not read your last reply" shows up.
+- **A planner's report without a next step** is not usable, but it is kept:
+  if `DONE:` follows, report and `DONE:` line are the run's result (`go` in
+  `lib/planner/session.js`). Any other reply drops it.
 - **The planner's file list includes uncommitted files** (`projectList`,
   `listWithSubmodules`, `lib/project/project-brief.js`), so their contents can
   be sent to the web chat. Ignore a file to keep it out.

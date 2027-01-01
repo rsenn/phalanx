@@ -4311,3 +4311,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 > file:///home/roman/Pictures/Screenshot_20270101_132535.png the harness took such a long time to have this recon/exploration call executed and until the answer is back in the web-chat
 
 > [Image #31] the request arrived, but it takes long until the response is prepared and shown
+
+## 2027-01-01 13:35 - gnil0
+
+> [screenshot: the web chat sends its report and plan as prose, is told the reply was not usable, and answers with a one line DONE:] we should prevent this from happening... any idea how?
