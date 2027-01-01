@@ -1,5 +1,8 @@
 /* test-session-cache.js: session keys, legacy adoption, saved settings, listing and pruning */
 import { sessionKey, sessionDir, sessionFile, saveSessionState, loadSessionState, adoptLegacySession, listSavedSessions, pruneSessions, pickSettings, applySettings, readSession, addRoot, pickRoot } from '../lib/session/session-cache.js';
+import { recordChange, clearChanges, restoreChanges, MAX_KEPT } from '../lib/session/changes-store.js';
+import { changes } from '../lib/agent/state.js';
+import { runtime } from '../lib/session/runtime.js';
 import { getenv, setenv, open, exit, loadFile } from 'std';
 import { mkdir, realpath, utimes } from 'quickjs:os';
 
@@ -97,6 +100,31 @@ check('goes on in the last directory', JSON.stringify(pickRoot(st, () => true)) 
 check('falls back to the newest earlier one', JSON.stringify(pickRoot(st, d => d === '/b' || d === '/a')) === '{"root":"/b","fallback":true}');
 check('falls back to the start', pickRoot({ root: '/c', startRoot: '/a' }, d => d === '/a').root === '/a');
 check('nothing exists', pickRoot(st, () => false) === null && pickRoot({}, () => true) === null);
+
+/* the changes pane comes back after a restart */
+runtime.cacheKey = 'changes';
+const kept = () => changes.map(c => c.title).join();
+clearChanges();
+recordChange({ title: 'edit_file a.c', diff: '1 + x', at: 5, panels: [3] });
+recordChange({ title: 'write_file b.c', diff: '', at: 6, panels: [] });
+changes.length = 0; /* a new process */
+restoreChanges();
+check('changes restored, oldest first', kept() === 'edit_file a.c,write_file b.c' && changes[0].diff === '1 + x' && changes[0].at === 5);
+check('panel ids are not kept', !('panels' in changes[0]));
+
+const log = sessionFile('changes', 'changes.jsonl');
+put(log, `${loadFile(log)}{"title":"cut`);
+restoreChanges();
+check('a cut line is skipped', changes.length === 2);
+
+clearChanges();
+restoreChanges();
+check('cleared for good', changes.length === 0);
+
+put(log, Array.from({ length: MAX_KEPT + 2 }, (_, i) => JSON.stringify({ title: `${i}` })).join('\n') + '\n');
+restoreChanges();
+check('only the newest are kept', changes.length === MAX_KEPT && changes[0].title === '2');
+check('and the file is cut', loadFile(log).trimEnd().split('\n').length === MAX_KEPT);
 
 console.log('test-session-cache: ok');
 exit(0);

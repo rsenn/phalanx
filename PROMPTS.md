@@ -3896,3 +3896,7 @@ Relayed by the chat-bridge session:
 > the overlay from the userscript should also be attainable without tampermonkey extension... it should be hosted on http://transistorsiert.ch/phalanx/  and only some easy command must be entered into the "Console" of the web instpector to start it
 >
 > or a "bookmarklet"!
+
+## 2027-01-01 02:54 - Roman Senn
+
+> the changes which are shown in Alt-1 changes sidepane are not persisted across a restart.. persist them

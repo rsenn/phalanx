@@ -359,6 +359,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/context-edit.js` | `withPairs`, `removeMessages`, `restoreMessages`: `/clear msg:`, `/compact msg:`, `/undo`. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |
 | `lib/session/session-store.js` | `SessionStore`: `session.json` (messages, baseline; no queue). Written before each request of the main tool loop and when a turn ends, so a running, stopped or killed turn is on disk up to its last answered round (decided 2026-12-30). |
+| `lib/session/changes-store.js` | `recordChange`, `restoreChanges`, `clearChanges`: the changes pane (Alt-1) in `changes.jsonl`, one line per change, newest 500, without the panel ids (they count per process). |
 | `lib/session/session-log.js` | `SessionLog`: plain-text transcript. |
 | `lib/agent/direct-edit.js` | `directEdit`: the tool subset and round cap of a `DIRECT EDIT TASK` prompt. Test: `tests/test-direct-edit.js`, `tests/test-tool-batching.js` (ranges, context, snippet). |
 | `lib/agent/context-trim.js` | `elideOldTurns`, `elideToBudget`, `isStub`: tool results cut to stubs that name the call, the line count and the first line, so the model does not repeat the search. Test: `tests/test-context-trim.js`, `tests/test-read-dedupe.js`. |
@@ -1748,6 +1749,7 @@ A `/image` run is followed by the client that sent it, without holding up the se
 | `~/.cache/phalanx/shish-gaps.jsonl` | `lib/shish-gaps.js` | one row per shish gap seen in a tool result (see "Shell gaps") |
 | `~/.cache/phalanx/sessions/<key>/session.json` | `SessionStore` | `version`, `updatedAt`, messages, baseline; written via `.tmp` + rename, an unreadable one is kept as `session.json.corrupt` |
 | `.../session.log`, `history`, `state.json`, `diffs/` | `SessionLog`, `ChatREPL`, `session-cache.js`, `FileExchange` | transcript, input history, name/model/project/title/message count, saved `settings` and `skippedModels`, the `/model` pattern, file diffs (see "Sessions" below) |
+| `.../changes.jsonl` | `changes-store.js` | the changes pane, so it outlives a restart |
 | `~/.cache/phalanx/facts.jsonl` | `lib/session/facts.js` | probes, rating events, probe claims of all sessions (doc/23_SHARED-STATE.md) |
 | `~/.cache/phalanx/usage.jsonl` | `appendUsage` | one line per request (trimmed to 90 days); the other clients (explore, standby, sub-agent) log theirs with `label`, the main client has none, and the baseline counts turns from the unlabelled rows only; `attempt` = n-th automatic skip retry of its round (0, the first try, is not written); `proxied` = upstream went through the gateway's socks proxy (true/false, absent if unknown), the baseline lists a proxied platform as its own row (`kilo +socks`) |
 | `~/.cache/phalanx/turns.jsonl` | `appendTurn` | one line per tool loop (a user turn, or a sub-agent run with `agent`), 90 days: the outcome of the turn for fitting the rating (F8), see "Turn outcomes" |

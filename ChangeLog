@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/session/changes-store.js: New.  The changes pane (Alt-1) is kept
+	in the session's changes.jsonl, the newest 500; panel ids are not.
+	* lib/boot/resume.js (bootResume): Restore it.
+	* lib/agent/tool-loop.js (runToolLoop): Record each change.
+	* lib/commands/session.js (cmdReset, cmdClear): Clear the file too.
+	* tests/test-session-cache.js: Cover it.
+
 	* lib/data/message.js (toolCall, toolCallsOf, reasoningOf, callOf): New.
 	One way to build and read tool calls and reasoning; toolCallsOf reads a
 	provider's tool_calls into the same shape.
