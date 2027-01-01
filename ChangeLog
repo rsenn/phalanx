@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/protocol.js (primingText): Ask for a ~~~~ block when
+	its lines hold a code fence.
+	* tests/test-planner-session.js: Cover it.
 	* lib/agent/shell-approval.js: New.  An agent's shell script is
 	dry-run with shish's dryrun.js before it is asked about; the question
 	says whether it writes and offers ALWAYS for read-only scripts, else

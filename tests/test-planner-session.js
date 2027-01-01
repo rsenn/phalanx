@@ -149,6 +149,7 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('observe: the answer', await s.session.observe('the main model did x'), 'looks fine');
   await s.session.run('g');
   has('observe: not primed by it', s.sent[1], 'REPLY FORMAT');
+  has('the rules name the ~~~~ fence', s.sent[1], 'with ~~~~ instead');
 }
 {
   /* garbage, then busy, then a transport that stays broken */
@@ -827,6 +828,7 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
     { goal: 'one', files: ['a.js', 'b.js'], check: 'true', notes: 'do it\nfiles: stays a note' },
     { goal: 'two', anchors: ['a.js:1 | x'] },
   ]);
+  eq('a ~~~~ block keeps the fence in its notes', parseReply('~~~~text\nTASK: one\nnotes: use\n```js\nf();\n```\n~~~~').value[0].notes, 'use\n```js\nf();\n```');
   eq('text accept and done', [of('ACCEPT').kind, of('DONE: all\ngreen').value], ['accept', 'all\ngreen']);
   eq('text redo', [of('REDO: again').kind, of('REDO: again').value.goal], ['redo', 'again']);
   eq('two kinds of line', of('ACCEPT\nDONE: x').kind, null);
