@@ -1527,7 +1527,13 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
   resumed. A new planner may take a closed one's number.
-- `to=main` (or `to=@`) on the same commands sends it to the session's model as a prompt of its own, `to=*` to
+- a command that only shows something takes `to=` too: `/brief show to=main`, `/diff to=agent-1`,
+  `/status to=*`, `/run git log -3 to=@` (also `/files`, `/context`, `/log`, `/ledger`, `/usage`, `/agent list`
+  and the like). What it prints is sent as background to acknowledge, not as a goal
+- whatever `to=` sends is framed: one line saying it is the output of a harness command, with the whole
+  command line, then the output: in a code fence naming its format (`json`, `diff`, `markdown`, a
+  language) when one is detected, plain text without a fence
+- `to=main` (or `to=@`) on all these commands sends it to the session's model as a prompt of its own, `to=*` to
   the session's model and then to every agent of the session, one after the other; Esc stops the rest. The
   command runs once
 - `to=ID` on `/brief`, `/handoff`, `/report`, `/triage` or `/export` sends what the command made to that agent,

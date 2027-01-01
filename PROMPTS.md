@@ -4012,3 +4012,15 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:30 - Roman Senn
 
 > every command that supports to= option can send its output to a model.. do a generic handler for the to= target... to=main means the main-model of the session , to=@ also,   and to=* means it is sent to all models (main-model + agents)
+
+## 2027-01-01 08:43 - Roman Senn
+
+> commands which are outputting something (about the project) like /brief show should all accept to=
+
+## 2027-01-01 08:44 - Roman Senn
+
+> ah, and if output goes to a model using to= , then also give it a bit of framing, tell it, it was a harness command and the whole command line, then frame the output inside ```  ```
+
+## 2027-01-01 08:45 - Roman Senn
+
+> code-fence with type (e.g. ```markdown ) in case our detector detects a format, plain-text unfenced...

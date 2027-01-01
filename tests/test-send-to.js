@@ -1,7 +1,8 @@
 /* test-send-to.js: to=ID - the word is taken from the line, an unknown id stops before the work */
 import { takeTo, readForm, writeForm, keptLine } from '../lib/form/index.js';
-import { sendResult, reachesMain, targetsOf } from '../lib/commands/send-to.js';
-import { isTurn } from '../lib/commands/run-line.js';
+import { sendResult, reachesMain, targetsOf, takesTo, shows, captured, framed, fenceType } from '../lib/commands/send-to.js';
+import { isTurn, runLineNow } from '../lib/commands/run-line.js';
+import { isInstant } from '../lib/tui/instant-commands.js';
 
 const check = (ok, what) => {
   if(!ok) throw new Error(`test-send-to: ${what}`);
@@ -44,9 +45,40 @@ const how = {
 
 made = 0;
 await sendResult('*', null, async () => (made++, 't'), { ...how, cmd: 'brief' });
-check(made === 1 && got.join() === 'main:t:true,a:t:true,b:t:true', `* sends once made text to all, got ${got}`);
+const t = framed('brief', 't');
+check(made === 1 && got.join() === `main:${t}:true,a:${t}:true,b:${t}:true`, `* sends once made text to all, got ${got}`);
 
 got.length = 0;
 await sendResult('@', null, async () => 'u', how);
-check(got.join() === 'main:u:false', '@ sends to main only');
+check(got.join() === `main:${framed('', 'u')}:false`, '@ sends to main only');
+for(const l of ['/brief show', '/diff', '/status', '/run git log -3', '/agent list', '/context tools', '/system']) check(takesTo(l), `takes to=: ${l}`);
+for(const l of ['/clear', '/agent say a fix it', '/planner m goal', '/system be brief', '/js 1', '/runx']) check(!takesTo(l), `takes no to=: ${l}`);
+check(shows('/diff') && !shows('/report'), 'report returns its own text');
+check(isTurn('/diff to=@') && !isTurn('/diff') && !isTurn('/clear to=@'), 'a shown output sent is a turn');
+check(isInstant('/brief show') && !isInstant('/brief show to=@'), 'with to= it waits its turn');
+
+const shown = [];
+const real = console.log;
+console.log = s => shown.push(s);
+const text = await captured(async () => console.log('\x1b[1mtwo\x1b[0m words'));
+console.log = real;
+check(text === 'two words' && shown.length === 1, `captured takes and still shows, got ${JSON.stringify(text)}`);
+
+got.length = 0;
+got.length = 0;
+await sendResult('@', null, async () => 'v', { ...how, cmd: 'show', line: '/diff to=@' });
+check(got.join() === `main:${framed('/diff to=@', 'v')}:true`, 'shown output is background');
+const head = 'Output of a harness command the user ran: /x\n\n';
+const diff = 'diff --git a/x b/x\n@@ -1 +1 @@\n- a\n+ b';
+const md = '# Title\n\n- `a` one\n- **two**';
+
+check(framed('/x', 'two plain words') === `${head}two plain words`, 'plain text has no fence');
+check(fenceType('{"a": 1}') === 'json' && fenceType(diff) === 'diff' && fenceType(md) === 'markdown', 'json, diff, markdown');
+check(fenceType("const a = 1;\nconst b = () => {\n};") === 'js', 'a language');
+check(framed('/x', diff) === `${head}\`\`\`diff\n${diff}\n\`\`\``, 'fenced with its type');
+check(framed('/x', `${md}\n\n\`\`\`js\na\n\`\`\``).includes('\n````markdown\n'), 'a longer fence around fences');
+console.log = s => {};
+const uptime = await captured(() => runLineNow('/uptime'));
+console.log = real;
+check(/^\S+ up .*pid \d+$/.test(uptime), `a real command is captured, got ${JSON.stringify(uptime)}`);
 console.log('test-send-to: ok');

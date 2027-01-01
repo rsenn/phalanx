@@ -1,5 +1,18 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/send-to.js (shows, takesTo, captured): New.  A command
+	that only shows something takes to= too; what it prints is sent as
+	background.
+	* lib/commands/send-to.js (fenceType, framed, sendResult), lib/commands/index.js
+	(runHit): what to= sends names the command line; a detected format is
+	fenced with its type, plain text is not.
+	* lib/commands/run-line.js (runLineNow, isTurn): send it.
+	* lib/tui/instant-commands.js (isInstant), lib/tui/session-ui.js
+	(reportLine): with to= the line waits its turn and the model's stream is
+	not captured into a panel.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-send-to.js: record
+	and check it.
+
 	* lib/commands/send-to.js (sendResult, targetsOf, reachesMain, askMain):
 	to=main and to=@ send a command's output to the session's model, to=*
 	to it and then to every agent.
