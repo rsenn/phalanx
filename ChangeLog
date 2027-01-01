@@ -1,5 +1,13 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/open-agents.js (withOpenAgents): New. spawn_agent names the
+	open /agent agents in its description.
+	* lib/agent/spawn-agent.js (spawnAgent), lib/planner/run.js (ask),
+	lib/planner/session.js (halted), lib/agent/tool-loop.js: spawn_agent with
+	model=agent-1 puts the task into that agent's chat and returns its reply.
+	* tests/test-open-agents.js: New.
+	* doc/27_OVERLAY.md, doc/22_MANUAL.md, doc/17_ARCHITECTURE.md: Say so.
+
 	* doc/27_OVERLAY.md: a session controlling the chat does it through an
 	agent that stays (/agent), not a one-task spawn_agent.
 

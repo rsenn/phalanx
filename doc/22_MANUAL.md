@@ -1508,6 +1508,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/agent delete agent-1` deletes the agent's web chat on the site and closes the agent. It asks first, also in
   `mode=auto`, and cannot be undone. A site chat-bridge cannot delete on keeps the chat and the agent
 - `/say agent-1 GOAL` - short for `/agent say agent-1 GOAL`; `/agent list` shows the ids
+- The main model can ask an open agent itself: `spawn_agent` with `model` set to its id puts the task into that
+  agent's chat as it is and returns the reply. With `/agent bridge:gemini chat=URL` first, the session's model
+  talks to the web chat you have open. In `mode=manual` each such message is shown and asked about
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
   resumed. A new planner may take a closed one's number.

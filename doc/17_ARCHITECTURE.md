@@ -271,6 +271,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/gateway/key-setup.js` | NO_KEY rows of `/model health` (Enter or `+`): one masked prompt per provider (`ChatREPL#askSecret`), `POST /api/keys`, availability reloaded. The key never reaches transcript, history or events. |
 | `lib/gateway/key-models.js` | `loadKeyData`, `parseKeyScope`, `modelsOfKeys`: `/model key:ID,...` restriction. |
 | `lib/agent/delegates.js` | `Delegates`, `KINDS`, `discoverGateway`, `DELEGATE_NOTES`: which weaker sub-agent model did well for which job kind (`delegates.json`). |
+| `lib/agent/open-agents.js` | `withOpenAgents`: `spawn_agent`'s description names the agents open with `/agent`; `spawn-agent.js` passes a task for one to its `ask()`. |
 
 ### Gateway and network
 

@@ -113,7 +113,7 @@ tested without a browser, and the script needs no new version.
 | chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
 | session hands over to the chat | `/handoff`, its text into the chat's input box | the text does not reach the view |
 | chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
-| session controls the chat | `/agent bridge:SITE chat=URL`, an agent that stays, used by the main model | the model cannot send to an open agent |
+| session controls the chat | `/agent bridge:SITE chat=URL`, an agent that stays; the main model asks it with `spawn_agent` `model=agent-1` | exists |
 
 Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
 live session has an agent on the chat of this page, the view connects to that
@@ -137,12 +137,14 @@ Who controls whom (decided 2027-01-01): the dialog offers both.
 
 | Direction | How | Today |
 |---|---|---|
-| session controls the chat (main model uses it) | `/agent bridge:SITE chat=URL` opens it on this chat; the main model sends it tasks | only the user can (`/say ID GOAL`); the model has no tool for it |
+| session controls the chat (main model uses it) | `/agent bridge:SITE chat=URL` opens it on this chat; the main model asks it with `spawn_agent` `model=agent-1` | exists |
 | chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
 
 An agent that stays is preferred to `spawn_agent` (2027-01-01): that is one
-task, then the sub-agent is gone. Proposed, not decided: `spawn_agent` also
-takes an open agent's id (`agent-1`) and goes on in its chat.
+task, then the sub-agent is gone. So `spawn_agent` also takes an open agent's
+id as `model` (decided 2027-01-01): the task goes as it is into that agent's
+chat and the reply is the result. The tool's description names the open
+agents. An agent in a run of its own answers that it is busy.
 
 Handover (decided 2027-01-01): a tickbox chooses whether it is sent by itself
 or only put into the input box, unticked at first. Sending needs a new port

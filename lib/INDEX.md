@@ -6,7 +6,7 @@ Task -> files:
 - /goal, turns until the goal is met: commands/goal.js
 - a tool call that throws: agent/tool-exception.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
-- sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js
+- sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`)
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js
 - session/boot: session/*.js, boot/*.js
 - -r / --resume [ID]: boot/resume-id.js, tui/resume-picker.js
