@@ -192,6 +192,7 @@ message.`,
       else draft = retarget(draft, r.line);
       madeFor = chosen();
       if(!forms?.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return;
+      agent.querySelector('.ftitle').textContent = chosen() == 'planner' ? '/planner' : draft.split(' ')[0];
       /* the address has its own box above */
       for(const { f, row } of agent.rows) if(f.name == 'chat') row.hidden = true;
     };
