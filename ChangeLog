@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md (J20), PROMPTS.md: follow-up as reviewer or by /review.
+
 	* PROMPTS.md: the chat cache requirement and plan (for chat-bridge).
 
 	* BUGS: declared-test-fails.

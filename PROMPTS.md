@@ -4052,3 +4052,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 10:15 - Roman Senn
 
 > Step 3: yes, find the overlap on DeepSeek... Step 4: yes.. to find overlap.. we just must be sure it is really the same chat, otherwise we search in vain.. ensure this tightly.. Step 7: yes
+
+## 2027-01-01 11:00 - Roman Senn
+
+> [Image #22] so this chat still is system prompted for returning  its review in a JSON format... phalanx should have changed it but how do we update it in the deepseek chat? with a /say agent-1 ? i want to reconnect the agent to the chat in the reviewer role or do a /review (2 different things, but both should be able to do a followup) 

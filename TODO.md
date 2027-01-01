@@ -47,6 +47,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **J20** follow-up in a chat a planner reopens, as reviewer (`role=reviewer`) or by `/review`. Today `role=reviewer` sends the chat nothing (`lib/planner/run.js` promptOf, `agent-options.js` systemPrompt), so it keeps the planner's JSON rules; `/review` sees only uncommitted changes (`run.js` review). Design not agreed yet.
 - [ ] **Y41** format detection on bytes, `lib/detect/` (`doc/37_DETECT.md`, in the Y41.1 patch). Task files in
   `handoff/format-detect/`: Y41.1-Y41.4 are finished patches, the rest move one site each onto them.
   - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; doc/37_DETECT.md
