@@ -3946,3 +3946,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 04:49 - Roman Senn
 
 > respectively this: [Image #13]  .... it should have a better configuration form... to set the web-chat either up as an /agent or as /delegate (then the main-model can use spawn_agent on it) ... so it will have 2 configuration forms, depending on the mode selected
+
+## 2027-01-01 05:26 - Roman Senn
+
+> add support for chat= on the /delegate command

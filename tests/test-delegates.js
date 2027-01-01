@@ -1,9 +1,9 @@
 /* test-delegates.js: the delegate memory ranks by what worked, learns from runs and votes, keeps itself on disk */
-import { Delegates, DELEGATE_NOTES, discoverGateway } from '../lib/agent/delegates.js';
+import { Delegates, DELEGATE_NOTES, discoverGateway, parseAdd } from '../lib/agent/delegates.js';
 import { peerAnswer } from '../lib/agent/peer.js';
 import { getenv } from 'std';
 import { remove } from 'quickjs:os';
-import { toolsForSubAgent } from '../lib/agent/delegate-tools.js';
+import { toolsForSubAgent, useChat } from '../lib/agent/delegate-tools.js';
 
 
 const check = (what, ok) => {
@@ -42,6 +42,34 @@ check('added and pinned by hand', d.rank('repetitive', ids)[0].id === 'm' && d.r
 
 const again = new Delegates(path);
 check('the memory survives a restart', again.stats('b', 'docs').ok === 2 && again.data.pinned.summary === 'z' && again.data.banned.includes('b'));
+
+check('add takes a chat for a web model', JSON.stringify(parseAdd(['bridge:qwen', 'chat=new', 'docs', 'x'])) === '{"model":"bridge:qwen","chat":"new","kinds":["docs"]}');
+check('chat= is refused elsewhere and empty', !!parseAdd(['gemini:x', 'chat=new']).error && !!parseAdd(['bridge:qwen', 'chat=']).error && !!parseAdd([]).error);
+
+d.add('bridge:qwen', [], 'https://chat.qwen.ai/c/1');
+check('the chat of a delegate is kept', new Delegates(path).chatOf('bridge:qwen') === 'https://chat.qwen.ai/c/1');
+d.add('bridge:qwen');
+check('add without chat= unbinds it', d.chatOf('bridge:qwen') === undefined);
+d.add('bridge:qwen', [], 'new');
+d.remove('bridge:qwen');
+check('remove forgets the chat', d.chatOf('bridge:qwen') === undefined);
+
+/* a chat with replies refuses a conversation that has none of them */
+const sent = [];
+const web = { chat: async messages => {
+  sent.push(messages);
+  if(!messages.some(m => m.role === 'assistant')) throw Object.assign(new Error('ahead'), { code: 'chat_ahead', body: JSON.stringify({ error: { turns: [{ role: 'assistant', content: 'earlier' }] } }) });
+  return { content: 'done' };
+} };
+await useChat(web, 'https://chat.qwen.ai/c/1', {}, 'proj');
+await web.chat([{ role: 'system', content: 'rules' }, { role: 'user', content: 'task' }]);
+check('the request names the chat', web.extraHeaders['x-chat-bridge-chat'] === 'https://chat.qwen.ai/c/1');
+check('behind the last reply the rules go with the task', JSON.stringify(sent[1].map(m => [m.role, m.content])) === '[["assistant","earlier"],["user","rules\\n\\ntask"]]');
+
+const other = { chat: async () => ({ content: 'ok' }) };
+await useChat(other, 'new', {}, 'proj');
+await other.chat([{ role: 'user', content: 'a' }]);
+check('chat=new starts one chat, not one per request', other.extraHeaders['x-chat-bridge-chat'] === undefined && other.extraHeaders['x-session-name'] === 'proj-delegate');
 
 /* discovery without a dashboard: the gateway's order of ready models, minus the excluded */
 const gateway = { dashboard: false, models: async () => [{ id: 'auto', execution_status: 'ready' }, { id: 'x', execution_status: 'ready' }, { id: 'y', execution_status: 'exhausted' }, { id: 'p', execution_status: 'ready' }] };

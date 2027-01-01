@@ -1,5 +1,16 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/delegates.js (parseAdd, Delegates.add, chatOf),
+	lib/agent/delegate-tools.js (useChat, bridgeSubClient),
+	lib/agent/spawn-agent.js, lib/commands/project.js (cmdDelegate),
+	lib/commands/spec/commands.js, doc/22_MANUAL.md: /delegate add takes
+	chat=URL|"TITLE"|new for a bridge:SITE model, and the delegate's tasks
+	are written into that web chat.
+	* web/chat-view.js (actionLine): The delegate set up from the chat
+	view now works in the chat that is open.
+	* doc/27_OVERLAY.md, tests/test-delegates.js,
+	tests/test-phalanx-overlay.js: record and check it.
+
 	* lib/agent/background-shells.js (BackgroundShells, procStat),
 	lib/agent/shell-ast.js (runHarness), lib/session/restart.js,
 	lib/boot/resume.js: Background shells now survive /restart, harness

@@ -51,7 +51,7 @@ const SLASH = [
   ["/skill","/skill [NAME [request]|off [NAME]|loaded]","load a skill into the conversation",["off","loaded"]],
   ["/bg","/bg [list | logs ID [N] | stop ID|all | wait [ID...] [SECONDS] | prune]","the shell jobs",["list","logs","stop","stop all","wait","prune"]],
   ["/agents","/agents [list [running|done|failed]|show ID]","the sub-agents",["list","list running","list done","list failed","show"]],
-  ["/delegate","/delegate [models|on|off|add MODEL [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget]","sub-agent delegation",["on","off","add","remove","pin","ban","unban","good","bad","forget"]],
+  ["/delegate","/delegate [models|on|off|add MODEL [chat=..] [KIND..]|remove MODEL|pin KIND [MODEL]|ban MODEL|unban MODEL|good|bad|forget]","sub-agent delegation",["on","off","add","remove","pin","ban","unban","good","bad","forget"]],
   ["/bounded","/bounded [on|off|auto]","the bounded task guard",["on","off","auto"]],
   ["/limits","/limits [set NAME N|off NAME|reset NAME|save NAME [N]|unsave NAME|group detectors|bounded on|off]","the loop limits and detectors, where each value comes from",["set","off","reset","save","unsave","group"]],
   ["/restart","/restart [force]","restart the harness, the session is kept",["force"]],

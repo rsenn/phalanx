@@ -868,6 +868,9 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   `together`, `openrouter`), `ollama:NAME`, or `bridge:SITE` for a web chat
   through chat-bridge (its tools are emulated). This holds for the `model` of
   `spawn_agent`, `/delegate add|pin` and `/agent`.
+  `/delegate add bridge:SITE chat=URL|"TITLE"|new` binds the delegate to a web
+  chat: its tasks are written there (`new`: a chat per task). One chat per
+  site; `add` without `chat=` unbinds.
   `background: true` starts the sub-agent without waiting: its result comes
   back as a message (`/agents` lists them, `/agents show agent-N` prints one's task and result; it runs at once, even while the model works), two sub-agents never write the
   same file, and the notes of a docs or summary run are checked for cited

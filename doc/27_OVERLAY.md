@@ -150,10 +150,15 @@ The form (asked for again 2027-01-01, with the session selector):
 - handovers are not in the form yet;
 - the session can use the chat in two ways, each with its own form (asked
   2027-01-01): as an agent (`/agent`, the form below), or as a delegate
-  (`/delegate add bridge:SITE [KIND..]`, a tick per kind), which the main model
-  reaches with `spawn_agent`. A delegate is the site, not this chat, and counts
-  for every session on the machine; the form says so. Binding a delegate to one
-  chat is open: `/delegate` takes no `chat=`;
+  (`/delegate add bridge:SITE chat=URL [KIND..]`, a tick per kind), which the
+  main model reaches with `spawn_agent`. A delegate counts for every session on
+  the machine; the form says so;
+- `chat=URL|"TITLE"|new` binds a `bridge:` delegate to a web chat, kept in
+  `delegates.json` (decided 2027-01-01). One chat per site, since a delegate is
+  keyed by its model. `add` without `chat=` unbinds, as does `remove`. `new`:
+  every task starts a chat. In a chat that already has replies, the sub-agent's
+  rules are typed with its task, as the bridge types only what follows the
+  last reply;
 - a choice that opens an agent shows that agent's form (asked 2027-01-01),
   the one of `/agent` or `/review` over the composer, on the line to be sent.
   A planner is edited as `/agent`, its goal in a box of its own. The chat's

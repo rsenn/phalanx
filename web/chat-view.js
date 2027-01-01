@@ -95,12 +95,11 @@ message.`,
 
     if(!site || /\s/.test(url)) return { error: 'not the URL of a known chat site' };
     if(action == 'planner' && !task) return { error: 'enter a goal' };
-    /* a delegate is the site: no chat address */
-    if(action == 'delegate') return { line: `/delegate add bridge:${site}` };
 
     const at = `chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? 'new' : url}`;
 
     if(action == 'planner') return { line: `/planner bridge:${site} ${FLAGS} ${at} ${task}` };
+    if(action == 'delegate') return { line: `/delegate add bridge:${site} ${at}` };
     if(action == 'agent') return { line: `/agent bridge:${site} ${at}` };
     if(action == 'review') return { line: `/review bridge:${site} ${at}` };
     return { line: `/agent bridge:${site} role=monitor monitor=on mode=auto ${at}` };
@@ -194,7 +193,7 @@ message.`,
       goal = h('input', { type: 'text', placeholder: 'goal' }),
       agent = h('div', { id: 'setupform', className: 'cform', hidden: true }),
       kinds = h('fieldset', {}, ...KINDS.map(k => h('label', {}, h('input', { type: 'checkbox', value: k }), ` ${k}`))),
-      about = h('div', { className: 'muted', textContent: 'The main model asks it with spawn_agent. It is the site, not this chat, for every session. Ticked jobs go to it first; with none it is one candidate.' }),
+      about = h('div', { className: 'muted', textContent: 'The main model asks it with spawn_agent. Its tasks go into this chat, for every session. Ticked jobs go to it first; with none it is one candidate.' }),
       delegate = h('div', { hidden: true }, about, kinds),
       go = h('button', { type: 'button', textContent: 'Open' }),
       note = h('span', { className: 'muted' });
