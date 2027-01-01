@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/look.js (remotePanel), lib/tui/chat-repl.js (#echoed),
+	lib/palette.js, lib/tui/theme-sample.js, doc/22_MANUAL.md: a remote
+	line shows in a box of its own with a ruby border (PANEL.remote).
+
+	* tests/test-abbreviate.js: check the box.
+	* tests/test-theme.js: count the new panel type.
+
 	* lib/agent/replace-declaration.js: New. The replace_declaration
 	tool rewrites one JavaScript declaration found by name, so the model
 	does not copy the old code.

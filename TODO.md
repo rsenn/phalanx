@@ -432,7 +432,8 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1** (with H2 rest, H4-H8, W2, W3) net pane scrolling, pinned exploration panels, kitty keyboard, verbose
   colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), async-ask queue.
-- [ ] **Y4** remote prompts in their own pane (ask before building); **UX rework** (`doc/02_UX-REWORK.md`): per-key breakdown and
+- [✓] **Y4** remote prompts in their own pane (a `PANEL.remote` box in the transcript)
+- [ ] **Y37** **UX rework** (`doc/02_UX-REWORK.md`): per-key breakdown and
   next likely model in the Status pane, token ledger, waste detection, quota calendar; the user answers section 5 first.
 - [ ] **A3** rest keep or move `harness.mp4` (2.5 MB); decide on `qwen2.5-coder.json`.
 

@@ -96,7 +96,7 @@ loadTheme({});
 {
   const st = t => JSON.stringify(panelStyle(t));
   check('panel defaults', st('info') === '{"kind":"box","border":"#2dd4bf"}' && st('net.tcp') === '{"kind":"plain","background":"#2a2a2a"}' && st('nope') === '{}');
-  check('panel entries', PANEL_TYPES.length === 14 && PANEL_TYPES.every(t => ENTRIES.some(e => e.name === `PANEL.${t.name}` && e.group === 'panels')));
+  check('panel entries', PANEL_TYPES.length === 15 && PANEL_TYPES.every(t => ENTRIES.some(e => e.name === `PANEL.${t.name}` && e.group === 'panels')));
 
   setColor('PANEL.thinking', '#112233');
   check('colour goes to the active mode', getColor('PANEL.thinking') === '#112233' && st('thinking') === '{"kind":"box","border":"#112233"}');
