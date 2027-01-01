@@ -2,6 +2,16 @@
 
 	* BUGS: stop-asking-no-worker-watch.
 
+	* lib/planner/reply-text.js (textAction): New.  Planner and reviewer
+	replies are keyword lines (READ:, TASK:, DONE:, ...) in a text block.
+	* lib/planner/protocol.js (parseReply, primingText): Read them, JSON
+	still, and ask for them.
+	* lib/planner/session.js, lib/planner/review-reply.js,
+	lib/planner/review-report.js, lib/planner/run.js: Every message that
+	showed JSON shows the lines; a commit message ends at ASK: or AGENT:.
+	* tests/test-planner-session.js, doc/web-planner-design.md,
+	lib/INDEX.md, TODO.md, PROMPTS.md: follow.
+
 	* lib/planner/protocol.js (primingText, SHELL_LOOK),
 	lib/planner/session.js: With tools=recon ask for sh blocks instead of
 	look calls, not beside them, and repeat it after a look call.

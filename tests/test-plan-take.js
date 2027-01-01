@@ -17,7 +17,7 @@ eq('tasks', takeReply(json({ tasks: [{ goal: 'fix it', files: ['a.js'], check: '
 eq('calls', takeReply(json({ calls: [{ read: 'read_file', path: 'a.js' }] }), read), ['1. read_file a.js']);
 eq('a new file', takeReply('WRITE_FILE: b.js\n~~~~\nx\n~~~~\nEND_FILE', read), ['new b.js, 1 lines']);
 eq('a block that does not apply', takeReply('WRITE_FILE: a.js\n~~~~\nx\n~~~~\nEND_FILE', read), ['not applicable: a.js: the file exists, patch it']);
-eq('no block', takeReply('hello', read), ['no ```json block that parses']);
+eq('no block', takeReply('hello', read), ['no ```text block that starts with a keyword line']);
 
 eq('asks nothing', [asksFor('hello', read), asksFor(json({ done: 'x' }), read)], [[], []]);
 eq('asks for calls', asksFor(json({ calls: [{ tool: 'read_file', path: 'a.js' }] }), read), ['1. read_file a.js']);

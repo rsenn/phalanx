@@ -1,3 +1,4 @@
+import { parseVerdict } from '../lib/planner/review-reply.js';
 /* test-planner-session.js: the planner loop with a scripted planner and worker. */
 import { bridgeHolder } from '../lib/planner/command.js';
 import { goalFiles, goalPaths } from '../lib/planner/goal-files.js';
@@ -766,8 +767,8 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   await session.run('one');
   await session.review(request);
   has('again after planner rules', sent[3], CALLS);
-  has('explore offered', primingText({ goal: 'g', index: '', maxChars: 1000 }), '{"explore"');
-  lacks('explore not allowed', primingText({ goal: 'g', index: '', maxChars: 1000, explore: false }), '{"explore"');
+  has('explore offered', primingText({ goal: 'g', index: '', maxChars: 1000 }), '\nEXPLORE: ');
+  lacks('explore not allowed', primingText({ goal: 'g', index: '', maxChars: 1000, explore: false }), '\nEXPLORE: ');
 }
 
 /* a new reviewer: looks are answered, its ask comes back as the follow-up */
@@ -786,7 +787,7 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
 {
   const rules = primingText({ goal: 'g', index: '', maxChars: 1000, shellLook: true });
 
-  has('the rules ask for a sh block', rules, 'not with {"calls": [...]}');
+  has('the rules ask for a sh block', rules, 'not with READ: lines');
   lacks('and show no look call', rules, '"read": "grep"');
 
   const s = setup([json({ calls: [{ read: 'file', path: 'greet.js' }] }), json({ done: 'ok' })], { shellLook: true });
@@ -794,6 +795,38 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   await s.session.run('one');
   has('a look call is answered', s.sent[1], 'export const greet');
   has('with the reminder', s.sent[1], 'Next time, look at the project');
+}
+
+/* replies as keyword lines */
+{
+  const text = body => 'Looking.\n\n```text\n' + body + '\n```',
+    of = body => parseReply(text(body));
+
+  eq('text looks', of('READ: grep a b in lib/\nREAD: file a.js 10-60\nREAD: list lib/\nREAD: condense N.md 2000 the format').value, [
+    { read: 'grep', pattern: 'a b', in: 'lib/' },
+    { read: 'file', path: 'a.js', from: 10, to: 60 },
+    { read: 'list', in: 'lib/' },
+    { read: 'condense', path: 'N.md', size: 2000, about: 'the format' },
+  ]);
+
+  const two = of('TASK: one\nfiles: a.js, b.js\ncheck: `true`\nnotes: do it\nfiles: stays a note\n\nTASK: two\nanchor: a.js:1 | x');
+
+  eq('text tasks', two.value, [
+    { goal: 'one', files: ['a.js', 'b.js'], check: 'true', notes: 'do it\nfiles: stays a note' },
+    { goal: 'two', anchors: ['a.js:1 | x'] },
+  ]);
+  eq('text accept and done', [of('ACCEPT').kind, of('DONE: all\ngreen').value], ['accept', 'all\ngreen']);
+  eq('text redo', [of('REDO: again').kind, of('REDO: again').value.goal], ['redo', 'again']);
+  eq('two kinds of line', of('ACCEPT\nDONE: x').kind, null);
+  eq('prose is no block', parseReply('I am DONE: with it, ACCEPT it').kind, null);
+  eq('a bare keyword reply', parseReply('DONE: x').kind, 'done');
+  eq('a verdict with a follow-up', [parseReply('```\nVERDICT: approved\nCOMMIT:\nzip: x\n```\n```text\nASK: q?\nplan: a\nnone: b\n```').value[0].read, parseVerdict('VERDICT: approved\nCOMMIT:\nzip: x\nASK: q?').message], ['ask', 'zip: x']);
+  eq('a lap verdict is left alone', parseReply('```text\nLAP 3: stop\nsame grep\n```').kind, null);
+  eq('ask and agent', of('ASK: What next?\nplan: Fix it | the docs\nnone: Leave it\nAGENT: role=reviewer').value, [
+    { read: 'ask', question: 'What next?', options: [{ do: 'plan', label: 'Fix it', goal: 'the docs' }, { do: 'none', label: 'Leave it' }] },
+    { read: 'agent', options: 'role=reviewer' },
+  ]);
+  eq('hand over', of('HANDOFF: zip\nTASK: sort\ncheck: true\nnotes: by name').value, [{ read: 'handoff', name: 'zip', tasks: [{ title: 'sort', prompt: 'by name', check: 'true' }] }]);
 }
 
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');

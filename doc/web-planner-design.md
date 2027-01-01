@@ -5,6 +5,31 @@ in) and `~/Desktop/txt/handoff-prompt.txt`.
 
 Marks: **[D]** decided by the user, **[P]** proposed here, **[O]** open (see "Open questions").
 
+## Reply format: structured text (decided 2027-01-01, Y48)
+
+A planner or reviewer reply holds its action as lines in one ```` ```text ```` block, not as JSON: it reads well in
+the web chat, and shell commands and code need no escaping. `lib/planner/reply-text.js` turns the block into the
+same object the JSON gave; JSON is still read, since primed chats go on sending it.
+
+| Lines | Means |
+|---|---|
+| `READ: grep regex in dir/`, `READ: file a.js 10-60`, `READ: outline a.js`, `READ: list lib/` | looks, one per line |
+| `READ: condense NOTES.md 2000 about the file format` | shortened by the worker |
+| `TASK: goal`, then `files:`, `create:`, `anchor:`, `check:`, `notes:` | one task; several `TASK:` are a list |
+| `REDO: goal`, same fields | the task, corrected |
+| `ACCEPT` | the report is accepted |
+| `DONE: what was achieved` | goes on to the following lines |
+| `PROBE: goal` (`files:`), `EXPLORE: question` | worker looks, changes nothing |
+| `ASK: question`, then `plan: label \| goal`, `handoff: label`, `none: label` | reviewer's follow-up |
+| `PLAN: goal`, context lines | reviewer hands over to a planner round |
+| `HANDOFF: name`, then `TASK:` blocks | reviewer hands over task files |
+| `AGENT: role=reviewer monitor=on` | reviewer reconfigures itself |
+
+- A keyword is upper case at the start of a line; everything after `notes:` (or the first line that is no field)
+  belongs to that task up to the next `TASK:`.
+- Without a code block the reply must start with a keyword; prose that mentions one runs nothing.
+- Edits (`PATCH_FILE:`/`WRITE_FILE:`), the verdict (`VERDICT:`) and `LAP n:` keep their own formats.
+
 ## Decided 2026-12-25
 
 - the planner is a sub-agent of the phalanx session, `agent-N` in the status pane, talked to (also by hand) until

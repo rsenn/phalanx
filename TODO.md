@@ -47,6 +47,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y48** planner and reviewer replies as structured text, JSON still read
+  (`doc/web-planner-design.md`, "Reply format"): built; open: not tried with a real web chat
 - [ ] **Y47** popup lamp button for "replies take effect", `live=on` (`doc/38_AGENT-SYNC.md`, "Replies take
   effect"): built; open: not seen in the browser, not tried with a real web chat
 - [ ] **J21** rolling review: a `role=reviewer` agent follows the main model lap by lap and may nudge, stop, clear and reprompt it, or take over as planner (`doc/17_ARCHITECTURE.md`, "Rolling review"). Built; open: not tried with a real web chat; clear and takeover not seen in a running TUI

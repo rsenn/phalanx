@@ -4257,6 +4257,10 @@ Typed into the chat-bridge session by mistake, relayed by it:
 
 > [Image #44] i've selected clipboard recon but it does JSON tool-calling ({"calls": [{"read": "fi....)
 
+## 2027-01-01 12:10 - Roman Senn
+
+> planner, reviewer, etc. output   ({"tasks": [{"goal"  ....) we don't want as JSON... it should be structured text...
+
 ## 2027-01-01 13:30 - Roman Senn
 
 > i'd like to be able to put agent-1 in a mode where it gets some (summarized) lap info before the loop ends of fails
