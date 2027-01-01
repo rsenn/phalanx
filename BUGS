@@ -104,3 +104,7 @@
 
 - declared-test-fails (tests/test-declared.js): one check fails at HEAD
   bef6a50 and later; seen in a clean export, cause not looked into.
+
+- agent-allow-calls-not-run (lib/planner/agent-options.js:13): allow= offers prompt, turn_spec, stop_when, compact, handoff, brief and status as harness calls an agent may make, but only explore and interrupt are read; found by searching lib/planner for their use.
+
+    /agent bridge:deepseek allow=status
