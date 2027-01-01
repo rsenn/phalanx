@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: declared-test-fails.
+
 	* lib/planner/review-tasks.js: New. A review that does not approve leads
 	on: plan= offers or starts a planner round for the gaps, tasks= writes
 	them as handoff files.

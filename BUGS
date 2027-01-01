@@ -97,3 +97,6 @@
 - fence-regexes-cut-or-miss (lib/project/file-blocks.js:FENCE_RE, lib/project/scenarios.js:scriptOf): their fence patterns know only three backticks and no fence length; a four-backtick block with a three-backtick block inside is saved cut off at the inner close by extractAnonymousBlocks and gives scriptOf an empty script, and a tilde fence is not seen, so scriptOf returns the fence lines as part of the script.
 
     scriptOf('````md\n```js\nx;\n```\n````\n'); scriptOf('~~~sh\nls\n~~~\n')
+
+- declared-test-fails (tests/test-declared.js): one check fails at HEAD
+  bef6a50 and later; seen in a clean export, cause not looked into.
