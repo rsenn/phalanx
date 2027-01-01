@@ -59,6 +59,9 @@ Lines of `status.md` from the top; the project root is the git top level of that
 A failing point stops the queue, leaves the tree and the `[~]` mark as they are, and hands the failing command
 and its output to the model, which finishes the task or marks it blocked by the rules of the task file.
 
+The patch and the record edits show in the changes pane (Alt-1), one entry per file titled `apply PATH`, as
+the model's edits do: as soon as they are in the tree, so a failing task shows them too.
+
 ## Starting it
 
 - `/apply DIR|TASK-FILE`.

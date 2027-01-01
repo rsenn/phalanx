@@ -8,6 +8,9 @@ import { openQueue, applyQueue } from '../lib/apply/apply-run.js';
 import { runCommand } from '../lib/run-command.js';
 import { applyFirst } from '../lib/commands/apply.js';
 import { runtime } from '../lib/session/runtime.js';
+import { patchDiff } from '../lib/look.js';
+import { changes } from '../lib/agent/state.js';
+import { countChange } from '../lib/tui/changes-pane.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`FAIL test-handoff-apply: ${what}`);
@@ -34,6 +37,10 @@ check('an existing heading takes the entry on top', addChangelog('D:\n\n- old\n'
 check('an entry goes with its indented lines', applyEdit('- a:\n  x\n\n    y\n\n- b:\n', { delete_entry: '- a:' }) === '- b:\n');
 check('an entry is replaced', applyEdit('- a:\n  x\n\n- b:\n', { replace_entry: '- a:', with: '- c:\n  z' }) === '- c:\n  z\n\n- b:\n');
 check('a missing line is an error', throws(() => applyEdit('a\n', { file: 'TODO', delete_line: 'b' })));
+
+const two = patchDiff('--- a/x\n+++ b/x\n@@ -1 +1 @@\n--- y\n+z\n@@ -9,0 +10 @@\n+w\n-- \n2.1\n--- /dev/null\n+++ b/n\n@@ -0,0 +1 @@\n+new\n');
+check('a patch is split by file', two.map(f => f.path).join() === 'x,n');
+check('hunk lines are counted, a signature is not', JSON.stringify(two.map(f => countChange(f.diff))) === '[{"add":2,"del":1},{"add":1,"del":0}]');
 
 /* a real repository with a bare remote; A2's check fails */
 const base = `${getenv('XDG_CACHE_HOME')}/apply-${Date.now()}`;
@@ -111,5 +118,6 @@ check('declined: the line goes to the model', (await applyFirst(request)) === re
 answer = 0;
 check('all scripted: no model request', (await applyFirst(request)) === null);
 check('and the patch is in', loadFile(`${proj}/a.txt`) === 'four\n');
+check('the changes pane lists what was written', changes.map(c => c.title).join() === 'apply a.txt,apply ChangeLog,apply TODO');
 
 console.log('test-handoff-apply: ok');

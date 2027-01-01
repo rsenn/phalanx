@@ -3920,3 +3920,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 03:19 - Roman Senn
 
 > implement doc/31_COMMANDS.md
+
+## 2027-01-01 03:31 - Roman Senn
+
+> [Image #19] we ran scripted tasks but nothing appears in "changes" sidepane

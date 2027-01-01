@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/apply.js, lib/apply/apply-run.js, lib/look.js
+	(patchDiff): What /apply writes shows in the changes pane.
+	* doc/33_APPLY.md, tests/test-handoff-apply.js: Follow.
+
 	* TODO.md: Y35 done, the phalanx-drive skill writes the handoff block.
 
 	* lib/commands/spec/: New.  Every slash command declared once, and the
