@@ -4,6 +4,7 @@ import { isInstant } from '../lib/tui/instant-commands.js';
 import { mkdir } from 'quickjs:os';
 import { cmdBrief } from '../lib/commands/project.js';
 import { runtime } from '../lib/session/runtime.js';
+import { Agent } from '../lib/agent/agent.js';
 
 const base = `${getenv('TMPDIR') || '/tmp'}/test-brief-save-${Date.now()}`;
 setenv('XDG_CACHE_HOME', `${base}/cache`);
@@ -17,7 +18,7 @@ const check = (what, ok) => {
 };
 
 Object.assign(runtime, {
-  agent: { messages: [], baseMessageCount: 0, abortRef: {} },
+  agent: Object.assign(new Agent(), { abortRef: {} }),
   opts: { root, model: 'm', numCtx: 8192 },
   ctxWindowNow: 8192,
   saveSession() {},

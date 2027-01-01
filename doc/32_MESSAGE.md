@@ -81,6 +81,9 @@ fall out of step.
 | `dropTurns()` | leaves the base |
 | `clear()` | leaves the system message |
 
+`baseOf(messages, agent)` is the base of any array: the agent's count for its own, else its system message.
+`/clear msg:` and `/undo` move the base by the count `removeMessages` returns.
+
 The array is edited in place and stays the same object: messages and the array
 itself are recognised by identity (turn repair, planner monitor, compaction).
 Assigning `messages` is for loading a saved session only.
@@ -90,6 +93,4 @@ Assigning `messages` is for loading a saved session only.
 
 ## Open
 
-- not converted yet: the files listed under Y33 in `TODO.md`
-- `bare` written out by hand in the files under Y33.1 in `TODO.md`
 - whether `lib/session/message-id.js` belongs in `lib/data/`

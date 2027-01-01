@@ -1,5 +1,20 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/session.js, project.js, view.js (cmdSystem),
+	lib/boot/resume.js: Change the base through Conversation.  A resumed
+	--no-system session kept the base one too high.
+	* lib/data/conversation.js (baseOf): New.  The three copies in
+	handoff, compact-hook and boot/repl use it.
+	* lib/session/context-edit.js, lib/tui/context-view.js,
+	lib/selector/message.js, lib/failover/handoff.js,
+	lib/agent/tandem-run.js: Use lib/data/message.js.
+	* lib/gateway/availability.js, lib/gateway/selector.js,
+	lib/selector/model.js, lib/failover/failover-mask.js: Take bare model
+	names from lib/data/model.js.
+	* lib/tui/complete-args.js: Routes come from GatewayModel.
+	* tests/test-brief-save.js, test-data-conversation.js,
+	test-selector-model.js, doc/32_MESSAGE.md: Follow.
+
 	* lib/apply/apply-block.js (isoDate), lib/commands/apply.js: /apply
 	dates ChangeLog headings as 2027-01-31, not 01/31/2027.
 

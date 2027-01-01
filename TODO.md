@@ -66,26 +66,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   validation (`doc/25_SELECTORS.md`, "Plugins"): `register`, `complete` in
   `lib/selector.js`; `ollama` in `lib/selector/model.js`; `complete-args.js`
   uses it.
-- [ ] **Y33** (in progress) pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
-  is in and used by the files that had no open edits. Left, once the selector
-  work (Y15) is committed: `lib/commands/session.js`,
-  `lib/session/context-edit.js`, `lib/tui/context-view.js` (its own
-  `isToolMessage`), `lib/tui/context-select.js`, `lib/selector/message.js`;
-  then the tool literals in `lib/agent/turn.js` and `tandem-run.js`, the one
-  in `lib/failover/handoff.js`, and `repl.js`.
-  - [x] **Y33.3** tool calls and reasoning in `data/message.js`, used by the
-    readers without other uncommitted edits.
-  - [ ] **Y33.1** the model (`data/model.js`, `gateway/model.js`) is in. Left,
-    after Y15: the hand-written bare id in `availability.js` (`weightsOf`),
-    `gateway/selector.js`, `selector/model.js`, `failover-mask.js`
-    (`baseName`); `complete-args.js` uses `GatewayModel#routes`.
-  - [ ] **Y33.2** a `Conversation` model (`lib/data/conversation.js`) over the
-    same message array, plus the base count. Model and `Agent` done; next the
-    writers. Order:
-    model and tests; `Agent` holds it with `messages` and `baseMessageCount`
-    as accessors; the writers that move the base; the three `base` copies in
-    handoff, compact-hook and boot/repl; then `turn-repair`, `context-edit`.
-    The array stays the same object (identity is relied on).
+- [✓] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`): message
+  (with Y33.3 tool calls and reasoning), model (Y33.1), conversation (Y33.2).
 - [ ] **Y32** (the `/help` list of `doc/31_COMMANDS.md` is left) every command in `lib/commands/` declared as data; parser, validator, completion,
   help synopsis and the rest generated from it
   (asked 2027-01-01, `doc/31_COMMANDS.md`)

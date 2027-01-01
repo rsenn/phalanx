@@ -84,7 +84,7 @@ same(textMatcher('a*b')('a\nb'), false, 'text mask within a line');
 const dir = scriptArgs[0].replace(/[^/]*$/, '') || './';
 for(const file of ['selector/model.js']) {
   const imports = [...std.loadFile(`${dir}../lib/${file}`).matchAll(/^(?:import|export)\b[^\n]*\bfrom\s+'([^']+)'/gm)].map(m => m[1]);
-  same(imports.filter(from => from !== 'std' && !/^\.\.\/selector(\/|\.js)/.test(from) && !/^\.\/selector(\/|\.js)/.test(from)), [], `${file} is pure`);
+  same(imports.filter(from => from !== 'std' && !/^\.\.\/data\//.test(from) && !/^\.\.\/selector(\/|\.js)/.test(from) && !/^\.\/selector(\/|\.js)/.test(from)), [], `${file} is pure`);
 }
 
 console.log('test-selector-model: ok');

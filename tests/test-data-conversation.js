@@ -1,7 +1,7 @@
 /* data conversation: the base moves with the array, the array stays itself */
 import { Agent } from '../lib/agent/agent.js';
-import { Conversation } from '../lib/data/conversation.js';
-import { assistantMessage, userMessage } from '../lib/data/message.js';
+import { baseOf, Conversation } from '../lib/data/conversation.js';
+import { assistantMessage, systemMessage, userMessage } from '../lib/data/message.js';
 
 const same = (a, b, what) => {
   if(JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`test-data-conversation: ${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
@@ -33,6 +33,10 @@ c.setSystem('three');
 c.clear();
 same([roles(c), c.base], [['system'], 1], 'cleared');
 same(c.messages === array, true, 'same array throughout');
+
+const own = [userMessage('a')];
+
+same([baseOf(own, { messages: own, baseMessageCount: 1 }), baseOf([userMessage('b')], { messages: own }), baseOf([systemMessage('s')], { messages: own })], [1, 0, 1], 'base of an array');
 
 const agent = new Agent(),
   loaded = [userMessage('saved')];
