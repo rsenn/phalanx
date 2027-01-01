@@ -83,3 +83,5 @@
 - move-function-leaves-broken-files (tools/move-function.js:1): a --move leaves a stray export before the next declaration, keeps a copy of a moved constant, leaves doc comments behind and misses imports for names that stay in the source file; seen in J13.3 to J13.5.
 
     bun tools/move-function.js on lib/agent/tool-requests.js at commit 5d0921d, moving the file reading names
+
+- image-ui-veil-cancels-pointerdown (web/image-ui.js:39): the veil handler returns false for a pointerdown on its children, which cancels the default action; found by reading, not reproduced.

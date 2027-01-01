@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (onEnter), tests/test-phalanx-overlay.js: The goal
+	and chat URL fields of the link forms can be typed in.  Their Enter
+	handler returned false for other keys, which cancels the keystroke.
+
 	* web/style.css: The link form's text fields are dark like the rest.
 
 	* web/chat-view.js (setupForm, formSession, actionLine): The first screen

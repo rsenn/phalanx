@@ -112,6 +112,14 @@ message.`,
     return has(tapped) ? tapped : has(shown) ? shown : sessions.length == 1 ? sessions[0].id : null;
   }
 
+  /* a keydown handler: Enter calls fn.
+   * returns nothing, since a false from onkeydown cancels the keystroke */
+  const onEnter = fn => e => {
+    if(e.key != 'Enter') return;
+    e.preventDefault();
+    fn();
+  };
+
   /* what the form offers, the first is preset */
   const LINKS = [
     ['open', 'Just open the session'],
@@ -170,7 +178,7 @@ message.`,
       links.querySelector('input').checked = true;
       paint();
     };
-    url.onkeydown = goal.onkeydown = e => e.key == 'Enter' && (e.preventDefault(), go.onclick());
+    url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
 
     box.append(title, links, url, goal, go, note);
     paint();
@@ -266,14 +274,14 @@ message.`,
       if(r.line) put(r.line);
       note.textContent = r.error ?? '';
     };
-    goal.onkeydown = e => e.key == 'Enter' && (e.preventDefault(), go.onclick());
+    goal.onkeydown = onEnter(() => go.onclick());
 
     bar.append(pick, checks, url, goal, go, note);
     paint();
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket };
+  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 

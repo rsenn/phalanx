@@ -9,7 +9,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket } = globalThis.phalanxChatView;
+const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -49,6 +49,9 @@ eq('the session asks the chat', actionLine('agent', chat).line, `/agent bridge:$
 eq('the chat reviews', actionLine('review', 'https://chat.qwen.ai/').line, '/review bridge:qwen chat=new');
 const pair = [{ id: 1 }, { id: 2 }];
 eq('the form takes the tapped session, then the shown one', [formSession(pair, '2', 1), formSession(pair, 9, 1), formSession(pair, null, null), formSession([pair[1]], null, null)], ['2', 1, null, 2]);
+let entered = 0;
+const onKey = onEnter(() => entered++);
+eq('a typed key is not cancelled, Enter runs the form', [onKey({ key: 'a' }), onKey({ key: 'Enter', preventDefault() {} }), entered], [undefined, undefined, 1]);
 eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);
