@@ -191,7 +191,7 @@ message.`,
       tapped = null,
       picked = null,
       shown = null,
-      forms = null, // command-form.js, once loaded
+      forms = null, // lib/form/web.js, once loaded
       draft = '',
       madeFor = '';
 
@@ -235,7 +235,7 @@ message.`,
     };
     url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
     url.oninput = paintAgent;
-    import('./command-form.js').then(
+    import('./lib/form/web.js').then(
       m => ((forms = m), paintAgent()),
       e => console.warn('command forms:', e),
     );

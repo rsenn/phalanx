@@ -1,7 +1,8 @@
 /* form-view and the ChatREPL forms; needs a qjsm with terminal/form:
  *   script -qec "~/Sources/qjs-modules/build/x86_64-linux-gnu/qjsm tests/test-form-view.js" /dev/null
  */
-import { FormDock, FormView, hasWidget, loadWidget } from '../lib/tui/form-view.js';
+import { FormDock } from '../lib/tui/form-view.js';
+import { FormView, hasWidget, loadWidget } from '../lib/form/tui.js';
 import { stringWidth } from 'terminal';
 import { open, getenv, setenv } from 'std';
 import { ChatREPL } from '../lib/tui/chat-repl.js';

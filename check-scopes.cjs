@@ -59,8 +59,11 @@ function check(file) {
   let ast;
   try { ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true, locations: true }); } catch(e) { console.log(`${file}: parse error ${e.message}`); bad++; return; }
 
+  // a file that runs in the page names its globals in a `global a, b` block comment
+  const own = new Set(/\/\* global ([^*]+)\*\//.exec(src)?.[1].split(',').map(s => s.trim()));
+
   const ref = (n, scope) => {
-    if(scope.has(n.name) || GL.has(n.name)) return;
+    if(scope.has(n.name) || GL.has(n.name) || own.has(n.name)) return;
     console.log(`${file}:${n.loc.start.line}: ${n.name}`);
     bad++;
   };

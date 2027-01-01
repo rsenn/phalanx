@@ -15,6 +15,7 @@ Jump targets (open directly, no search needed):
 - provider clients, makeClient: lib/clients/make-client.js
 - model availability, loadAvailability: lib/gateway/availability.js
 - input line, ChatREPL: lib/tui/chat-repl.js
+- command forms, TUI and web: lib/form.js, lib/form/
 - screen drawing, class Tui: lib/tui/tui.js
 - keyboard table, KEY_SECTIONS: lib/tui/keys-help.js
 - limits table: lib/agent/limits.js

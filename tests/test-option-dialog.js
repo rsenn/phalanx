@@ -1,6 +1,9 @@
 /* test-option-dialog.js: the dialog with scripted choose() and ask(), and the lines it writes. */
-import { optionDialog } from '../lib/tui/option-dialog.js';
-import { agentFields, agentLine, briefDialog, briefLine, configDialog, handoffLine, runForm } from '../lib/commands/dialogs.js';
+import { optionDialog } from '../lib/form/dialog.js';
+import { briefDialog, configDialog, runForm } from '../lib/commands/dialogs.js';
+import { agentForm } from '../lib/form/agent.js';
+import { briefForm } from '../lib/form/brief.js';
+import { handoffForm } from '../lib/form/handoff.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { exit, getenv, setenv } from 'std';
@@ -17,6 +20,14 @@ const eq = (name, got, want) => {
   failed++;
   console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
 };
+
+const agentFields = model => agentForm.dialogFields(model),
+  agentLine = (model, changed) => agentForm.lineOf(model, changed),
+  briefLine = values => briefForm.lineOf(values),
+  handoffLine = values => handoffForm.lineOf(values);
+
+eq('brief asks', briefForm.dialogFields().map(f => [f.name, f.value, f.reset ?? '']), [['source', 'default', ''], ['file', '', ''], ['size', '', ''], ['focus', '', ''], ['state', '', 'as usual'], ['refresh', 'off', ''], ['model', '', '']]);
+eq('handoff asks', handoffForm.dialogFields().map(f => [f.name, f.value]), [['local', 'off'], ['size', ''], ['replace', 'off'], ['model', ''], ['text', '']]);
 
 /* answers are picked by the option's first words, -1 is Cancel/back (the last) */
 function io(choices, texts = []) {

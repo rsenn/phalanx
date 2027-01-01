@@ -370,7 +370,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/session/ledger.js` | `ledgerTasks`, `ledgerText`: turn rows as tasks with an outcome (`/ledger`, `tools/ledger.js`) |
 | `lib/commands/task.js`, `ledger.js` | `/task`, `/ledger` |
 | `lib/commands/goal.js` | `/goal`: turns until a reply ends with `GOAL MET` |
-| `lib/commands/send-to.js` | `to=ID` on `/brief`, `/export`, `/handoff`, `/report`, `/triage` (`SENDS`): `sendResult` runs the command without its dialog and gives the text to the agent. `takeTo` (`form-line.js`) reads the word. |
+| `lib/commands/send-to.js` | `to=ID` on `/brief`, `/export`, `/handoff`, `/report`, `/triage` (`SENDS`): `sendResult` runs the command without its dialog and gives the text to the agent. `takeTo` (`lib/form.js`) reads the word. |
 | `lib/agent/tool-exception.js` | `toolThrew`: a tool call that threw. The TUI shows the exception; the model only learns that one happened and to try another call. Interrupts go on up. |
 | `lib/agent/git-guard.js` | `destructiveGit`, `gitRefusal`: `run_command` refuses `reset --hard`, `clean -f`, `checkout .`, `restore .`, `stash` (all but list/show), `stash drop`, `push --force`, `branch -D` unless the user confirms each command. Test: `tests/test-git-guard.js`. |
 | `lib/agent/attach-files.js` | `namedFiles` (whole files), `namedSlices` (`path:A-B` ranges, numbered) put into the first request. Tests: `tests/test-attach-files.js`, `tests/test-at-file-refs.js`. |
@@ -1547,12 +1547,17 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
 
 | Layer | Where | Rule |
 |---|---|---|
-| line <-> values | `lib/commands/form-line.js` | `readForm(line)`, `writeForm(line, name, value)`; no tty |
+| data model | `lib/form.js` (`Form`) | fields and the line grammar; `read`, `write`, `kept`, `dialogFields`; no tty, no DOM |
+| one per form | `lib/form/{brief,handoff,agent,review}.js` | subclass: fields, faults, one-time words, colors; `lib/form/index.js` picks the form of a line |
+| forms without a line | `lib/form/{config,selector}.js` | same field shape; `/config ?` and the selector of `/model next`, terminal only |
+| TUI panel | `lib/form/tui.js` (`FormView`), docked by `FormDock` (`lib/tui/form-view.js`) | modal (bare command, Run executes), docked under the live prompt |
+| TUI questions | `lib/form/dialog.js` (`optionDialog`) | `choose()`/`ask()`, for a terminal without the panel |
+| web | `lib/form/web.js` | native controls above the composer; needs no `terminal/form` |
 | widget | qjs-modules `terminal/form` | stateless `form()`/`formKey()`; knows nothing about commands |
-| views | `FormDock` (`lib/tui/form-view.js`), wired by `ChatREPL` | modal (bare command, Run executes), docked under the live prompt |
-| views | `web/command-form.js` | native controls above the composer; needs no `terminal/form` |
 
-- one table in `form-line.js` declares each command's fields, in word order, with how each is written (`as`: word, flag,
+- a form is data plus the methods of `Form`; renderers take fields and values and never name a command
+- one-shot choices (resume picker, approvals, context menu) are not forms and stay where they are
+- each form declares its fields in word order, with how each is written (`as`: word, flag,
   key, rest, tail); one reader and writer serve all commands. Faults still come from the real parsers
 - `writeForm` edits only that option's words: what the form does not show stays as typed
 - a value equal to the default removes its word; a new word goes where the grammar wants it
@@ -1563,8 +1568,9 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
   terminal, `localStorage` keyed by session name on the web; `keptLine` drops the one-time words
 - web only: a field with `spin` (a count) is a spinbox, a text box with -/+ and Up/Down, never `type=number`, which
   cannot hold `6k`; a choice is the session chooser's drop-down (button, search box, list), never a `<select>`
-- the web page imports `form-line.js` itself: the server maps `lib/...` to the source or installed copy of the four
-  pure files, so their relative imports resolve in the browser. They must stay free of qjsm modules
+- the web page imports `lib/form/web.js` itself: the server maps `lib/...` to the source or installed copy of the
+  pure files (`shared` in `web/server.js`), so their relative imports resolve in the browser. They must stay free of
+  qjsm modules
 - on the web a bare command opens the form instead of being sent; Send again runs it
 - under a typed line with a form, only Up and Down are the form's: Tab still completes and Shift-Tab still cycles
   the mode. A recalled, unedited history entry keeps Up/Down for the history

@@ -5,7 +5,7 @@ import { getenv, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { parseReview } from '../lib/planner/review-options.js';
 import { words } from '../lib/planner/agent-options.js';
-import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/commands/form-line.js';
+import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/form/index.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { exit, loadFile } from 'std';
@@ -78,7 +78,7 @@ eq('its bad value is a general fault', Object.keys(readForm('/agent bridge:deeps
 eq('an unknown option too', Object.keys(readForm('/agent x foo=1').faults), ['']);
 
 /* the web page loads these five: they may import each other, nothing else */
-const PAGE = ['commands/form-line.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
+const PAGE = ['form.js', 'form/index.js', 'form/brief.js', 'form/handoff.js', 'form/agent.js', 'form/review.js', 'form/web.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
 const lib = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '') + '../lib/';
 const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?from '([^']+)';|import\('([^']+)'\)/gm)].map(m => (m[1] ?? m[2]).replace(/^.*\//, '')));
 eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);

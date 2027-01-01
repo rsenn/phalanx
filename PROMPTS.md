@@ -3904,3 +3904,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 02:59 - Roman Senn
 
 > [Image #11] instead of the session chooser there in the upper left, we'll have a "Disconnect" button instead of the session chooser... but not in the normal phalanx Web UI... only when in "pop" (bookmarklet or userscript) mode
+
+## 2027-01-01 03:11 - Roman Senn
+
+> find all dialog forms we have in lib/ .... then make a base class lib/form.js  and in lib/form/ there will be implementations of each form... lib/form/ will also contain TUI and Web renderers (from the same data model)

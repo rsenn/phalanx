@@ -11,6 +11,9 @@ Task -> files:
 - session/boot: session/*.js, boot/*.js
 - -r / --resume [ID]: boot/resume-id.js, tui/resume-picker.js
 - TUI: tui/*.js
+- command forms (/brief, /handoff, /agent, /review, /config ?, model selector): form.js (`Form`: data model, line
+  grammar), form/index.js (readForm, writeForm), one class per form in form/; renderers form/tui.js (FormView),
+  form/dialog.js (optionDialog), form/web.js (paintForm)
 - project scan/files: project/*.js
 - planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js; /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js

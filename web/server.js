@@ -87,7 +87,7 @@ const types = { html: "text/html", js: "text/javascript", css: "text/css", webma
 
 /* the command forms run in the page too; these keep their places so that
    their relative imports resolve */
-const shared = new Set(["lib/commands/form-line.js", "lib/project/brief-spec.js", "lib/planner/agent-options.js", "lib/count-arg.js", "lib/planner/review-options.js"]);
+const shared = new Set(["lib/form.js", "lib/form/index.js", "lib/form/brief.js", "lib/form/handoff.js", "lib/form/agent.js", "lib/form/review.js", "lib/form/web.js", "lib/project/brief-spec.js", "lib/planner/agent-options.js", "lib/planner/review-options.js", "lib/count-arg.js"]);
 
 const binary = new Set(["png"]);
 /* a socket of a session can close after its browser left; qjsm throws on a closed ws, bun does not */

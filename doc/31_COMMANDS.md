@@ -17,7 +17,7 @@ that declaration, not written again.
 | `/help COMMAND` | `lib/commands/help-detail.js` |
 | web slash popup | `web/commands.js` |
 | Tab completion | `lib/tui/complete-args.js` |
-| forms | `lib/commands/form-line.js` (`FIELDS`, three commands) |
+| forms | `lib/form/` (one `Form` per command) |
 | usage errors | a `USAGE` string in a command file |
 | manual | `doc/22_MANUAL.md` |
 
@@ -26,7 +26,7 @@ that declaration, not written again.
 ## Proposed shape
 
 - A declaration is plain data (no functions): name, aliases, one-line summary, subcommands, arguments in word order.
-- Arguments use the vocabulary of `form-line.js` (`as`: word, flag, key, rest, tail, quoted; `type`, `values`,
+- Arguments use the vocabulary of `lib/form.js` (`as`: word, flag, key, rest, tail, quoted; `type`, `values`,
   `default`, `help`); a selector is an argument type.
 - Handlers are kept apart, by command name, so the web page can import the declarations.
 - Generated: parser, validator, completion, synopsis, `/help` list, usage errors, forms, web popup, dispatch. A

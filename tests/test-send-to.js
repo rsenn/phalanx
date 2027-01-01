@@ -1,5 +1,5 @@
 /* test-send-to.js: to=ID - the word is taken from the line, an unknown id stops before the work */
-import { takeTo, readForm, writeForm, keptLine } from '../lib/commands/form-line.js';
+import { takeTo, readForm, writeForm, keptLine } from '../lib/form/index.js';
 import { sendResult } from '../lib/commands/send-to.js';
 import { isTurn } from '../lib/commands/run-line.js';
 

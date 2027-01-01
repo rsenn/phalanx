@@ -11,10 +11,11 @@ upload.js — MAX_IMAGE=5MiB, uploadDir, safeName, saveUpload, isUpload
 dashboard-token.js — dashboardTokens, fetchWithTokens: the gateway session tokens /quota.json tries
 history.js — HISTORY_KEEP=200, LOG_KEEP=400, TEXT_MAX=20000, FRAME_MAX=1500000, loadHistory
 commands.js — SLASH completion table
+(command forms above the composer: lib/form/web.js, served at /lib/)
 image-ui.js — pictures: result cards, job lines, mask painter, picture panel
 image-lines.js — imageLine, retryLine: the `/image` line the page writes
 pictures.js — readPictures, maySee: history and which files /picture serves
-sw.js — service worker cache phalanx-shell-10
+sw.js — service worker cache phalanx-shell-11
 manifest.webmanifest — PWA manifest
 icon-app.svg — app and tab icon; icon-app-192.png, icon-app-512.png are made from it
 style.css — styles

@@ -1,5 +1,21 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/form.js: New.  Form, the data model and line grammar of a form.
+	* lib/form/brief.js, handoff.js, agent.js, review.js, config.js,
+	selector.js, index.js: New.  One class per form.
+	* lib/form/tui.js, dialog.js: New, from lib/tui/form-view.js (FormView)
+	and lib/tui/option-dialog.js.  The terminal renderers.
+	* web/command-form.js, lib/form/web.js: The web forms now live beside
+	the terminal ones; they look and work as before.
+	* lib/commands/form-line.js, lib/tui/option-dialog.js: Removed.
+	* lib/commands/dialogs.js, selector-build.js, index.js, run-line.js,
+	lib/tui/form-view.js, chat-repl.js: Use lib/form/.
+	* web/app.js, web/chat-view.js, web/server.js, web/auth.js, web/sw.js,
+	CMakeLists.txt: Serve and install the form files.
+	* check-scopes.cjs: A file may name its browser globals.
+	* tests/test-option-dialog.js, test-form-line.js, test-form-view.js,
+	test-send-to.js: Follow the move; cover the dialog fields.
+
 	* tools/extract-js.js, tools/move-function.js, tools/split-top.js,
 	tools/wrap-arrow.js, tools/wrap-phase.js, tools/hoist-main.js,
 	tools/live-reads.js, tools/lib-imports.js: wrappers, moved to

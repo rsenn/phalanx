@@ -2108,12 +2108,12 @@ $("input").oninput = () => {
   paintCmds();
 };
 
-/* the form of /brief, /handoff, /agent and /review (web/command-form.js): open once
+/* the form of /brief, /handoff, /agent and /review (lib/form/web.js): open once
    a blank follows the command, or when the bare command is sent */
 let formMod = null, // null until loaded: commands are then sent as typed
   formFor = ""; // the bare command the form was opened for
 
-import("./command-form.js").then(m => (formMod = m), e => console.warn("command forms:", e));
+import("./lib/form/web.js").then(m => (formMod = m), e => console.warn("command forms:", e));
 
 function paintCmdForm() {
   const text = $("input").value;
@@ -2455,7 +2455,7 @@ setInterval(() => sendMsg({ type: "list" }), 5000); // sessions started later sh
 
 /* ---- self update: web/version.json {build, notes}, written by cmake --install ---- */
 
-const SHELL_FILES = ["./", "app.js", "chat-view.js", "command-form.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+const SHELL_FILES = ["./", "app.js", "chat-view.js", "lib/form/web.js", "style.css", "quips.js", "sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 const BUILD_KEY = "phalanx.build";
 let runningBuild = 0;
 let updating = false;
