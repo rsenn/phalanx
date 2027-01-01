@@ -1,6 +1,6 @@
 import { proposeAgent, proposeCommand } from '../lib/agent/harness-command.js';
 import { withOpenAgents } from '../lib/agent/open-agents.js';
-import { TOOLS } from '../lib/agent/tool-requests.js';
+import { TOOLS } from '../lib/agent/tool-schemas.js';
 import { parseReview } from '../lib/planner/review-options.js';
 import { runtime } from '../lib/session/runtime.js';
 import * as std from 'std';

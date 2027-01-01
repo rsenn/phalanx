@@ -1,6 +1,6 @@
 /* test-direct-edit.js: "DIRECT EDIT TASK ..." runs with the edit tools and at most 15 rounds */
 import { directEdit, DIRECT_TOOLS } from '../lib/agent/direct-edit.js';
-import { TOOLS } from '../lib/agent/tool-requests.js';
+import { TOOLS } from '../lib/agent/tool-schemas.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-direct-edit: ${what}`);

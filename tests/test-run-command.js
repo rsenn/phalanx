@@ -36,7 +36,7 @@ import { readFileSync } from 'fs';
 const toolRequestsSrc = readFileSync('./lib/agent/tool-requests.js', 'utf-8');
 eq('hint regex present', /cdDotDot.*test\(cmd\)/.test(toolRequestsSrc) || /cd\s+\.\./.test(toolRequestsSrc), true);
 eq('hint message present', toolRequestsSrc.includes('HINT: run_command already starts in the project root'), true);
-eq('description updated', toolRequestsSrc.includes('Commands ALWAYS start at the project root'), true);
+eq('description updated', readFileSync('./lib/agent/tool-schemas.js', 'utf-8').includes('Commands ALWAYS start at the project root'), true);
 
 if(fails) throw new Error(`${fails} failed`);
 console.log('ok');

@@ -208,7 +208,8 @@ window still throws; the error carries thinking and token counts.
 
 | File | Exports / role |
 |---|---|
-| `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`. |
+| `lib/agent/tool-requests.js` | `executeTool` (tool execution). |
+| `lib/agent/tool-schemas.js` | `TOOLS` (schemas), `DONE_TOOL`, `withDoneTool`, `unboundedTools`, `READ_FILE_BOUNDED`. |
 | `lib/agent/command-output.js` | cutting tool output: `clipMiddle`, `clipLines`, `capLines`, `TIMEOUT_HINT`. |
 | `lib/agent/tool-read.js` | reading and listing: `readFile`, `listFiles`, path resolution, read dedupe (`forgetReads`), `nearEntries`. |
 | `lib/agent/replace-declaration.js` | `replace_declaration`: one JavaScript declaration by name, parsed with meriyah (doc/34). |
@@ -784,7 +785,7 @@ reply ("asking once more") otherwise dies on that error. Who destroyed the conte
 
 ## 9. Tools the model can call
 
-`lib/agent/tool-requests.js` `TOOLS`: `list_directory`, `read_file`, `grep`,
+`lib/agent/tool-schemas.js` `TOOLS`: `list_directory`, `read_file`, `grep`,
 `insert_above`, `edit_file`, `write_file`, `for_each`, `run_command`,
 `ask_user`, `restart_harness`, `spawn_agent`, `shell_parse`, `shell_splice`,
 `shell_execute_harness`, `wait_background`. `executeTool(name, args, ctx)`

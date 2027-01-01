@@ -43,16 +43,16 @@ check('RUNTIME_NUDGE enforces qjsm only', RUNTIME_NUDGE.includes('qjsm only (nev
 const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url).pathname, 'utf8');
 check('lib/agent/state.js appends RUNTIME_NUDGE in systemNotes', read('lib/agent/state.js').includes('RUNTIME_NUDGE') && read('lib/agent/tool-loop.js').includes('createBoundedInterceptor'));
 
-// 3. tool-requests.js schema check (direct import under qjsm; pure-JS fallback if lws.so isn't built)
-const trUrl = new URL('../lib/agent/tool-requests.js', import.meta.url);
+// 3. tool-schemas.js schema check (direct import under qjsm; pure-JS fallback if lws.so isn't built)
+const trUrl = new URL('../lib/agent/tool-schemas.js', import.meta.url);
 try {
   const { TOOLS } = await import(trUrl.href);
   const rf = TOOLS.find(t => t.name === 'read_file');
-  check('tool-requests.js requires start and end', rf.parameters.required.includes('start') && rf.parameters.required.includes('end'));
+  check('tool-schemas.js requires start and end', rf.parameters.required.includes('start') && rf.parameters.required.includes('end'));
 } catch(err) {
   if(/lws\.so|Cannot find module/i.test(String(err))) {
     const trSrc = fs.readFileSync(trUrl.pathname, 'utf8');
-    check('tool-requests.js requires start and end', trSrc.includes("required: ['path', 'start', 'end']"));
+    check('tool-schemas.js requires start and end', trSrc.includes("required: ['path', 'start', 'end']"));
   } else {
     throw err;
   }

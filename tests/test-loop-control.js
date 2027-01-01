@@ -343,7 +343,7 @@ console.log('test-loop-control: ok');
   const { REPORT_ONLY } = await import('../lib/agent/loop-control.js');
   ok('answer-only and do-not-edit requests are report-only', REPORT_ONLY.test('Where is /limits implemented? Answer only; do not edit') && REPORT_ONLY.test("Don't edit anything") && !REPORT_ONLY.test('Fix the bug in a.c'));
   const { isFuzzyRepeatCall } = await import('../lib/agent/loop-control.js');
-  const { TOOLS, DONE_TOOL, withDoneTool } = await import('../lib/agent/tool-requests.js');
+  const { TOOLS, DONE_TOOL, withDoneTool } = await import('../lib/agent/tool-schemas.js');
   const g = (pattern, path, extra = {}) => ({ name: 'grep', args: { pattern, path, ...extra } });
   ok('grep: spelling of the path and context do not matter', isFuzzyRepeatCall(g('x', 'lib/'), g('x', './lib', { context: 2 })));
   ok('grep: another pattern is not a repeat', !isFuzzyRepeatCall(g('x', 'lib'), g('y', 'lib')));

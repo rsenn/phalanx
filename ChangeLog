@@ -1,5 +1,19 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (resize): A resize that leaves the size unchanged no
+	longer redraws.
+	* tests/test-tui-overlay.js, tests/test-tui-resize-count.js,
+	tests/test-tui-resize-double.js: follow.
+
+	* lib/agent/tool-schemas.js: New.  The tool schemas (TOOLS, DONE_TOOL,
+	withDoneTool, unboundedTools, READ_FILE_BOUNDED), out of
+	lib/agent/tool-requests.js, which keeps executeTool.
+	* lib/agent/*.js, lib/commands/view.js, lib/failover/takeover.js,
+	lib/project/explore.js, lib/project/scenarios.js,
+	lib/tui/session-ui.js: Import them from there.
+	* tests, tools/dest-map.json, lib/INDEX.md, doc/17_ARCHITECTURE.md:
+	follow.
+
 	* lib/planner/recon.js (createRecon): READ: file with its exact path
 	reads a file git ignores; not a secret, .git/ or never-send one.
 	* lib/planner/run.js, lib/planner/handoff.js: Pass the never-send

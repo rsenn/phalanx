@@ -50,6 +50,7 @@ check('no box after it is gone', !fresh().includes('+--+'));
 /* a resize drops the box and draws the history again over where it was */
 tui.setOverlay(box);
 fresh();
+tui.cols = 100;  // simulate size change
 tui.resize();
 s = fresh();
 check('resize drops the box and redraws the history', tui.overlay === null && s.includes('first line'));

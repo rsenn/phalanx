@@ -13,7 +13,7 @@ const { beginTask } = await import('../lib/session/task.js');
 const { CHECK_NUDGE } = await import('../lib/agent/check-state.js');
 const { DONE_NUDGE } = await import('../lib/agent/loop-control.js');
 const { ledgerTasks } = await import('../lib/session/ledger.js');
-const { TOOLS } = await import('../lib/agent/tool-requests.js');
+const { TOOLS } = await import('../lib/agent/tool-schemas.js');
 
 const check = (what, ok) => {
   if(!ok) { console.log(`FAIL test-check-loop: ${what}`); process.exit(1); }

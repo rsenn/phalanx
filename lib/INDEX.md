@@ -8,7 +8,7 @@ Task -> files:
 - /apply, handoff tasks with a finished patch, no model: commands/apply.js, apply/apply-run.js, apply/apply-block.js (pure); pasted tool calls and scripts: apply/paste-calls.js
 - tool calls, files, patches, scripts out of text: extract/parts.js (`extractParts`), extract/call-shapes.js, extract/loose-json.js (all pure); doc/35_EXTRACT.md
 - a tool call that throws: agent/tool-exception.js
-- tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/replace-declaration.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
+- tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-schemas.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/replace-declaration.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`), agent/harness-command.js (the main model's `harness_command`: agent commands, agreed by the user)
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js
 - session/boot: session/*.js, boot/*.js
@@ -40,6 +40,7 @@ Task -> files:
 Key files:
 agent/tool-loop.js 824 — tool-calling loop
 agent/tool-requests.js 1159 — tool implementations (read_file, list_directory, outline, write_file, run_command, ...)
+agent/tool-schemas.js — TOOLS schemas, DONE_TOOL, withDoneTool, unboundedTools, READ_FILE_BOUNDED
 agent/tool-read.js — read_file and list_directory: paths, read dedupe, near names
 agent/command-output.js — how long tool output is cut before the model sees it
 agent/replace-declaration.js — replace_declaration: one JS declaration by name (doc/34)

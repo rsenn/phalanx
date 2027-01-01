@@ -1,5 +1,5 @@
 /* test-yield-control.js: the yield_control tool schema, and that plan mode keeps it */
-import { TOOLS } from '../lib/agent/tool-requests.js';
+import { TOOLS } from '../lib/agent/tool-schemas.js';
 import { toolAllowed, needsApproval } from '../lib/agent/modes.js';
 
 const check = (what, ok) => {

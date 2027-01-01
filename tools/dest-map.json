@@ -73,5 +73,10 @@
   "clipMiddle": "lib/agent/command-output.js",
   "clipLines": "lib/agent/command-output.js",
   "capLines": "lib/agent/command-output.js",
-  "TIMEOUT_HINT": "lib/agent/command-output.js"
+  "TIMEOUT_HINT": "lib/agent/command-output.js",
+  "READ_FILE_BOUNDED": "lib/agent/tool-schemas.js",
+  "TOOLS": "lib/agent/tool-schemas.js",
+  "DONE_TOOL": "lib/agent/tool-schemas.js",
+  "withDoneTool": "lib/agent/tool-schemas.js",
+  "unboundedTools": "lib/agent/tool-schemas.js"
 }

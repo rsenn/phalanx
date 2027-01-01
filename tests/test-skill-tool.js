@@ -1,6 +1,6 @@
 /* test-skill-tool.js: the skills note for the system prompt and the load_skill answer */
 import { skillNotes, loadSkillResult, SKILL_NOTES_HEAD } from '../lib/agent/skills.js';
-import { TOOLS } from '../lib/agent/tool-requests.js';
+import { TOOLS } from '../lib/agent/tool-schemas.js';
 import { toolAllowed } from '../lib/agent/modes.js';
 
 const check = (what, ok) => {
