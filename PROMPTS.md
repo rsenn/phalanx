@@ -3878,3 +3878,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:53 - Roman Senn
 
 > we need the configuration dialog along with the session chooser in the userscript
+
+## 2027-01-01 02:00 - Roman Senn
+
+> there could be many more modes... the chat could be allowed to tool-call... the main-model could be allowed to steer chat and read its history...  a handoff or brief could be sent from one to the other...

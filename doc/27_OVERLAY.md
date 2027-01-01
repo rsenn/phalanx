@@ -164,6 +164,23 @@ Each entry also says what the session does (`idle`, `thinking`, `responding`, a
 tool's name, `waiting for you`) and names its agents with their roles
 (asked 2027-01-01). The session writes both into its `<pid>.json`.
 
+### More modes (asked 2027-01-01, not designed)
+
+More ways of linking are wanted than one choice of five. Proposed, open: each
+direction gets its own ticks, and planner, monitor and reviewer are presets.
+
+| Allowed | chat, on the session | main model, on the chat |
+|---|---|---|
+| read its history | new | new |
+| act | run tool calls: read-only, or all | steer it with prompts |
+| send a brief or handoff | to the session | to the chat |
+
+- A chat that may run all tools lets a web model, and any text it reads,
+  change this machine. Proposed: read-only at first, writes only through the
+  session's approvals.
+- Today: the session asks the chat (`spawn_agent`), the chat monitors, plans
+  or reviews, and a prompt lets it ask for read calls.
+
 ## Actions
 
 | Action | What it does |

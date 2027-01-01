@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md, TODO.md (W8): Record the further link modes asked
+	for, with a proposal of separate permissions per direction.
+
 	* web/chat-view.js (onEnter), tests/test-phalanx-overlay.js: The goal
 	and chat URL fields of the link forms can be typed in.  Their Enter
 	handler returned false for other keys, which cancels the keystroke.

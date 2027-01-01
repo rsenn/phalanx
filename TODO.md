@@ -52,6 +52,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   just open, session uses the chat, chat plans, monitors or reviews. Left:
   handovers both ways with the send tickbox (needs a submit message in the
   script), the chat's system prompt and reply path, `chat=new`/title agents.
+  Then more modes, not designed (doc/27 "More modes"): the chat runs tool
+  calls, either side reads the other's history, the main model steers the
+  chat, briefs and handoffs both ways.
 
 - [ ] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
   is in and used by the files that had no open edits. Left, once the selector
