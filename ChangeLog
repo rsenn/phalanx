@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md: a session controlling the chat is its main model
+	calling spawn_agent on bridge:SITE.
+
 	* lib/data/model.js (Model, bareId): New. One model as its name says:
 	provider, id, bare name, free or not.
 	* lib/gateway/model.js (GatewayModel): New. Extends it with who serves

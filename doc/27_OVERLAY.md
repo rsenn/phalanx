@@ -113,7 +113,7 @@ tested without a browser, and the script needs no new version.
 | chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
 | session hands over to the chat | `/handoff`, its text into the chat's input box | the text does not reach the view |
 | chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
-| session controls the chat | the session's model writes to the chat by itself | no such command |
+| session controls the chat | the main model calls `spawn_agent` on `bridge:SITE` | the model has to be told; no chat address |
 
 Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
 live session has an agent on the chat of this page, the view connects to that
@@ -137,7 +137,7 @@ Who controls whom (decided 2027-01-01): the dialog offers both.
 
 | Direction | How | Today |
 |---|---|---|
-| main model uses the chat | the model is told it can ask this chat through `spawn_agent` | `spawn_agent` takes `bridge:SITE`, but no chat address: it cannot name this chat |
+| session controls the chat (main model uses it) | the model calls `spawn_agent` with model `bridge:SITE`, and is told it can | `spawn_agent` takes `bridge:SITE`, but no chat address: it cannot name this chat |
 | chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
 
 Handover (decided 2027-01-01): a tickbox chooses whether it is sent by itself

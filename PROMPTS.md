@@ -3862,3 +3862,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:23 - Roman Senn
 
 > also do a pure model for "model"... lib/gateway/model.js then extends it with the gateway related functions
+
+## 2027-01-01 01:42 - Roman Senn
+
+> "Session controls the chat" would mean the main-model uses spawn_agent on bridge:<model-name>
