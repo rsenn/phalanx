@@ -1,5 +1,13 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/review-tasks.js: New. A review that does not approve leads
+	on: plan= offers or starts a planner round for the gaps, tasks= writes
+	them as handoff files.
+	* lib/planner/review-options.js, review-report.js (reviewMessage),
+	session.js (review), run.js (review), command.js (cmdReview),
+	lib/commands/spec/review.js: plan= and tasks=; the reviewer names one task
+	per gap.
+
 	* lib/commands/send-to.js (sendResult), lib/events.js (showAlways),
 	lib/session/state.js: every to= send is a "send" event, shown in the log.
 	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-send-to.js: record

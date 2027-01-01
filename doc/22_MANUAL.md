@@ -1552,6 +1552,10 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   diff of the files the session wrote (or FILE ...); the newest turn's reply goes whole, its reasoning (when
   asked for) up to 4000 characters, and approves with a commit message the harness commits, or says
   what to fix
+- a review that does not approve names the gaps. `plan=ask` (the default) then offers a planner round that
+  looks into them and closes them, or to write them as tasks; `plan=yes` starts the round unasked,
+  `plan=no` neither. In `mode=auto` nothing is asked. `tasks=NAME` (`yes`: named by the time) writes
+  `handoff/NAME/` with `prompt.txt`, `status.md` and one task per gap; `@handoff/NAME/prompt.txt` runs them
 - a goal that names `@FILE` sends the file along, whole (not a secret or never-sent one)
 - `/agent MODEL [name=value ...]`, `/agent say agent-1 GOAL`, `/agent list|show agent-1|close agent-1` - the same
   planner; after `/planner` it stays open too, so a second goal goes on in the same chat.

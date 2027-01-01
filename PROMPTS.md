@@ -4028,3 +4028,19 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:54 - Roman Senn
 
 > when an output is sent due to to= , then it is shown as an event in the main log pane
+
+## 2027-01-01 09:46 - Roman Senn
+
+> the qjs-modules session runs a long time already... [Image]   i would want to re-attach the deep-seek chat which still has context about it and feed it back a report and let the deep-seek chat do a review...
+
+## 2027-01-01 09:50 - Roman Senn
+
+> if there is text in the input box, couldn't the chat-bridge take it out, send what we want to send, then re-add the text that was there? brief the 'chat-bridge' claude session it should implement this
+
+## 2027-01-01 09:55 - Roman Senn
+
+> [Image]  a review must also have the possiblity to write out the gaps as new task handoffs
+
+## 2027-01-01 09:58 - Roman Senn
+
+> yes, a review that doesn't approve should maybe offer or lead to a new /planner round which explores the gaps and the solutions

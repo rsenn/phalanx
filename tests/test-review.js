@@ -5,6 +5,7 @@ import { makeOutbound } from '../lib/planner/outbound.js';
 import { planChanged, planCommit, planDiff } from '../lib/planner/repo-changes.js';
 import { parseReview } from '../lib/planner/review-options.js';
 import { reviewMessage, touchedFiles, turnReport } from '../lib/planner/review-report.js';
+import { afterReview, gapTasks } from '../lib/planner/review-tasks.js';
 import { createPlanSession } from '../lib/planner/session.js';
 
 let failed = 0;
@@ -72,11 +73,43 @@ let r = await review([json({ calls: [{ tool: 'read_file', path: 'a.js' }] }), js
 eq('read then approve', r.end, { approved: true, message: 'a: b' });
 has('the file was sent', r.sent[1], 'line one');
 r = await review([json({ done: 'no test' })]);
-eq('rejected', r.end, { approved: false, summary: 'no test' });
+eq('rejected', r.end, { approved: false, summary: 'no test', gaps: [{ title: 'fix what the review found', prompt: 'no test', check: '' }] });
 r = await review(['ok!', 'fine', 'yes', 'sure']);
 eq('no usable reply', [r.end.approved, r.sent.length], [false, 4]);
 r = await review([], { maxChars: 2 });
 eq('a diff that would be cut is not sent', [r.end.approved, r.sent.length], [false, 0]);
+
+r = await review([json({ calls: [{ read: 'gaps', summary: 'two holes', tasks: [{ title: 'sort', prompt: 'sort names', check: 'true' }, { prompt: 'add docs' }] }] })]);
+eq('gaps as tasks', r.end.gaps, [{ title: 'sort', prompt: 'sort names', check: 'true' }, { title: 'add docs', prompt: 'add docs', check: '' }]);
+eq('no gaps, no summary', gapTasks([], ''), []);
+
+/* what follows a rejected review */
+{
+  const out = `/mnt/data/tmp/test-review-tasks-${Date.now()}`,
+    said = [],
+    goals = [],
+    offered = [];
+  const end = { ok: false, summary: 'two holes', gaps: gapTasks([{ title: 'sort', prompt: 'sort names' }]), root: out };
+  const does = k => ({ choose: async (q, c) => (offered.push(c), k), run: async g => goals.push(g), say: t => said.push(t) });
+
+  mkdir(out);
+  await afterReview(end, { plan: 'ask' }, does(0));
+  has('the round has the gaps', goals[0], '1. sort');
+  await afterReview(end, { plan: 'ask' }, does(1));
+  has('written on request', said[0], '@handoff/review-');
+  await afterReview(end, { plan: 'no', tasks: 'fix' }, does(0));
+  await afterReview(end, { plan: 'no', tasks: 'fix' }, does(0));
+  eq('a second handoff takes a new name', said.slice(1).map(s => s.split('@')[1]), ['handoff/fix/prompt.txt', 'handoff/fix-2/prompt.txt']);
+  eq('status', loadFile(`${out}/handoff/fix/status.md`), '- [ ] T1 task-T1.txt\n');
+  has('task', loadFile(`${out}/handoff/fix/task-T1.txt`), 'sort names');
+  eq('plan=no starts nothing', goals.length, 1);
+  await afterReview(end, {}, { ...does(0), choose: undefined });
+  await afterReview({ ...end, ok: true }, { plan: 'yes' }, does(0));
+  eq('nobody to ask, or approved: nothing', [goals.length, offered.length], [1, 2]);
+  await afterReview(end, { plan: 'yes' }, does(0));
+  eq('plan=yes runs unasked', [goals.length, offered.length], [2, 2]);
+}
+eq('options', [parseReview(['a', 'tasks=fix', 'plan=yes']).how.tasks, parseReview(['a']).how.plan, parseReview(['a', 'tasks=../x']).errors.length], ['fix', 'ask', 1]);
 
 /* the planner's rules still go out with the first goal after a review */
 const sent = [];
