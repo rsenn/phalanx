@@ -50,6 +50,10 @@ message to the chat, a tool-call reply included, so the exchange goes on.
 | `tools=emulated` | the harness's tool calls |
 | `tools=recon` | ```` ```sh ```` blocks; the last one of a reply is taken |
 
+With `tools=recon` the chat is told to look by `sh` blocks instead of `calls`, not beside them: the rules
+then show no `file` or `grep` call. A `calls` look it sends all the same is answered, with a line on top of
+the results that asks for a `sh` block next time.
+
 A shell block of a web chat is untrusted text:
 
 - only commands that read are run, inside the project, never a never-send file

@@ -782,5 +782,19 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   eq('its suggestion is the follow-up', [s.sent.length, end.followup?.options[0].goal], [2, 'fix a.js']);
 }
 
+/* tools=recon: shell blocks instead of look calls, and said again */
+{
+  const rules = primingText({ goal: 'g', index: '', maxChars: 1000, shellLook: true });
+
+  has('the rules ask for a sh block', rules, 'not with {"calls": [...]}');
+  lacks('and show no look call', rules, '"read": "grep"');
+
+  const s = setup([json({ calls: [{ read: 'file', path: 'greet.js' }] }), json({ done: 'ok' })], { shellLook: true });
+
+  await s.session.run('one');
+  has('a look call is answered', s.sent[1], 'export const greet');
+  has('with the reminder', s.sent[1], 'Next time, look at the project');
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

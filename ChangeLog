@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/protocol.js (primingText, SHELL_LOOK),
+	lib/planner/session.js: With tools=recon ask for sh blocks instead of
+	look calls, not beside them, and repeat it after a look call.
+	* tests/test-planner-session.js, doc/38_AGENT-SYNC.md, PROMPTS.md:
+	follow.
+
 	* web/chat-view.js (resumeState, setupForm): Resume is off while the
 	agent is acting on the replies, so they are not run twice.  The line
 	then reads "being handled".

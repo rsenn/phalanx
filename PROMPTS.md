@@ -4252,3 +4252,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 11:38 - Roman Senn
 
 > finish W9
+
+## 2027-01-01 11:48 - Roman Senn
+
+> [Image #44] i've selected clipboard recon but it does JSON tool-calling ({"calls": [{"read": "fi....)
