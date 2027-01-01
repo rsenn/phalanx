@@ -81,6 +81,9 @@ eq('a command that is not closed takes any word', parseDeclared('/budget', '/bud
 const helped = new Set([...HELP_TEXT.matchAll(/(?:^|, )(\/[a-z-]+)/gm)].map(m => m[1]));
 eq('/help names only declared commands', [...helped].filter(n => !allNames().includes(n)), []);
 eq('declared but not in /help', allNames().filter(n => !helped.has(n)), ['/listen', '/ping', '/quota', '/supervisor']);
+/* a declared help line that ORDER does not name would be dropped silently */
+const lines = HELP_TEXT.split('\n').slice(0, -1);
+eq('every declared help line is in /help', COMMANDS.flatMap(c => c.help ?? []).filter(l => !lines.includes(l)), []);
 eq('every dispatched command is declared', commands.map(c => c[0]).filter(k => !commandOf(`/${k}`)), [
   'outcome', 'usageHistory', 'handoffModel', 'contextTools', 'logTools', 'contextCompact', 'contextArg', 'contextAll',
 ]);

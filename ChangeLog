@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tests/test-declared.js: check that every declared help line shows
+	in /help.
+
 	* lib/commands/spec/commands.js: Each command holds its /help lines.
 	* lib/commands/help-text.js (HELP_TEXT): Built from them; the text is
 	unchanged.
