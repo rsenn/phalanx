@@ -4044,3 +4044,11 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 09:58 - Roman Senn
 
 > yes, a review that doesn't approve should maybe offer or lead to a new /planner round which explores the gaps and the solutions
+
+## 2027-01-01 10:10 - Roman Senn
+
+> cache our past messages.. the moment we read a web-chat we only scroll up so much as is there (no endless-scroll reload to get ALL messages) ... then from this we build the cache... we compare the cache we a current chat so we'll see the gap of what we have missed..  this has to be done in chat-bridge, so plan it out first with me then message 'chat-bridge' claude session to implement it
+
+## 2027-01-01 10:15 - Roman Senn
+
+> Step 3: yes, find the overlap on DeepSeek... Step 4: yes.. to find overlap.. we just must be sure it is really the same chat, otherwise we search in vain.. ensure this tightly.. Step 7: yes
