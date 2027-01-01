@@ -2775,7 +2775,9 @@ sent is selectable), builds up a picture, and sees that the main model gets its 
   useless. Only with the user's approval: clear, and the takeover as planner.
 - a clear is preceded by a handoff (done, wrong, what stays in the working tree); a verdict names the lap
   it judged and is checked against the newest delta before a stop or a clear.
-- open: how often a lap is.
+- a lap is what the monitor already sends (`on=turn|rounds:N`), numbered. The reviewer starts its answer with
+  `LAP n: ok|note|nudge|stop|clear|takeover`; amending is a nudge. A stop, clear or takeover that judged an older
+  lap than the newest only shows (`lib/planner/rolling.js`).
 
 ### Reviewing a removal (decided 2026-12-30)
 

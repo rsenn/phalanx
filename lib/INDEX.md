@@ -21,7 +21,7 @@ Task -> files:
 - project scan/files: project/*.js
 - `planner/review-tasks.js`: what follows a review that did not approve (handoff files, planner round)
 - `planner/review-reply.js`: the reviewer's structured verdict (`VERDICT:`, `## GAP n:`, `COMMIT:`)
-- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/activity.js (popup pane), planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js, planner/take.js (/plan-take, commands/plan-take.js); /review: planner/review-report.js, review-options.js
+- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/rolling.js (rolling review), planner/activity.js (popup pane), planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js, planner/take.js (/plan-take, commands/plan-take.js); /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - status and agents views of the main pane (Alt-V): tui/views.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js

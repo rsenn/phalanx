@@ -4228,3 +4228,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 11:40 - Roman Senn
 
 > all good... if the reviewer deems it hopeless or see's token waste or just plain useless things the main-model does it may also do a /stop without user intervention..  but a clear + takeover also needs the users approval
+
+## 2027-01-01 12:00 - Roman Senn
+
+> implement the reviewer role of agent as specified

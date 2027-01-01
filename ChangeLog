@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/rolling.js (lapMessage, parseLap, decide, reprompt): New.
+	Laps and verdicts of a rolling review, not wired in yet.
+	* tests/test-planner-rolling.js: New.
+	* doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md, PROMPTS.md: J21.
+
 	* BUGS: monitor-report-carries-mode-notice.
 
 	* doc/17_ARCHITECTURE.md, TODO.md (J21), PROMPTS.md: rolling review
