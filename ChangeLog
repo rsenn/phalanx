@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/models-push-key.js (ownModelRows),
+	lib/agent/start-control.js: The web page can attach pictures to an
+	Ollama session now: it gets a row for the model in use with what it
+	can read.
+	* tests/test-models-push-gate.js, TODO.md: check and record it.
+
 	* lib/agent/delegates.js (parseAdd, Delegates.add, chatOf),
 	lib/agent/delegate-tools.js (useChat, bridgeSubClient),
 	lib/agent/spawn-agent.js, lib/commands/project.js (cmdDelegate),

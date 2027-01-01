@@ -50,7 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
   committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
   (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
-  (7) Y22 ✓, Y10 ✓, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
+  (7) Y22 ✓, Y10 ✓, Y14 ✓, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
   local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
 
 - [ ] **W8** link dialog on the web chats' session selector
@@ -338,8 +338,9 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **R12** landed 2026-12-22, one look in a real session each (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7
   Context block in the Status pane, Y2 resize re-wrap, T2 SGR cache, T5 palette entries, G1 quota/standby/provider events,
   F10 saved `/model` lists, G6 local-model panels, F12 gateway details, S2 sliced `/brief from`, `/model skip` hints.
-- [ ] **Y14** web image upload (U, S): `/queue list` mid-turn works in the TUI (checked 2026-12-24), the web Monitor panel needs a browser; `/model OTHER` mid-turn
-  answers from the image. Postponed: audio upload, a page-wide drop zone.
+- [x] **Y14** web image upload: `/queue list` shows as a panel in the web page mid-turn, and a picture sent before
+  a mid-turn `/model OTHER` is answered by the new model (live in headless Chrome, local models, 2027-01-01).
+  Postponed: audio upload, a page-wide drop zone.
 
 ## P3. Live checks that need a real session or a model
 

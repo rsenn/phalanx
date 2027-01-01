@@ -1,5 +1,5 @@
 /* test-models-push-gate.js: the web model rows are rebuilt only when an input moved */
-import { modelsPushGate } from '../lib/agent/models-push-key.js';
+import { modelsPushGate, ownModelRows } from '../lib/agent/models-push-key.js';
 import { runtime } from '../lib/session/runtime.js';
 import { keyScope } from '../lib/gateway/state.js';
 
@@ -25,4 +25,9 @@ keyScope.label = 'kilo/a';
 g.stale(list(), 'y', 2002);
 keyScope.label = 'kilo/b';
 check('another key mask of the same size: stale', g.stale(list(), 'y', 2003) === true);
+const ollama = { capabilities: async () => ['completion', 'vision', 'tools'] };
+const [row] = await ownModelRows(ollama, 'gemma4:e4b', 'ollama');
+check('own row: the model in use, its caps', row.name === 'gemma4:e4b' && row.caps.join() === 'tools,img' && row.platforms.join() === 'ollama');
+check('own row: a client that tells nothing', (await ownModelRows({}, 'x', 'ollama'))[0].caps.length === 0);
+
 console.log('test-models-push-gate: ok');
