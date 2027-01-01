@@ -3947,10 +3947,10 @@ Relayed by the chat-bridge session:
 
 > respectively this: [Image #13]  .... it should have a better configuration form... to set the web-chat either up as an /agent or as /delegate (then the main-model can use spawn_agent on it) ... so it will have 2 configuration forms, depending on the mode selected
 
-## 2027-01-01 05:26 - Roman Senn
-
-> add support for chat= on the /delegate command
-
 ## 2027-01-01 05:23 - Roman Senn
 
 > the command "/apply" should also allow to paste JSON tool calls, shell scripts with here-docs to create files or shell scripts with clipboard recon...       you enter "/apply " to the edit line then paste these... but they won't be immediately applied... JSON tool calls will be parsed and shell scripts will be run with dryrun.js (ask the 'shish' session about it) ... the tool-call is thus first brought into generic native tool calling format, and only then executed
+
+## 2027-01-01 05:26 - Roman Senn
+
+> add support for chat= on the /delegate command

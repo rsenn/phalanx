@@ -81,6 +81,7 @@ export function loadToken(dir) {
  * without credentials, and the code of the chat view, which the userscript
  * frames on other sites where the cookie is not sent; pop.* is the page with
  * the bookmarklet. all data needs the cookie */
-const PUBLIC = /^\/(login\.html|sw\.js|manifest\.webmanifest|icon[\w.-]*\.(svg|png)|(console|pop)\.html|style\.css|(pop|app|commands|chat-view|quips|image-lines|image-ui)\.js|lib\/(form|form\/index|form\/brief|form\/handoff|form\/agent|form\/review|form\/web|commands\/spec\/fields|commands\/spec\/brief|commands\/spec\/handoff|commands\/spec\/agent|commands\/spec\/review|project\/brief-spec|planner\/agent-options|planner\/review-options|count-arg)\.js)$/;
+const PUBLIC =
+  /^\/(login\.html|sw\.js|manifest\.webmanifest|icon[\w.-]*\.(svg|png)|(console|pop)\.html|style\.css|(pop|app|commands|chat-view|quips|image-lines|image-ui)\.js|lib\/(form|form\/index|form\/brief|form\/handoff|form\/agent|form\/review|form\/web|commands\/spec\/fields|commands\/spec\/brief|commands\/spec\/handoff|commands\/spec\/agent|commands\/spec\/review|project\/brief-spec|planner\/agent-options|planner\/review-options|count-arg)\.js)$/;
 
 export const isPublic = path => PUBLIC.test(path);
