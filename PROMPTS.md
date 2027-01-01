@@ -4325,3 +4325,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 > yes
 
 (to: let the planner read an ignored file when it names the exact path, which can send that content to the web chat)
+
+## 2027-01-01 14:40 - gnil0
+
+> 'chat-bridge' claude session is doing some investigation and changes... in the meanwhile prepare the chrome browsers and the chat-bridge service so we can have 3 profiles, and can launch all instances with CDP port
