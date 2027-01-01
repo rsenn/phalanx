@@ -132,6 +132,8 @@ eq('a link out is not followed', [recon.open('link.txt'), (await answer('grep', 
 eq('outside the project', recon.open('../x'), null);
 eq('a key is blanked', [recon.open('src/a.js').includes('[redacted]'), recon.open('src/a.js').includes('sk-abc')], [true, false]);
 eq('grep is sorted', (await answer('grep', { pattern: 'import' })).indexOf('src/b.js') < (await answer('grep', { pattern: 'import' })).indexOf('tests/'), true);
+eq('grep takes the shell form', await answer('grep', { pattern: 'import src/' }), await answer('grep', { pattern: 'import', in: 'src/' }));
+eq('words that name no path stay one pattern', (await answer('grep', { pattern: 'import nowhere/' })).includes('grep import nowhere/'), true);
 eq('grep retries without case', (await answer('grep', { pattern: '\\bEXPORT FUNC\\b' })).includes('without case'), true);
 eq('bad regexp is literal', (await answer('grep', { pattern: 'f(' })).includes('src/a.js'), true);
 eq('imports both ways', (await answer('imports', { path: 'src/a.js' })).includes('imported by: src/b.js, tests/test-a.js'), true);

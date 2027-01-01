@@ -4305,3 +4305,9 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:45 - gnil0
 
 > [screenshot: the web chat answers recon with a prose report only, phalanx replies "I could not read your last reply"] that "» I could not read your last reply" is because it only reported and didn't provide further recon or a stop that the harness recognizes...     we should prompt the model in this way:    during recon/exploration it is allowed to reply with prose, but it should always also include further recon in the reply or a marker that it is done (and that the harness will recognize)
+
+## 2027-01-01 13:25 - Roman Senn
+
+> file:///home/roman/Pictures/Screenshot_20270101_132535.png the harness took such a long time to have this recon/exploration call executed and until the answer is back in the web-chat
+
+> [Image #31] the request arrived, but it takes long until the response is prepared and shown

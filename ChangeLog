@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/recon.js (shellForm): New.  A planner's READ: grep word
+	dir/ searches that directory; it was one pattern for the whole tree,
+	30 s in a project with large untracked build output, and no match.
+	* tests/test-planner.js, PROMPTS.md: follow.
+
 	* lib/planner/primed.js (chatState, dirsIn, MOVED): New.  Which
 	project a web chat's rules were for.
 	* lib/planner/run.js, lib/planner/session.js: A chat of another or
