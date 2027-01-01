@@ -1,4 +1,4 @@
-# Data models: the conversation message
+# Data models
 
 Pure data models live in `lib/data/`: functions over plain objects that import
 nothing of phalanx. The directory is not called `models`, which means LLM
@@ -26,7 +26,29 @@ and copied with `...`; the model is functions, not a class.
 The wire formats of the providers (`lib/clients/`) are not messages in this
 sense and keep their own literals.
 
+## Model
+
+`lib/data/model.js`, class `Model`: one model as its name says. A class, not
+functions, because the gateway extends it.
+
+| Member | `kilo/nvidia/x:free` as a route |
+|---|---|
+| `provider` | `kilo` |
+| `id` | `nvidia/x:free` |
+| `bare` | `x` |
+| `key` | `x` (`bare` in lower case, for comparing) |
+| `free` | `true` |
+| `toString()` | `kilo/nvidia/x:free` |
+
+`new Model(id)` takes a model id, which may hold slashes of its own;
+`Model.fromRoute(text)` takes `provider/id`. `bareId(id)` is `bare` alone.
+
+`GatewayModel` (`lib/gateway/model.js`) adds what the gateway knows of that id:
+`platforms`, `routes`, `caps`, `has(cap)`, `fits({ need, not })`, `rating`,
+`degraded`. Nothing of the gateway goes into `Model`.
+
 ## Open
 
 - not converted yet: the files listed under Y33 in `TODO.md`
+- `bare` written out by hand in the files under Y33.1 in `TODO.md`
 - whether `lib/session/message-id.js` belongs in `lib/data/`

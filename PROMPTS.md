@@ -3858,3 +3858,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:31 - Roman Senn
 
 > it doesn't show yet what the session is doing and the agents... use claude in chrome on the bridge browser to investigate and fix
+
+## 2027-01-01 01:23 - Roman Senn
+
+> also do a pure model for "model"... lib/gateway/model.js then extends it with the gateway related functions

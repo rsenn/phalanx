@@ -60,6 +60,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   `isToolMessage`), `lib/tui/context-select.js`, `lib/selector/message.js`;
   then the tool literals in `lib/agent/turn.js` and `tandem-run.js`, the one
   in `lib/failover/handoff.js`, and `repl.js`.
+  - [ ] **Y33.1** the model (`data/model.js`, `gateway/model.js`) is in. Left,
+    after Y15: the hand-written bare id in `availability.js` (`weightsOf`),
+    `gateway/selector.js`, `selector/model.js`, `failover-mask.js`
+    (`baseName`); `complete-args.js` uses `GatewayModel#routes`.
 - [ ] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion,
   help synopsis and the rest generated from it
   (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first

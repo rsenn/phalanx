@@ -1,5 +1,14 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/data/model.js (Model, bareId): New. One model as its name says:
+	provider, id, bare name, free or not.
+	* lib/gateway/model.js (GatewayModel): New. Extends it with who serves
+	the model, its capabilities, rating and latency.
+	* lib/gateway/capabilities.js, lib/gateway/modalities.js,
+	lib/gateway/route-queue.js, lib/gateway/gateway-report.js,
+	lib/failover/fallback-trail.js: Take bare names and providers from it.
+	* tests/test-data-model.js: New.
+
 	* lib/failover/summary-model.js (summaryTarget, summaryClient,
 	asSummarizer): New. model= of /compact, /handoff and /brief takes a model
 	of any provider, not only an installed ollama one.
