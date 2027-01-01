@@ -85,7 +85,7 @@ eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWit
 
 eq('model=', [pick('/brief recon model=x:7b', 'source', 'model'), pick('/handoff model=x keep the plan', 'model', 'text')], [['recon', 'x:7b'], ['x', 'keep the plan']]);
 eq('model= is one time', [keptLine('/brief recon model=x'), keptLine('/handoff model=x size=9k keep')], ['/brief recon', '/handoff size=9k']);
-eq('model= in a brief', [parseBrief('recon model=x').model, /not show/.test(parseBrief('show model=x').error), /takes a local/.test(parseBrief('model=').error)], ['x', true, true]);
+eq('model= in a brief', [parseBrief('recon model=x').model, /not show/.test(parseBrief('show model=x').error), /takes a model name/.test(parseBrief('model=').error)], ['x', true, true]);
 console.log(failed ? `${failed} FAILED` : 'all ok');
 /* the spinboxes of the page */
 const field = (line, name) => readForm(line).fields.find(f => f.name === name);

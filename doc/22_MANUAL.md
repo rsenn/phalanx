@@ -1612,8 +1612,10 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/route [list|smart|fast|cheap|reliable|balanced|auto|profile NAME|MODEL|new]` - freellmapi routing control, see [Routing](#routing-through-the-gateway).
 - `/compact msg:SELECTION` - replace only those messages with one summary, the rest stays; asked first, `/undo` undoes it.
 - `/compact [N]` - summarize the older turns now and keep the last `N` (default 3) verbatim, see [Compaction](#compaction).
-- `model=NAME` on `/compact`, `/handoff` and `/brief` - that local ollama model writes this one run (`/handoff-model`
-  stays as it is; a name that is not installed is refused). On `/handoff` it implies `local=on`.
+- `model=NAME` on `/compact`, `/handoff` and `/brief` - that model writes this one run (`/handoff-model` stays as it
+  is). Any provider: an installed ollama name, `ollama:X` or `ollama/X` is local (a missing one is refused),
+  `groq:X`, `gemini:X`, `freellm:X`, `bridge:X` and the other prefixes go to that provider, any other name to the
+  session's provider. Without `model=` the local default writes, as before. On `/handoff` it implies `local=on`.
 - `/restart force` - restarts at once: cancels the running request (the interrupted turn stays in the conversation), skips the startup check and keeps the session like `/restart`; a harness that fails at startup is replaced by the previous version.
 - `/handoff-model [NAME|default]` - show or set, at runtime, the local ollama model that writes the summaries (`/handoff`, `/compact`, `/brief`, the failover handoff); Tab completes the models `ollama list` shows, a name that is not installed is refused. Saved with the session (a restart keeps it); `--handoff-model` and the `handoffModel` setting give the start value.
 - `/brief from FILE [CHARS]` - FILE is a text that names other files (`~/Desktop/docs.txt`: one path per line, or prose); the harness extracts the paths, keeps the doc files (`.md .txt .rst`, README, TODO...; never source code), names only (depth 1), and the local model condenses those files only (no project tree, no scan). Not found paths are listed (`lib/project/brief-from.js`).

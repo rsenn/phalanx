@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/summary-model.js (summaryTarget, summaryClient,
+	asSummarizer): New. model= of /compact, /handoff and /brief takes a model
+	of any provider, not only an installed ollama one.
+	* lib/failover/compact-hook.js (compactNow), lib/commands/session.js
+	(compactPicked, cmdCompact), lib/failover/handoff.js (handoffNow,
+	buildKnowledge), lib/commands/project.js (cmdBrief),
+	lib/project/brief-from.js (briefFrom), lib/project/project-brief.js
+	(buildBrief), lib/project/brief-spec.js (parseBrief): Use it.
+	* tests/test-summary-model.js, tests/test-summary-wiring.js: New.
+
 	* lib/tui/line-diff.js (lineDiff, diffHunks): New. The lines an edit
 	keeps, removes and adds.
 	* lib/look.js (toolCallLine): An edit's text arguments end the line, cut
