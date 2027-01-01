@@ -3882,3 +3882,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 02:00 - Roman Senn
 
 > there could be many more modes... the chat could be allowed to tool-call... the main-model could be allowed to steer chat and read its history...  a handoff or brief could be sent from one to the other...
+
+## 2027-01-01 02:31 - Roman Senn
+
+> also lets have model in lib/data/ for the conversation... and make the codebase use it.. first identify where everywhere it would be used
