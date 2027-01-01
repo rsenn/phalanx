@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Y35 done, the phalanx-drive skill writes the handoff block.
+
 	* lib/commands/spec/: New.  Every slash command declared once, and the
 	options of /brief, /handoff, /agent and /review as data.
 	* lib/commands/declared.js: New.  Completion words, synopsis and the
