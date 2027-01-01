@@ -58,6 +58,13 @@ eq('raw keys edit the size', new FormView().keys('/brief', '\x1b[B900', size).li
 eq('raw arrow cycles', new FormView().keys('/brief', '\x1b[C', size).line, '/brief explore');
 eq('raw enter stops there', new FormView().keys('/brief', '\r\x1b[C', size), { line: '/brief', action: 'submit' });
 
+/* an on/off field is a tick-box: /handoff local is the first field */
+const fresh = (line, name) => new FormView().key(line, { name }, size).line;
+
+eq('a tick-box is drawn', new FormView().lines('/handoff', size).some(r => r.includes('[ ]')), true);
+eq('space ticks it', fresh('/handoff', 'space'), '/handoff local=on');
+eq('and unticks it', fresh('/handoff local=on', 'space'), '/handoff');
+
 /* FormDock: no form without a TUI; a line run from the dock opens none */
 const host = { cmd: '/brief', cursorPos: 6 };
 const ran = [];

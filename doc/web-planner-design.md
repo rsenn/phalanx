@@ -478,8 +478,9 @@ Each step is useful alone.
 A reply can reach the web chat without reaching phalanx (disconnect, restart, cut answer), and its tool calls are
 then never run. chat-bridge journals each chat and serves `GET /v1/conversations/{id}/watch?after=c_N`.
 
-- phalanx keeps `{ conversation: cursor }`; on opening a planner on a chat, the assistant turns after the cursor are
-  the missed replies. `/agent replay ID [N]` takes the last N of them by hand, for a chat with no cursor yet.
+- phalanx keeps `{ conversation: cursor }`; on opening a planner on a chat, the replies after the cursor that no
+  user turn follows and that ask for something are the missed ones; the user is asked to resume them
+  (`doc/38_AGENT-SYNC.md`). `/agent replay ID [N]` takes the chat's last N by hand.
 - a missed reply goes through the planner loop as if it had just arrived: the same parser, confirmations and
   permissions. Manual mode asks, auto runs. Nothing about it is sent to the chat again.
 - several are handled in order, their results go to the planner in one message.

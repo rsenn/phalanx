@@ -31,7 +31,7 @@ let published, names;
 runtime.control = { update: p => ((published = p.chats), (names = p.agents)) };
 rememberAgent('agent-7', 'bridge:kimi', { chat: 'https://kimi.com/chat/ab' });
 setOpen('agent-7', true);
-eq('the chats of open agents are published', published, [{ agent: 'agent-7', site: 'kimi', url: 'https://kimi.com/chat/ab', chat: '', monitor: false, line: '/agent bridge:kimi chat=https://kimi.com/chat/ab name=agent-7' }]);
+eq('the chats of open agents are published', published, [{ agent: 'agent-7', site: 'kimi', url: 'https://kimi.com/chat/ab', chat: '', monitor: false, tools: 'emulated', write: 'files', style: 'readable', role: 'planner', line: '/agent bridge:kimi chat=https://kimi.com/chat/ab name=agent-7' }]);
 eq('and their names', names.at(-1), { name: 'agent-7', role: 'planner' });
 setOpen('agent-7', false);
 eq('a closed agent has none', [published, agentChats()], [[], []]);
@@ -49,7 +49,7 @@ eq('cursor: by the session', keptCursor('qwen', 'remember'), { chat: 'be5', curs
 eq('cursor: another chat or site', [keptCursor('qwen', 'remember', 'other'), keptCursor('gemini', 'remember')], [null, null]);
 rememberAgent('agent-6', 'bridge:qwen', { role: 'monitor', chat: 'new' });
 setOpen('agent-6', true);
-eq('an agent without chat=URL is found by the chat id', agentChats(), [{ agent: 'agent-6', site: 'qwen', url: '', chat: 'be5', monitor: true, line: '/agent bridge:qwen role=monitor name=agent-6' }]);
+eq('an agent without chat=URL is found by the chat id', agentChats(), [{ agent: 'agent-6', site: 'qwen', url: '', chat: 'be5', monitor: true, tools: 'emulated', write: 'files', style: 'readable', role: 'monitor', line: '/agent bridge:qwen role=monitor name=agent-6' }]);
 runtime.control = { update: p => (published = p.chats) };
 keepCursor('qwen', 'remember', { chat: 'f00', cursor: 'c_1' });
 eq('a new chat is published', published.map(c => c.chat), ['f00']);
@@ -59,7 +59,7 @@ eq('replay args', [parseAgent('replay agent-1 2'), parseAgent('replay 3'), parse
 
 /* a brief sent with to= is said to be one, anything else is a goal */
 const said = [];
-for(const cmd of ['brief', 'handoff']) await sendResult('agent-4', null, async () => cmd, { cmd, say: async (id, text, client, how) => said.push([text, how.brief]) });
+for(const cmd of ['brief', 'handoff']) await sendResult('agent-4', null, async () => cmd, { cmd, say: async (id, text, client, how) => said.push([text.split('\n').at(-1), how.brief]) });
 eq('to=: a brief is no goal', said, [['brief', true], ['handoff', false]]);
 
 const lines = [],

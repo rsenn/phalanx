@@ -1,5 +1,5 @@
 /* test-planner-chat-target.js: chat= values, lookup by title, taking over a chat with replies. */
-import { chatKind, chatTarget, chatTransport, findChat, lastReplyOf } from '../lib/planner/chat-target.js';
+import { chatKind, chatTarget, chatTransport, findChat, lastReplyOf, openReplyOf } from '../lib/planner/chat-target.js';
 import { exit } from 'std';
 
 let failed = 0;
@@ -83,6 +83,38 @@ eq('goes on after the chat\'s last reply', c.sent, [['one', 'mine', 'two'], ['on
 
 c = typedInto();
 eq('unless told not to', await thrown(() => chatTransport(c, { goOn: async () => false })(history)), 'typed into');
+
+/* an unanswered reply in the chat: the user is asked to resume */
+const asking = '```json\n{"calls": [{"tool": "read_file", "path": "a"}]}\n```';
+const open = { code: 'chat_ahead', body: JSON.stringify({ error: { turns: [{ role: 'assistant', content: asking }] } }) };
+const pending = () => {
+  const sent = [];
+  return {
+    sent,
+    async chat(messages) {
+      sent.push(messages.map(m => m.content));
+      if(sent.length === 1) throw Object.assign(new Error('typed into'), open);
+      return { content: 'ok' };
+    },
+  };
+};
+
+eq('open only when nothing follows it', [openReplyOf(open), openReplyOf(ahead)], [asking, null]);
+
+c = pending();
+send = chatTransport(c, { resume: async () => true });
+let err = await send(history, { resumable: true }).catch(e => e);
+eq('resume: nothing goes out, the reply is handed over', [err.code, err.reply === asking, c.sent.length], ['chat_unanswered', true, 1]);
+await send(history, { resumable: true });
+eq('the next send goes on after it', c.sent[1], ['one', asking, 'two']);
+
+c = pending();
+await chatTransport(c, { resume: async () => false, goOn: async () => eq('asked twice', true, false) })(history, { resumable: true });
+eq('declined: the message goes after it', c.sent[1], ['one', asking, 'two']);
+
+c = pending();
+err = await thrown(() => chatTransport(c, { resume: async () => eq('asked outside a run', true, false), goOn: async () => false })(history));
+eq('outside a run it is not resumed', err, 'typed into');
 
 /* chat=new: the header goes with the requests up to the first reply */
 const headers = [],

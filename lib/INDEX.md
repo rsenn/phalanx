@@ -8,7 +8,7 @@ Task -> files:
 - tool calls, files, patches, scripts out of text: extract/parts.js (`extractParts`), extract/call-shapes.js, extract/loose-json.js (all pure); doc/35_EXTRACT.md
 - a tool call that throws: agent/tool-exception.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/replace-declaration.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
-- sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`)
+- sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`), agent/harness-command.js (the main model's `harness_command`: agent commands, agreed by the user)
 - models/gateway/failover: gateway/*.js, failover/*.js, clients/*.js
 - session/boot: session/*.js, boot/*.js
 - -r / --resume [ID]: boot/resume-id.js, tui/resume-picker.js
@@ -20,7 +20,8 @@ Task -> files:
   commands/declared.js (dispatch matching, usage errors, completion, web/commands.js by `UPDATE=1 qjsm tests/test-declared.js`)
 - project scan/files: project/*.js
 - `planner/review-tasks.js`: what follows a review that did not approve (handoff files, planner round)
-- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js, planner/take.js (/plan-take, commands/plan-take.js); /review: planner/review-report.js, review-options.js
+- `planner/review-reply.js`: the reviewer's structured verdict (`VERDICT:`, `## GAP n:`, `COMMIT:`)
+- planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/activity.js (popup pane), planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js, planner/take.js (/plan-take, commands/plan-take.js); /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js
 - status and agents views of the main pane (Alt-V): tui/views.js
 - images and clipboard: attach/attachments.js, attach/clipboard.js

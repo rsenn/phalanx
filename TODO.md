@@ -48,9 +48,26 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 ## Open right now
 
 - [ ] **J20** follow-up in a chat a planner reopens, as reviewer (`role=reviewer`) or by `/review`. Today `role=reviewer` sends the chat nothing (`lib/planner/run.js` promptOf, `agent-options.js` systemPrompt), so it keeps the planner's JSON rules; `/review` sees only uncommitted changes (`run.js` review). Design not agreed yet.
-- [ ] **Y41** format detection on bytes, `lib/detect/` (`doc/37_DETECT.md`, in the Y41.1 patch). Task files in
+- [ ] **Y43** rebuild agent settings from a chat's history (next, after the Y42 resume prompt is committed): on
+  taking a chat, tell which turns are harness <-> agent (planner rules, tool results, monitor reports, mode
+  notices) by their framing, and from them the `/agent` configuration: role, tools=, write=, style=, monitor.
+  Source: chat-bridge `.../items` (as `lib/planner/primed.js` reads it); framing in `lib/planner/protocol.js`,
+  `session.js`, `monitor.js`. Decide and record in `doc/38_AGENT-SYNC.md` before code
+- [ ] **Y46** structured review reply (`VERDICT:`, `## GAP n:`, must/minor): built; open: not tried
+  with a real web chat.
+- [ ] **Y44** activity pane instead of the `/agent` form for a chat with an agent: built; open: not seen in
+  the browser, and the counts start over with the session
+- [ ] **Y45** popup pane while a `/review` runs: built with Y44 (`doc/38_AGENT-SYNC.md`, "Activity pane");
+  open: not seen in the browser
+- [ ] **Y42** agent sync, recap and live mode switches (`doc/38_AGENT-SYNC.md`). Built and unit tested; open:
+  - [ ] **Y42.1** try with a real web chat: behind line, recap, `/agent set` mid-run, a shell block asked and run,
+    `write=heredoc`, `/apply to=agent-1` with a pasted reply
+    Also the resume question: an unanswered tool call, at reopen and after typing in the chat
+  - [ ] **Y42.2** postponed: `msg:+agent` trace filter in `lib/selector/message.js`
+  - [ ] **Y42.3** popup has no field for a goal (`/say`); a form change overwrites what is typed in the message box
+- [ ] **Y41** format detection on bytes, `lib/detect/` (`37_DETECT.md` under doc, in the Y41.1 patch). Task files in
   `handoff/format-detect/`: Y41.1-Y41.4 are finished patches, the rest move one site each onto them.
-  - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; doc/37_DETECT.md
+  - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; the design doc 37_DETECT.md
   - [ ] **Y41.2** lib/detect/marks.js: markdown marks, language and diff sign of one line
   - [ ] **Y41.3** lib/detect/probe.js: JSON, XML, binary, shebang, image type
   - [ ] **Y41.4** lib/detect/path.js: what a token has of a file name
@@ -83,13 +100,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - [ ] **Y40.3** web: audio upload and a page-wide drop zone
   - [ ] **Y40.4** `replace_declaration` for other languages than JavaScript
 
-- [ ] **W9** (in progress) agent switch on the chat view: wire planner, executor, supervisor and reviewer to this
-  chat, in place of "forward" and "Model control" (`doc/27_OVERLAY.md` "Agent switch")
-- [ ] **W8** link dialog on the web chats' session selector
-  (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
-  check-boxes for agent, delegate, planner, monitor, review, and handover or
-  brief both ways; not yet run against a live chat. Left: the chat's system
-  prompt, `chat=new`/title agents.
+- [ ] **W9** (in progress) agent switch on the chat view: the TUI's `/agent`, `/brief`, `/handoff` and `/review`
+  forms and a Resume button (`doc/27_OVERLAY.md` "Agent switch"). Not yet run against a live chat.
+- [ ] **W8** link of a web chat and a session (`doc/27_OVERLAY.md` "Link dialog"): the dialog is removed, auto-connect
+  stays. Left: the chat's system prompt, `chat=new`/title agents.
   Then more modes, not designed (doc/27 "More modes"): the chat runs tool
   calls, either side reads the other's history, the main model steers the
   chat, briefs and handoffs both ways.

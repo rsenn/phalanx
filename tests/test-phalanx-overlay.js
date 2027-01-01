@@ -10,7 +10,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, draftKind, linkLines, connected, applyLines, hashPage } = globalThis.phalanxChatView;
+const { siteOf, actionLine, linkedSession, promptText, portSocket, onEnter, retarget, connected, commandLines, resumeLine, modeLine, syncLine, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -24,24 +24,25 @@ const chat = 'https://gemini.google.com/app/7c97e1b5b94b1153';
 const ds = 'https://chat.deepseek.com/a/chat/s/be7c',
   line = '/agent bridge:deepseek name=agent-1',
   session = { chats: [{ agent: 'agent-1', site: 'deepseek', url: '', chat: 'be7c', monitor: false, line }], delegates: { 'bridge:deepseek': ds, 'bridge:qwen': 'https://chat.qwen.ai/c/1' } };
-const was = connected(session, ds);
-eq('what is connected to the chat', was, { ticked: ['agent', 'delegate'], agent: 'agent-1', line: `${line} chat=${ds}`, delegate: 'bridge:deepseek' });
-eq('nothing on another chat', connected(session, 'https://chat.deepseek.com/a/chat/s/0000').ticked, []);
+eq('what is connected to the chat', connected(session, ds), { on: true, agent: 'agent-1', line: `${line} chat=${ds}`, delegate: 'bridge:deepseek' });
+eq('nothing on another chat', connected(session, 'https://chat.deepseek.com/a/chat/s/0000').on, false);
 eq('found by the chat id', linkedSession([{ id: '7', ...session }], ds), '7');
-const sent = (ticked, draft = was.line) => applyLines(was, ticked, { chat: ds, draft }).lines;
-eq('unchanged: nothing is sent', sent(['agent', 'delegate']), []);
-eq('off closes both', sent([], ''), ['/agent close agent-1', '/delegate remove bridge:deepseek']);
-eq('an unticked executor is removed, the agent stays', sent(['agent']), ['/delegate remove bridge:deepseek']);
-eq('a supervisor is added to the agent', sent(['agent', 'delegate', 'monitor']), [`${was.line} monitor=on`]);
-eq('and taken off again', applyLines({ ...was, line: `${was.line} monitor=on` }, ['agent', 'delegate'], { chat: ds, draft: `${was.line} monitor=on` }).lines, [was.line]);
 
 /* the chat view starts on the session chooser: app.js is not importable */
 const app = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../web/app.js`);
 eq('the chat view opens the chooser and attaches nothing', [/if\(chatView\) openPick\(true\);/.test(app), /first && sessions\.length && !chatView\) select\(/.test(app)], [true, true]);
+const chatView = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../web/chat-view.js`);
+eq('the top bar has the Resume button', /id="replaybtn"/.test(std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../web/console.html`)), true);
+eq('the composition form writes into the message box', [/window\.phalanxCompose = lines =>/.test(app), /compose: lines => window\.phalanxCompose/.test(chatView), /if\(!r\.error\) compose\(r\.lines\)/.test(chatView)], [true, true, true]);
 eq('an empty chooser says when there is no connection', /listed \? "no session" : NO_LIST/.test(app), true);
 
 const script = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../scripts/phalanx-overlay.user.js`);
 eq('the userscript version is major.minor.patch', /^\/\/ @version +\d+\.\d+\.\d+$/m.test(script), true);
+
+const { paneText } = globalThis.phalanxChatView;
+const entry = { agent: 'agent-1', site: 'kimi', activity: { phase: 'planner', since: 1000, task: 'kimi: thinking', review: { files: ['a.js'] }, out: [2, 1500], in: [1, 20], last: [{ dir: 'out', text: 'go' }, { dir: 'in', text: 'done' }] } };
+eq('the activity pane of a review', paneText(entry, 5000), { head: 'agent-1 · planner · kimi', review: 'reviewing 1 files: a.js', doing: 'kimi: thinking · 4 s', stats: '2 sent (1.5k chars) · 1 replies (20 chars)', last: ['→ go', '← done'] });
+eq('an agent that said nothing yet', paneText({ agent: 'a', site: 'kimi', role: 'monitor' }).doing, 'idle');
 
 const on = (id, url) => ({ id, chats: [{ agent: 'agent-1', site: 'kimi', url }] });
 const two = [on('1', 'https://kimi.com/chat/ab'), on('2', 'https://kimi.com/chat/cd'), { id: '3' }];
@@ -53,27 +54,36 @@ eq('site', [siteOf(chat), siteOf('https://www.kimi.ai/chat/x'), siteOf('https://
 const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];
 eq('every bridge has a host', HOME.map(h => `bridge:${siteOf(`https://${h}/c/1`)}`), BRIDGES);
 
-for(const [action, cmd] of [['planner', '/planner '], ['monitor', '/agent ']]) {
-  const { line } = actionLine(action, chat, 'read\n a.txt');
-  /* /planner's goal follows the options */
-  const parsed = parseAgent(line.slice(cmd.length).replace(/ read a\.txt$/, ''));
-  eq(`the harness takes the ${action} line`, [line.startsWith(cmd), parsed.ok, parsed.errors ?? []], [true, true, []]);
-}
-eq('the goal ends the planner line', actionLine('planner', chat, 'do x').line.endsWith(`chat=${chat} do x`), true);
-eq('a start page is a new chat', actionLine('monitor', 'https://chat.qwen.ai/').line.endsWith(' chat=new'), true);
-eq('the session asks the chat', actionLine('agent', chat).line, `/agent bridge:${siteOf(chat)} chat=${chat}`);
-eq('a delegate writes into the chat', actionLine('delegate', chat).line, `/delegate add bridge:${siteOf(chat)} chat=${chat}`);
-eq('the ticked jobs follow it', [sendLine('delegate', '/delegate add bridge:qwen', '', ['docs', 'build']).line, sendLine('delegate', '/delegate add bridge:qwen').line], ['/delegate add bridge:qwen docs build', '/delegate add bridge:qwen']);
-eq('the chat reviews', actionLine('review', 'https://chat.qwen.ai/').line, '/review bridge:qwen chat=new');
-const pair = [{ id: 1 }, { id: 2 }];
-eq('the form takes the tapped session, then the shown one', [formSession(pair, '2', 1), formSession(pair, 9, 1), formSession(pair, null, null), formSession([pair[1]], null, null)], ['2', 1, null, 2]);
+const q = 'https://chat.qwen.ai/c/1';
+eq('the agent and review lines', [actionLine('agent', chat).line, actionLine('review', 'https://chat.qwen.ai/').line], [`/agent bridge:${siteOf(chat)} chat=${chat}`, '/review bridge:qwen chat=new']);
+eq('the harness takes the agent line', parseAgent(actionLine('agent', chat).line.slice('/agent'.length)).errors ?? [], []);
+eq('no site, no line', Object.keys(actionLine('agent', 'https://example.org')), ['error']);
+eq('another chat keeps the edited options', retarget('/agent bridge:kimi turns=7 chat=https://kimi.com/chat/abc', actionLine('agent', 'https://chatgpt.com/c/1').line), '/agent bridge:chatgpt turns=7 chat=https://chatgpt.com/c/1');
+
 let entered = 0;
 const onKey = onEnter(() => entered++);
 eq('a typed key is not cancelled, Enter runs the form', [onKey({ key: 'a' }), onKey({ key: 'Enter', preventDefault() {} }), entered], [undefined, undefined, 1]);
-const planned = draftLine('planner', 'https://kimi.com/chat/abc').line;
-eq('a planner is edited as /agent, without its goal', [planned.startsWith('/agent bridge:kimi '), planned.endsWith(' chat=https://kimi.com/chat/abc')], [true, true]);
-eq('and sent as /planner with it', [sendLine('planner', planned, ' fix  it ').line, sendLine('planner', planned, '').error, sendLine('agent', '/agent bridge:kimi', 'x').line], [`/planner${planned.slice(6)} fix it`, 'enter a goal', '/agent bridge:kimi']);
-eq('another chat keeps the edited options', retarget('/agent bridge:kimi turns=7 chat=https://kimi.com/chat/abc', draftLine('agent', 'https://chatgpt.com/c/1').line), '/agent bridge:chatgpt turns=7 chat=https://chatgpt.com/c/1');
+
+/* what the chosen command's form writes */
+const was0 = { on: true, agent: 'agent-2', line: '/agent bridge:qwen chat=https://chat.qwen.ai/c/1', delegate: '' };
+const none = connected(null, q);
+const lines = (cmd, typed = {}, was = none, on = true) => commandLines(was, on, cmd, { chat: q, ...typed }).lines;
+eq('agent opens the chat', lines('agent'), [`/agent bridge:qwen chat=${q}`]);
+eq('brief and handoff open a named agent first', [lines('brief'), lines('handoff', { handoff: '/handoff size=4000' })[1]], [[`/agent bridge:qwen chat=${q} name=web-qwen`, '/brief explore to=web-qwen'], '/handoff size=4000 to=web-qwen']);
+eq('a name set in the agent form is the id', lines('brief', { draft: `/agent bridge:qwen name=bob chat=${q}` })[1], '/brief explore to=bob');
+eq('monitor names the chat\'s agent', [lines('monitor', { monitor: '/monitor agent-1 auto' })[1], lines('monitor', { draft: was0.line, monitor: '/monitor agent-1 off' }, was0)], ['/monitor web-qwen auto', ['/monitor agent-2 off']]);
+eq('without an agent the chat reviews by itself', lines('review', { review: '/review agent-1 history=3' }), [`/review bridge:qwen chat=${q} history=3`]);
+const was = { on: true, agent: 'agent-2', line: `/agent bridge:qwen chat=${q}`, delegate: 'bridge:qwen' };
+eq('a connected agent is not opened again', [lines('agent', { draft: was.line }, was), lines('brief', { draft: was.line }, was), lines('review', { draft: was.line, review: '/review agent-1 mode=auto' }, was)], [[], ['/brief explore to=agent-2'], ['/review agent-2 mode=auto']]);
+eq('an edited agent line goes first', lines('brief', { draft: `${was.line} monitor=on` }, was), [`${was.line} monitor=on`, '/brief explore to=agent-2']);
+eq('off closes what is connected', [lines('agent', {}, was, false), lines('agent', {}, none, false)], [['/agent close agent-2', '/delegate remove bridge:qwen'], []]);
+eq('a bad address writes nothing', Object.keys(commandLines(none, true, 'agent', { chat: 'x' })), ['error']);
+eq('mode switches', [modeLine('agent-1', 'tools', 'clipboard'), modeLine('agent-1', 'tools', 'emulated'), modeLine('agent-1', 'style', 'terse'), modeLine('agent-1', 'write', 'heredoc')], ['/agent set agent-1 tools=recon', '/agent set agent-1 tools=emulated', '/agent set agent-1 style=terse', '/agent set agent-1 write=heredoc']);
+eq('sync line', [syncLine('a', undefined), syncLine('a', 0), syncLine('a', 4)], ['a: never synced', 'a: in sync', 'a: 4 messages behind']);
+eq('Resume runs the unprocessed replies, else the last', [resumeLine('agent-1', 3), resumeLine('agent-1', 0), resumeLine('agent-1', undefined)], ['/agent replay agent-1 3', '/agent replay agent-1 1', '/agent replay agent-1 1']);
+eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
+eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);
+
 const pop = globalThis.phalanxPopCommands('https://x.test/phalanx/pop.html');
 const mark = decodeURIComponent(pop.bookmarklet.slice('javascript:'.length));
 /* throws on a syntax error */
@@ -81,21 +91,6 @@ new Function(mark);
 new Function(pop.short);
 eq('both open the chat view of that console', [mark.endsWith('("https://x.test/phalanx/console.html?view=chat")'), pop.short.startsWith("open('https://x.test/phalanx/console.html?view=chat&t='")], [true, true]);
 eq('the address in the fragment is a chat or nothing', [hashPage(`#${encodeURIComponent(chat)}`), hashPage('#https://example.org/'), hashPage('#%'), hashPage('')], [chat, '', '', '']);
-eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
-
-/* the ticked boxes of the link dialog */
-const q = 'https://chat.qwen.ai/c/1';
-eq('nothing ticked only opens', linkLines([], { chat: '' }), { lines: [] });
-eq('agent and delegate', linkLines(['agent', 'delegate'], { chat: q, kinds: ['docs'] }).lines, [`/agent bridge:qwen chat=${q}`, `/delegate add bridge:qwen chat=${q} docs`]);
-eq('a handover names the agent and sends to it', linkLines(['handoff-out', 'brief-out'], { chat: q }).lines, [`/agent bridge:qwen chat=${q} name=web-qwen`, '/brief explore to=web-qwen', '/handoff size=12000 to=web-qwen']);
-eq('one from the chat is asked for with spawn_agent', linkLines(['handoff-in'], { chat: q }).lines[1].startsWith('Ask the agent web-qwen with spawn_agent (model="web-qwen") for a handover'), true);
-eq('a name set in the form is the id', linkLines(['brief-out'], { chat: q, draft: `/agent bridge:qwen name=bob chat=${q}` }).lines[1], '/brief explore to=bob');
-eq('plans and monitors in one agent, then reviews', linkLines(['planner', 'monitor', 'review'], { chat: q, goal: 'g' }).lines.map(l => [l.split(' ')[0], / monitor=on/.test(l)]), [['/planner', true], ['/review', false]]);
-eq('a review alone opens its own', linkLines(['review'], { chat: q }).lines, [`/review bridge:qwen chat=${q}`]);
-eq('which form is shown', [draftKind([]), draftKind(['delegate']), draftKind(['brief-in']), draftKind(['agent', 'monitor'])], [null, null, 'agent', 'monitor']);
-eq('a bad address sends nothing', Object.keys(linkLines(['delegate'], { chat: 'x' })), ['error']);
-eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
-eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);
 
 /* a view in one tab, the relay in another: a write reaches the others only,
  * delivered later, as Tampermonkey does */

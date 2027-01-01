@@ -3,6 +3,7 @@ import { runForm } from '../lib/commands/dialogs.js';
 import { runtime } from '../lib/session/runtime.js';
 import { getenv, setenv } from 'std';
 import { exec } from 'quickjs:os';
+import { parseMonitor } from '../lib/planner/agent-options.js';
 import { parseReview } from '../lib/planner/review-options.js';
 import { words } from '../lib/planner/agent-options.js';
 import { joinList, keptLine, readForm, stepValue, typeForm, writeForm } from '../lib/form/index.js';
@@ -74,11 +75,14 @@ eq('one-time words are not kept', [keptLine('/handoff local=on replace=on keep i
 
 /* options without a field (role=, feed=) and unknown ones */
 eq('an option without a field', readForm('/agent bridge:deepseek role=planner feed=brief').faults, {});
-eq('its bad value is a general fault', Object.keys(readForm('/agent bridge:deepseek role=zz').faults), ['']);
+eq('its bad value is marked on its field', Object.keys(readForm('/agent bridge:deepseek role=zz').faults), ['role']);
+const { parseAgent: parse, OPTIONS } = await import('../lib/planner/agent-options.js');
+eq('every option is a field', OPTIONS.map(o => o.name).filter(n => !readForm('/agent').fields.some(f => f.name === n)), []);
+eq('may goes with the planner role', writeForm('/agent bridge:x may=commit', 'role', 'reviewer'), '/agent bridge:x role=reviewer');
 eq('an unknown option too', Object.keys(readForm('/agent x foo=1').faults), ['']);
 
 /* the web page loads these five: they may import each other, nothing else */
-const PAGE = ['form.js', 'form/index.js', 'form/brief.js', 'form/handoff.js', 'form/agent.js', 'form/review.js', 'form/web.js', 'commands/spec/fields.js', 'commands/spec/brief.js', 'commands/spec/handoff.js', 'commands/spec/agent.js', 'commands/spec/review.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
+const PAGE = ['form.js', 'form/index.js', 'form/brief.js', 'form/handoff.js', 'form/agent.js', 'form/review.js', 'form/monitor.js', 'form/web.js', 'commands/spec/fields.js', 'commands/spec/brief.js', 'commands/spec/handoff.js', 'commands/spec/agent.js', 'commands/spec/review.js', 'commands/spec/monitor.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
 const lib = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '') + '../lib/';
 const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?from '([^']+)';|import\('([^']+)'\)/gm)].map(m => (m[1] ?? m[2]).replace(/^.*\//, '')));
 eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);
@@ -86,6 +90,13 @@ eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWit
 eq('model=', [pick('/brief recon model=x:7b', 'source', 'model'), pick('/handoff model=x keep the plan', 'model', 'text')], [['recon', 'x:7b'], ['x', 'keep the plan']]);
 eq('model= is one time', [keptLine('/brief recon model=x'), keptLine('/handoff model=x size=9k keep')], ['/brief recon', '/handoff size=9k']);
 eq('model= in a brief', [parseBrief('recon model=x').model, /not show/.test(parseBrief('show model=x').error), /takes a model name/.test(parseBrief('model=').error)], ['x', true, true]);
+/* /monitor: every word the command takes, written as it reads it */
+let mon = '/monitor';
+for(const [n, v] of [['target', 'agent-1'], ['act', 'auto'], ['every', 'rounds:5'], ['tools', 'on'], ['reply-chars', '900'], ['result-chars', '80']]) mon = writeForm(mon, n, v);
+eq('monitor line', mon, '/monitor agent-1 auto rounds:5 tools replies=900 results=80');
+eq('the command reads it', [parseMonitor(mon.slice(8)).errors, parseMonitor(mon.slice(8)).values['monitor-reply-max'], readForm(mon).faults], [[], '900', {}]);
+eq('off goes alone', writeForm(mon, 'off', 'on'), '/monitor agent-1 off');
+eq('a bare line has no fault', readForm('/monitor').faults, {});
 console.log(failed ? `${failed} FAILED` : 'all ok');
 /* the spinboxes of the page */
 const field = (line, name) => readForm(line).fields.find(f => f.name === name);

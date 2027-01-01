@@ -617,6 +617,60 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   const s = setup([json({ calls: [{ read: 'commit', message: 'half' }] }), json({ calls: [{ read: 'commit', message: 'all of it' }] })], { wasCut: () => ++n === 1 });
   eq('cut: a review is asked again', await s.session.review('diff'), { approved: true, message: 'all of it' });
 }
+/* the structured review reply */
+{
+  const F = '````';
+  const no = `${F}review\nVERDICT: not approved\n\nIncomplete.\n\n## GAP 1: docs missing\nseverity: must\nfiles: doc/a.md, ChangeLog\ncheck: \`grep -q Zip doc/a.md\`\n\n- add the entry\n\n## GAP 2: spacing\nseverity: minor\n\nCosmetic.\n${F}\nThat is all.`;
+  eq('review text: gaps', await setup([no]).session.review('diff'), {
+    approved: false,
+    summary: 'Incomplete.',
+    gaps: [{ title: 'docs missing', prompt: 'Files: doc/a.md, ChangeLog\n\n- add the entry', check: 'grep -q Zip doc/a.md' }],
+    minor: ['spacing'],
+  });
+  eq('review text: approved', await setup([`${F}review\nVERDICT: approved\nCOMMIT:\nzip: sort\n\nthe why\n${F}\nDone.`]).session.review('diff'), { approved: true, message: 'zip: sort\n\nthe why', minor: [] });
+  eq('review text: a must gap outweighs approved', (await setup(['VERDICT: approved\nGAP 1: broken\nfix it\nCOMMIT: x']).session.review('diff')).approved, false);
+  const s = setup(['VERDICT: approved', 'VERDICT: approved\nCOMMIT: now']);
+  eq('review text: approved without a message is asked again', (await s.session.review('diff')).message, 'now');
+}
+/* a verdict may suggest what follows; nothing goes back to the chat */
+{
+  const call = { read: 'ask', question: 'Close it how?', options: [{ label: 'fix it', do: 'plan', goal: 'G' }, 'none'] };
+  const s = setup(['````review\nVERDICT: not approved\n\n## GAP 1: x\nfix x\n````\n' + json({ calls: [call] })]);
+  const r = await s.session.review('diff');
+  eq('follow-up: one turn', s.sent.length, 1);
+  eq('follow-up: read from the reply', r.followup, { question: 'Close it how?', options: [{ label: 'fix it', do: 'plan', goal: 'G' }, { label: 'none', do: 'none', goal: '' }] });
+  eq('follow-up: the gaps stay', r.gaps.length, 1);
+}
+/* recon=no: a look is not run */
+{
+  const s = setup([json({ calls: [{ read: 'file', path: 'greet.js' }] }), 'VERDICT: not approved\nno']);
+  await s.session.review('diff', 12000, { recon: false });
+  eq('recon=no: nothing read', s.sent[1].includes('hello'), false);
+}
+/* the reviewer sets itself up: asked of the user, beside its verdict */
+{
+  const proposed = [];
+  const s = setup([json({ calls: [{ read: 'agent', options: 'monitor=on' }] }), 'VERDICT: not approved\nno\n' + json({ calls: [{ read: 'agent', options: 'act=ask' }] })], {
+    propose: async o => (proposed.push(o), '(declined by user - not run)'),
+  });
+  await s.session.review('diff');
+  eq('agent: both calls proposed', proposed, ['monitor=on', 'act=ask']);
+  has('agent: the answer goes back', s.sent[1], 'declined');
+
+  const yes = setup([json({ calls: [{ read: 'agent', options: 'monitor=on' }] })], { propose: async () => 'queued' });
+  const r = await yes.session.review('diff');
+  eq('agent: agreed, the review ends', [r.gone, yes.sent.length], [true, 1]);
+}
+/* the chosen follow-up: the reviewer looks further, then hands over */
+{
+  const s = setup([json({ calls: [{ read: 'file', path: 'greet.js' }] }), json({ calls: [{ read: 'planner', goal: 'G', context: 'C' }] })]);
+  eq('prepare: plan', await s.session.prepare({ label: 'fix it', do: 'plan', goal: 'x' }), { goal: 'G\n\nC' });
+  has('prepare: the choice goes back', s.sent[0], 'fix it: x');
+  has('prepare: it may look first', s.sent[1], 'hello');
+
+  const h = setup([json({ calls: [{ read: 'handoff', name: '../../x y', tasks: [{ title: 'a', prompt: 'b' }] }] })]);
+  eq('prepare: handoff, the name stays inside', await h.session.prepare({ label: 'tasks', do: 'handoff' }), { name: 'x-y', tasks: [{ title: 'a', prompt: 'b' }] });
+}
 /* the site read only the start of a message: it goes again, shorter */
 {
   let n = 0;
@@ -672,6 +726,17 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   naps.length = 0;
   await waitOrStop(1.2, () => false, async ms => naps.push(ms));
   eq('an undisturbed wait is as long as asked', naps, [500, 500, 200]);
+}
+
+/* an unanswered reply the transport hands over goes first, with the message */
+{
+  const held = Object.assign(new Error('held'), { code: 'chat_unanswered', reply: json({ calls: [{ read: 'file', path: 'greet.js' }] }) });
+  const { session, sent } = setup([held, json({ done: 'ok' })]);
+  const end = await session.run('greet by name');
+
+  eq('resume: one send, then the results with the message', [end.ok, sent.length], [true, 2]);
+  has('the message goes along', sent[1], 'greet by name');
+  has('with what was asked for', sent[1], "export const greet");
 }
 
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');

@@ -213,6 +213,7 @@ eq('unknown call', (await answer('constructor')).includes('no such call'), true)
   const read = f => ({ 'r.md': 'from a file\n' })[f] ?? null;
   if(systemPrompt('planner', undefined, read) !== '' || systemPrompt('@r.md', 'and this', read) !== 'from a file\n\nand this' || systemPrompt('r.md', '@r.md', read) !== 'from a file\n\nfrom a file') throw new Error('system prompt');
   let missing = '';
+  if(parseAgent('bridge:deepseek role=\'"Try\'').errors.length || systemPrompt('"Try', undefined, read) !== 'Try' || systemPrompt('"Try it"', undefined, read) !== 'Try it') throw new Error('a quoted word is a role text');
   try { systemPrompt('monitor', '@gone', read); } catch(e) { missing = e.message; }
   if(missing !== 'system=: cannot read gone') throw new Error(`missing file: ${missing}`);
   for(const bad of ['agent-1 agent-2', 'show auto', 'agent-1 off auto', 'agent-1 rounds:0', 'agent-1 act=auto']) if(parseMonitor(bad).ok) throw new Error(`/monitor accepts ${bad}`);

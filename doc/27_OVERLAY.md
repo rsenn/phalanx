@@ -37,6 +37,13 @@ view (frame) --MessagePort--> userscript --GM storage--> console tab --ws--> ser
 - `console.html?view=chat` without `embed` is a normal console page, logged in
   like the console.
 
+The agent form of the chat view also has:
+
+- `N messages behind` for the connected agent, and `/monitor ID recap` as a tick-box
+- radios for tool calls or shell recon, file blocks or here-documents, and
+  readable or terse; with an agent
+  connected they compose `/agent set ...` (`doc/38_AGENT-SYNC.md`)
+
 ## The script (version 10.2.0)
 
 One file, two roles, chosen by the address it runs on:
@@ -121,157 +128,82 @@ chat in a browser without a debugging port shows its site and address only.
 
 ## Agent switch (asked 2027-01-01)
 
-Below the transcript the chat view has an `agent` switch in place of the
-"forward" group and the "Model control" button. On, it shows the form that
-wires this chat to the shown session:
+Below the transcript the chat view has an `agent` switch. The setup mirrors
+the TUI (asked 2027-01-01): the forms are those of the TUI's commands, and
+there are no roles or options the TUI has not.
 
-| Role | Box | Command |
-|---|---|---|
-| agent | Run this chat as an agent | `/agent` |
-| executor | usable by `spawn_agent` | `/delegate add` |
-| planner | this chat plans, the session works | `/planner` |
-| supervisor | this chat monitors the session | `/agent .. monitor=on` |
-| reviewer | this chat reviews the session | `/review` |
+- On, a `command` row picks one of `/agent`, `/monitor`, `/brief`, `/handoff`,
+  `/review`,
+  and its form is below. The address and the id are filled in from the page's
+  chat and its agent.
+- The planner is `/agent role=planner`, the supervisor is its `monitor` box.
+- What is chosen and edited is written into the message box, one command per
+  line. Nothing is sent until the user sends it.
+- `/monitor` is the TUI's too (asked 2027-01-01), for every word the command
+  takes; `off` goes alone.
+- `/monitor`, `/brief` and `/handoff` need an agent: without one, the `/agent .. name=web-SITE`
+  line goes first. `/review` without an agent reviews with the chat itself.
+- No `model` or `chat` row: both follow from the page and are text in "target
+  info".
+- A field that only takes `on` or `off` is one tick-box, in the web form, the
+  terminal form and the question dialog (which flips it when chosen). Unticked
+  writes `off`, and the default writes nothing.
+- Two columns, one below 640 px, since the popup is narrow.
+- The box is written on the user's changes only, never by session news.
+  When nothing is left to do, only text the form put there is cleared. A
+  typed message it replaces goes to the input history.
+- Without a form, a line says why (no command for the address, still loading,
+  load failed).
+- The switch is on, the `/agent` form filled, when the session already has an
+  agent or a delegate on this chat. The session publishes each agent's
+  `/agent` line for that, and the chat's id for one opened without
+  `chat=URL`; the server adds the delegates' chats from `delegates.json`.
+  An unchanged agent is not opened again.
+- Off writes the lines that close the agent and remove the delegate; the web
+  chat stays.
+- Above the form the view keeps the system prompt alone, without a picker.
 
-It is the role form of the session selector (`setupForm`), on the page's own
-address, with "Apply".
+### Resume (asked 2027-01-01)
 
-- Three columns: the chat's role, handover / brief, the executor's jobs. The
-  jobs are always shown, greyed until executor is ticked, so none looks
-  missing.
-- Without an `/agent` form under them, a line says why (no command for the
-  address, still loading, load failed).
-- The switch is on, the form filled, when the session already has an agent or a
-  delegate on this chat. The session publishes each agent's `/agent` line for
-  that, and the chat's id for one opened without `chat=URL`; the server adds
-  the delegates' chats from `delegates.json`.
-- Apply sends only what differs: an unticked role is closed (`/agent close`,
-  `/delegate remove`), an unchanged agent is not opened again.
-- Off closes the agent and removes the delegate at once; the web chat stays.
-- Open: the System prompt / Planner / Monitor picker above overlaps with the
-  form and may go.
+A stalled exchange (a recon whose call the harness missed) must be one tap
+away: the top bar has a `Resume` button whenever the page's chat has an agent.
+
+- It sends `/agent replay ID N`, N the unprocessed replies. With none counted
+  it is 1: the chat's last reply is acted on again.
+- It reads `Resume (N)`, lit, when replies are unprocessed.
+
+### Unprocessed replies (asked 2027-01-01)
+
+A reply of the chat can stay unhandled (a restart, a lost request). The popup
+counts them and runs them on a button.
+
+- processed: the chat's complete replies up to the kept cursor
+  (`planner/cursors.json`); unprocessed: those after it. Both come from
+  chat-bridge's watch journal, asked by the web server (`web/backlog.js`),
+  since the framed view cannot reach the bridge.
+- Shown as "N processed, N unprocessed messages", asked every 15 s while the
+  view is visible. Nothing is shown for a chat without a cursor. `Resume`
+  runs them.
+- Open: a reply still being handled counts as unprocessed until the next
+  message leaves, so pressing then runs it twice.
+
+The composer stays at the bottom edge and the log takes the remaining height;
+the actions above the input scroll past 45% of the window.
 
 ## Link dialog (`TODO.md` W8)
 
-Asked 2027-01-01. The first screen (the session selector) also gets a dialog
-that links this web chat with a phalanx session. Built: a chat connects to the session
-whose agent is on it. 
-
-To offer:
-
-- the ways to link the chat and a session;
-- which side controls which;
-- which side is asked to write a handover for the other;
-- an agent in phalanx for this chat: planner, monitor or reviewer.
-
-The dialog is in `web/chat-view.js`, under the session list, and only
-builds command lines for the picked session, as `actionLine` does. So it can be
-tested without a browser, and the script needs no new version.
-
-| Choice | Does | Today |
-|---|---|---|
-| chat plans, session works | `/planner bridge:SITE chat=URL GOAL` | exists |
-| chat monitors the session | `/agent bridge:SITE role=monitor monitor=on chat=URL` | exists |
-| chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
-| session hands over to the chat | `/handoff to=ID`, `/brief to=ID` | exists |
-| chat hands over to the session | a prompt that has the main model ask `spawn_agent model=ID` | exists |
-| session controls the chat | `/agent bridge:SITE chat=URL`, an agent that stays; the main model asks it with `spawn_agent` `model=agent-1` | exists |
-
-Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
-live session has an agent on the chat of this page, the view connects to that
-session by itself.
-
-The form (asked for again 2027-01-01, with the session selector):
-
-- a tap on a session picks it, highlighted; the button under the list opens it
-  and sends the command of the chosen link. So no agent starts by a stray tap;
-- check-boxes, not radio-buttons (asked 2027-01-01): agent, usable by
-  `spawn_agent`, the chat plans, monitors, reviews; none ticked only opens the
-  session. The chat's address is the page's, editable;
-- the roles share one agent, since a site holds one;
-- the shown session, else the only one, is picked to begin with;
-- handover and brief in both directions, each a box. Out: `/brief explore
-  to=web-SITE`, `/handoff size=12000 to=web-SITE`. In: the session's model is
-  asked to fetch it with `spawn_agent model=web-SITE`, so the text enters its
-  context. With a planner they follow its run;
-- the session can use the chat in two ways, each with its own form (asked
-  2027-01-01): as an agent (`/agent`, the form below), or as a delegate
-  (`/delegate add bridge:SITE chat=URL [KIND..]`, a tick per kind), which the
-  main model reaches with `spawn_agent`. A delegate counts for every session on
-  the machine; the form says so;
-- `chat=URL|"TITLE"|new` binds a `bridge:` delegate to a web chat, kept in
-  `delegates.json` (decided 2027-01-01). One chat per site, since a delegate is
-  keyed by its model. `add` without `chat=` unbinds, as does `remove`. `new`:
-  every task starts a chat. In a chat that already has replies, the sub-agent's
-  rules are typed with its task, as the bridge types only what follows the
-  last reply;
-- a choice that opens an agent shows that agent's form (asked 2027-01-01),
-  the one of `/agent` or `/review` over the composer, on the line to be sent.
-  A planner is edited as `/agent`, its goal in a box of its own. The chat's
-  address stays the box above the form.
-
-| Step | Where |
-|---|---|
-| a session lists its agents' chats (`{agent, site, url}`) in its `<pid>.json` | the harness |
-| the list of sessions carries them | `web/server.js` |
-| the view picks the session whose chat is the page's address | `web/chat-view.js` |
-
-- Only agents opened with `/agent` on `chat=URL` are listed; a `/planner` run
-  and a chat by title or `chat=new` are not.
-- It connects when the page's link changes, so a session picked by hand stays.
-- Two sessions on one chat: none is picked.
-
-Open: an agent started with `chat=new` or `chat="TITLE"` has no address in the
-harness yet; it has to be asked from chat-bridge.
-
-Who controls whom (decided 2027-01-01): the dialog offers both.
-
-| Direction | How | Today |
-|---|---|---|
-| session controls the chat (main model uses it) | `/agent bridge:SITE chat=URL` opens it on this chat; the main model asks it with `spawn_agent` `model=agent-1` | exists |
-| chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
-
-An agent that stays is preferred to `spawn_agent` (2027-01-01): that is one
-task, then the sub-agent is gone. So `spawn_agent` also takes an open agent's
-id as `model` (decided 2027-01-01): the task goes as it is into that agent's
-chat and the reply is the result. The tool's description names the open
-agents. An agent in a run of its own answers that it is busy.
-
-Handover (decided 2027-01-01): a tickbox chooses whether it is sent by itself
-or only put into the input box, unticked at first. Sending needs a new port
-message in the script, which until then never submits anything.
-
-
-Each entry also says what the session does (`idle`, `thinking`, `responding`, a
-tool's name, `waiting for you`) and names its agents with their roles
-(asked 2027-01-01). The session writes both into its `<pid>.json`.
-
-### More modes (asked 2027-01-01, not designed)
-
-More ways of linking are wanted than one choice of five. Proposed, open: each
-direction gets its own ticks, and planner, monitor and reviewer are presets.
-
-| Allowed | chat, on the session | main model, on the chat |
-|---|---|---|
-| read its history | new | new |
-| act | run tool calls: read-only, or all | steer it with prompts |
-| send a brief or handoff | to the session | to the chat |
-
-- A chat that may run all tools lets a web model, and any text it reads,
-  change this machine. Proposed: read-only at first, writes only through the
-  session's approvals.
-- Today: the session asks the chat (`spawn_agent`), the chat monitors, plans
-  or reviews, and a prompt lets it ask for read calls.
+Removed (2027-01-01): its role and handover boxes were not in the TUI. A tap
+on a session in the selector shows it; the agent switch below the transcript
+sets it up. A link is not remembered: when a live session has an agent on the
+chat of this page, the view connects to that session by itself.
 
 ## Actions
 
 | Action | What it does |
 |---|---|
-| System prompt | puts the checked prompts into the chat's input box |
-| Planner | sends `/planner bridge:SITE ... GOAL` on the chat at this URL |
-| Monitor | sends `/agent bridge:SITE role=monitor monitor=on ...` |
+| System prompt | puts the chosen prompt into the chat's input box |
 
-| Prompt | The chat model ... |
+| Prompt (radio, one of) | The chat model ... |
 |---|---|
 | emulated tool calls | answers with a ```` ```json ```` block of read calls |
 | clipboard recon | answers with a ```` ```sh ```` command that copies its output to the clipboard |

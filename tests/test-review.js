@@ -30,7 +30,7 @@ eq('touched', touchedFiles(messages, '/p', ['./b.js', '?', '../c']), ['a.js', 'b
 
 const text = reviewMessage({ messages, files: ['a.js'], patch: '+greet(name)' });
 
-for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY:\ndone', '+greet(name)', '"commit"']) has('report', text, part);
+for(const part of ['USER: make greet() take a name', 'edit_file /p/a.js -> ok', '$ qjsm tests/test-a.js -> exit 1', 'FAIL greet', 'REPLY:\ndone', '+greet(name)', 'VERDICT: approved']) has('report', text, part);
 eq('a harness note opens no turn', text.includes('USER: (you'), false);
 
 /* what goes in */
@@ -108,6 +108,25 @@ eq('no gaps, no summary', gapTasks([], ''), []);
   eq('nobody to ask, or approved: nothing', [goals.length, offered.length], [1, 2]);
   await afterReview(end, { plan: 'yes' }, does(0));
   eq('plan=yes runs unasked', [goals.length, offered.length], [2, 2]);
+}
+{
+  const ran = [];
+  const followup = { question: 'q', options: [{ label: 'fix', do: 'plan', goal: 'G' }, { label: 'leave', do: 'none', goal: '' }] };
+  const end = { ok: true, summary: 's', gaps: [], root: '/nonexistent', followup };
+  const pick = k => ({ choose: async (q, o) => (ran.push([q, o]), k), run: async goal => ran.push(goal), say: () => {} });
+
+  await afterReview(end, {}, pick(0));
+  await afterReview(end, {}, pick(1));
+  eq('the chosen follow-up is done', ran, [['q', ['fix', 'leave']], 'G', ['q', ['fix', 'leave']]]);
+
+  ran.length = 0;
+  await afterReview(end, {}, { ...pick(0), prepare: async o => ({ goal: `${o.goal}, prepared` }) });
+  eq('the reviewer\'s goal starts the round', ran[1], 'G, prepared');
+}
+{
+  const no = parseReview(['a', 'recon=no']).how;
+  const text = reviewMessage({ ...no, messages: [], files: ['a.js'], patch: '+p' });
+  eq('recon=no: no calls offered', [no.recon, text.includes('"calls"'), parseReview(['a']).how.recon], [false, false, true]);
 }
 eq('options', [parseReview(['a', 'tasks=fix', 'plan=yes']).how.tasks, parseReview(['a']).how.plan, parseReview(['a', 'tasks=../x']).errors.length], ['fix', 'ask', 1]);
 

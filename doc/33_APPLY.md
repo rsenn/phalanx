@@ -87,3 +87,12 @@ something for the clipboard). The paste stays in the input line, and nothing run
 - Both become phalanx's own tool calls (`write_file`, `edit_file`, `run_command`), are shown, asked for once and
   only then executed, as a model's calls are (changes pane, `/undo`). An unknown tool name refuses the paste. A script after a changing call is
   not dry-run.
+
+## A call the harness missed (`to=`)
+
+`/apply to=ID` and then the paste, copied from the agent's web chat: the calls
+are shown, asked for and run as above, and their results are sent to the agent,
+which goes on with them. `to=main` gives them to the session's model.
+
+`to=` counts only as the first word: further on it is part of the paste. With
+`to=` anything that is no handoff directory is a paste, one line included.

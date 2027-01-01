@@ -1,0 +1,108 @@
+# Agent synchronization (Y42)
+
+How far a planner or monitor agent, and with it its web chat, has seen the
+session, and what it is told about the rest. Decided with the user,
+2027-01-01.
+
+## The mark
+
+state.json `plannerSync`: `ID -> { msg, at }`, the last main-model message
+the agent has seen. It is kept apart from `planners`, which is rewritten
+with the options.
+
+| Moves the mark | Does not |
+|---|---|
+| a monitor report that got a reply | `spawn_agent` with `model=ID`: the task alone is sent |
+| a recap that got a reply | `/agent replay`: tool calls, not the session's turns |
+| the end of a goal the agent ran (`/say`, `/planner`) | monitoring switched on |
+
+An agent from before the mark existed gets one from the transcript: the
+time of the last reply shown from it. Without either it was never synced.
+
+## Behind
+
+The messages of the context after the mark, the system prompt not counted.
+A compaction summary counts as one, whatever it stands for.
+
+## Told and shown
+
+- the next message to the agent starts with `N messages came in ... since
+  your last exchange`, once
+- status pane: `in sync`, `N messages behind` or `never synced`
+- popup: `ID: N messages behind` above the form, from the session list
+
+## Recap
+
+`/monitor ID recap` (popup: a tick-box) switches monitoring on and sends
+what is behind the mark as one report, never synced: the whole context. It
+is cut to `max-chars`, the oldest part first, and says how much was cut.
+It is optional: old turns cost the chat room, and the user knows whether
+it needs them.
+
+## Switching modes while it talks
+
+`/agent set [ID] tools=emulated|recon style=readable|terse` (popup: two radio
+pairs, shown once an agent is connected). The change is said first in the next
+message to the chat, a tool-call reply included, so the exchange goes on.
+
+| | The agent explores by |
+|---|---|
+| `tools=emulated` | the harness's tool calls |
+| `tools=recon` | ```` ```sh ```` blocks; the last one of a reply is taken |
+
+A shell block of a web chat is untrusted text:
+
+- only commands that read are run, inside the project, never a never-send file
+- it is always asked about first, in `mode=auto` too
+- its output goes out cleaned like every other message
+
+## Writing in shell recon
+
+How the agent sends files is a switch of its own, changed like the others:
+
+| `write=` | The agent sends | |
+|---|---|---|
+| `files` (default) | code-fenced `WRITE_FILE:` / `PATCH_FILE:` blocks | downloadable in the web chat |
+| `heredoc` | one shell block writing all files of a reply | goes with clipboard recon |
+
+Such a block is taken with `write=heredoc`, and with `tools=recon` whatever
+`write=` says. It is parsed, never run:
+
+- `cat > PATH <<'EOF'` (or `cat <<'EOF' > PATH`), `mkdir -p`, `{`, `}` and
+  comments; any other line and the block is judged as a look, and refused
+- paths inside the project, not `.git/`, not a never-send file
+- an unquoted delimiter only for a body without `$`, backtick or backslash
+- shown as diffs and always asked about; `/undo` takes it back
+
+## Resume an unanswered exchange
+
+A reply in the chat that still asks the harness for something (tool calls,
+a recon block, file blocks, tasks) is listed and asked about: `resume?`.
+
+| Found | When |
+|---|---|
+| on opening a planner on a chat | replies after the kept cursor; without a cursor, the chat's last one |
+| on a send the bridge refuses with newer turns | the chat's last reply |
+
+- yes: it is handled like a live reply, its results go to the chat; a
+  message that was about to be sent goes with them
+- no: nothing of it is run, the cursor moves past it and it is not asked
+  about again; `/agent replay ID` still takes it
+- a reply that asks for nothing raises no question
+
+## Activity pane (popup)
+
+A web chat with an agent shows what the agent does, not how to set one up.
+
+| Command chosen | Shown |
+|---|---|
+| `/agent` | the pane; `settings` opens the form |
+| `/review` while a review runs | the pane |
+| anything else | its form |
+
+The pane: id, role and site; what it is doing; messages and characters each
+way; the last 4 messages (`→` to the chat, `←` from it). A running review
+is named first, with its files.
+
+- counts and messages are since the agent was opened in this session
+- each `chats` entry the session publishes carries them as `activity`

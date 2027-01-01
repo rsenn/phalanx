@@ -13,6 +13,7 @@ import { readPictures, pictureType, maySee } from "./pictures.js";
 import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken, isPublic } from "./auth.js";
 import { dashboardTokens, fetchWithTokens } from "./dashboard-token.js";
 import { chatTabs, activate } from "./bridge-tabs.js";
+import { chatBacklog } from "./backlog.js";
 
 const USAGE = `usage: server.js [options]
 
@@ -123,12 +124,14 @@ const shared = new Set([
   "lib/form/handoff.js",
   "lib/form/agent.js",
   "lib/form/review.js",
+  "lib/form/monitor.js",
   "lib/form/web.js",
   "lib/commands/spec/fields.js",
   "lib/commands/spec/brief.js",
   "lib/commands/spec/handoff.js",
   "lib/commands/spec/agent.js",
   "lib/commands/spec/review.js",
+  "lib/commands/spec/monitor.js",
   "lib/project/brief-spec.js",
   "lib/planner/agent-options.js",
   "lib/planner/review-options.js",
@@ -789,6 +792,8 @@ const server = Bun.serve({
         activate(String(msg.tab));
       } else if(msg.type == "bridge_status") {
         send(ws, { type: "bridge_status", data: await bridgeTargets() });
+      } else if(msg.type == "backlog") {
+        send(ws, { type: "backlog", data: await chatBacklog(String(msg.chat)) });
       }
     },
     close(ws) {

@@ -24,9 +24,6 @@
     "duck.ai": "duck",
     "deepai.org": "deepai",
   };
-  /* a chat model may read and plan, its tasks may not write */
-  const FLAGS = "tools=emulated role=planner feed=index allow=prompt,status may=none mode=auto style=readable max-chars=20000 turns=100";
-
   /* what "system prompt it" puts into the chat's input box */
   const PROMPTS = {
     emulated: `You can read my project through tool calls written as text. To call, reply with
@@ -73,6 +70,7 @@ message.`,
 
   const TARGET_INFO_FIELDS = [
     ["site", "Site"],
+    ["model", "Model"],
     ["tabTitle", "Tab title"],
     ["chatTitle", "Chat title"],
     ["messages", "Messages"],
@@ -127,8 +125,8 @@ message.`,
 
   /* what a session has on the chat at `page`.
    *
-   *   returns  { ticked, agent, line, delegate }: names of LINKS, the agent's
-   *            id and /agent line, the delegate's model; '' for none
+   *   returns  { on, agent, line, delegate }: whether anything is there, the
+   *            agent's id and /agent line, the delegate's model; '' for none
    */
   function connected(session, page) {
     const agent = session?.chats?.find(c => onPage(c, page)),
@@ -137,12 +135,7 @@ message.`,
 
     if(line && !/ chat=/.test(line)) line += ` chat=${page}`;
 
-    return {
-      ticked: [agent && "agent", delegate && "delegate", agent?.monitor && "monitor"].filter(Boolean),
-      agent: agent?.agent ?? "",
-      line,
-      delegate: delegate ?? "",
-    };
+    return { on: !!(agent || delegate), agent: agent?.agent ?? "", line, delegate: delegate ?? "" };
   }
 
   /* the text of the checked prompts, '' for none */
@@ -152,35 +145,18 @@ message.`,
       .filter(Boolean)
       .join("\n\n");
 
-  /* the command for a chat URL: { line } | { error }.
+  /* the command that opens the chat as an agent or reviewer:
+   * { line } | { error }.
    *
-   *   string  action  'planner', 'monitor', 'review', 'agent' or 'delegate'
+   *   string  action  'agent' or 'review'
    *   string  chat    a chat's URL; a site's start page means a new chat
-   *   string  goal    the planner's goal
    */
-  function actionLine(action, chat, goal = "") {
+  function actionLine(action, chat) {
     const url = String(chat).trim(),
-      site = siteOf(url),
-      task = String(goal).replace(/\s+/g, " ").trim();
+      site = siteOf(url);
 
     if(!site || /\s/.test(url)) return { error: "not the URL of a known chat site" };
-    if(action == "planner" && !task) return { error: "enter a goal" };
-
-    const at = `chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? "new" : url}`;
-
-    if(action == "planner") return { line: `/planner bridge:${site} ${FLAGS} ${at} ${task}` };
-    if(action == "delegate") return { line: `/delegate add bridge:${site} ${at}` };
-    if(action == "agent") return { line: `/agent bridge:${site} ${at}` };
-    if(action == "review") return { line: `/review bridge:${site} ${at}` };
-    return { line: `/agent bridge:${site} role=monitor monitor=on mode=auto ${at}` };
-  }
-
-  /* the command as the agent's form edits it: { line } | { error }.
-   * a planner is edited as /agent, its goal is typed apart */
-  function draftLine(action, chat) {
-    const r = actionLine(action, chat, "-");
-
-    return r.error || action != "planner" ? r : { line: r.line.replace(/^\/planner /, "/agent ").replace(/ -$/, "") };
+    return { line: `/${action} bridge:${site} chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? "new" : url}` };
   }
 
   /* a draft for another chat: its site and address change, the options stay */
@@ -190,104 +166,46 @@ message.`,
     return [word(/\bbridge:\S+/), word(/\bchat=\S+/)].reduce((line, [re, w]) => (w ? line.replace(re, () => w) : line), draft);
   }
 
-  /* the edited draft as it is sent: { line } | { error }.
-   * kinds are the jobs a delegate is ticked for */
-  function sendLine(action, draft, goal = "", kinds = []) {
-    const task = String(goal).replace(/\s+/g, " ").trim();
-
-    if(action == "delegate") return { line: [draft, ...kinds].join(" ") };
-    if(action != "planner") return { line: draft };
-    return task ? { line: `${draft.replace(/^\/agent /, "/planner ")} ${task}` } : { error: "enter a goal" };
-  }
-
-  /* the role whose form edits the agent's line, null when no agent is ticked */
-  function draftKind(ticked) {
-    const has = n => ticked.includes(n);
-
-    if(has("planner")) return "planner";
-    if(has("monitor")) return "monitor";
-    if(has("agent") || HANDOVERS.some(([n]) => has(n))) return "agent";
-    return has("review") ? "review" : null;
-  }
-
-  /* what the ticked boxes send: { lines } | { error }.
+  /* what the chosen command's form writes: { lines } | { error }.
    *
-   *   Array   ticked  names of LINKS and HANDOVERS
-   *   object  typed   { chat, draft, goal, kinds }; draft is the agent's
-   *                   line as edited, kinds the delegate's ticked jobs
-   *
-   * one agent per site, so all roles share it; a handover needs its id
+   *   object   was    connected()
+   *   boolean  on     the agent switch; off closes what is connected
+   *   string   cmd    one of COMMANDS
+   *   object   typed  { chat, draft, brief, handoff, monitor, review }
+   *                   the page's chat and each form's line, draft
+   *                   the /agent one
    */
-  function linkLines(ticked, { chat, draft = "", goal = "", kinds = [] }) {
-    const has = n => ticked.includes(n),
-      kind = draftKind(ticked),
-      lines = [];
+  function commandLines(was, on, cmd, { chat, draft = "", brief = "/brief explore", handoff = "/handoff size=12000", monitor = "", review = "" }) {
+    if(!on) return { lines: [was.agent && `/agent close ${was.agent}`, was.delegate && `/delegate remove ${was.delegate}`].filter(Boolean) };
 
-    if(!ticked.length) return { lines };
+    const fresh = actionLine(cmd == "review" ? "review" : "agent", chat),
+      options = review.replace(/^\/review( +\S+)?/, ""),
+      watch = monitor.replace(/^\/monitor( +\S+)?/, "");
 
-    const base = actionLine(has("delegate") ? "delegate" : (kind ?? "agent"), chat, "-");
+    if(fresh.error) return fresh;
+    /* without an agent the chat reviews by itself */
+    if(cmd == "review" && !was.agent) return { lines: [fresh.line + options] };
 
-    if(base.error) return base;
+    let line = draft || actionLine("agent", chat).line,
+      id = was.agent;
 
-    const site = siteOf(String(chat).trim()),
-      handover = HANDOVERS.some(([n]) => has(n));
-    let id = null;
-
-    if(kind) {
-      let line = draft || draftLine(kind, chat).line;
-
-      if(has("planner") && has("monitor") && !/ monitor=/.test(line)) line += " monitor=on";
-      id = line.match(/ name=(\S+)/)?.[1] ?? null;
-      if(!id && handover) line += ` name=${(id = `web-${site}`)}`;
-
-      const r = sendLine(kind == "review" ? "review" : kind, line, goal);
-
-      if(r.error) return r;
-      lines.push(r.line);
+    /* the others name the agent, so a new one needs its id */
+    if(cmd != "agent" && !id) {
+      id = line.match(/ name=(\S+)/)?.[1];
+      if(!id) line += ` name=${(id = `web-${siteOf(String(chat).trim())}`)}`;
     }
-    if(has("delegate")) lines.push(sendLine("delegate", actionLine("delegate", chat).line, "", kinds).line);
-    if(has("brief-out")) lines.push(`/brief explore to=${id}`);
-    if(has("handoff-out")) lines.push(`/handoff size=12000 to=${id}`);
 
-    const asked = [has("handoff-in") && "a handover of its chat (what was discussed, decided and left to do)", has("brief-in") && "a brief for you (what it wants done, and how)"].filter(Boolean);
+    const lines = line == was.line ? [] : [line];
 
-    if(asked.length) lines.push(`Ask the agent ${id} with spawn_agent (model="${id}") for ${asked.join(" and ")}, then tell me what it answered.`);
-    /* a review of the agent just opened, else of the chat itself */
-    if(has("review") && kind != "review") lines.push(id ? `/review ${id}` : `/review ${lines[0].match(/bridge:\S+/)[0]}`);
+    if(cmd == "monitor") lines.push(`/monitor ${id}${watch}`);
+    if(cmd == "brief") lines.push(`${brief} to=${id}`);
+    if(cmd == "handoff") lines.push(`${handoff} to=${id}`);
+    if(cmd == "review") lines.push(`/review ${id}${options}`);
     return { lines };
   }
 
-  /* what "Apply" sends to make `was` (connected()) what is ticked: as
-   * linkLines, with what is unticked closed and an unchanged agent left alone
-   */
-  function applyLines(was, ticked, typed) {
-    const has = n => ticked.includes(n),
-      keeps = ["agent", "planner", "monitor"].some(has) || HANDOVERS.some(([n]) => has(n));
-    let draft = typed.draft ?? "";
-
-    if(was.agent && draft) {
-      if(!has("monitor")) draft = draft.replace(/ (monitor=on|role=monitor)(?= |$)/g, "");
-      else if(!/ (monitor=on|role=monitor)(?= |$)/.test(draft)) draft += " monitor=on";
-    }
-
-    const r = linkLines(ticked, { ...typed, draft });
-
-    if(r.error) return r;
-
-    /* a delegate is there already unless its jobs were ticked anew */
-    const same = line => line == was.line || (was.delegate && !typed.kinds?.length && line.startsWith("/delegate add "));
-    const off = [was.agent && !keeps && `/agent close ${was.agent}`, was.delegate && !has("delegate") && `/delegate remove ${was.delegate}`].filter(Boolean);
-
-    return { lines: [...off, ...r.lines.filter(l => !same(l))] };
-  }
-
-  /* the session the form is about: the one tapped, else the shown one, else
-     the only one; null when none of these is listed */
-  function formSession(sessions, tapped, shown) {
-    const has = id => id != null && sessions.some(s => String(s.id) == String(id));
-
-    return has(tapped) ? tapped : has(shown) ? shown : sessions.length == 1 ? sessions[0].id : null;
-  }
+  /* Resume's command: '/agent replay agent-1 2' */
+  const resumeLine = (agent, behind) => `/agent replay ${agent} ${behind || 1}`;
 
   /* the chat page's address from the fragment the bookmarklet sets, '' if it
    * is none of a known chat */
@@ -309,177 +227,203 @@ message.`,
     fn();
   };
 
-  /* the boxes of the form, none is preset: then it only opens the session */
-  /* [name, caption, what it does] */
-  const LINKS = [
-    ["agent", "run as agent", "run this chat as an agent (/agent)"],
-    ["delegate", "executor for spawn_agent", "usable by spawn_agent (/delegate)"],
-    ["planner", "planner of the session", "this chat plans, the session works"],
-    ["monitor", "supervisor of the session", "this chat monitors the session"],
-    ["review", "reviewer of the session", "this chat reviews the session"],
-  ];
+  /* the command that puts a connected agent into the mode picked */
+  const modeLine = (agent, name, value) => `/agent set ${agent} ${name == "tools" ? `tools=${value == "clipboard" ? "recon" : "emulated"}` : `${name}=${value}`}`;
 
-  /* handovers between the two, each one needs the agent */
-  const HANDOVERS = [
-    ["handoff-out", "send session handover", "send the session's handover to the chat"],
-    ["brief-out", "send session brief", "send the session's brief to the chat"],
-    ["handoff-in", "get handover from chat", "get a handover from the chat"],
-    ["brief-in", "get brief from chat", "get a brief from the chat"],
-  ];
+  /* what the panel says a connected agent has not seen */
+  const syncLine = (agent, behind) => (behind === undefined ? `${agent}: never synced` : behind ? `${agent}: ${behind} messages behind` : `${agent}: in sync`);
 
-  /* the jobs a delegate can be ticked for, KINDS of lib/agent/delegates.js */
-  const KINDS = ["docs", "build", "summary", "repetitive", "other"];
-
-  /* the form under the session list, or under the agent switch.
+  /* the activity pane of a connected agent, as text.
    *
-   *   Element  box   where it goes
-   *   function open  id -> void, shows that session
-   *   function put   line -> void, sends it to the session shown
-   *   boolean  bar   under the switch: the page's chat and the shown session,
-   *                  filled with what is connected
+   *   object  entry  its `chats` entry of the session
+   *   number  now    ms
    *
-   *   returns  { follow(sessions, shown) -> the picked id, tap(id), page(url) }
+   *   returns  { head, review, doing, stats, last }, review '' for none running
    */
-  function setupForm(box, { open, put, bar = false }) {
+  function paneText(entry, now = Date.now()) {
+    const a = entry.activity,
+      size = n => (n < 1000 ? `${n}` : `${(n / 1000).toFixed(1)}k`),
+      way = ([n, chars], word) => `${n} ${word} (${size(chars)} chars)`;
+
+    return {
+      head: `${entry.agent} · ${entry.role ?? "planner"} · ${entry.site}`,
+      review: a?.review ? `reviewing ${a.review.files.length} files: ${a.review.files.join(", ")}` : "",
+      doing: a?.phase ? `${a.task || a.phase} · ${Math.max(0, Math.round((now - a.since) / 1000))} s` : "idle",
+      stats: a ? `${way(a.out, "sent")} · ${way(a.in, "replies")}` : "no messages since it was opened",
+      last: (a?.last ?? []).map(m => `${m.dir == "out" ? "→" : "←"} ${m.text}`),
+    };
+  }
+
+  /* the commands the switch offers, each with the TUI's form for it */
+  const COMMANDS = ["agent", "monitor", "brief", "handoff", "review"];
+
+  /* the agent switch and its form, above the message box.
+   *
+   *   Element   box      where it goes
+   *   function  put      line -> void, sends it to the session shown
+   *   function  compose  lines -> void, writes them into the message box
+   *   Element   resume   the top bar's button, shown for a connected chat
+   *   object    modes    { tools, write, style }: the radio groups that switch a
+   *                      connected agent's modes at once
+   *
+   *   returns  { follow(sessions, shown), page(url), backlog(counts) }
+   */
+  function setupForm(box, { put, compose, resume, modes }) {
     const h = (tag, props, ...children) => {
       const node = Object.assign(document.createElement(tag), props);
 
       node.append(...children);
       return node;
     };
-    const box1 = ([value, text, title = ""]) => h("label", { title }, h("input", { type: "checkbox", value }), ` ${text}`);
-    const column = (head, ...rows) => h("fieldset", {}, h("div", { className: "muted", textContent: head }), ...rows);
-    const title = h("div", { className: "muted" }),
-      links = h("div", { className: "setup-links" }, column("this chat's role", ...LINKS.map(box1)), column("handover / brief", ...HANDOVERS.map(box1))),
-      url = h("input", { type: "url", placeholder: "chat URL" }),
-      goal = h("input", { type: "text", placeholder: "goal" }),
-      agent = h("div", { className: "cform setupform", hidden: true }),
-      kinds = column("executor's jobs", ...KINDS.map(k => box1([k, k]))),
-      delegate = h("div", {
-        title: "The main model asks it with spawn_agent. Its tasks go into this chat, for every session. Ticked jobs go to it first; with none it is one candidate.",
-      }, kinds),
-      cols = h("div", { className: "setup-cols" }, links, delegate),
-      go = h("button", { type: "button", textContent: "Open" }),
+    const radio = name => h("label", {}, h("input", { type: "radio", name: "agentcmd", value: name, checked: name == "agent" }), ` /${name}`),
+      commands = h("span", { className: "fchecks" }, ...COMMANDS.map(radio)),
+      forms = Object.fromEntries(COMMANDS.map(c => [c, h("div", { className: "cform agentform", hidden: true })])),
       note = h("span", { className: "muted" }),
       lack = h("div", { className: "muted", hidden: true }),
+      counts = h("div", { className: "muted", hidden: true }),
+      sync = h("div", { className: "muted", hidden: true }),
+      pane = h("div", { className: "agentpane", hidden: true }),
       toggle = h("input", { type: "checkbox", role: "switch" }),
-      body = h("div", { className: "setup-body" });
+      body = h("div", { className: "setup-body" }, h("div", { className: "cform setupform" }, h("div", { className: "frow" }, h("b", {}, "command"), commands), lack, pane, ...Object.values(forms)));
+    /* the forms' lines, the /agent one is `draft` */
+    const lines = { brief: "/brief explore", handoff: "/handoff size=12000", review: "/review agent-1", monitor: "/monitor agent-1" };
     let was = connected(null, ""),
       list = [],
-      tapped = null,
       picked = null,
-      shown = null,
-      forms = null, // lib/form/web.js, once loaded
+      chat = "",
+      cmd = "agent",
       draft = "",
-      madeFor = "",
-      broken = "";
+      web = null, // lib/form/web.js, once loaded
+      broken = "",
+      behind = null, // the last backlog() of this page's chat
+      settings = false; // the /agent form was asked for instead of the pane
+
+    const entryOf = () => (was.agent ? list.find(s => String(s.id) == String(picked))?.chats?.find(c => c.agent == was.agent) : null);
+
+    /* true when the pane stands in for the chosen command's form */
+    const paintPane = () => {
+      const entry = entryOf(),
+        running = !!entry?.activity?.review,
+        shown = !!entry && ((cmd == "agent" && !settings) || (cmd == "review" && running));
+
+      pane.hidden = !shown;
+      if(!shown) return false;
+
+      const t = paneText(entry),
+        line = (text, className = "") => h("div", { className, textContent: text }),
+        open = h("button", { type: "button", textContent: "settings", onclick: () => ((settings = true), paint()) });
+
+      pane.replaceChildren(line(t.head, "phead"), ...(t.review ? [line(t.review, "preview")] : []), line(t.doing), line(t.stats, "muted"), ...t.last.map(x => line(x, "plast")), ...(cmd == "agent" ? [open] : []));
+      return true;
+    };
+
+    const paintBehind = () => {
+      const known = behind && chatKey(behind.chat) == chatKey(chat) ? behind : null,
+        n = known?.unprocessed ?? 0;
+
+      counts.hidden = !known;
+      if(known) counts.textContent = `${known.processed} processed, ${n} unprocessed messages`;
+      if(!resume) return;
+      resume.hidden = !was.agent;
+      resume.textContent = n ? `Resume (${n})` : "Resume";
+      resume.classList.toggle("on", n > 0);
+      resume.title = n ? `act on the ${n} unprocessed replies of this chat` : "act on this chat's last reply again";
+    };
+    if(resume)
+      resume.onclick = () => {
+        put(resumeLine(was.agent, behind?.unprocessed));
+        behind = null;
+        paintBehind();
+      };
+
+    /* how far behind the connected agent is, and the modes it is in */
+    const paintAgent = () => {
+      const entry = entryOf();
+
+      sync.hidden = !entry;
+      for(const name of ["write", "style"]) if(modes?.[name]) modes[name].hidden = !entry;
+      if(!entry) return;
+      sync.textContent = syncLine(was.agent, entry.behind);
+      for(const [name, on] of [["tools", entry.tools == "recon" ? "clipboard" : "emulated"], ["write", entry.write ?? "files"], ["style", entry.style ?? "readable"]])
+        for(const el of modes?.[name]?.querySelectorAll("input") ?? []) el.checked = el.value == on;
+    };
+    for(const name of ["tools", "write", "style"])
+      if(modes?.[name]) modes[name].onchange = e => was.agent && put(modeLine(was.agent, name, e.target.value));
 
     /* why there is no form, '' hides the line */
     const say = why => ((lack.textContent = why), (lack.hidden = !why));
 
-    /* the form of the agent the ticks open, on the line it will send */
-    const paintAgent = () => {
-      const kind = draftKind(chosen()),
-        r = kind ? draftLine(kind, url.value) : {};
+    const paintForm = () => {
+      const fresh = actionLine("agent", chat);
 
       say("");
-      if(!r.line) return void ((agent.hidden = true), say(r.error ?? ""), (draft = madeFor = ""));
-      /* a connected agent keeps its line, whatever role is added */
-      if(was.agent && kind != "review") draft ||= was.line;
-      else if(madeFor != kind) draft = r.line;
-      else draft = retarget(draft, r.line);
-      madeFor = kind;
-      if(!forms) return void say(broken || "loading the form…");
-      if(!forms.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return void say(`no form for: ${draft}`);
-      agent.querySelector(".ftitle").textContent = kind == "planner" ? "/planner" : draft.split(" ")[0];
-      /* the address has its own box above */
-      for(const { f, row } of agent.rows) if(f.name == "chat") row.hidden = true;
+      pane.hidden = true;
+      for(const c of COMMANDS) forms[c].hidden = true;
+      if(fresh.error) return void (say(fresh.error), (draft = ""));
+      /* a connected agent keeps its line */
+      draft = draft ? retarget(draft, fresh.line) : was.line || fresh.line;
+      if(paintPane()) return;
+      if(!web) return void say(broken || "loading the form…");
+
+      const shown = forms[cmd],
+        edited = line => {
+          if(cmd == "agent") draft = line;
+          else lines[cmd] = line;
+          paintForm();
+          write();
+        };
+
+      if(!web.paintForm(shown, cmd == "agent" ? draft : lines[cmd], edited)) return void say(`no form for: /${cmd}`);
+      /* address and model are text in "target info", the reviewer and the watched
+         agent are this chat's */
+      for(const { f, row } of shown.rows) if(f.name == "chat" || f.name == "model" || f.name == "reviewer" || f.name == "target") row.hidden = true;
     };
-
-    const chosen = () => [...links.querySelectorAll("input:checked")].map(c => c.value);
     const paint = () => {
-      const name = list.find(s => String(s.id) == String(picked))?.name,
-        ticked = chosen();
-
-      title.textContent = name ? `with session ${name}` : "tap a session";
-      url.hidden = bar || !ticked.length;
-      goal.hidden = !ticked.includes("planner");
-      kinds.disabled = !ticked.includes("delegate");
-      go.textContent = bar ? "Apply" : ticked.length ? "Open and link" : "Open";
-      go.disabled = name == null;
-      if(bar) {
-        title.hidden = true;
-        body.hidden = !toggle.checked;
-      }
+      body.hidden = !toggle.checked;
+      paintForm();
+      paintBehind();
       paintAgent();
     };
 
-    const tick = names => {
-      for(const c of links.querySelectorAll("input")) c.checked = names.includes(c.value);
-    };
-    const typed = () => ({ chat: url.value, draft, goal: goal.value, kinds: [...kinds.querySelectorAll("input:checked")].map(c => c.value) });
+    /* what the switch, the command and its fields ask for, into the box */
+    const write = () => {
+      const r = commandLines(was, toggle.checked, cmd, { chat, draft, ...lines });
 
-    /* the switch and the boxes show what is connected, once it changes: what
-       is being edited stays through the other news of the session */
+      note.textContent = r.error ?? "";
+      if(!r.error) compose(r.lines);
+    };
+
+    /* shows what is connected, once it changes: what is being edited stays
+       through the other news of the session */
     const fill = () => {
-      const now = connected(list.find(s => String(s.id) == String(picked)), url.value);
+      const now = connected(list.find(s => String(s.id) == String(picked)), chat);
 
       if(JSON.stringify(now) == JSON.stringify(was)) return;
       was = now;
-      draft = madeFor = "";
-      toggle.checked = was.ticked.length > 0;
-      tick(was.ticked);
+      draft = "";
+      toggle.checked = was.on;
     };
 
-    links.onchange = () => ((note.textContent = ""), paint());
-    go.onclick = () => {
-      const r = bar ? applyLines(was, chosen(), typed()) : linkLines(chosen(), typed());
-
-      note.textContent = r.error ?? (bar && !r.lines.length ? "nothing to change" : "");
-      if(r.error || picked == null) return;
-      if(!bar) open(picked);
-      r.lines.forEach(put);
-      if(!bar) tick([]);
-      paint();
-    };
-    toggle.onchange = () => {
-      note.textContent = "";
-      if(toggle.checked) tick(was.ticked.length ? was.ticked : ["agent"]);
-      else {
-        const lines = applyLines(was, [], typed()).lines;
-
-        lines.forEach(put);
-        note.textContent = lines.length ? "closed, the web chat stays" : "";
-        tick([]);
-      }
-      paint();
-    };
-    url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
-    url.oninput = paintAgent;
+    commands.onchange = e => ((cmd = e.target.value), (settings = false), paint(), write());
+    toggle.onchange = () => (paint(), write());
     import("./lib/form/web.js").then(
-      m => ((forms = m), paintAgent()),
-      e => ((broken = `the form did not load: ${e.message ?? e}`), paintAgent()),
+      m => ((web = m), paint()),
+      e => ((broken = `the form did not load: ${e.message ?? e}`), paint()),
     );
 
-    body.append(title, cols, url, goal, lack, agent, go);
-    if(bar) box.append(h("label", { className: "agent-switch" }, toggle, " agent"), body, note);
-    else box.append(body, note);
+    box.append(counts, sync, h("label", { className: "agent-switch" }, toggle, " agent"), body, note);
     paint();
     return {
-      follow(sessions, current) {
-        /* the shown session changed: the form goes with it */
-        if(current !== shown) tapped = null;
-        shown = current;
+      follow(sessions, shown) {
         list = sessions;
-        picked = bar ? current : formSession(sessions, tapped, current);
-        if(bar) fill();
+        picked = shown;
+        fill();
         paint();
-        return picked;
       },
-      tap: id => (tapped = id),
+      backlog: b => ((behind = b), paintBehind()),
       page: u => {
-        url.value = u;
-        if(bar) fill();
+        chat = u;
+        fill();
         paint();
       },
     };
@@ -526,27 +470,20 @@ message.`,
 
   /* the action row above the input; put(line) sends a line as if typed,
    * insert(text) puts text into the chat page's input box */
-  function actions(bar, { put, insert }) {
+  function actions(bar, { insert }) {
     const h = (tag, props, ...children) => {
       const node = Object.assign(document.createElement(tag), props);
 
       node.append(...children);
       return node;
     };
-    const check = (value, label) => h("label", {}, h("input", { type: "checkbox", value, checked: value == "emulated" }), ` ${label}`);
-    const pick = h(
-        "select",
-        { title: "action" },
-        ...[
-          ["prompt", "System prompt"],
-          ["planner", "Planner"],
-          ["monitor", "Monitor"],
-        ].map(([value, text]) => h("option", { value }, text)),
-      ),
-      url = h("input", { type: "url", placeholder: "chat URL" }),
-      goal = h("input", { type: "text", placeholder: "goal" }),
-      checks = h("span", {}, check("emulated", "emulated tool calls"), check("clipboard", "clipboard recon")),
-      go = h("button", { type: "button" }),
+    /* one of the two ways a chat reads the project */
+    const choice = (value, label) => h("label", {}, h("input", { type: "radio", name: "sysprompt", value, checked: value == "emulated" }), ` ${label}`);
+    const checks = h("span", {}, choice("emulated", "emulated tool calls"), choice("clipboard", "clipboard recon")),
+      /* only a connected agent has it */
+      write = h("span", { hidden: true }, ...["files", "heredoc"].map(value => h("label", {}, h("input", { type: "radio", name: "chatwrite", value, checked: value == "files" }), ` ${value == "files" ? "file blocks" : "here-documents"}`))),
+      style = h("span", { hidden: true }, ...["readable", "terse"].map(value => h("label", {}, h("input", { type: "radio", name: "chatstyle", value, checked: value == "readable" }), ` ${value}`))),
+      go = h("button", { type: "button", textContent: "Put in chat box" }),
       targetInfoValues = new Map(),
       targetInfoRows = TARGET_INFO_FIELDS.map(([key, label]) => {
         const val = h("span", { className: "target-value", textContent: "-" });
@@ -561,35 +498,16 @@ message.`,
       bridgeStatus = h("div", { className: "muted bridge-status", textContent: formatBridgeStatus() }),
       note = h("span", { className: "muted" });
 
-    const paint = () => {
-      checks.hidden = pick.value != "prompt";
-      url.hidden = pick.value == "prompt";
-      goal.hidden = pick.value != "planner";
-      go.textContent = { prompt: "Put in chat box", planner: "Start", monitor: "Start" }[pick.value];
-      note.textContent = "";
-    };
-
-    pick.onchange = paint;
     go.onclick = () => {
-      note.textContent = "";
-      if(pick.value == "prompt") {
-        const text = promptText([...checks.querySelectorAll("input:checked")].map(c => c.value));
-
-        if(text) insert(text);
-        note.textContent = text ? "done: send it in the chat" : "check one";
-        return;
-      }
-      const r = actionLine(pick.value, url.value, goal.value);
-
-      if(r.line) put(r.line);
-      note.textContent = r.error ?? "";
+      insert(promptText([...checks.querySelectorAll("input:checked")].map(c => c.value)));
+      note.textContent = "done: send it in the chat";
     };
-    goal.onkeydown = onEnter(() => go.onclick());
 
     const renderTargetInfo = (info = {}) => {
       const site = info.site || (info.url ? siteOf(info.url) : null) || "-";
       const values = {
         site,
+        model: site == "-" ? "-" : `bridge:${site}`,
         tabTitle: info.tabTitle || "-",
         chatTitle: info.chatTitle || "-",
         messages: formatMessagesSummary(info),
@@ -604,14 +522,13 @@ message.`,
       bridgeStatus.textContent = formatBridgeStatus(info);
     };
 
-const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
+    const topRow = h("div", { className: "action-top-row" }, h("span", {}, "System prompt"), checks, write, style, go);
     const wiring = h("div", { id: "agentbar" });
 
-    bar.append(topRow, url, goal, targetInfoGroup, wiring, bridgeStatus, note);
-    paint();
+    bar.append(topRow, targetInfoGroup, wiring, bridgeStatus, note);
     return {
       wiring,
-      page: u => (url.value = u),
+      modes: { tools: checks, write, style },
       status: info => renderTargetInfo(info),
     };
   }
@@ -630,18 +547,16 @@ const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
     chatKey,
     formatBridgeStatus,
     actionLine,
-    formSession,
-    linkedSession,
+    paneText, linkedSession,
     promptText,
     portSocket,
     onEnter,
-    draftLine,
     retarget,
-    sendLine,
-    draftKind,
-    linkLines,
     connected,
-    applyLines,
+    commandLines,
+    resumeLine,
+    modeLine,
+    syncLine,
     hashPage,
   };
 
@@ -674,10 +589,8 @@ const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
   /* the chat page's address changed */
   const arrive = u => {
     page = u;
-    view?.page(u);
     setStatus({ url: u, site: siteOf(u) });
     window.phalanxBridgePage?.(u);
-    window.phalanxSetup?.page(u);
     window.phalanxAgentBar?.page(u);
   };
 
@@ -734,20 +647,14 @@ const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
       input.value = typed;
       input.dispatchEvent(new Event("input"));
     };
-    const box = Object.assign(document.createElement("div"), { id: "setup" });
-
     bar.hidden = false;
-    view = actions(bar, { insert: t => insert(t), put });
+    view = actions(bar, { insert: t => insert(t) });
     window.phalanxBridgeStatus = info => setStatus(info, { fromDaemon: true });
-    document.getElementById("sppop").append(box);
-    window.phalanxSetup = setupForm(box, { open: id => window.phalanxOpen(id), put });
-    window.phalanxAgentBar = setupForm(view.wiring, { put, bar: true });
+    window.phalanxAgentBar = setupForm(view.wiring, { put, compose: lines => window.phalanxCompose?.(lines), resume: document.getElementById("replaybtn"), modes: view.modes });
     if(pendingStatus) view.status(pendingStatus);
     if(page) {
-      view.page(page);
       if(!pendingStatus) setStatus({ url: page, site: siteOf(page) });
       window.phalanxBridgePage?.(page);
-      window.phalanxSetup.page(page);
       window.phalanxAgentBar.page(page);
     }
   });

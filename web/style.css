@@ -173,6 +173,29 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 .cform .fchecks label { display:flex; gap:4px; align-items:center; padding:3px 0; cursor:pointer; }
 .setupform { padding:6px 10px; font-size:13px; background:var(--fback); border:1px solid var(--fline,var(--line)); border-radius:6px; }
 .setupform .fhint { display:none; }
+.setupform:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; align-content:start; }
+.setupform .ftitle, .setupform .ffault:not(.frow .ffault), .setupform > div:not(.frow):not(.cform), .setupform > .frow { grid-column:1 / -1; }
+/* the command row and the chosen form in one grid */
+.setupform .agentform:not([hidden]) { display:contents; }
+.setupform fieldset { border:0; margin:0; min-width:0; padding:4px 0; }
+.setupform fieldset input { margin:0; flex:none; }
+.setupform > fieldset { grid-column:1 / -1; }
+.setupform fieldset.frow { display:block; }
+#agentbar .setupform fieldset.frow { align-items:stretch; }
+#agentbar .setupform fieldset.frow > b { align-self:flex-start; }
+.setupform .agentpane { grid-column:1 / -1; overflow-wrap:anywhere; }
+.agentpane .phead { font-weight:bold; }
+.agentpane .plast { color:var(--mute); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* several command lines must show before they are sent */
+html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; width:0; max-height:30dvh; overflow-y:auto; }
+.setupform .frow:not([hidden]) { align-content:start; }
+.setupform .frow:has(> .fchecks) > b { align-self:start; padding-top:3px; }
+.setupform .agentform .frow { grid-template-columns:8.5em 1fr; }
+@media (max-width:640px) { .setupform:not([hidden]) { grid-template-columns:minmax(0,1fr); } }
+/* spin buttons side by side: stacked at touch size they are taller than the input */
+.cform.setupform .fspin .fspin-btns { flex-direction:row; width:48px; }
+.cform.setupform .fspin button { min-width:0; min-height:0; font-size:14px; border:0; border-left:1px solid var(--fline,var(--line)); border-radius:0; }
+.cform.setupform .fspin input { padding-right:52px; }
 #inputbar.drop #input { border-color:var(--amber); }
 #input { flex:1; min-width:0; resize:none; font:inherit; font-family:monospace; padding:8px;
   background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
@@ -587,11 +610,6 @@ html[data-view=chat] #sppop:not([hidden]) { display:flex; flex-direction:column;
 html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
 
 
-#setup { flex:none; display:flex; flex-direction:column; gap:8px; padding:8px 12px; border-top:1px solid #23232d; text-transform:none; letter-spacing:0; font-size:13px; }
-#setup fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
-#setup [hidden] { display:none; }
-#setup > input { padding:6px 8px; font:inherit; background:#0b0b0f; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
-#setup label { cursor:pointer; color:var(--fg); }
 /* no login in a frame: uploads and pictures need it */
 html[data-embed] #attach, html[data-embed] #gallery { display:none; }
  
@@ -802,9 +820,11 @@ html[data-view="chat"] #actions .target-row button {
 #agentbar .agent-switch { display:flex; gap:6px; align-items:center; cursor:pointer; }
 #agentbar [hidden] { display:none; }
 
-/* roles, handovers and executor jobs side by side, in small type */
-.setup-cols { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px 8px; align-items:start; font-size:11px; }
-.setup-links { display:contents; }
-.setup-cols label { display:flex; gap:4px; align-items:flex-start; }
-.setup-cols fieldset:disabled { opacity:.45; }
-.setup-cols input { margin:0; flex:none; }
+/* the log gets the height: the composer sits at the bottom edge, and the
+   actions above the input scroll once they pass 45% of the window */
+html[data-view="chat"] main#middle { padding-bottom:4px !important; }
+html[data-view="chat"] main#middle > h2 { flex:none; margin-top:0; }
+html[data-view="chat"] #transcript { flex:1 1 0 !important; }
+html[data-view="chat"] #inputbar { position:relative !important; max-height:none; overflow:visible; }
+html[data-view="chat"] #inputbar > #actions { max-height:45dvh; overflow-y:auto; align-content:flex-start; }
+html[data-view="chat"] #agentbar { max-height:none; overflow:visible; }

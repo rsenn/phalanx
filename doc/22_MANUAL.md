@@ -1447,7 +1447,7 @@ sv restart phalanxd                             # by hand; `cmake --install` alr
 
 ### Command forms
 
-`/brief`, `/handoff`, `/agent` and `/review` have a form in the terminal and on the web page; both write the command line, and
+`/brief`, `/handoff`, `/agent`, `/monitor` and `/review` have a form in the terminal and on the web page; both write the command line, and
 typing in the line updates the form.
 A form starts from the values last used in the same session.
 
@@ -1478,6 +1478,13 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   lines) are never sent. Transcripts are in `~/.cache/phalanx/planner/`. `style=readable` (default) keeps the web
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
+- `/agent set [ID] tools=emulated|recon write=files|heredoc style=readable|terse` - switches an open planner while it works; the next
+  message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls: only
+  commands that read run, and you are always asked first (`mode=auto` too).
+  `write=heredoc` asks for files as `cat > PATH <<'EOF'` blocks instead of code-fenced file blocks (`files`, the
+  default, which the web chat offers as downloads); they are shown as diffs and asked about
+- `/monitor ID recap` - as `/monitor ID`, and sends what the agent has not seen as one report, cut to `max-chars`.
+  The status pane says `in sync`, `N messages behind` or `never synced`
 - `/agent MODEL monitor=on` - the planner is sent every turn of the main model once it is over: the prompt, the
   replies (`monitor-replies=off` leaves them out) and the tool calls with their results (`monitor-tools=off`). The
   report goes out in the background, so your next prompt does not wait; an "ok" is one dim line, anything else a

@@ -18,6 +18,10 @@ let r = await missedReplies({ ...where, after: 'c_3', get: p.get });
 check('assistant turns of every page', r.replies.map(x => x.text).join() === 'text 5,text 6' && r.cursor === 'c_6');
 check('asked from the cursor', p.asked[0] === 'http://b/v1/conversations/conv_1/watch?after=c_3&wait=0&scroll=0' && p.asked[1].includes('after=c_5'));
 
+p = pages([page([turn(5, 'assistant'), turn(6, 'user')], 'c_6', true), page([turn(7, 'assistant')], 'c_7')]);
+r = await missedReplies({ ...where, get: p.get });
+check('open are the replies no user turn follows', r.replies.length === 2 && r.open.map(x => x.seq).join() === '7');
+
 p = pages([page([turn(5, 'assistant', { complete: false }), turn(7, 'assistant', { flags: ['truncated'] })], 'c_7')]);
 r = await missedReplies({ ...where, get: p.get });
 check('a cut reply is listed, not run', r.cut.join() === 'turn_5');

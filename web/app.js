@@ -98,7 +98,15 @@ window.phalanxBridgeFocus = tab => sendMsg({ type: "bridge_focus", tab });
 window.phalanxBridgePage = url => {
   bridgePage = url || "";
   syncBridgeStatus();
+  askBacklog();
 };
+
+/* unprocessed replies of the page's chat, while it is looked at */
+const askBacklog = () => {
+  if(bridgePage && !document.hidden && ws?.readyState == 1) sendMsg({ type: "backlog", chat: bridgePage });
+};
+
+setInterval(askBacklog, 15000);
 
 try {
   webVerbose = localStorage.getItem("phalanx-web-verbose") == "1";
@@ -749,6 +757,8 @@ function paintSend(v) {
 
   const text = !!$("input").value.trim();
 
+  $("input").rows = Math.min(8, $("input").value.split("\n").length);
+
   $("send").textContent = busy ? "Queue" : "Send";
   $("send").disabled = !v;
   $("send").hidden = !text;
@@ -1235,9 +1245,6 @@ function paintPick() {
   const q = $("spq").value.trim().toLowerCase();
   const list = sessions.filter(s => !q || `${s.name} ${s.model ?? ""}`.toLowerCase().includes(q));
 
-  /* the form of the chat view is about the picked session */
-  const marked = window.phalanxSetup?.follow(sessions, shown) ?? shown;
-
   window.phalanxAgentBar?.follow(sessions, shown);
 
   paint(
@@ -1245,7 +1252,7 @@ function paintPick() {
     list
       .map(
         s =>
-          `<li data-id="${esc(s.id)}"${s.id == marked ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`,
+          `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`,
       )
       .join("") || `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
   );
@@ -1905,6 +1912,7 @@ function connect() {
     $("wsstate").textContent = "open";
     sendMsg({ type: "list" });
     sendMsg({ type: "bridge_status" });
+    askBacklog();
   };
 
   sock.onclose = () => {
@@ -1999,6 +2007,11 @@ function connect() {
         }
         break;
 
+      case "backlog": {
+        window.phalanxAgentBar?.backlog(m.data);
+        break;
+      }
+
       case "bridge_status": {
         bridgeEntries = Array.isArray(m.data) ? m.data : [];
         syncBridgeStatus();
@@ -2085,13 +2098,7 @@ $("splist").onclick = e => {
   const li = e.target.closest("li[data-id]");
 
   if(!li) return;
-  /* in the chat view a tap only picks: the form's button opens */
-  if(window.phalanxSetup) return void (window.phalanxSetup.tap(li.dataset.id), paintPick());
   select(li.dataset.id);
-  openPick(false);
-};
-window.phalanxOpen = id => {
-  select(id);
   openPick(false);
 };
 document.addEventListener("click", e => {
@@ -2153,6 +2160,21 @@ $("inputbar").onsubmit = e => {
   paintSend(v);
   paintCmds();
 };
+/* command lines of the setup form: into the message box, sent by hand.
+   none clears only what the form wrote there */
+let composed = "";
+window.phalanxCompose = lines => {
+  const text = lines.join("\n");
+
+  if(!text && $("input").value != composed) return;
+  /* a typed message it replaces comes back with Up */
+  if($("input").value.trim() && $("input").value != composed) inHistAdd($("input").value);
+  $("input").value = composed = text;
+  formFor = "";
+  $("cmdform").hidden = $("cmdpop").hidden = true;
+  paintSend(views.get(shown));
+};
+
 $("input").oninput = () => {
   paintSend(views.get(shown));
   paintCmds();

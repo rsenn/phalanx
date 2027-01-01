@@ -1,6 +1,6 @@
 /* qjsm tests/test-plan-take.js */
 import { exit } from 'std';
-import { takeReply } from '../lib/planner/take.js';
+import { asksFor, takeReply } from '../lib/planner/take.js';
 import { takeSource } from '../lib/commands/plan-take.js';
 
 let failed = 0;
@@ -18,6 +18,11 @@ eq('calls', takeReply(json({ calls: [{ read: 'read_file', path: 'a.js' }] }), re
 eq('a new file', takeReply('WRITE_FILE: b.js\n~~~~\nx\n~~~~\nEND_FILE', read), ['new b.js, 1 lines']);
 eq('a block that does not apply', takeReply('WRITE_FILE: a.js\n~~~~\nx\n~~~~\nEND_FILE', read), ['not applicable: a.js: the file exists, patch it']);
 eq('no block', takeReply('hello', read), ['no ```json block that parses']);
+
+eq('asks nothing', [asksFor('hello', read), asksFor(json({ done: 'x' }), read)], [[], []]);
+eq('asks for calls', asksFor(json({ calls: [{ tool: 'read_file', path: 'a.js' }] }), read), ['1. read_file a.js']);
+const shell = '```sh\ngrep -n x a.js\n```';
+eq('a shell block asks only in shell recon', [asksFor(shell, read), asksFor(shell, read, { shell: true })], [[], ['shell block:', 'grep -n x a.js']]);
 
 eq('pasted', takeSource(' {"accept": true}'), { reply: '{"accept": true}' });
 eq('a file', takeSource(' r.md', () => 'text'), { reply: 'text' });

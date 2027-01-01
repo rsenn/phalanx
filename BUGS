@@ -65,9 +65,13 @@
 
     qjsm tests/test-diff.js, under script with a 120 column terminal
 
-- planner-remember-test-fails (tests/test-planner-remember.js:1): most of its checks fail (opened again, unknown id, monitor names and more), also on HEAD 88c350a.
+- planner-remember-test-fails (tests/test-planner-remember.js:63): 22 checks fail under a terminal (a new model is opened monitoring, opened again, unknown id and more), also on HEAD; without a terminal it passes.
 
     qjsm tests/test-planner-remember.js, under script
+
+- send-to-test-needs-terminal (tests/test-send-to.js:84): without a terminal the captured /uptime is a note in parentheses and the check fails.
+
+    qjsm tests/test-send-to.js </dev/null
 
 - model-status-reset-wide-over-midnight (tests/test-model-status.js:81): a cooldown that ends on another day shows 10m · 1.1. 00:07, 16 columns, over the 15 the test allows; it fails in the minutes before midnight.
 

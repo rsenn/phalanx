@@ -2,7 +2,69 @@
 
 	* TODO.md (J20), PROMPTS.md: follow-up as reviewer or by /review.
 
+	* lib/planner/review-options.js, lib/commands/spec/review.js,
+	lib/planner/review-report.js, lib/planner/session.js (review): New
+	/review option recon=yes|no: whether the reviewer may look at files and
+	hand over what follows.
+	* lib/agent/harness-command.js (proposeAgent), lib/planner/session.js,
+	lib/planner/run.js, lib/planner/review-report.js: The reviewer may
+	reconfigure itself with /agent options; the user is asked first and
+	the review ends.
+
+	* lib/agent/harness-command.js: New. The tool harness_command runs an
+	/agent, /say, /review, /planner or /monitor line the main model
+	proposes, queued once the user agrees.
+	* lib/agent/tool-requests.js, lib/agent/open-agents.js: Offer it.
+	* tests/test-harness-command.js: New.
+
+	* lib/planner/review-reply.js (followUp), lib/planner/session.js
+	(review), lib/planner/run.js, lib/planner/review-tasks.js
+	(afterReview), lib/planner/review-report.js: A review reply may
+	suggest what follows with an ask call; the user picks and the choice
+	goes back to the reviewer, which looks further and hands over.
+	* lib/planner/session.js, lib/planner/run.js (prepare),
+	lib/planner/command.js: The reviewer prepares a planner
+	round in its chat, or prompt files the main model takes up next.
+	* tests/test-planner-session.js, tests/test-review.js,
+	tests/test-planner-remember.js,
+	doc/17_ARCHITECTURE.md: Tests and the decision.
+
 	* PROMPTS.md: the chat cache requirement and plan (for chat-bridge).
+
+	* lib/planner/shell-recon.js (mendFences, shellBlock),
+	lib/planner/protocol.js (parseReply): A code block whose header the
+	chat page gave as text (sh, Copy, Download) gets its language back on
+	the fence, so the shell block is run.
+	* tests/test-agent-sync.js: Test it.
+
+	* lib/planner/review-reply.js: New. The reviewer's verdict as
+	structured text: VERDICT:, one GAP section per gap with severity,
+	files and check, and COMMIT:.
+	* lib/planner/review-report.js, lib/planner/session.js (review),
+	lib/planner/run.js: The reviewer is asked for that text in one code
+	block; a must gap blocks and becomes a task, a minor one is only
+	listed. The commit and gaps calls are still read.
+	* tests/test-planner-session.js, TODO.md,
+	doc/17_ARCHITECTURE.md: Tests and the decision.
+
+	* web/chat-view.js (paneText, setupForm): A chat with an agent shows what
+	the agent is doing instead of the setup form, also while it reviews.
+	* lib/planner/activity.js: New.  Phase, message counts and the last four
+	messages per agent.
+	* lib/planner/run.js, remember.js (agentChats), web/style.css,
+	doc/38_AGENT-SYNC.md, doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md,
+	tests/test-agent-activity.js, test-phalanx-overlay.js: follow.
+
+	* lib/planner/take.js (asksFor), chat-target.js (openReplyOf,
+	chatTransport), session.js (send, go), run.js (resume, catchUp),
+	missed-replies.js: An unanswered reply in the chat that asks for
+	something is listed and `resume?` is asked, on opening a planner and on a
+	send refused for newer turns; without a cursor the chat's last reply
+	counts.
+	* doc/38_AGENT-SYNC.md, doc/web-planner-design.md, TODO.md,
+	tests/test-planner-chat-target.js, test-planner-session.js,
+	test-missed-replies.js, test-plan-take.js: follow.
+	* tests/test-planner-remember.js: to= frames what it sends.
 
 	* BUGS: declared-test-fails.
 
@@ -13,6 +75,85 @@
 	session.js (review), run.js (review), command.js (cmdReview),
 	lib/commands/spec/review.js: plan= and tasks=; the reviewer names one task
 	per gap.
+
+	* web/chat-view.js (actions, modeLine): The popup switches a connected
+	agent between code-fenced file blocks and here-document scripts.
+	* lib/planner/agent-options.js, session.js, protocol.js, run.js,
+	command.js, remember.js, lib/commands/spec/agent.js: write=files|heredoc,
+	also on /agent set.
+	* lib/planner/shell-recon.js (heredocWrites): New.  The files a shell
+	block writes by here-document; it is parsed, never run, and asked about.
+	* lib/commands/apply.js (writeFiles, runCalls, cmdApply),
+	lib/commands/send-to.js, lib/commands/index.js, lib/form.js (takeTo):
+	/apply to=ID applies a pasted reply and sends the results on; a to=
+	further on stays part of the paste.
+	* lib/commands/help-detail.js, doc/33_APPLY.md, doc/38_AGENT-SYNC.md,
+	doc/22_MANUAL.md, doc/27_OVERLAY.md, TODO.md, tests/test-agent-sync.js,
+	tests/test-phalanx-overlay.js, tests/test-planner-remember.js: follow.
+
+	* lib/planner/agent-options.js (systemPrompt, optionFault): A role that
+	starts with a quote is your own text, not a misspelled preset.
+	* lib/commands/spec/monitor.js, tests/test-planner.js, BUGS: follow.
+
+	* web/chat-view.js (actions, setupForm, modeLine, syncLine): The popup
+	switches a connected agent between tool calls and shell recon, and
+	between readable and terse, and shows how far it is behind.
+	* lib/planner/shell-recon.js: New.  Which sh block of a reply may run.
+	* lib/planner/session.js (setModes), protocol.js (primingText), run.js,
+	command.js (switchModes), agent-options.js, remember.js,
+	lib/commands/spec/agent.js: /agent set; the change is said first in the
+	next message, and a shell block is always asked about.
+
+	* lib/planner/sync.js: New.  How far an agent has seen the session.
+	* lib/planner/remember.js, session.js, run.js, monitor.js (recap),
+	command.js, pane.js, agent-options.js, lib/commands/spec/monitor.js:
+	/monitor ID recap sends what it missed; the status pane and the next
+	message say how far it is behind.
+	* lib/commands/help-detail.js, doc/38_AGENT-SYNC.md, doc/22_MANUAL.md,
+	doc/27_OVERLAY.md, doc/17_ARCHITECTURE.md, doc/INDEX.md, TODO.md,
+	tests/test-agent-sync.js, tests/test-planner-remember.js: follow.
+
+	* web/chat-view.js (setupForm, commandLines), web/server.js: /monitor
+	has a form, in the popup and in the terminal.
+	* lib/commands/spec/monitor.js, lib/form/monitor.js: New.  Its words.
+	* lib/form.js (keyed, spell): a field's key= may differ from its name;
+	'rounds' match.
+	* lib/form/index.js, CMakeLists.txt, tests/test-form-line.js,
+	tests/test-phalanx-overlay.js, doc/22_MANUAL.md, doc/27_OVERLAY.md:
+	follow.
+
+	* web/chat-view.js (setupForm, commandLines), web/style.css: The popup
+	offers the terminal's /agent, /brief, /handoff and /review forms in
+	place of the role and handover boxes.
+	* web/console.html, web/chat-view.js (resumeLine): A Resume button in
+	the top bar runs the chat replies the harness missed.
+	* web/chat-view.js, web/app.js: the link dialog under the session list is
+	gone; a tap on a session shows it.
+	* tests/test-phalanx-overlay.js, doc/27_OVERLAY.md, TODO.md: follow.
+
+	* web/chat-view.js, lib/form/web.js (control): A setting that is only
+	on or off is a single tick-box.
+	* lib/form.js (isToggle), lib/form/tui.js (adapt), lib/form/dialog.js
+	(optionDialog), lib/form/agent.js (dialogFields): the same in the
+	terminal form and the question dialog; needs the 'toggle' field of
+	qjs-modules terminal/form.
+	* lib/commands/spec/brief.js: state defaults to off, as /brief does.
+
+	* web/chat-view.js (setupForm, linkLines): Every agent option can be
+	set in the form, and brief, handover and review get their own options
+	when ticked.
+	* lib/commands/spec/agent.js (FIELDS): every /agent option is a field,
+	in the terminal form too; may goes with the planner role.
+	* lib/form.js (active), lib/form/web.js (shown): a condition may list
+	several values.
+	* lib/form/agent.js, tests/test-form-line.js,
+	tests/test-phalanx-overlay.js, doc/27_OVERLAY.md: follow.
+
+	* web/chat-view.js (setupForm), web/app.js (phalanxCompose): The ticks
+	above the agent form are part of it now, and the form writes its
+	commands into the message box for you to send.
+	* web/style.css: a message box with several lines grows to show them.
+	* tests/test-phalanx-overlay.js, doc/27_OVERLAY.md: check and record it.
 
 	* lib/commands/send-to.js (sendResult), lib/events.js (showAlways),
 	lib/session/state.js: every to= send is a "send" event, shown in the log.
@@ -32,6 +173,23 @@
 	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-send-to.js: record
 	and check it.
 
+	* web/style.css, web/chat-view.js (actions): The agent form has two
+	columns, and its model is plain text under target info.
+	* web/app.js: ask for the reply counts as soon as the connection opens.
+	* doc/27_OVERLAY.md: record it.
+
+	* web/backlog.js: New.  The popup shows how many replies of the chat
+	are processed and unprocessed, and "Process" runs the unprocessed ones.
+	* web/server.js, web/app.js, web/chat-view.js: ask for the counts and
+	show them.
+	* tests/test-web-backlog.js: New.  doc/27_OVERLAY.md, web/INDEX.md.
+
+	* web/style.css: The message box stays at the bottom and the log uses
+	all the height left above it.
+
+	* web/chat-view.js (setupForm): The /agent form shows for a session
+	which publishes no command line for its agent.
+
 	* lib/commands/send-to.js (sendResult, targetsOf, reachesMain, askMain):
 	to=main and to=@ send a command's output to the session's model, to=*
 	to it and then to every agent.
@@ -41,6 +199,11 @@
 	* lib/commands/spec/commands.js, lib/INDEX.md, doc/17_ARCHITECTURE.md,
 	doc/22_MANUAL.md: document it.
 	* tests/test-send-to.js: check it.
+
+	* web/chat-view.js (actions): The Planner and Monitor picker is gone,
+	"System prompt" offers emulated tool calls or clipboard recon, one of
+	the two.  Planner and supervisor are set up with the agent switch.
+	* doc/27_OVERLAY.md: record it.
 
 	* web/chat-view.js (setupForm, connected, applyLines): An agent switch
 	on the chat view wires this chat as agent, executor, planner,

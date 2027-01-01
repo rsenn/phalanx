@@ -4009,9 +4009,25 @@ Relayed by the chat-bridge session:
 
 > [Image #23] tick-boxes are now too short captions almost, and did you omit some  of them?
 
+## 2027-01-01 08:23 - Roman Senn
+
+> [Image #24] [Image #25] this way "Planner" and "Monitor" is not useful... remove that dropdown/select..  we'll simply have a label "System prompt" and then checkboxes what goes into it (tool-calling and clipboard recon are exclusive, thus radio buttons)..
+
 ## 2027-01-01 08:30 - Roman Senn
 
 > every command that supports to= option can send its output to a model.. do a generic handler for the to= target... to=main means the main-model of the session , to=@ also,   and to=* means it is sent to all models (main-model + agents)
+
+## 2027-01-01 08:31 - Roman Senn
+
+> [Image #26] the tool-call deepseek made hasn't got picked up by the harness.. somehow we need to detect this.. the chat messages should be retrievable over conversations API on the chat-bridge.. then we should be clearly be able to identify those we already executed / forwarded or whatever... in case something has not been processed yet by the harness this is visible in the connector popup ([Image #27]) as "N processed, N unprocessed messages" and unprocessed ones can be processed by pressing a button
+
+## 2027-01-01 08:40 - Roman Senn
+
+> also the form has got plenty of empty space below.. the "message or command" box has to be at the bottom, and the scrollable log pane its height maximized
+
+## 2027-01-01 08:45 - Roman Senn
+
+> [Image #28] we should make the /agent form a 2-column layout ...  and "model" is fixed to "target info", just text, no dropdown
 
 ## 2027-01-01 08:43 - Roman Senn
 
@@ -4028,6 +4044,58 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:54 - Roman Senn
 
 > when an output is sent due to to= , then it is shown as an event in the main log pane
+
+## 2027-01-01 08:55 - Roman Senn
+
+> [Image #29] the tick boxes above the form.. couldn't we get rid of them and make it all in the form, like the full /agent command and maybe even additional commands... its also a command composition form there, and it can fill the edit-box below with multiple lines (= multiple commands) and you have to send them
+
+## 2027-01-01 09:10 - Roman Senn
+
+> write_tests, build, etc. are modes of the planner [Image #30]   ... please rework the agent form so every possible configuration command can be attained
+
+## 2027-01-01 09:40 - Roman Senn
+
+> [Image #31] stuff which is only boolean on/off is only a tick-box, in TUI too!
+
+## 2027-01-01 09:55 - Roman Senn
+
+> [Image #32] these "role" and "handover" tickboxes are not what we have in the TUI, they come from recently on our work on the popup, right?
+
+## 2027-01-01 10:05 - Roman Senn
+
+> make the Web mirror the TUI with the form and the agent setup... but also, in our popup we must have quick access somehow to get a stalled web-chat <-> harness communication (e.g. a recon) running again...
+
+## 2027-01-01 10:30 - Roman Senn
+
+> yes and /monitor or /agent monitor would be good to hvae
+
+## 2027-01-01 09:37 - Roman Senn
+
+> somehow we need to find out if in the main model context there is still some trace of previous interaction with the chat-bridge web-chat model
+
+## 2027-01-01 09:37 - Roman Senn
+
+> in the main model's context but also in the session cache/log if needed.. we need to find out and inform the agent how many messages since the last interaction and the panel should show synchronization...  monitoring can be provided a "recap" of missed info
+
+## 2027-01-01 09:37 - Roman Senn
+
+> there still should be controls where you can switch from tool-calls to clipboard exploration and from terse to readable WHILE harness <-> web-chat communication is happening.. it should be able to switch between the modes on the fly.. if a mode change is wished it is put first in the next prompt or tool-call reply...
+
+## 2027-01-01 09:37 - Roman Senn
+
+> [Image #33] i can't enter a prompt
+
+## 2027-01-01 09:45 - Roman Senn
+
+> so to manually apply a missed tool call we could copy it from the web-chat and /apply to=agent-1 <pasted-tool-call-or-recon> .... always when clipboard recon is used to read files, then shell scripts which create files from here-docs is the write tool-call...
+
+## 2027-01-01 09:45 - Roman Senn
+
+> ah, no, write mode can be changed between here-doc scripts and code-fenced (thus downloadable) file in the web-chat
+
+## 2027-01-01 09:45 - Roman Senn
+
+> here-doc scripts are for writing out multiple files in one reply
 
 ## 2027-01-01 09:46 - Roman Senn
 
@@ -4047,11 +4115,83 @@ Relayed by the chat-bridge session:
 
 ## 2027-01-01 10:10 - Roman Senn
 
+> we detect when a chat has newer turns...   in case there was and still is some agent <-> harness communication that needs to be synched (unanswered recon or such) the harness will detect it and ask the user to resume...
+
+## 2027-01-01 10:14 - Roman Senn
+
+> from the past conversation we can retrieve we will detect those which were agent <-> harness communication and framing of our /agent functions... and thus we'll be able to also reconstruct basic /agent configuration from the message history
+
+## 2027-01-01 10:08 - Roman Senn
+
+> [Image #34] when there is an agent already set up for that web-chat, then not the agent configuration form is shown, but an activity pane for that agent... on 1-2 lines what its role is, then the stats of the agent <-> harness interaction and the last few conversation history items..
+
+## 2027-01-01 10:13 - Roman Senn
+
+> [Image #35] also when a review is running, then don't show the review configuration form anymore, show a status pane of the review and the web-chat <-> harness communication that is going on
+
+## 2027-01-01 10:15 - Roman Senn
+
+> [Image #36] there should be a better review format.. a structured text .. or what do you think
+
+## 2027-01-01 10:18 - Roman Senn
+
+> [Image #37] in our qjs-modules case here i would want the deepseek web-chat to evaluate the previous turns of the main-model and then steer the harness to drive the handoff tasks toward completion..
+
+## 2027-01-01 10:20 - Roman Senn
+
+> no, i want to do it through the web-popup! how would i do this?
+
+## 2027-01-01 10:26 - Roman Senn
+
+> [Image #39]  it failed to read the 'sh' triple-backtick block as a tool call
+
+## 2027-01-01 10:10 - Roman Senn
+
 > cache our past messages.. the moment we read a web-chat we only scroll up so much as is there (no endless-scroll reload to get ALL messages) ... then from this we build the cache... we compare the cache we a current chat so we'll see the gap of what we have missed..  this has to be done in chat-bridge, so plan it out first with me then message 'chat-bridge' claude session to implement it
 
 ## 2027-01-01 10:15 - Roman Senn
 
 > Step 3: yes, find the overlap on DeepSeek... Step 4: yes.. to find overlap.. we just must be sure it is really the same chat, otherwise we search in vain.. ensure this tightly.. Step 7: yes
+
+## 2027-01-01 10:36 - Roman Senn
+
+> [Image #40]  [Image #41] the review reply should be structural text but it also should contain tool calls that ask in phalanx if we want to make a follow up handoff or a planner round  and then it should perform these in the next turn
+
+## 2027-01-01 10:40 - Roman Senn
+
+> an agent can already tool-call the harness (without main-model involvement) i think?  can we give it a simple ASK tool call and then a branch based on it in a /review reply?
+
+## 2027-01-01 10:47 - Roman Senn
+
+> but from its reply on the web-chat reviewer model isn't used anymore.. it gives only a reply and suggests a follow up... this follow up is dynamic and can be interpreted by the harness..
+
+## 2027-01-01 10:52 - Roman Senn
+
+> oh well, the reviewer model maybe should get the answer and prepare the follow up...   it will do more recon when necessary and then generate prompts for the main model OR it will prepare a new planner round and it will itself (harness <- webchat tool calling) instantiate the new /planner and give it the goal and all it needs to know ..
+
+## 2027-01-01 11:03 - Roman Senn
+
+> the main-model should be able to instantiate an agent over the chat-bridge.. how could we achieve this?
+
+## 2027-01-01 11:06 - Roman Senn
+
+> i'd want a simple:   "the planner and reviewer role was previously done by https://chat.deepseek.com/a/chat/s/be7c9c24-616d-4823-b634-f22feb52371b" , let's re-use that to make a review followup into a new planner round" and then the main model would do the necessary /agent and other commands
+
+## 2027-01-01 11:12 - Roman Senn
+
+> in the configuration for the /review or reviewer role there will also be a flag if the reviewer will be allowed to do tool-calls, resp. further recon for his review and then the toolcall to handoff into a new planner round
+
+## 2027-01-01 11:18 - Roman Senn
+
+> the reviewer will be able to do a tool-call equivalent to /agent <options-to-configure-it-in-the-reviewer-role> and then the user is asked
+
+## 2027-01-01 11:24 - Roman Senn
+
+> yes, but he can only /agent reconfigure himself.. the reviewer is then gone, resp. the specified agent will be in planner mode then
+
+## 2027-01-01 11:25 - Roman Senn
+
+> yes, reviewer role is a bit more what we want!
 
 ## 2027-01-01 11:00 - Roman Senn
 

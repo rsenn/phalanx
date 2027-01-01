@@ -39,6 +39,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [34_REPLACE-DECLARATION.md](34_REPLACE-DECLARATION.md) | the `replace_declaration` tool: what it replaces and refuses |
 | [35_EXTRACT.md](35_EXTRACT.md) | tool calls, files and scripts out of pasted or model text (`lib/extract/`) |
 | [36_Y-TASKS.md](36_Y-TASKS.md) | the pending Y tasks and what each waits for |
+| [38_AGENT-SYNC.md](38_AGENT-SYNC.md) | how far an agent has seen the session, recap, switching its modes |
 | [28_IMAGES.md](28_IMAGES.md) | picture generation and editing: `/image`, the web panel, mask, gallery, events |
 | [10_GATEWAY-PROPOSALS.md](10_GATEWAY-PROPOSALS.md) | gateway changes the harness cannot make, and its mitigations |
 | [11_DRAFT-gemini-qwen-recovery.md](11_DRAFT-gemini-qwen-recovery.md) | draft: evidence on recovering Gemini and Qwen turns |

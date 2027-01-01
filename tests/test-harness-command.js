@@ -1,0 +1,40 @@
+import { proposeAgent, proposeCommand } from '../lib/agent/harness-command.js';
+import { withOpenAgents } from '../lib/agent/open-agents.js';
+import { TOOLS } from '../lib/agent/tool-requests.js';
+import { parseReview } from '../lib/planner/review-options.js';
+import { runtime } from '../lib/session/runtime.js';
+import * as std from 'std';
+
+let failed = 0;
+const eq = (name, got, want) => {
+  if(JSON.stringify(got) === JSON.stringify(want)) return;
+  failed++;
+  console.log(`FAIL ${name}\n  got  ${JSON.stringify(got)}\n  want ${JSON.stringify(want)}`);
+};
+const queued = [];
+let answer = 0;
+
+runtime.repl = { choose: async () => answer, restoreQueue: l => queued.push(...l) };
+runtime.planners = new Map([['agent-1', { model: 'bridge:qwen' }]]);
+
+const line = '/review bridge:deepseek chat=https://chat.deepseek.com/a/chat/s/be7c';
+
+eq('queued', (await proposeCommand(line)).slice(0, 6), 'queued');
+eq('as typed', queued, [line]);
+eq('the url reaches the agent', parseReview(line.split(' ').slice(1)).open, [line.split(' ')[2]]);
+answer = 1;
+eq('declined', (await proposeCommand(line)).startsWith('(declined'), true);
+for(const no of ['/yolo on', '/agents', '/agent delete agent-1', '/say a b\n/yolo', '/planner bridge:qwen fix it']) eq(`refused: ${no}`, (await proposeCommand(no)).startsWith('error'), true);
+eq('nothing else queued', queued.length, 1);
+eq('the tool names the open agents', withOpenAgents(TOOLS, runtime.planners).find(t => t.name === 'harness_command').description.includes('agent-1 (bridge:qwen)'), true);
+
+queued.length = 0;
+answer = 0;
+await proposeAgent('bridge:deepseek', 'monitor=on');
+await proposeAgent('bridge:deepseek', 'role=monitor');
+eq('a reviewer sets itself up', queued, ['/agent bridge:deepseek role=reviewer monitor=on', '/agent bridge:deepseek role=monitor']);
+for(const no of ['bridge:qwen', 'nonsense=1', 'chat=new', 'name=x', 'monitor=on\n/yolo']) eq(`not as options: ${no}`, (await proposeAgent('bridge:deepseek', no)).startsWith('error'), true);
+eq('still two', queued.length, 2);
+
+console.log(failed ? `${failed} failed` : 'test-harness-command: ok');
+std.exit(failed ? 1 : 0);

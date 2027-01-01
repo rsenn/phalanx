@@ -26,7 +26,7 @@ const agentFields = model => agentForm.dialogFields(model),
   briefLine = values => briefForm.lineOf(values),
   handoffLine = values => handoffForm.lineOf(values);
 
-eq('brief asks', briefForm.dialogFields().map(f => [f.name, f.value, f.reset ?? '']), [['source', 'default', ''], ['file', '', ''], ['size', '', ''], ['focus', '', ''], ['state', '', 'as usual'], ['refresh', 'off', ''], ['model', '', '']]);
+eq('brief asks', briefForm.dialogFields().map(f => [f.name, f.value, f.reset ?? '']), [['source', 'default', ''], ['file', '', ''], ['size', '', ''], ['focus', '', ''], ['state', 'off', ''], ['refresh', 'off', ''], ['model', '', '']]);
 eq('handoff asks', handoffForm.dialogFields().map(f => [f.name, f.value]), [['local', 'off'], ['size', ''], ['replace', 'off'], ['model', ''], ['text', '']]);
 
 /* answers are picked by the option's first words, -1 is Cancel/back (the last) */
@@ -54,6 +54,8 @@ eq('fields of a bridge', spec().fields.map(f => f.name), ['chat', 'mode', 'may',
 eq('fields of a model', agentFields('qwen').map(f => f.name), ['mode', 'may', 'turns', 'monitor', 'monitor-replies', 'monitor-tools']);
 eq('cancel', await optionDialog(spec(), io([-1])), null);
 eq('nothing changed', await optionDialog(spec(), io(['write the command'])), {});
+
+eq('choosing a tick-box flips it', await optionDialog(spec(), io(['monitor', 'monitor-tools', 'write the command'])), { monitor: 'on', 'monitor-tools': 'off' });
 
 const changed = await optionDialog(spec(), io(['mode', 'auto', 'chat', 'type a value…', 'may', 'commit', 'build', 'done', 'write the command'], ['Phalanx harness']));
 eq('changed', changed, { chat: 'Phalanx harness', mode: 'auto', may: 'write_tests,testsuite,commit' });
