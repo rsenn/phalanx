@@ -3866,3 +3866,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:42 - Roman Senn
 
 > "Session controls the chat" would mean the main-model uses spawn_agent on bridge:<model-name>
+
+## 2027-01-01 01:44 - Roman Senn
+
+> well, "the session controls the chat" is maybe also /agent bridge:model , or preferrably, because an agent like this will stay open... a spawn_agent is only for one turn i think

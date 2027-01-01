@@ -113,7 +113,7 @@ tested without a browser, and the script needs no new version.
 | chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
 | session hands over to the chat | `/handoff`, its text into the chat's input box | the text does not reach the view |
 | chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
-| session controls the chat | the main model calls `spawn_agent` on `bridge:SITE` | the model has to be told; no chat address |
+| session controls the chat | `/agent bridge:SITE chat=URL`, an agent that stays, used by the main model | the model cannot send to an open agent |
 
 Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
 live session has an agent on the chat of this page, the view connects to that
@@ -137,8 +137,12 @@ Who controls whom (decided 2027-01-01): the dialog offers both.
 
 | Direction | How | Today |
 |---|---|---|
-| session controls the chat (main model uses it) | the model calls `spawn_agent` with model `bridge:SITE`, and is told it can | `spawn_agent` takes `bridge:SITE`, but no chat address: it cannot name this chat |
+| session controls the chat (main model uses it) | `/agent bridge:SITE chat=URL` opens it on this chat; the main model sends it tasks | only the user can (`/say ID GOAL`); the model has no tool for it |
 | chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
+
+An agent that stays is preferred to `spawn_agent` (2027-01-01): that is one
+task, then the sub-agent is gone. Proposed, not decided: `spawn_agent` also
+takes an open agent's id (`agent-1`) and goes on in its chat.
 
 Handover (decided 2027-01-01): a tickbox chooses whether it is sent by itself
 or only put into the input box, unticked at first. Sending needs a new port

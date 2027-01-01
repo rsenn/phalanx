@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md: a session controlling the chat does it through an
+	agent that stays (/agent), not a one-task spawn_agent.
+
 	* doc/27_OVERLAY.md: a session controlling the chat is its main model
 	calling spawn_agent on bridge:SITE.
 
