@@ -2754,8 +2754,12 @@ then the one a session read from the browser (the env one runs out after 30 days
 - every kind of message in the range can be reviewed: prompts, tool calls and results, replies, reasoning.
 - a diff is one part of the report when there is one, not a precondition: work without file changes, or already
   committed, is reviewed too. An approval commits only what is uncommitted.
-- open: how the start is found (proposed: the newest prompt that is not a "continue", `from=` overrides), and whether
-  commits made inside the range add their diff.
+- diffs of the task's commits go in whole. To make room, the conversation is shortened first (old turns, long tool
+  output). A file's diff is never cut.
+- if the diffs do not fit: the list of all changed files with line counts, then as many whole per-file diffs as fit,
+  the left out ones named. The reviewer asks for those, and cannot approve while any is unread. With `recon=no` the
+  diffs go in several messages and the verdict is asked after the last.
+- open: how the start is found (proposed: the newest prompt that is not a "continue", `from=` overrides).
 
 ### Reviewing a removal (decided 2026-12-30)
 

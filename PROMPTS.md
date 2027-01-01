@@ -4204,3 +4204,9 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 11:10 - Roman Senn
 
 > a /review shouldn't be limited to git uncommitted changes.. preferrably it would be this: all messages up to the task-initiating prompt or tool-reply (could be that the task was read from a file)...  review can be based not only on file changes , but also all other types of messages...
+
+## 2027-01-01 11:20 - Roman Senn
+
+> include whole diffs of the commits?
+
+Agreed with "yes": add the proposed rules to the /review design.
