@@ -3854,3 +3854,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:26 - Roman Senn
 
 > [Image #18] on an editing tool call we should truncate the large arguments (and put them at the end of the line) ... we'd better show the diff of an edit below it.. then the changes that were made are more obvious
+
+## 2027-01-01 01:31 - Roman Senn
+
+> it doesn't show yet what the session is doing and the agents... use claude in chrome on the bridge browser to investigate and fix
