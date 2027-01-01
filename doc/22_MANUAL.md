@@ -1571,6 +1571,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/keys`, `/shortcuts [word]` - the keyboard shortcuts (see "Keyboard shortcuts" above)
 - `/apply DIR|TASK-FILE` - handoff tasks that ship a finished patch, run as a
   script; the model is asked only when a step fails (`doc/33_APPLY.md`).
+- `/apply ` then a paste - JSON tool calls or a shell script: shown as tool
+  calls (a script is dry-run first), asked for once, then run.
 - `/run <command>` - run a shell command yourself, immediately - no model
   round trip, no approval prompt (that's only for the model's own `RUN:`
   requests - see above)

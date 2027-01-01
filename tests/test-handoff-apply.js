@@ -6,7 +6,9 @@ import { loadFile, open, getenv } from 'std';
 import { parseBlock, addChangelog, applyEdit, isoDate } from '../lib/apply/apply-block.js';
 import { openQueue, applyQueue } from '../lib/apply/apply-run.js';
 import { runCommand } from '../lib/run-command.js';
-import { applyFirst } from '../lib/commands/apply.js';
+import { applyFirst, cmdApply } from '../lib/commands/apply.js';
+import { pasteCalls, jsonCalls, unfence } from '../lib/apply/paste-calls.js';
+import { undoJournal } from '../lib/agent/file-edit.js';
 import { runtime } from '../lib/session/runtime.js';
 import { patchDiff } from '../lib/look.js';
 import { changes } from '../lib/agent/state.js';
@@ -122,5 +124,48 @@ check('all scripted: no model request', (await applyFirst(request)) === null);
 check('a typed request dates the entry in ISO', loadFile(`${proj}/ChangeLog`).startsWith(`${isoDate()}:`));
 check('and the patch is in', loadFile(`${proj}/a.txt`) === 'four\n');
 check('the changes pane lists what was written', changes.map(c => c.title).join() === 'apply a.txt,apply ChangeLog,apply TODO');
+
+/* pasted calls: parsed, shown, asked for, run */
+const shapes = [
+  '{"name":"Write","input":{"file_path":"n","content":"x"}}',
+  '[{"type":"function","function":{"name":"write_file","arguments":"{\\"path\\":\\"n\\",\\"content\\":\\"x\\"}"}}]',
+  '{"role":"assistant","content":[{"type":"text","text":"t"},{"type":"tool_use","name":"Write","input":{"file_path":"n","content":"x"}}]}',
+];
+for(const s of shapes) check(`shape ${s}`, JSON.stringify(jsonCalls(s)) === '[{"name":"write_file","args":{"path":"n","content":"x"}}]');
+check('one call per line', jsonCalls('{"name":"Bash","input":{"command":"a"}}\n{"name":"Bash","input":{"command":"b"}}').length === 2);
+check('a script is not JSON', jsonCalls('[ -f a ] && echo') === null && jsonCalls('{ echo; }') === null);
+check('an unknown tool refuses', throws(() => jsonCalls('{"name":"rm_all","input":{}}')));
+check('one outer fence goes', unfence('```sh\necho\n```') === 'echo');
+
+/* a fake dryrun.js: the result and the calls it would print */
+const fake = (result, calls = []) => async command => ({ status: 0, output: command.includes('-f json') ? JSON.stringify({ call: 1, ...result }) : calls.map(c => JSON.stringify(c)).join('\n') });
+const script = "cat > n <<'E'\nx\nE";
+const dryEnv = run => ({ root: proj, scratch: base, run, dryrun: '/d.js' });
+const fine = { status: 'ok', exit: 0, stderr: '', reasons: [] };
+const write = { name: 'Write', input: { file_path: `${proj}/n`, content: 'x\n' } };
+check('a clean run gives file calls', (await pasteCalls(script, dryEnv(fake(fine, [write])))).calls[0].name === 'write_file');
+
+for(const [what, s, run] of [
+  ['unknown', script, fake({ ...fine, status: 'unknown', reasons: ['command not available: "xclip"'] }, [write])],
+  ['stderr', script, fake({ ...fine, stderr: 'mkdir: no' }, [write])],
+  ['no change', 'echo hi\n:', fake(fine)],
+  ['outside', script, fake(fine, [{ name: 'Write', input: { file_path: '/tmp/n', content: 'x' } }])],
+  ['chmod', 'echo > n\nchmod +x n', fake(fine, [write])],
+]) {
+  const r = await pasteCalls(s, dryEnv(run));
+  check(`${what}: the script runs as it is`, r.why && r.calls.length === 1 && r.calls[0].name === 'run_command' && r.calls[0].args.command === s);
+}
+
+const paste = '/apply {"name":"Write","input":{"file_path":"a.txt","content":"pasted\\n"}}';
+answer = 1;
+await cmdApply(paste);
+check('declined: nothing is written', loadFile(`${proj}/a.txt`) === 'four\n');
+answer = 0;
+changes.length = 0;
+await cmdApply(paste);
+check('a write replaces the file', loadFile(`${proj}/a.txt`) === 'pasted\n');
+check('it is in the changes pane', changes.map(c => c.title).join() === 'write_file a.txt' && countChange(changes[0].diff).del === 1);
+undoJournal();
+check('and /undo takes it back', loadFile(`${proj}/a.txt`) === 'four\n');
 
 console.log('test-handoff-apply: ok');

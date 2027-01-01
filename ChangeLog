@@ -11,6 +11,15 @@
 	* doc/27_OVERLAY.md, tests/test-delegates.js,
 	tests/test-phalanx-overlay.js: record and check it.
 
+	* lib/apply/paste-calls.js: New.  /apply takes pasted JSON tool calls
+	and shell scripts; they are shown and asked for before they run.
+	* lib/commands/apply.js, spec/commands.js, help-text.js: Wire it.
+	* lib/tui/chat-repl.js (pasteChar): A paste after /apply stays whole.
+	* web/commands.js: The web console's /apply entry says it takes pasted
+	tool calls and scripts.
+	* doc/33_APPLY.md, doc/22_MANUAL.md, tests/test-handoff-apply.js:
+	Follow.
+
 	* lib/agent/background-shells.js (BackgroundShells, procStat),
 	lib/agent/shell-ast.js (runHarness), lib/session/restart.js,
 	lib/boot/resume.js: Background shells now survive /restart, harness

@@ -70,3 +70,17 @@ the model's edits do: as soon as they are in the tree, so a failing task shows t
   something is left.
 - The commands are shown and asked for once ("yes, whole session" ends the asking). Declined: nothing runs and a
   typed request goes to the model unchanged.
+
+## Pasted calls and scripts (Y38)
+
+`/apply ` typed, then a paste: JSON tool calls or a shell script (here-docs that write files, scripts that gather
+something for the clipboard). The paste stays in the input line, and nothing runs when it arrives.
+
+- JSON: the common shapes (`name` with `input` / `arguments`, OpenAI `tool_calls`, Anthropic `tool_use`; one, an
+  array or one per line, fenced or not).
+- Shell: dry-run by shish's `tools/dryrun.js` (`PHALANX_DRYRUN`, else `~/Sources/shish/tools/dryrun.js`). Its file
+  calls replace the script only if the run is `ok`, exit 0, silent on stderr, leaves at least one call, and the
+  script names no `chmod` or `ln` (dryrun.js drops those). In every other case, and without dryrun.js, the
+  original script is the one command call, and why is said.
+- Both become phalanx's own tool calls (`write_file`, `edit_file`, `run_command`), are shown, asked for once and
+  only then executed, as a model's calls are (changes pane, `/undo`). An unknown tool name refuses the paste.
