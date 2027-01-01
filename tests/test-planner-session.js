@@ -47,7 +47,7 @@ eq('forbidden', [forbidden('git push', {}), forbidden('git -C x commit -m y', {}
 function setup(replies, { worker, checks = [], files, ...more } = {}) {
   const fs = { 'greet.js': "export const greet = () => 'hello';\n", 'private/key.txt': 'PRIVATE-WORDS\n', ...files };
   const outbound = makeOutbound({ neverSend: ['private/'] });
-  const recon = createRecon({ root: '/p', files: Object.keys(fs).filter(f => !outbound.hidden(f)), read: p => fs[p] ?? null, realpath: p => p });
+  const recon = createRecon({ root: '/p', hidden: outbound.hidden, files: Object.keys(fs).filter(f => !outbound.hidden(f)), read: p => fs[p] ?? null, realpath: p => p });
   const sent = [],
     runs = [],
     commands = [];

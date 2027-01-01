@@ -111,6 +111,14 @@ r = fitReply([item('a', [20]), item('b', [2000])], 500);
 eq('cuts when nothing narrower is left', [r.text.length <= 500, r.text.includes('x'.repeat(20)), r.text.includes('[cut:')], [true, true, true]);
 eq('same input, same message', fitReply([item('a', [20]), item('b', [2000])], 500).text, r.text);
 
+/* a file git ignores: not listed, read by its exact path only */
+const ignored = { 'notes/a.md': 'status one', '.env': 'TOKEN=x', '.git/config': 'url', 'private/k.txt': 'x' },
+  gated = createRecon({ root: '/p', files: [], hidden: p => p.startsWith('private/'), read: p => ignored[p] ?? null, realpath: p => p.replace('/p/notes/../', '/p/') }),
+  got = async path => fitReply([await gated.call('file', { path })], 600).text;
+eq('an ignored file by its path', (await got('notes/a.md')).includes('status one'), true);
+eq('not listed, searched or opened otherwise', [gated.files, gated.open('notes/a.md'), (await gated.call('grep', { pattern: 'status' })).variants[0].text.includes('notes/')], [[], null, false]);
+eq('never a secret, .git or never-send file', await Promise.all(['.env', 'notes/../.env', '.git/config', 'private/k.txt', 'notes/../private/k.txt'].map(async p => (await got(p)).includes('not available'))), [true, true, true, true, true]);
+
 /* a range too long for one message: its first lines, not an outline */
 const long = Array.from({ length: 300 }, (_, i) => `int v${i + 1};`).join('\n'),
   ranged = createRecon({ root: '/p', files: ['long.c'], read: () => long, realpath: p => p }),

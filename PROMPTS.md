@@ -4319,3 +4319,9 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:52 - gnil0
 
 > yes fix it as proposed... [screenshot] then here.. are .gitignore'd files not readable or why did this happen here? [screenshot: planner reports handoff/status.md as not available because handoff/ is gitignored]
+
+## 2027-01-01 14:00 - gnil0
+
+> yes
+
+(to: let the planner read an ignored file when it names the exact path, which can send that content to the web chat)

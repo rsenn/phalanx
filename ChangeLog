@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/recon.js (createRecon): READ: file with its exact path
+	reads a file git ignores; not a secret, .git/ or never-send one.
+	* lib/planner/run.js, lib/planner/handoff.js: Pass the never-send
+	gate to it.
+	* lib/planner/protocol.js (LOOK_CALLS): Say so to the planner.
+	* tests/test-planner.js, doc/17_ARCHITECTURE.md, PROMPTS.md: follow.
+
 	* lib/planner/recon.js (file): A line range that does not fit the
 	message is no longer answered with an outline; the planner got none of
 	the lines it asked for.
