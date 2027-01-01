@@ -50,7 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
   committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
   (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
-  (7) Y22 (local ollama only), Y10, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
+  (7) Y22 ✓, Y10, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
   local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
 
 - [ ] **W8** link dialog on the web chats' session selector
@@ -152,9 +152,8 @@ In this order; C13 (live checks) belongs to it and stays below.
     and redraws its lines, which breaks those escape sequences; needs picture support in the TUI first.
 - [ ] **Y29** (H, M) after C15: an image tool the chat model calls, and the result given back to it to judge.
 
-- [ ] **Y22** `/report` follow-ups (the command is in: `lib/session/report.js`, `lib/commands/report.js`,
-  `doc/26_REPORT.md`): a live `by=local` and `by=main` run (ollama did not answer on 2026-12-30, only the stubbed
-  test ran). Done: `session=NAME` reports a saved session that is not running.
+- [✓] **Y22** `/report` follow-ups (`doc/26_REPORT.md`): `by=local` and `by=main` ran live against local ollama
+  (lfm3, 2027-01-01); `session=NAME` reports a saved session that is not running.
 - [ ] **Y21** capability probes from inside phalanx: `tools/modality-probe.js` with the saved dashboard login, and
   a probe from a slash command (`/model caps`, `/gateway media` are in).
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The

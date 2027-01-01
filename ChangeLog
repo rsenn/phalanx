@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Y22 done; by=local and by=main ran live.
+
 	* web/chat-view.js (setupForm, actionLine, sendLine): The chat view can
 	now set the site up as a delegate, with a tick per kind of job, beside
 	setting the chat up as an agent.
