@@ -1,5 +1,16 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/shell-recon.js (shellFault): Refuse only never-send
+	files; a script that writes or runs a program is asked about.
+	(shellOutside, withScratch): New.
+	* lib/agent/shell-approval.js (approveShell): A path outside the
+	project and scratchpad is asked about each time.
+	* lib/planner/protocol.js (dirRules): New.  The chat is told the
+	project and scratchpad paths and who writes where.
+	* lib/planner/session.js, lib/planner/run.js: Wire it.
+	* tests/test-agent-sync.js, tests/test-web-planner-e2e.js, doc/38_AGENT-SYNC.md, doc/22_MANUAL.md,
+	lib/commands/help-detail.js, PROMPTS.md: follow.
+
 	* lib/planner/protocol.js (primingText): Ask for a ~~~~ block when
 	its lines hold a code fence.
 	* tests/test-planner-session.js: Cover it.

@@ -56,8 +56,14 @@ the results that asks for a `sh` block next time.
 
 A shell block of a web chat is untrusted text:
 
-- only commands that read are run, inside the project, never a never-send file
-- it is asked about first, in `mode=auto` too, unless an ALWAYS answer covers it (below)
+- it is asked about first, in `mode=auto` too, unless an ALWAYS answer covers it (below); a script that writes or
+  runs a program is asked about the same way, refusing it made the chat send it again and again
+- a path outside the project and the session scratchpad (a variable or `~` counts) is asked about each time, with
+  only Yes and No: the text comes from a website
+- a script that names a never-send file is not run
+- the rules sent to the chat name the project and scratchpad by path and say who writes where; again when
+  `tools=` or `write=` changes. These paths are not masked, so the site sees them. In a `sh` block `$SCRATCH`
+  is replaced by the scratchpad before the question
 - its output goes out cleaned like every other message
 
 ## The question before a shell script

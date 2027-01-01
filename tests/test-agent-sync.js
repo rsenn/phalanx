@@ -2,7 +2,7 @@
 import { parseAgent, parseMonitor } from '../lib/planner/agent-options.js';
 import { makeOutbound } from '../lib/planner/outbound.js';
 import { createPlanSession } from '../lib/planner/session.js';
-import { heredocWrites, shellBlock, shellFault } from '../lib/planner/shell-recon.js';
+import { heredocWrites, shellBlock, shellFault, shellOutside, withScratch } from '../lib/planner/shell-recon.js';
 import { takeTo } from '../lib/form.js';
 import { cmdApply, writeFiles } from '../lib/commands/apply.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -50,13 +50,11 @@ eq('no block', shellBlock('```json\n{}\n```'), null);
 /* DeepSeek as read off the page: the block's header as text, the fence bare */
 eq('header read as text', shellBlock('sh\nCopy\nDownload\n```\ngit status --short\n```'), 'git status --short');
 eq('a word before a bare fence stays', shellBlock('sh\n```\nls\n```'), null);
-const runs = s => shellFault(s, p => p === '.env') === '';
-eq('looks', ["{ cat a.js; grep -n 'a|b' c.js; } 2>&1", "sed -n '1,20p' a.js", 'git log --oneline | head -3', 'grep -rn x lib 2>/dev/null'].map(runs), [true, true, true, true]);
-eq(
-  'refused',
-  ['rm a', 'cat a > b', 'echo $(id)', 'cat ~/.ssh/id_rsa', 'cat /etc/passwd', 'cat ../x', 'cat .env', 'cat "$HOME/x"', "sed -n 'w out' a", 'sed -i s/a/b/ f', 'git branch -D x', 'rg --pre sh x', 'find . -delete', 'git diff --output=o', 'cat a & rm b'].filter(runs),
-  [],
-);
+const out = s => shellOutside(s, ['/p', '/tmp/s']);
+eq('inside', ["{ cat a.js; grep -n 'a|b' c.js; } 2>&1", 'grep -rn x lib 2>/dev/null', 'cat /p/a.js /tmp/s/x', "printf 'a\n' | build/x -r - | head"].map(out), ['', '', '', '']);
+eq('outside', ['cat ~/.ssh/id_rsa', 'cat /etc/passwd', 'cat ../x', 'cat "$HOME/x"', 'ls > /tmp/x', 'git diff --output=/tmp/o', 'cc -o/tmp/x a.c'].map(out), ['~/.ssh/id_rsa', '/etc/passwd', '../x', '$HOME/x', '/tmp/x', '/tmp/o', '/tmp/x']);
+eq('scratch by name', withScratch('ls > $SCRATCH/a ${SCRATCH}/b $SCRATCHY', '/tmp/s'), 'ls > /tmp/s/a /tmp/s/b $SCRATCHY');
+eq('only a never-send file is refused', ['rm a', 'cat .env', 'cat /etc/passwd'].map(s => shellFault(s, p => p === '.env')), ['', '.env is never sent', '']);
 
 /* a session told of a mode change with the next message */
 const json = v => '```json\n' + JSON.stringify(v) + '\n```';
@@ -70,18 +68,23 @@ const session = createPlanSession({
   read: () => null,
   shell: async s => (ran.push(s), '(exit 0)\nthe content'),
   readable: true,
+  dirs: { root: '/home/u/p', scratch: '/tmp/s/scratchpad' },
 });
 
 await session.run('look', { index: '' });
+has('the rules name the project', sent[0], 'project: /home/u/p');
+has('and the scratch directory', sent[0], 'scratch: /tmp/s/scratchpad');
 eq('no notice at the start', sent[0].includes('From here on'), false);
 session.setModes({ readable: false, shellLook: true });
 await session.run('again');
 has('notice goes first', sent[1].slice(0, 40), '» From here on');
 has('terse', sent[1], 'no prose');
 has('shell offered', sent[1], '```sh');
+has('with the directories again', sent[1], 'writable by sh blocks');
+has('and how to name scratch', sent[1], 'write it as $SCRATCH');
 has('its output goes back', sent[2], 'the content');
-has('a change is refused', sent[3], 'only commands that read');
-eq('only the look ran', ran, ['cat a.js']);
+has('the output of a change goes back too', sent[3], 'the content');
+eq('both went to the question', ran.length, 2);
 session.setModes({ shellLook: false });
 session.setModes({ shellLook: true });
 await session.observe('report');
@@ -89,7 +92,7 @@ eq('switched back and forth: nothing to tell', sent.at(-1), 'report');
 session.setModes({ shellLook: false });
 session.announce('» gap');
 await session.observe('report 2');
-has('mode first, then the rest', sent.at(-1), 'not with shell blocks.\n» gap\n\nreport 2');
+has('mode first, then the rest', sent.at(-1), 'nothing else is writable\n» gap\n\nreport 2');
 
 /* here-documents are the write call of shell recon */
 const doc = (head, body = 'hi', end = 'EOF') => `${head}\n${body}\n${end}`;

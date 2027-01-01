@@ -44,7 +44,10 @@ function scenario(file, options = 'mode=auto', more = '') {
   ok('happy: committed', r.sh('git log -1 --format=%s') === 'planner: greet() takes a name');
   ok('happy: clean', r.sh('git status --short') === '');
   ok('happy: no hidden text out', !r.requests.includes('PRIVATE-WORDS'));
-  ok('happy: no paths out', !r.requests.split('\n').some(l => l.includes('"model":"deepseek"') && l.includes(r.work)));
+  /* the directory rules name two paths, nothing else may */
+  const others = r.requests.replace(/- (project|scratch): [^\\\n]*/g, '');
+  ok('happy: the rules name the project', r.requests.includes('- project: '));
+  ok('happy: no other paths out', !others.split('\n').some(l => l.includes('"model":"deepseek"') && l.includes(r.work)));
   if(!failed) r.drop();
   else console.log(`  kept ${r.work}`);
 }

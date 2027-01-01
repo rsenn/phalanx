@@ -1487,8 +1487,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   and the diff of what was written. Its nudges are sent to the model and it may stop the turn on its own; clearing
   the context and taking the task over as planner ask you first.
 - `/agent set [ID] tools=emulated|recon write=files|heredoc style=readable|terse` - switches an open planner while it works; the next
-  message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls: only
-  commands that read run, and you are asked first (`mode=auto` too).
+  message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls, and you are
+  asked first (`mode=auto` too); a path outside the project and the scratchpad is asked about each time.
   The question before any agent shell script says whether it writes (a dry run) and offers ALWAYS for read-only
   scripts, and for the others also ALWAYS read or write (`doc/38_AGENT-SYNC.md`).
   `write=heredoc` asks for files as `cat > PATH <<'EOF'` blocks instead of code-fenced file blocks (`files`, the

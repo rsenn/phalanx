@@ -4277,3 +4277,19 @@ Typed into the chat-bridge session by mistake, relayed by it:
 > project directory. The "execute shell script from agent-1?" question then offers YES, NO, and also ALWAYS for
 > read-only scripts. The question says whether the script writes. If it does, an additional choice is offered:
 > "ALWAYS when read OR write (dangerous!)".
+
+## 2027-01-01 12:40 - gnil0
+
+> we need to fix this: [screenshot: the web planner's sh block is refused over and over, "only commands that read are run"]
+
+> but its not only because of writing, also because of /tmp because this dir is outside of the project dir or scratch
+
+> (paths outside project and scratch) ask me too.... and also this: add to the prompt that goes to the web-chat (only once) what the project dir and what the scratchdirs are and how the rules for writing are
+
+## 2027-01-01 12:55 - gnil0
+
+> the agent should receive together with the prompt for the tool-calling or recon the rules which directories can be written and their paths
+
+## 2027-01-01 13:05 - gnil0
+
+> yeah well, the chat should use $SCRATCH in shell scripts... but in other tool calls how do we do it there?
