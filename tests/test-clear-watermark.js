@@ -1,4 +1,5 @@
 /* test-clear-watermark.js: /clear resets the live counters, not the records */
+import { Agent } from '../lib/agent/agent.js';
 import { changes } from '../lib/agent/state.js';
 import { cmdClear, cmdReset } from '../lib/commands/session.js';
 import { runtime } from '../lib/session/runtime.js';
@@ -19,7 +20,7 @@ check('live counts since clear', s.totals(s.live()).requests === 1 && s.totals(s
 check('full records intact', s.totals().requests === 3 && s.totals().total === 22);
 
 /* /clear empties the list behind the changes pane (Alt-1) */
-runtime.agent = { messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'u' }], baseMessageCount: 1 };
+runtime.agent = Object.assign(new Agent(), { messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'u' }], baseMessageCount: 1 });
 runtime.saveSession = () => {};
 changes.push({ title: 'write_file a.js', diff: '+x', at: Date.now() });
 await cmdClear('/clear');
@@ -29,3 +30,5 @@ check('changes cleared', changes.length === 0);
 changes.push({ title: 'write_file b.js', diff: '+y', at: Date.now() });
 await cmdReset('/reset');
 check('changes reset', changes.length === 0);
+
+console.log('test-clear-watermark: ok');

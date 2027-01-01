@@ -90,5 +90,5 @@ const built = await buildSelector({ names: ['qwen-a', 'qwen-b'] });
 console.log = log;
 check(`the builder writes the command: ${built}`, built === '/model pin groq/qwen*');
 
-console.log(failed ? `${failed} failed` : 'ok');
+console.log(failed ? `${failed} failed` : 'test-selector: ok');
 exit(failed ? 1 : 0);

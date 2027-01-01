@@ -154,7 +154,7 @@ In this order; C13 (live checks) belongs to it and stays below.
 
 - [ ] **Y22** `/report` follow-ups (the command is in: `lib/session/report.js`, `lib/commands/report.js`,
   `doc/26_REPORT.md`): a live `by=local` and `by=main` run (ollama did not answer on 2026-12-30, only the stubbed
-  test ran); a report of a session that is not running.
+  test ran). Done: `session=NAME` reports a saved session that is not running.
 - [ ] **Y21** capability probes from inside phalanx: `tools/modality-probe.js` with the saved dashboard login, and
   a probe from a slash command (`/model caps`, `/gateway media` are in).
 - [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The

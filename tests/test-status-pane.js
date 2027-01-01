@@ -32,20 +32,21 @@ const violet = '\x1b[1m\x1b[38;2;139;92;246m';
 const bar = last => JSON.stringify(statusLinesNow({ mode: 'auto', root: '.', model: 'big', provider: 'p' }, stats(last), [], 0, false, null, null, 200));
 const stats = last => ({ totals: () => ({ requests: 0, total: 0, prompt: 0, completion: 0 }), live: () => [], last: () => last, records: [] });
 
-for(const [what, last] of [['before a reply', null], ['after a reply', { model: 'big', routedVia: 'x/big:free' }]]) {
+/* piped, names are not coloured */
+for(const [what, last] of isatty(1) ? [['before a reply', null], ['after a reply', { model: 'big', routedVia: 'x/big:free' }]] : []) {
   if(!bar(last).includes(JSON.stringify(violet).slice(1, -1))) throw new Error(`test-status-pane: model not coloured ${what}: ${bar(last)}`);
 }
 
 /* a reply older than the /model switch shows (no reply yet); a failover reply to the current prompt does not */
-if(bar({ model: 'small', requested: 'small' }).includes('(no reply yet)')) throw new Error('test-status-pane: a stale reply is not hidden');
+if(!bar({ model: 'small', requested: 'small' }).includes('(no reply yet)')) throw new Error('test-status-pane: a stale reply is not hidden');
 if(bar({ model: 'small', requested: 'small' }).includes('(asked')) throw new Error('test-status-pane: a stale reply shows (asked)');
-if(!bar({ model: 'small', requested: 'small' }).includes('small')) throw new Error('test-status-pane: the new model name is not shown');
+if(!bar({ model: 'small', requested: 'small' }).includes('big')) throw new Error('test-status-pane: the new model name is not shown');
 if(bar({ model: 'small', requested: 'big' }).includes('(no reply yet)')) throw new Error('test-status-pane: a failover reply to the current prompt is hidden');
 console.log('ok test-status-pane: stale reply hidden');
 
 /* a served name spelled other than the scored one keeps the score of what was asked */
 if(isatty(1)) {
-  const served = bar({ model: 'BIG', routedVia: 'custom/BIG' });
+  const served = bar({ model: 'BIG', requested: 'big', routedVia: 'custom/BIG' });
   if(!served.includes(JSON.stringify('\x1b[38;2;139;92;246mBIG').slice(1, -1))) throw new Error(`test-status-pane: served name not coloured: ${served}`);
   console.log('ok test-status-pane: served name colour');
 }
@@ -103,3 +104,4 @@ const direct = statusPane(60);
 const row = direct.findIndex(l => l.includes('⛨'));
 if(unknown.length !== direct.length || row < 0 || unknown[row] !== '') throw new Error('test-status-pane: the proxy line moves the content below');
 console.log('ok test-status-pane proxy line');
+console.log('test-status-pane: ok');

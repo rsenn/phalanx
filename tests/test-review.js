@@ -38,7 +38,7 @@ const picked = parseReview(['agent-1', 'history=1', 'include=calls,checks', 'not
 eq('words', [picked.who, picked.paths, picked.open, picked.how.history, picked.how.include, picked.errors], ['agent-1', ['a.js', 'b.js'], ['may=push'], 1, ['calls', 'checks'], []]);
 eq('a bad value', parseReview(['x', 'files=some']).errors.length, 1);
 
-const slim = reviewMessage({ messages, files: ['a.js'], patch: '+p', ...picked.how });
+const slim = reviewMessage({ ...picked.how, messages, files: ['a.js'], patch: '+p' });
 
 eq('left out', ['USER:', 'REPLY:', 'FAIL greet'].filter(p => slim.includes(p)), []);
 for(const part of ['edit_file /p/a.js -> ok', '-> exit 1', 'watch it', '+p']) has('slim report', slim, part);
@@ -52,7 +52,7 @@ const long = `first line\n${'x'.repeat(900)} end`;
 const talk = [{ role: 'user', content: 'q', request: 'why?' }, { role: 'assistant', content: long, reasoning: 'because of y' }];
 
 eq('no reasoning by default', reviewMessage({ messages: talk, files: ['a.js'], patch: '+p' }).includes('because of y'), false);
-const why = reviewMessage({ messages: talk, files: ['a.js'], patch: '+p', ...parseReview(['agent-1', 'include=replies,reasoning']).how });
+const why = reviewMessage({ ...parseReview(['agent-1', 'include=replies,reasoning']).how, messages: talk, files: ['a.js'], patch: '+p' });
 for(const part of ['REASONING:\nbecause of y', `REPLY:\n${long}`]) has('asked for', why, part);
 
 /* the reviewer's answers */
@@ -128,5 +128,5 @@ sh(`rm -rf ${dir}`);
   if(turnReport([]) !== '') throw new Error('an empty turn is not reported');
 }
 
-console.log(failed ? `${failed} failed` : 'ok');
+console.log(failed ? `${failed} failed` : 'test-review: ok');
 exit(failed ? 1 : 0);

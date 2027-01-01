@@ -85,3 +85,7 @@
     bun tools/move-function.js on lib/agent/tool-requests.js at commit 5d0921d, moving the file reading names
 
 - image-ui-veil-cancels-pointerdown (web/image-ui.js:39): the veil handler returns false for a pointerdown on its children, which cancels the default action; found by reading, not reproduced.
+
+- life-window-check-flaky (tests/test-life.js:51): the check that the window is rarely empty needs more than 0.9 of the samples lit; one full suite run got exactly 0.9 and failed, three reruns passed.
+
+    qjsm tests/test-life.js, run repeatedly

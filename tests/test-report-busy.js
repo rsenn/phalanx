@@ -14,7 +14,7 @@ const outputs = [];
 const panels = [];
 const streamed = [];
 
-runtime.tui = { active: true, width: 80, rows: 30, write: s => written.push(s) };
+runtime.tui = { active: true, width: 80, rows: 30, write: s => written.push(s), openPanel: t => written.push(t), onPanelRender() {} };
 runtime.control = { output: t => outputs.push(t), activity: (k, ev) => k === 'panel' && panels.push(ev), event() {}, update() {} };
 
 /* the command prints at once, then after an await while a stream token arrives in between */
@@ -47,4 +47,4 @@ const before = panels.length;
 await reportBusy('/nosuchcommand', async () => {});
 check('no panel for other lines', panels.length === before);
 
-console.log('ok test-report-busy');
+console.log('test-report-busy: ok');

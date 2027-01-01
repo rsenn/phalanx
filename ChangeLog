@@ -6,6 +6,29 @@
 	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js: record and check
 	it.
 
+	* lib/gateway/selector.js (GatewaySelector, selectorContext),
+	lib/commands/model-pin.js (readMask), lib/commands/selector-build.js
+	(buildSelector): +cap and -cap are known before the availability has
+	loaded, so a -tools pin holds at once; a model name with a slash is
+	not split; providers named twice are refused; the selector dialog
+	offers the providers again.
+	* tests/test-selector.js: print test-selector: ok.
+
+	* lib/session/session-report.js (savedReport), lib/commands/report.js,
+	lib/commands/spec/commands.js, lib/tui/complete-args.js,
+	lib/tui/report-pane.js, doc/22_MANUAL.md, doc/26_REPORT.md:
+	/report session=NAME reports a saved session, reading only.
+
+	* tests/test-report.js: check it; the /brief report mock is an Agent,
+	so the test no longer stops there with status 0.
+
+	* BUGS, TODO.md: a flaky test-life check; Y22 saved sessions.
+
+	* tests/test-review.js, tests/test-clear-watermark.js,
+	tests/test-report-busy.js, tests/test-status-pane.js: they stopped
+	early with status 0 (option order, stale mocks and fixtures, one
+	inverted check); they run to the end and say so.
+
 	* lib/look.js (remotePanel), lib/tui/chat-repl.js (#echoed),
 	lib/palette.js, lib/tui/theme-sample.js, doc/22_MANUAL.md: a remote
 	line shows in a box of its own with a ruby border (PANEL.remote).

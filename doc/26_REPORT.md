@@ -5,7 +5,7 @@ said. It always yields something: everything but the optional model-written over
 conversation in memory and `turns.jsonl`, without a model.
 
 ```
-/report [N|all] [by=local|main|MODEL] [full] [json] [-|copy|save[=FILE]]
+/report [N|all] [by=local|main|MODEL] [session=NAME] [full] [json] [-|copy|save[=FILE]]
 ```
 
 | Argument | Meaning |
@@ -116,9 +116,14 @@ One record of the work, made without a model, is shared by them.
 - The record (`workRecord`) is plain text, at most about 4000 characters: asked, files written, the last result of
   each command, delegated and planner runs, open.
 
+## A saved session
+
+`session=NAME` (a key or name from `/sessions`) reports that session from its
+`session.json` and its turn rows. Nothing of it is written; `msg:` is not
+allowed, and the preview pane reads it only on Enter.
+
 ## Not done
 
-- A report of a session that is not running (from its saved state).
 - `msg:SELECTION` as a range.
 
 ## A selection

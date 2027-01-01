@@ -1,5 +1,7 @@
 /* test-report: a conversation as report data and markdown, and /report's arguments */
 import * as std from 'std';
+import { mkdirs, rmrf } from '../lib/session/session-cache.js';
+import { savedReport } from '../lib/session/session-report.js';
 import { buildReport, renderReport, looksLikeReport, workRecord } from '../lib/session/report.js';
 import { turnsHolding } from '../lib/session/report.js';
 import { parseReportArgs, overviewBy } from '../lib/commands/report.js';
@@ -9,6 +11,7 @@ import { reportBusy } from '../lib/tui/session-ui.js';
 import { runSlashCommand } from '../lib/commands/index.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 import { runtime } from '../lib/session/runtime.js';
+import { Agent } from '../lib/agent/agent.js';
 import { parseBrief } from '../lib/project/brief-spec.js';
 import { reportRequest, withReportRequest, reportStart } from '../lib/agent/report-request.js';
 
@@ -168,7 +171,7 @@ check('planner runs without a turn', renderReport(buildReport([], { rows: agentR
 
 /* /brief report */
 check('brief report parses', parseBrief('report').turns === Infinity && parseBrief('report 3').turns === 3 && !!parseBrief('report x').error);
-Object.assign(runtime, { agent: { messages: delegating.slice(), baseMessageCount: 0 }, opts: { root: `/tmp/test-report-brief-${Date.now()}` }, saveSession: () => {} });
+Object.assign(runtime, { agent: Object.assign(new Agent(), { messages: delegating.slice(), baseMessageCount: 0 }), opts: { root: `/tmp/test-report-brief-${Date.now()}` }, saveSession: () => {} });
 await runSlashCommand('/brief report');
 await runSlashCommand('/brief report');
 const brief = runtime.agent.messages[0].content;
@@ -183,5 +186,26 @@ check('the view shows the last turn', shown[0].includes('report') && shown.join(
 check('the view is gathered once', viewPane.viewLines(60) === shown && reads === 1);
 viewTalk.push({ role: 'user', content: 'and then' });
 check('a new message gathers it again', viewPane.viewLines(60) !== shown && reads === 2);
+
+/* a saved session is read, never written */
+const cache = `${std.getenv('TMPDIR') || '/tmp'}/test-report-${Date.now()}`;
+std.setenv('XDG_CACHE_HOME', cache);
+mkdirs(`${cache}/phalanx/sessions/saved-1`);
+const put = (file, text) => {
+  const f = std.open(`${cache}/phalanx/sessions/saved-1/${file}`, 'w');
+  f.puts(text);
+  f.close();
+};
+put('session.json', JSON.stringify({ version: 1, messages: [{ role: 'user', content: 'scan' }, { role: 'user', typed: true, content: 'old work' }, { role: 'assistant', content: 'done it' }], baseMessageCount: 1 }));
+put('state.json', JSON.stringify({ name: 'yesterday' }));
+const saved = savedReport('yesterday', { last: Infinity });
+check('a saved session by name', saved.session === 'yesterday' && saved.range.total === 1 && renderReport(saved).includes('old work'));
+check('by key too', savedReport('saved-1').range.total === 1);
+check('an unknown session', savedReport('nothing').error.includes('no saved session'));
+put('session.json', '{');
+check('an unreadable file is left in place', !!savedReport('saved-1').error && std.loadFile(`${cache}/phalanx/sessions/saved-1/session.json`) === '{');
+check('session=', parseReportArgs('/report 2 session=yesterday').session === 'yesterday');
+check('session= with msg: is refused', !!parseReportArgs('/report session=x msg:1').error);
+rmrf(cache);
 
 console.log('test-report: ok');
