@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/turn.js (runShellTurn), lib/tui/context-usage.js
+	(contextUsage): Use lib/data/message.js here too.
+
 	* lib/data/message.js, doc/32_MESSAGE.md: New. A conversation message
 	as plain data: constructors and role predicates that import nothing, so
 	its shape is written in one place.
