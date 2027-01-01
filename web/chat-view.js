@@ -58,6 +58,27 @@ message.`,
     }
   }
 
+  /* 'https://www.kimi.com/chat/ab/?x' -> 'kimi.com/chat/ab', '' for a start
+     page or no address */
+  function chatKey(url) {
+    try {
+      const u = new URL(url),
+        path = u.pathname.replace(/\/+$/, '');
+
+      return /^(\/app|\/chat)?$/.test(path) ? '' : u.hostname.replace(/^www\./, '') + path;
+    } catch(e) {
+      return '';
+    }
+  }
+
+  /* the id of the one session with an agent on the chat at `page`, else null */
+  function linkedSession(sessions, page) {
+    const key = chatKey(page),
+      found = key ? sessions.filter(s => s.chats?.some(c => chatKey(c.url) == key)) : [];
+
+    return found.length == 1 ? found[0].id : null;
+  }
+
   /* the text of the checked prompts, '' for none */
   const promptText = names => names.map(n => PROMPTS[n]).filter(Boolean).join('\n\n');
 
@@ -165,7 +186,7 @@ message.`,
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, promptText, portSocket };
+  const api = { siteOf, actionLine, linkedSession, promptText, portSocket };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 
@@ -196,6 +217,7 @@ message.`,
     const Socket = portSocket(arrived);
 
     insert = text => port?.postMessage({ insert: text });
+    window.phalanxLinked = sessions => linkedSession(sessions, page);
     window.phalanxSocket = () => {
       const s = new Socket();
 

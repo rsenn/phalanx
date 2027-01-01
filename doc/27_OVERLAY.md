@@ -89,10 +89,11 @@ selector and attaches nothing until a session is picked: the view is small and
 the last session is often not the one wanted for this chat. It is the header's
 session chooser, filling the view; the header button brings it back.
 
-## Link dialog (planned, `TODO.md` W8)
+## Link dialog (`TODO.md` W8)
 
 Asked 2027-01-01. The first screen (the session selector) also gets a dialog
-that links this web chat with a phalanx session. Nothing of it is built.
+that links this web chat with a phalanx session. Built: a chat connects to the session
+whose agent is on it. The dialog is not built.
 
 To offer:
 
@@ -124,8 +125,13 @@ session by itself.
 | the list of sessions carries them | `web/server.js` |
 | the view picks the session whose chat is the page's address | `web/chat-view.js` |
 
+- Only agents opened with `/agent` on `chat=URL` are listed; a `/planner` run
+  and a chat by title or `chat=new` are not.
+- It connects when the page's link changes, so a session picked by hand stays.
+- Two sessions on one chat: none is picked.
+
 Open: an agent started with `chat=new` or `chat="TITLE"` has no address in the
-harness yet; it has to be asked from chat-bridge. Open: two sessions on one chat.
+harness yet; it has to be asked from chat-bridge.
 
 Who controls whom (decided 2027-01-01): the dialog offers both.
 
@@ -134,9 +140,10 @@ Who controls whom (decided 2027-01-01): the dialog offers both.
 | main model uses the chat | the model is told it can ask this chat through `spawn_agent` | `spawn_agent` takes `bridge:SITE`, but no chat address: it cannot name this chat |
 | chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
 
-Open questions:
+Handover (decided 2027-01-01): a tickbox chooses whether it is sent by itself
+or only put into the input box, unticked at first. Sending needs a new port
+message in the script, which until then never submits anything.
 
-- Is a handover sent by itself, or only put into the input box to be sent by hand?
 
 ## Actions
 

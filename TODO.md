@@ -50,7 +50,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **W8** (design, open questions) link dialog on the web chats' session
   selector: link chat and session, who controls whom, handovers, a planner,
   monitor or reviewer for the chat (`doc/27_OVERLAY.md` "Link dialog").
-  Nothing built.
+  Built: a chat connects to the session with an agent on it. Left: the
+  dialog, the handover tickbox, `chat=new`/title agents.
 
 - [ ] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
   is in and used by the files that had no open edits. Left, once the selector

@@ -9,7 +9,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, promptText, portSocket } = globalThis.phalanxChatView;
+const { siteOf, actionLine, linkedSession, promptText, portSocket } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -26,6 +26,12 @@ eq('an empty chooser says when there is no connection', /listed \? "no session" 
 
 const script = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../scripts/phalanx-overlay.user.js`);
 eq('the userscript version is major.minor.patch', /^\/\/ @version +\d+\.\d+\.\d+$/m.test(script), true);
+
+const on = (id, url) => ({ id, chats: [{ agent: 'agent-1', site: 'kimi', url }] });
+const two = [on('1', 'https://kimi.com/chat/ab'), on('2', 'https://kimi.com/chat/cd'), { id: '3' }];
+eq('the session with an agent on the chat', linkedSession(two, 'https://www.kimi.com/chat/cd/?x=1'), '2');
+eq('no link: other chat, start page, no page', ['https://kimi.com/chat/ef', 'https://kimi.com/', ''].map(u => linkedSession(two, u)), [null, null, null]);
+eq('two on one chat: none', linkedSession([...two, on('4', 'https://kimi.com/chat/ab')], 'https://kimi.com/chat/ab'), null);
 
 eq('site', [siteOf(chat), siteOf('https://www.kimi.ai/chat/x'), siteOf('https://example.org'), siteOf('nonsense')], ['gemini', 'kimi', null, null]);
 const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];

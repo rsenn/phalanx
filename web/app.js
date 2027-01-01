@@ -1224,6 +1224,20 @@ function openPick(open) {
   $("spq").focus();
 }
 
+/* a chat page with an agent on it shows that agent's session; only when the
+   link changes, so a session picked by hand stays */
+let linked = null;
+
+function connectLinked() {
+  const id = window.phalanxLinked?.(sessions) ?? null;
+
+  if(id != null && id != linked) {
+    select(id);
+    openPick(false);
+  }
+  linked = id;
+}
+
 /* the session shown before the reload (kept per browser) */
 function savedSession() {
   try {
@@ -1873,6 +1887,7 @@ function connect() {
         followRestarts(was);
         reattach(stale.splice(0));
         renderSessions();
+        connectLinked();
         if(first && sessions.length && !chatView) select(sessions.find(s => s.id == savedSession())?.id ?? sessions[0].id);
         break;
       }

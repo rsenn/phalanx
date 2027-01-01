@@ -3842,3 +3842,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:00 - Roman Senn
 
 > 2. either we tell main model that it can use the chat through spawn_agent or we tell the chat how it should interact with the main-model and give it a system prompt
+
+## 2027-01-01 01:01 - Roman Senn
+
+> 3. this can be chosen by a tickbox

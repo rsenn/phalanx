@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (connectLinked), web/chat-view.js (linkedSession),
+	web/server.js: A web chat with an agent on it opens that agent's session
+	by itself.
+	* lib/planner/remember.js (agentChats), lib/agent/start-control.js: A
+	session publishes the web chats its agents are on.
+	* doc/27_OVERLAY.md: A handover is sent or only put into the box by a
+	tickbox.
+	* tests/test-planner-remember.js, tests/test-phalanx-overlay.js: Check
+	it.
+
 	* doc/27_OVERLAY.md: The link dialog offers both directions of control.
 
 	* doc/27_OVERLAY.md: A link is not remembered; a chat is connected to
