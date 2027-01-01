@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (setupForm, draftLine, retarget, sendLine),
+	web/style.css, web/console.html: A link that opens an agent shows that
+	agent's form.  It is the form of /agent or /review on the line to be
+	sent.
+
 	* doc/27_OVERLAY.md, TODO.md (W8): Record the further link modes asked
 	for, with a proposal of separate permissions per direction.
 

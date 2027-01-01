@@ -9,7 +9,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter } = globalThis.phalanxChatView;
+const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -52,6 +52,10 @@ eq('the form takes the tapped session, then the shown one', [formSession(pair, '
 let entered = 0;
 const onKey = onEnter(() => entered++);
 eq('a typed key is not cancelled, Enter runs the form', [onKey({ key: 'a' }), onKey({ key: 'Enter', preventDefault() {} }), entered], [undefined, undefined, 1]);
+const planned = draftLine('planner', 'https://kimi.com/chat/abc').line;
+eq('a planner is edited as /agent, without its goal', [planned.startsWith('/agent bridge:kimi '), planned.endsWith(' chat=https://kimi.com/chat/abc')], [true, true]);
+eq('and sent as /planner with it', [sendLine('planner', planned, ' fix  it ').line, sendLine('planner', planned, '').error, sendLine('agent', '/agent bridge:kimi', 'x').line], [`/planner${planned.slice(6)} fix it`, 'enter a goal', '/agent bridge:kimi']);
+eq('another chat keeps the edited options', retarget('/agent bridge:kimi turns=7 chat=https://kimi.com/chat/abc', draftLine('agent', 'https://chatgpt.com/c/1').line), '/agent bridge:chatgpt turns=7 chat=https://chatgpt.com/c/1');
 eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);

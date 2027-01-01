@@ -154,23 +154,25 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 .uprompt .pimgs img { height:64px; max-width:140px; object-fit:cover; border-radius:4px; border:1px solid var(--line); }
 /* command forms (web/command-form.js): the rows of /brief, /handoff, /agent */
 #cmdform { position:absolute; left:0; bottom:100%; margin-bottom:6px; z-index:40; max-height:50vh; overflow-y:auto; padding:6px 12px; background:var(--fback,#14141a); border:1px solid var(--fline,var(--line)); border-radius:8px; box-shadow:0 -6px 18px rgba(0,0,0,.6); font-size:13px; min-width:420px; max-width:calc(100% - 24px); width:fit-content; }
-#cmdform .ftitle { color:var(--fline); font-family:monospace; font-weight:bold; padding:2px 0 4px; }
-#cmdform[hidden], #cmdform .frow[hidden] { display:none; }
-#cmdform .frow { display:grid; grid-template-columns:5.5em 1fr; column-gap:10px; align-items:center; padding:4px 0; }
-#cmdform b { font-family:monospace; color:var(--fline); font-weight:normal; }
-#cmdform small { grid-column:2; color:var(--mute); }
-#cmdform .ffault { grid-column:2; color:#e0605a; }
-#cmdform .ffault:empty { display:none; }
-#cmdform input[type=text], #cmdform .fdrop { width:100%; box-sizing:border-box; font:inherit; font-family:monospace; padding:4px 6px; background:rgba(0,0,0,.4); color:var(--fg); border:1px solid var(--fline,var(--line)); border-radius:4px; }
-#cmdform .fdrop { text-align:left; cursor:pointer; }
-#cmdform .fspin { display:flex; position:relative; }
-#cmdform .fspin input { flex:1; min-width:0; padding-right:24px; }
-#cmdform .fspin .fspin-btns { display:flex; flex-direction:column; position:absolute; right:1px; top:1px; bottom:1px; width:22px; }
-#cmdform .fspin button { flex:1; padding:0; cursor:pointer; background:rgba(0,0,0,.4); color:var(--fg); border:0; border-left:1px solid var(--fline,var(--line)); border-radius:0; line-height:1; font-size:10px; }
-#cmdform .fspin button:first-child { border-bottom:1px solid var(--fline,var(--line)); border-top-right-radius:3px; }
-#cmdform .fspin button:last-child { border-bottom-right-radius:3px; }
-#cmdform .fchecks { display:flex; flex-wrap:wrap; gap:4px 12px; }
-#cmdform .fchecks label { display:flex; gap:4px; align-items:center; padding:3px 0; cursor:pointer; }
+.cform .ftitle { color:var(--fline); font-family:monospace; font-weight:bold; padding:2px 0 4px; }
+.cform[hidden], .cform .frow[hidden] { display:none; }
+.cform .frow { display:grid; grid-template-columns:5.5em 1fr; column-gap:10px; align-items:center; padding:4px 0; }
+.cform b { font-family:monospace; color:var(--fline); font-weight:normal; }
+.cform small { grid-column:2; color:var(--mute); }
+.cform .ffault { grid-column:2; color:#e0605a; }
+.cform .ffault:empty { display:none; }
+.cform input[type=text], .cform .fdrop { width:100%; box-sizing:border-box; font:inherit; font-family:monospace; padding:4px 6px; background:rgba(0,0,0,.4); color:var(--fg); border:1px solid var(--fline,var(--line)); border-radius:4px; }
+.cform .fdrop { text-align:left; cursor:pointer; }
+.cform .fspin { display:flex; position:relative; }
+.cform .fspin input { flex:1; min-width:0; padding-right:24px; }
+.cform .fspin .fspin-btns { display:flex; flex-direction:column; position:absolute; right:1px; top:1px; bottom:1px; width:22px; }
+.cform .fspin button { flex:1; padding:0; cursor:pointer; background:rgba(0,0,0,.4); color:var(--fg); border:0; border-left:1px solid var(--fline,var(--line)); border-radius:0; line-height:1; font-size:10px; }
+.cform .fspin button:first-child { border-bottom:1px solid var(--fline,var(--line)); border-top-right-radius:3px; }
+.cform .fspin button:last-child { border-bottom-right-radius:3px; }
+.cform .fchecks { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.cform .fchecks label { display:flex; gap:4px; align-items:center; padding:3px 0; cursor:pointer; }
+#setupform { padding:6px 10px; font-size:13px; background:var(--fback); border:1px solid var(--fline,var(--line)); border-radius:6px; }
+#setupform .fhint { display:none; }
 #inputbar.drop #input { border-color:var(--amber); }
 #input { flex:1; min-width:0; resize:none; font:inherit; font-family:monospace; padding:8px;
   background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
@@ -196,9 +198,9 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
   #viewtabs #spbtn { max-width:none; min-height:44px; font-size:15px; padding:0 8px; }
   #splist li, .flist li { padding:12px; font-size:15px; }
   #spq, .fpop input { font-size:16px; }
-  #cmdform .fspin input { padding-right:46px; }
-  #cmdform .fspin .fspin-btns { width:44px; }
-  #cmdform .fspin button { min-width:44px; min-height:40px; font-size:16px; }
+  .cform .fspin input { padding-right:46px; }
+  .cform .fspin .fspin-btns { width:44px; }
+  .cform .fspin button { min-width:44px; min-height:40px; font-size:16px; }
   #viewtabs button { flex:1; min-height:44px; padding:0 6px; font-size:14px; }
   table { table-layout:fixed; }
   #tabs { display:flex; position:fixed; left:0; right:0; bottom:0; height:calc(56px + env(safe-area-inset-bottom)); z-index:5;
@@ -207,7 +209,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
   #tabs button.active { color:#fff; box-shadow:inset 0 2px 0 var(--amber); }
   #cmdpop { max-height:40vh; }
   #cmdform { max-height:55vh; }
-  #cmdform input[type=text], #cmdform .fdrop { font-size:16px; }
+  .cform input[type=text], .cform .fdrop { font-size:16px; }
   #cmdpop li { padding:10px 12px; }
   #inputbar { display:flex; gap:8px; position:fixed; left:0; right:0; bottom:56px; z-index:2;
     padding:8px 12px; background:var(--bg); border-top:1px solid var(--line); }
@@ -585,7 +587,7 @@ html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
 #setup { flex:none; display:flex; flex-direction:column; gap:8px; padding:8px 12px; border-top:1px solid #23232d; text-transform:none; letter-spacing:0; font-size:13px; }
 #setup fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 #setup [hidden] { display:none; }
-#setup input:not([type=radio]) { padding:6px 8px; font:inherit; background:#0b0b0f; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
+#setup > input { padding:6px 8px; font:inherit; background:#0b0b0f; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
 #setup label { cursor:pointer; color:var(--fg); }
 /* no login in a frame: uploads and pictures need it */
 html[data-embed] #attach, html[data-embed] #gallery { display:none; }

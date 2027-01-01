@@ -126,7 +126,11 @@ The form (asked for again 2027-01-01, with the session selector):
 - choices: just open (preset), the session uses this chat, the chat plans, the
   chat monitors, the chat reviews; the chat's address is the page's, editable;
 - the shown session, else the only one, is picked to begin with;
-- handovers are not in the form yet.
+- handovers are not in the form yet;
+- a choice that opens an agent shows that agent's form (asked 2027-01-01),
+  the one of `/agent` or `/review` over the composer, on the line to be sent.
+  A planner is edited as `/agent`, its goal in a box of its own. The chat's
+  address stays the box above the form.
 
 | Step | Where |
 |---|---|

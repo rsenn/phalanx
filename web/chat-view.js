@@ -104,6 +104,29 @@ message.`,
     return { line: `/agent bridge:${site} role=monitor monitor=on mode=auto ${at}` };
   }
 
+  /* the command as the agent's form edits it: { line } | { error }.
+   * a planner is edited as /agent, its goal is typed apart */
+  function draftLine(action, chat) {
+    const r = actionLine(action, chat, '-');
+
+    return r.error || action != 'planner' ? r : { line: r.line.replace(/^\/planner /, '/agent ').replace(/ -$/, '') };
+  }
+
+  /* a draft for another chat: its site and address change, the options stay */
+  function retarget(draft, fresh) {
+    const word = re => [re, fresh.match(re)?.[0]];
+
+    return [word(/\bbridge:\S+/), word(/\bchat=\S+/)].reduce((line, [re, w]) => (w ? line.replace(re, () => w) : line), draft);
+  }
+
+  /* the edited draft as it is sent: { line } | { error } */
+  function sendLine(action, draft, goal = '') {
+    const task = String(goal).replace(/\s+/g, ' ').trim();
+
+    if(action != 'planner') return { line: draft };
+    return task ? { line: `${draft.replace(/^\/agent /, '/planner ')} ${task}` } : { error: 'enter a goal' };
+  }
+
   /* the session the form is about: the one tapped, else the shown one, else
      the only one; null when none of these is listed */
   function formSession(sessions, tapped, shown) {
@@ -149,12 +172,29 @@ message.`,
       links = h('fieldset', {}, ...LINKS.map(radio)),
       url = h('input', { type: 'url', placeholder: 'chat URL' }),
       goal = h('input', { type: 'text', placeholder: 'goal' }),
+      agent = h('div', { id: 'setupform', className: 'cform', hidden: true }),
       go = h('button', { type: 'button', textContent: 'Open' }),
       note = h('span', { className: 'muted' });
     let list = [],
       tapped = null,
       picked = null,
-      shown = null;
+      shown = null,
+      forms = null, // command-form.js, once loaded
+      draft = '',
+      madeFor = '';
+
+    /* the form of the agent the choice opens, on the line it will send */
+    const paintAgent = () => {
+      const r = chosen() == 'open' ? {} : draftLine(chosen(), url.value);
+
+      if(!r.line) return void ((agent.hidden = true), (draft = madeFor = ''));
+      if(madeFor != chosen()) draft = r.line;
+      else draft = retarget(draft, r.line);
+      madeFor = chosen();
+      if(!forms?.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return;
+      /* the address has its own box above */
+      for(const { f, row } of agent.rows) if(f.name == 'chat') row.hidden = true;
+    };
 
     const chosen = () => links.querySelector('input:checked').value;
     const paint = () => {
@@ -165,11 +205,13 @@ message.`,
       goal.hidden = chosen() != 'planner';
       go.textContent = chosen() == 'open' ? 'Open' : 'Open and link';
       go.disabled = name == null;
+      paintAgent();
     };
 
     links.onchange = () => ((note.textContent = ''), paint());
     go.onclick = () => {
-      const r = chosen() == 'open' ? {} : actionLine(chosen(), url.value, goal.value);
+      const checked = chosen() == 'open' ? {} : draftLine(chosen(), url.value),
+        r = checked.line ? sendLine(chosen(), draft || checked.line, goal.value) : checked;
 
       note.textContent = r.error ?? '';
       if(r.error || picked == null) return;
@@ -179,8 +221,13 @@ message.`,
       paint();
     };
     url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
+    url.oninput = paintAgent;
+    import('./command-form.js').then(
+      m => ((forms = m), paintAgent()),
+      e => console.warn('command forms:', e),
+    );
 
-    box.append(title, links, url, goal, go, note);
+    box.append(title, links, url, goal, agent, go, note);
     paint();
     return {
       follow(sessions, current) {
@@ -193,7 +240,7 @@ message.`,
         return picked;
       },
       tap: id => (tapped = id),
-      page: u => (url.value = u),
+      page: u => ((url.value = u), paintAgent()),
     };
   }
 
@@ -281,7 +328,7 @@ message.`,
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter };
+  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 

@@ -3886,3 +3886,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 02:31 - Roman Senn
 
 > also lets have model in lib/data/ for the conversation... and make the codebase use it.. first identify where everywhere it would be used
+
+## 2027-01-01 02:32 - Roman Senn
+
+> well, when the configuration involves an agent on the phalanx side then show the configuration form for that agent
