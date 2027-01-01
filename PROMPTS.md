@@ -3938,3 +3938,7 @@ Relayed by the chat-bridge session:
 > do the remaining Y* tasks
 >
 > (answers) take over the uncommitted selector work; live calls: only local; include the Y16 tool and the Y4 pane
+
+## 2027-01-01 04:47 - Roman Senn
+
+> this [Image #12] https://transistorisiert.ch/phalanx/pop.html  is called POW or POP, or web-overlay...
