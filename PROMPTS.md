@@ -4256,3 +4256,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 11:48 - Roman Senn
 
 > [Image #44] i've selected clipboard recon but it does JSON tool-calling ({"calls": [{"read": "fi....)
+
+## 2027-01-01 13:30 - Roman Senn
+
+> i'd like to be able to put agent-1 in a mode where it gets some (summarized) lap info before the loop ends of fails

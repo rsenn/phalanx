@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: stop-asking-no-worker-watch.
+
 	* lib/planner/protocol.js (primingText, SHELL_LOOK),
 	lib/planner/session.js: With tools=recon ask for sh blocks instead of
 	look calls, not beside them, and repeat it after a look call.

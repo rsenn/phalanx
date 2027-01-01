@@ -115,3 +115,10 @@
   seen in a deepseek chat.
 
     /agent set tools=recon, then let the main model end a turn with monitor=on
+
+- stop-asking-no-worker-watch (lib/planner/run.js:445): whether a planner
+  watches its worker is fixed by the typed mode= when it is opened, so one
+  opened mode=manual and answered with stop asking never sees the running
+  worker.
+
+    open an agent with mode=manual, answer stop asking, run a task of 4+ rounds
