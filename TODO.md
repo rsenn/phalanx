@@ -63,6 +63,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   `isToolMessage`), `lib/tui/context-select.js`, `lib/selector/message.js`;
   then the tool literals in `lib/agent/turn.js` and `tandem-run.js`, the one
   in `lib/failover/handoff.js`, and `repl.js`.
+  - [x] **Y33.3** tool calls and reasoning in `data/message.js`, used by the
+    readers without other uncommitted edits.
   - [ ] **Y33.1** the model (`data/model.js`, `gateway/model.js`) is in. Left,
     after Y15: the hand-written bare id in `availability.js` (`weightsOf`),
     `gateway/selector.js`, `selector/model.js`, `failover-mask.js`

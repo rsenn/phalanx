@@ -26,6 +26,24 @@ and copied with `...`; the model is functions, not a class.
 The wire formats of the providers (`lib/clients/`) are not messages in this
 sense and keep their own literals.
 
+## Tool calls and reasoning
+
+A tool call is not a message: it is an entry `{ id, name, args }` in an
+assistant message's `toolCalls`, answered by a `tool` message. Reasoning is the
+`reasoning` string of an assistant message; "thinking" is one provider's
+spelling, translated where a reply is read.
+
+| Function | Gives |
+|---|---|
+| `toolCall(id, name, args, extra)` | a call; `extra` is provider data kept on it |
+| `toolCallsOf(m)` | its calls, `[]` if none; `tool_calls` of a provider is read into the same shape |
+| `hasToolCalls(m)` | whether there is one |
+| `reasoningOf(m)` | the reasoning, `''` if none; reads `reasoning_content` and `thinking` too |
+| `callOf(messages, result)` | the call a tool result answers, or null |
+
+A reply of a client (`{ content, toolCalls, reasoning }`) is not a message and
+is read as it is.
+
 ## Model
 
 `lib/data/model.js`, class `Model`: one model as its name says. A class, not

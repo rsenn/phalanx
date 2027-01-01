@@ -1,5 +1,14 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/data/message.js (toolCall, toolCallsOf, reasoningOf, callOf): New.
+	One way to build and read tool calls and reasoning; toolCallsOf reads a
+	provider's tool_calls into the same shape.
+	* lib/agent/*.js, lib/failover/handoff.js, lib/failover/turn-repair.js,
+	lib/planner/review-report.js, lib/session/report.js,
+	lib/session/replay.js, lib/tui/transcript-text.js, lib/boot/repl.js,
+	lib/project/explore.js, lib/clients/text-tool-calls.js: Use them.
+	* tests/test-data-message.js: Cover them.
+
 	* web/pop.js, web/pop.html: New.  A bookmarklet and a console command
 	open the chat view from a chat page without the userscript; see
 	/phalanx/pop.html.

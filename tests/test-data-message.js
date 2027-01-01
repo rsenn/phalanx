@@ -28,3 +28,19 @@ assertEqual(M.toolCallIdOf({ toolCallId: 'y' }), 'y');
 assert(!/^import /m.test(std.loadFile('lib/data/message.js')), 'lib/data imports nothing');
 
 console.log('ok');
+
+const { assistantMessage, userMessage, toolResultMessage, hasToolCalls, callOf, reasoningOf, toolCall, toolCallsOf } = M;
+
+const eq = (a, b, what) => {
+  if(JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`test-data-message: ${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+};
+
+const own = assistantMessage('', { toolCalls: [toolCall('a#0', 'grep', { pattern: 'x' })] }),
+  wire = { role: 'assistant', tool_calls: [{ id: 'b', function: { name: 'read_file', arguments: '{"path":"f"}' } }] };
+
+eq(toolCallsOf(own) === own.toolCalls, true, 'own calls are not copied');
+eq(toolCallsOf(wire), [{ id: 'b', name: 'read_file', args: { path: 'f' } }], 'wire calls read');
+eq([toolCallsOf(userMessage('hi')), hasToolCalls(wire)], [[], true], 'none and some');
+eq(toolCall('c', 'x', undefined, { signature: 's' }), { id: 'c', name: 'x', args: {}, signature: 's' }, 'extra kept');
+eq([reasoningOf({ reasoning: 'r' }), reasoningOf({ reasoning_content: 'c' }), reasoningOf({ thinking: 't' }), reasoningOf(own)], ['r', 'c', 't', ''], 'reasoning spellings');
+eq([callOf([own, wire], { role: 'tool', tool_call_id: 'b' })?.name, callOf([own], toolResultMessage({ id: 'a#0', name: 'grep' }, 'out'))?.name, callOf([own], { toolCallId: 'zz' })], ['read_file', 'grep', null], 'call of a result');
