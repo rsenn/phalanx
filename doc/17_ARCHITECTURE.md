@@ -146,6 +146,7 @@ alone, and 12 shared by 5 to 9 files).
 | Directory | Holds |
 |---|---|
 | `lib/` (base, flat) | what every area uses and that knows no area: `config`, `paths`, `match`, `look`, `ansi`, `palette`, `lag`, `events`, `run-command` |
+| `lib/data/` | pure data models, importing nothing of phalanx: `message` (`doc/32_MESSAGE.md`) |
 | `lib/clients/` | the model clients and what sits directly on a wire: `ollama-client`, `openai-client`, `gemini-client`, `provider-fallback`, `text-tool-calls`, `trace-chat`, `pricing` |
 | `lib/gateway/` | the gateway, availability, rating, exploration, key and probe handling, the proxy and address checks |
 | `lib/failover/` | what happens when a request fails or a model is replaced: `failover`, `fallback-trail`, `hop-line`, `standby`, `takeover`, `handoff`, `turn-repair` |

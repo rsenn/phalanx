@@ -65,13 +65,15 @@ check('extractFileRefs explicit @ attaches', res.files.length === 1 && res.files
 res = extractFileRefs(`see ${testFile}`, '.', attachLimits(1e6), new Map([[testFile, '0:0']]));
 check('extractFileRefs wrong fp attaches', res.files.length === 1 && res.files[0].path === testFile && res.unchanged.length === 0);
 
+const ownFp = extractFileRefs('see lib/project/context-files.js', '.', attachLimits(1e6)).files[0].fp;
+
 /* budget (D4): 2 files allowed, 3 named, first unchanged -> other 2 in files */
 res = extractFileRefs(`see lib/project/context-files.js lib/agent/attach-files.js lib/project/sent-files.js`, '.', { total: 10000, file: 5000, files: 2, glob: 4 },
-  new Map([['lib/project/context-files.js', '1097:1yr03wn']]));
+  new Map([['lib/project/context-files.js', ownFp]]));
 check('budget skips unchanged', res.files.length === 2 && res.unchanged.length === 1 && res.unchanged[0] === 'lib/project/context-files.js');
 
 /* attachFiles with messages returns unchanged note and fingerprints */
-const fp2 = '1097:1yr03wn'; // lib/project/context-files.js fp from above
+const fp2 = ownFp;
 const messages = [{ role: 'user', attachedFiles: [{ path: 'lib/project/context-files.js', fp: fp2 }] }];
 res = attachFiles('see lib/project/context-files.js lib/project/sent-files.js', '.', { recordSent: () => {} }, 16384, messages);
 check('attachFiles unchanged note in text', res.text.includes('Already in this conversation, unchanged: lib/project/context-files.js'));

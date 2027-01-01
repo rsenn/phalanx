@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/data/message.js, doc/32_MESSAGE.md: New. A conversation message
+	as plain data: constructors and role predicates that import nothing, so
+	its shape is written in one place.
+
+	* lib/agent/, lib/boot/, lib/clients/, lib/commands/, lib/failover/,
+	lib/gateway/, lib/planner/, lib/project/, lib/session/, lib/tui/: build
+	and test messages through lib/data/message.js.
+
+	* tests/test-data-message.js: New.
+	tests/test-context-file-cache.js: compute the fingerprint of the file
+	the test attaches instead of hard-coding it.
+
 	* web/app.js (agentLine, paintPick), web/style.css, web/server.js: The
 	session list says whether a session is idle or what it runs, and names
 	its agents.
