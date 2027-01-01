@@ -74,6 +74,7 @@ const SLASH = [
   ["/record","/record [FILE|off]","record the terminal as an asciinema .cast file"],
   ["/monitor","/monitor [MODEL|ID] [off|show|ask|auto|turn|rounds:N|replies|tools|results=N|reasoning=N|role=|system=]","have a planner watch the main model"],
   ["/say","/say ID GOAL|N","give a planner a goal, or send /view panel N to it again"],
+  ["/plan-take","/plan-take [FILE]","list what a planner reply asks for, nothing runs"],
   ["/review","/review [ID|MODEL [name=value ...] [FILE ...]]","let a planner review the changes and commit what it approves; alone opens a form"],
   ["/task","/task [run FILE check=CMD | check]","a job the harness judges: CMD runs after it, FILE becomes FILE.done only on exit 0",["run","check"]],
   ["/ledger","/ledger [here] [DAYS]","what became of the tasks of the last days: checked, not checked, no change",["here"]],

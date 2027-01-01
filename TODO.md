@@ -53,7 +53,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
   committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
   (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
-  (7) Y22 ✓, Y10 ✓, Y14 ✓, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
+  (7) Y22 ✓, Y10 ✓, Y14 ✓, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Done and pending: `doc/36_Y-TASKS.md`. Rules: live calls only with
   local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
 
 - [ ] **W8** link dialog on the web chats' session selector
@@ -277,7 +277,8 @@ In this order; C13 (live checks) belongs to it and stays below.
 
 - [ ] **Y20** web planner helper (`doc/web-planner-design.md`, requirements `doc/web-planner-requirements.txt`).
   Exists: `/agent` and `/planner` (kept planners, web chats bound, restored after `/restart`), `/monitor`, `/review`,
-  `/export tools`, `/handoff for=planner`. Open, by the design's build order: `/plan-take` for a pasted reply (2),
+  `/export tools`, `/handoff for=planner`. Done: `/plan-take` for a pasted reply (2, lists only; not yet tried in a live session).
+  Open, by the design's build order:
   `spawn_agent keep: true` (4), the triggered reports and per model lessons of the loop (6), the `peer:` backend and
   pin (7), `/gates` (8). The bridge work handed to `qjs-lws-2` (2026-12-25) is checked there, not here.
 - [ ] **R9** session-analysis M1-M5, L1, C1-C3, D1-D3, implemented 2026-12-25. Open: a live check in daily use (the nudge

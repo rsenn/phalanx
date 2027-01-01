@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/take.js, lib/commands/plan-take.js: New.  /plan-take
+	lists what a planner reply asks for and runs nothing.
+	* lib/attach/clipboard.js (readClipboardText): New.
+	* lib/commands/index.js, help-text.js, help-detail.js,
+	spec/commands.js, lib/tui/instant-commands.js, web/commands.js: the
+	command.
+	* tests/test-plan-take.js, tests/test-declared.js, doc/22_MANUAL.md,
+	doc/web-planner-design.md: check and record it.
+	* doc/36_Y-TASKS.md: New.  Done and pending Y tasks.
+	* doc/INDEX.md, lib/INDEX.md, TODO.md, PROMPTS.md: point at it and
+	record.
+
 	* lib/extract/parts.js, lib/extract/call-shapes.js,
 	lib/extract/loose-json.js: New.  One tolerant parser for tool calls,
 	files, patches and shell scripts in pasted or model text; broken JSON is

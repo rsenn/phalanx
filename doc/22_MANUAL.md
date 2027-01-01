@@ -1499,6 +1499,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   `replies=N` `tools=N` (arguments) `results=N` `reasoning=N` cap each part in characters: 4000, 200, 800, 0.
   `role=` and `system=` (`"TEXT"` or `@FILE`, also on `/agent`) are the agent's system prompt; a web chat only
   gets it with its first message `/monitor` alone lists
+- `/plan-take [FILE]` - lists what a planner reply asks for (tasks, calls, file blocks and whether they apply);
+  the reply is `FILE`, pasted after the command, or the clipboard. Nothing runs.
 - `/agent monitor` - who monitors and how. `/agent monitor agent-1 [on|off] [act=...] [on=...]` changes it on an
   open planner (`act=` and `on=` switch it on; the id alone: the other way round)
 - Every `/agent ...` line and `/planner MODEL GOAL` run at once, also while the model or a planner is at work (the

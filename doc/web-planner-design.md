@@ -346,6 +346,10 @@ Not one mode but a gate per step, each `ask` or `auto`:
 tools` gets the answers back. `/gates` shows and sets them. The handoff's "commit and push" line in every task has to
 follow the gates, not the planner.
 
+Decided 2027-01-01 (`/plan-take`): `/plan-take [FILE]`, without FILE the clipboard, or the reply pasted after the
+command. It only lists: the reply's kind, its steps (calls, tasks, file blocks), a refused command, a block that
+would not apply. Nothing runs and nothing is written; `/apply PASTE` is what runs a pasted reply.
+
 ## Run and report [D, P detail]
 
 The planner is not sent every round **[D]**: web quota and context are small. The watch checks each round of the

@@ -85,7 +85,7 @@ eq('declared but not in /help', allNames().filter(n => !helped.has(n)), ['/liste
 const lines = HELP_TEXT.split('\n').slice(0, -1);
 eq('every declared help line is in /help', COMMANDS.flatMap(c => c.help ?? []).filter(l => !lines.includes(l)), []);
 eq('every dispatched command is declared', commands.map(c => c[0]).filter(k => !commandOf(`/${k}`)), [
-  'outcome', 'usageHistory', 'handoffModel', 'contextTools', 'logTools', 'contextCompact', 'contextArg', 'contextAll',
+  'outcome', 'usageHistory', 'planTake', 'handoffModel', 'contextTools', 'logTools', 'contextCompact', 'contextArg', 'contextAll',
 ]);
 
 console.log(bad ? `test-declared: ${bad} failed` : 'test-declared: ok');

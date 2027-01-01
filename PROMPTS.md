@@ -3968,3 +3968,7 @@ Relayed by the chat-bridge session:
 > we should support this tool-call format on /apply and everywhere:
 >
 > {"calls": [{"read": "grep", "pattern": "JS_NewError|JS_SetPropertyStr\\(ctx, .*\"code\"|JS_ThrowRangeError|JS_ThrowTypeError", "in": "quickjs-"}, {"read": "grep", "pattern": "static JSValue js_.*throw|throw_.*\\(ctx", "in": "src/"}, {"read": "list", "in": "include/"}]}
+
+## 2027-01-01 07:39 - Roman Senn
+
+> report me about the Y* task line.. describe them and the solution and list those which are still pending.. record the changes in ChangeLog, TODO.md and doc
