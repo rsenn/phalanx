@@ -1,6 +1,6 @@
 # Commands declared as data
 
-Status: step 1 of "Order" built. TODO **Y32**.
+Status: steps 1-3 of "Order" built, of step 4 the names for Tab. TODO **Y32**.
 
 ## Rule
 
@@ -11,14 +11,14 @@ that declaration, not written again.
 
 | What | Written by hand in |
 |---|---|
-| dispatch | `lib/commands/index.js` (match functions) |
-| parsing and checking | each handler by hand; `agent-options.js`, `review-options.js`, `brief-spec.js` |
+| dispatch | generated; `lib/commands/index.js` lists the handlers in the order tried |
+| parsing and checking | closed commands generated; else each handler, `agent-options.js`, `review-options.js`, `brief-spec.js` |
 | `/help` lines | `lib/commands/help-text.js` |
 | `/help COMMAND` | `lib/commands/help-detail.js` |
 | web slash popup | generated: `web/commands.js` |
 | Tab completion | fixed words generated; dynamic lists in `lib/tui/complete-args.js` |
 | forms | `lib/form/`, fields from `lib/commands/spec/` |
-| usage errors | a `USAGE` string in a command file |
+| usage errors | `usageOf` for the whole command; subcommand ones in the handler |
 | manual | `doc/22_MANUAL.md` |
 
 `lib/planner/agent-options.js` (`OPTIONS`) already works this way for `/agent`.
@@ -44,6 +44,11 @@ that declaration, not written again.
 - `syn` is written only where the synopsis does not follow from `words`.
 - `web/commands.js` is generated and committed: `UPDATE=1 qjsm tests/test-declared.js`. The page needs no change.
 - The long help stays in `help-detail.js`: it is prose, not a declaration.
+- Dispatch: `takes`, `short`, `also` and `parts` say which lines a command takes (`spec/commands.js` header).
+  The handlers and their order stay a table in `lib/commands/index.js`. A new command needs both.
+- A usage error for a whole command is `usage: ` and its synopsis. `closed` marks a command whose only
+  argument is one word of `words`; `parseDeclared` checks it.
+- Tab offers every declared name, including those `/help` does not list.
 
 ## Order
 
@@ -54,4 +59,8 @@ that declaration, not written again.
 
 ## Open
 
+- The `/help` list: its lines say far more than a name and a synopsis. Moving them into the declarations only
+  relocates the text; generating them from `summary` would shorten `/help`. `tests/test-declared.js` holds the
+  list and the declarations to the same names.
+- Handlers with free arguments (numbers, ids, paths) check them themselves: a declaration has no types for them.
 - Grammars that a field list does not cover (`/model`, `/split`).

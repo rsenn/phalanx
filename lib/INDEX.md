@@ -16,7 +16,7 @@ Task -> files:
   grammar), form/index.js (readForm, writeForm), one class per form in form/; renderers form/tui.js (FormView),
   form/dialog.js (optionDialog), form/web.js (paintForm)
 - a command declared (name, summary, fixed words, typed options): commands/spec/*.js; what is generated from it:
-  commands/declared.js (web/commands.js by `UPDATE=1 qjsm tests/test-declared.js`)
+  commands/declared.js (dispatch matching, usage errors, completion, web/commands.js by `UPDATE=1 qjsm tests/test-declared.js`)
 - project scan/files: project/*.js
 - planners (/agent, /planner): planner/command.js, planner/remember.js, planner/monitor.js, planner/keep-loaded.js, planner/run.js, planner/session.js, planner/protocol.js, planner/missed-replies.js, planner/bridge-limits.js, planner/site-chat.js, planner/primed.js, planner/apply-reply.js; /review: planner/review-report.js, review-options.js
 - raw view (Ctrl-W), what went over HTTP: wire/wire-log.js

@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/commands.js: The command list shows /quota and /supervisor, and
+	the full forms of /bg, /task, /config and /delegate.
+	* lib/commands/spec/commands.js: Say which lines each command takes;
+	declare /quota and /supervisor.
+	* lib/commands/declared.js (takesLine, parseDeclared, usageOf,
+	allNames): New.
+	* lib/commands/index.js: Dispatch matches from the declarations.
+	* lib/commands/view.js (cmdTheme), project.js, ledger.js, bg.js,
+	task.js: Usage errors come from the declarations.
+	* lib/boot/repl.js: Tab offers every declared command.
+	* tests/test-declared.js, doc/31_COMMANDS.md: Follow.
+
 	* lib/commands/apply.js, lib/apply/apply-run.js, lib/look.js
 	(patchDiff): What /apply writes shows in the changes pane.
 	* doc/33_APPLY.md, tests/test-handoff-apply.js: Follow.

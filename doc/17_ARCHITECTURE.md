@@ -1548,7 +1548,7 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
 
 | Layer | Where | Rule |
 |---|---|---|
-| declarations | `lib/commands/spec/` | plain data; `commands.js` has every command, one file per typed command; `lib/commands/declared.js` generates completion and `web/commands.js` (`31_COMMANDS.md`) |
+| declarations | `lib/commands/spec/` | plain data; `commands.js` has every command, one file per typed command; `lib/commands/declared.js` generates dispatch matching, usage errors, completion and `web/commands.js`; a new command needs an entry there and a row in `commands/index.js` (`31_COMMANDS.md`) |
 | data model | `lib/form.js` (`Form`) | fields and the line grammar; `read`, `write`, `kept`, `dialogFields`; no tty, no DOM |
 | one per form | `lib/form/{brief,handoff,agent,review}.js` | subclass: faults, colors (fields: `lib/commands/spec/`); `lib/form/index.js` picks the form of a line |
 | forms without a line | `lib/form/{config,selector}.js` | same field shape; `/config ?` and the selector of `/model next`, terminal only |
