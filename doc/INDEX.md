@@ -38,7 +38,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [33_APPLY.md](33_APPLY.md) | `/apply`: handoff tasks with a finished patch run as a script, the `handoff` block |
 | [34_REPLACE-DECLARATION.md](34_REPLACE-DECLARATION.md) | the `replace_declaration` tool: what it replaces and refuses |
 | [35_EXTRACT.md](35_EXTRACT.md) | tool calls, files and scripts out of pasted or model text (`lib/extract/`) |
-| [36_Y-TASKS.md](36_Y-TASKS.md) | the Y tasks: what was solved, what is pending and what each waits for |
+| [36_Y-TASKS.md](36_Y-TASKS.md) | the pending Y tasks and what each waits for |
 | [28_IMAGES.md](28_IMAGES.md) | picture generation and editing: `/image`, the web panel, mask, gallery, events |
 | [10_GATEWAY-PROPOSALS.md](10_GATEWAY-PROPOSALS.md) | gateway changes the harness cannot make, and its mitigations |
 | [11_DRAFT-gemini-qwen-recovery.md](11_DRAFT-gemini-qwen-recovery.md) | draft: evidence on recovering Gemini and Qwen turns |

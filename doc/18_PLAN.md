@@ -130,8 +130,8 @@ Harness side (H) unless marked G.
 - **E3. Keyless platform without a key row (M).** A platform the gateway lists only as a provider cannot get a proxy:
   the dashboard keeps the sentinel row. Needs the gateway to create the row; until then the pane says so.
 - **E4. What an address change lifts (S).** The set (windows, cooldown, exhaustion, IP errors; not credit, tier, key
-  state) is a guess. Done: the verdict per kind after each address change (`ipLiftTally`). Open: adjust `ipLimitedPlatforms` /
-  `clearCooldowns` to what the verdicts show.
+  state) is a guess. Adjust `ipLimitedPlatforms` /
+  `clearCooldowns` to what the verdicts per kind (`ipLiftTally`) show.
 - **E5. `/proxy keyless fix` per model (M).** It tests the strongest limited model per provider only and reports a
   provider as working when its other models stay limited. Test a second model of the provider when the first works;
   turn its steps into `proxy` events (they are printed only).
@@ -145,7 +145,7 @@ Harness side (H) unless marked G.
 - **F4. Use the explored identity for routing (M).** Skip models that ignore a system prompt in auto routing and show
   the identity in `/model list`. Check first whether tier 0/1 still collect identity (they do not ask for it any
   more): either re-add a cheap identity field or drop the idea and delete the stale README wording.
-- **F6. Live refresh (S).** Done: a timer (every 2 minutes while idle) and the status segment. Open: make the TCP check connect to the
+- **F6. Live refresh (S).** Make the TCP check connect to the
   model's upstream where the gateway exposes it.
 - **F8. Rating tuning (M, needs data).** The weights (55 intelligence, +-25 learned, reliability +-10, latency, probe,
   state) are a first guess: after a week of `usage.jsonl`, fit them (does the rating order predict the success
@@ -195,10 +195,8 @@ Harness side (H) unless marked G.
 - **H2. Live panels (M).** The transcript and pane repaint changed rows only (done 2026-12-04); the exploration
   panels scroll away as the chat goes on (pin them in the split pane, or a `/events` follow mode); a tool that throws
   leaves its panel on the failure line only when `runToolLoop` catches it (make every path close its panel).
-- **H3. Testability of `repl.js` (rest, S).** Done 2026-11-25: `hopStyle` (`lib/failover/hop-line.js`), `makeModelName`,
-  `routeFailure`, `soonestReset`, `servedIds`, `exploreOrder` (`lib/tui/transcript-text.js`) and `Tui#inKind` have tests.
-  Done 2026-11-26: the `/context` and `/log` helpers and the `/context` argument parsing (`lib/tui/context-view.js`).
-  Still only in `repl.js`: the dialog state of `ChatREPL` and the rest of the wiring; move pure parts out as they are touched.
+- **H3. Testability of `repl.js` (rest, S).** The dialog state of `ChatREPL` and the rest of the wiring are only in
+  `repl.js`; move pure parts out as they are touched.
 - **H4. Kitty keyboard and focus events (L).** Off today. `ChatREPL#termReadHandler` needs a layer that runs
   `decodeKeys()` and hands `handleKey()` the legacy string of each key (press events only); focus events could pause
   repaints. Needs a kitty terminal.
@@ -224,8 +222,7 @@ Harness side (H) unless marked G.
 ## I. Files, context, compaction
 
 - **I1. File attachment (S each).** The limits are constants in `lib/project/file-refs.js`: add an option and a command, and
-  allow a file the user names explicitly up to 100 KB; (a glob inside double-quoted prose no longer attaches, done
-  2026-12-04; `/noattach [on|off]` done 2026-12-23; a leading `!` is the shell turn, not a prefix for this); `read_file` resolves relative to the
+  allow a file the user names explicitly up to 100 KB; `read_file` resolves relative to the
   harness root: allow an absolute path under an extra root, or let `/cd` follow the job.
 - **I3. Compaction accuracy (M).** The trigger is an estimate (chars / 3.5 plus the tool schemas), not the provider's
   token count: use `usage.prompt` of the last answer as ground truth; the summarizer is the local ollama model also
@@ -265,7 +262,7 @@ Harness side (H) unless marked G.
 - **J2. `phalanx-ctl` for agents (M).** `-a NAME` or `@name line` over the socket, events tagged with agent and
   session, and a `ctl multi` mode that holds several sessions open and prints one NDJSON stream (`ready`, `waiting`,
   `output`, per agent) for a controller such as Claude Code. Depends on J1.
-- **J3. Non-blocking `spawn_agent`. Built 2026-12-09** (`background: true`, `lib/agent/background-agents.js`, `/agents`). Left: a TUI list
+- **J3. Background `spawn_agent`, rest.** A TUI list
   (up/down + Enter opens one), per-agent phase line instead of the shared one.
 - **J4. Claude Code as a provider (L)**, now part of `20_CLAUDE-SESSIONS.md` (2026-12-25). **Spike done 2026-12-09** (claude 2.1.318, haiku, scratch cwd, ~0.008 USD). Findings:
   - One child `claude -p --input-format stream-json --output-format stream-json --verbose` keeps one conversation over several
@@ -284,7 +281,6 @@ Harness side (H) unless marked G.
   QuickJS: documented in `doc/17_ARCHITECTURE.md`); a session started before the AF_UNIX fix holds the abstract socket name.
   Built: cancel of a peer task, the notes check (`delegate-check.js`).
 - **J6. Skills, rest.** Plugin skills (`~/.claude/plugins`) and `allowed-tools` / `argument-hint` are ignored. Built: `load_skill`.
-- **J7. Delegation hygiene. Built 2026-12-09** (`delegate-locks.js`, the brief rule in `DELEGATE_NOTES`).
 
 ## K. Bridge (chat-bridge) parity
 

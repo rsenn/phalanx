@@ -1,27 +1,8 @@
-# Y tasks: what was solved, what is pending (2027-01-01)
+# Y tasks: what is pending (2027-01-01)
 
-`TODO.md` is the task list; this is the report of the batch "do the remaining Y* tasks" (Y36).
-
-## Done
-
-| Task | What it asked | Solution |
-|---|---|---|
-| Y4 | remote prompts visible apart | a remote box in the transcript (`PANEL.remote`) |
-| Y10 | background shells | Down panel, `/exit` prompt, `/bg` panels, logs kept, jobs carried over `/restart` |
-| Y14 | web image upload | Ollama sessions get a model row with its capabilities; `/queue list` is a panel |
-| Y15 | selectors | model, view and message selectors on `lib/selector.js` (`doc/25_SELECTORS.md`) |
-| Y16 | edit a JS declaration | tool `replace_declaration` (`doc/34_REPLACE-DECLARATION.md`) |
-| Y22 | `/report` follow-ups | `by=local`, `by=main`, `session=NAME` (`doc/26_REPORT.md`) |
-| Y24-Y26 | web pictures | results, references, edit, mask painter, form, jobs, gallery (`doc/28_IMAGES.md`) |
-| Y32 | commands as data | parser, completion, help and web list come from `lib/commands/spec/` (`doc/31_COMMANDS.md`) |
-| Y33 | pure data models | `lib/data/` (`doc/32_MESSAGE.md`) |
-| Y34 | selector plugins | `register`, `complete` in `lib/selector.js` |
-| Y38 | `/apply` | pasted tool calls and shell scripts, asked before they run (`doc/33_APPLY.md`) |
-
-Slices of tasks that stay open:
-
-- Y18: `/context agent-1` and the open agents in the context pane.
-- Y20: `/plan-take [FILE]` lists what a pasted planner reply asks for; nothing runs.
+`TODO.md` is the task list; this is what is left after the batch "do the remaining Y* tasks", stopped 2027-01-01.
+What was done is in `ChangeLog`.
+What the finished tasks left over is Y40.
 
 ## Pending
 

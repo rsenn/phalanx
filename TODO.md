@@ -41,7 +41,7 @@ decision or data first (partly), or a live session, model, terminal or another r
 | T | theme and terminal rendering: palettes, SGR cache, panel styles, light backgrounds | 1 | S-M | U, H | a real terminal and the user's eye | no |
 | W | the web console: activity stream, spinner, installable console, net panes | 1 | S | H, Q | a browser and a phone; W2/W3 touch qjs-modules (Q) | no |
 | X | triage of overnight and task-file runs (failure rates, spirals, stalls) | 1 | S-M | H | the next overnight run | no |
-| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 21 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
+| Y | newer features, mixed: audio and image upload, resize, background shells, model sweep, Bun port, extraction from qjs-lws | 19 | S-M (Y3 L) | U, H | live sessions and the phone; Y3 and Y6 wait on user decisions | partly |
 
 The letter of a task you add: use the one that fits; a new kind of work gets a new letter and a row here.
 
@@ -50,11 +50,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **Y39** one tolerant parser for tool calls, files and scripts (`doc/35_EXTRACT.md`). `/apply` and model
   replies use `lib/extract/` ✓. Postponed: **Y39.1** `lib/planner/protocol.js` and the chat-bridge's
   `tool-calls.js` (in qjs-lws) still parse with their own code.
-- [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
-  committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
-  (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
-  (7) Y22 ✓, Y10 ✓, Y14 ✓, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Done and pending: `doc/36_Y-TASKS.md`. Rules: live calls only with
-  local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
+- [ ] **Y40** left over from finished tasks:
+  - [ ] **Y40.1** try live: `/plan-take`, `/agent replay` and `delete`, background jobs across a real `/restart`
+  - [ ] **Y40.2** multi-select in the `/model skip` chooser and in web clients
+  - [ ] **Y40.3** web: audio upload and a page-wide drop zone
+  - [ ] **Y40.4** `replace_declaration` for other languages than JavaScript
 
 - [ ] **W8** link dialog on the web chats' session selector
   (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
@@ -64,20 +64,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   Then more modes, not designed (doc/27 "More modes"): the chat runs tool
   calls, either side reads the other's history, the main model steers the
   chat, briefs and handoffs both ways.
-
-- [✓] **Y34** selectors take plugins with completion and
-  validation (`doc/25_SELECTORS.md`, "Plugins"): `register`, `complete` in
-  `lib/selector.js`; `ollama` in `lib/selector/model.js`; `complete-args.js`
-  uses it.
-- [✓] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`): message
-  (with Y33.3 tool calls and reasoning), model (Y33.1), conversation (Y33.2).
-- [✓] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion, help synopsis
-  and the rest generated from it (asked 2027-01-01, `doc/31_COMMANDS.md`)
-  - [✓] **Y32.1** declarations, web popup, fixed-word completion, form options
-  - [✓] **Y32.2** dispatch: declarations replace the match functions of `lib/commands/index.js`
-  - [✓] **Y32.3** parser, validator, usage errors for /theme, /bounded, /ledger, /bg, /task, /agents, /config,
-    /delegate; handlers with typed arguments check them themselves
-  - [✓] **Y32.4** command names for Tab; the `/help` lines are in the declarations
 
 - [ ] **H22** idea only, not planned (2026-12-31): a 5x3 cell spinner (10 x 9 pixels) running a Pac-Man and ghost
   chase (no maze) or Space Invaders with a ship. Colour is per cell. A third row needs a line above the rule,
@@ -105,16 +91,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   (1) BUGS task-file-cap-counts-session, (2) js-result-escapes-capture,
   (3) rename-keeps-old-cache-key (with N5), (4) planner-done-without-writes, (5) C15, (6) C14, (7) Y23.3 (ask
   before sending), (8) Y26 live check, (9) H9.2, (10) I8.4.
-- [x] **K10** batch of 2026-12-30, "do K10, K9, Y18-Y20 and N24-N29". N24-N29 and the brief fix are done. K10, K9, Y18.6, Y18.7 and Y19 done (`/agent replay` and `delete` not yet tried on a live site). Y20's first slice done (the rest listed under Y20). Y24-Y28 and the image docs done; open: Y23.3, Y27.4, Y29 (needs C15). N26 and N29 are committed (`2e2a51d`,
-  `f537fb9`). K10.7 (delete a chat on the site) asks before anything is deleted. Each item: test, install,
-  commit, push.
-  Added 18:30: then Y23-Y29, and the image generation features documented in `doc/`.
-  Added 18:35, right after N24: a brief sent to a planner is not its goal (seen with ChatGPT).
-- [✓] **H17** every command that needs nothing from the main model runs at once, also
-  while a request runs (`lib/tui/instant-commands.js`); a test makes each command of `/help` say which
-  it is.
-- [x] **J18** an `/agent` open again after `/restart` goes on with its conversation when it is an API or local
-  planner (decided and done 2026-12-30).
 - [ ] **J17** get the open tasks of `handoff/status.md` done by any route (`/agent`, `spawn_agent`, a
   main model: deepseek, glm, qwen, nemotron, gpt), and note which routes work. Running now:
   `handoff/RUN2.md` in session `phalanx`, agnes planning, `deepseek-v4-flash` sub-agents. Other models
@@ -127,7 +103,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 - [ ] **L11** analyze the triage of the "phalanx" session run that works through `handoff/RUN.md` (planner with a
   qwen3.8-27b executor): `qjsm tools/triage.js --session phalanx --all`. Postponed until the run has ended.
-
 
 ### Image generation and editing (Y23-Y29, from the review of 2026-12-30)
 
@@ -146,31 +121,13 @@ In this order; C13 (live checks) belongs to it and stays below.
     fix or for aihorde.
     With Cloudflare bypassing the proxy a FLUX.2 picture was made; the edit then hit the daily neuron allowance
     (429). Send it again on a later day.
-- [x] **Y24** (H, M) web: see results and send references (2026-12-30, `doc/28_IMAGES.md`).
-- [x] **Y25** (H, M) web: Edit, Reference, Retry on a result, and the mask painter.
-- [x] **Y26** (H, M) web: picture form, running jobs with cancel, gallery over the local history. Checked
-  2026-12-31 against a live session in headless Chrome with a mock image server, not with a real model.
 - [ ] **Y27** (H, S-M each) TUI
   - [ ] **Y27.4** inline preview with kitty or sixel where the terminal can. Not done: the transcript rewraps
     and redraws its lines, which breaks those escape sequences; needs picture support in the TUI first.
 - [ ] **Y29** (H, M) after C15: an image tool the chat model calls, and the result given back to it to judge.
 
-- [✓] **Y22** `/report` follow-ups (`doc/26_REPORT.md`): `by=local` and `by=main` ran live against local ollama
-  (lfm3, 2027-01-01); `session=NAME` reports a saved session that is not running.
 - [ ] **Y21** capability probes from inside phalanx: `tools/modality-probe.js` with the saved dashboard login, and
   a probe from a slash command (`/model caps`, `/gateway media` are in).
-- [x] **H13** the "Switch to which model?" selector: multi-select and pinning (`doc/22_MANUAL.md`, "The
-  `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
-  `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
-- [x] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane and completion too.
-- [✓] **Y15** model, view and message selectors on one pure base class (`lib/selector.js`, `lib/selector/`): plan in
-  `doc/25_SELECTORS.md`, approved. One commit per step, in this order; step 1 (the base class) is done.
-  - [✓] **Y15.2** `selector/message.js` (`MessageSelector`) replaces `session/context-selector.js`;
-    `tests/test-context-selector.js` changes only its import.
-  - [✓] **Y15.3** `selector/model.js` (`ModelSelector`) and `GatewaySelector` in `gateway/selector.js`; `capsOk` takes
-    `has` instead of reading `runtime`. The model needs its own `static words` and `split` (comma lists).
-  - [✓] **Y15.4** `selector/view.js` (`ViewSelector`); `cmdView`, `cmdCopy` and the planner's `run` use it, `/view 2 5`
-    opens both panels. Open in the doc: designators as a fourth selector, one case-insensitive mask reader.
 
 - [ ] **K5** shared chat-bridge runit service: installed disabled (2026-12-28). Open:
   enable it when the user says so, then check the display and Chrome access.
@@ -181,10 +138,7 @@ In this order; C13 (live checks) belongs to it and stays below.
   session (it was cancelled); `/brief from` reads only the doc files it names, not the sources.
 - [ ] **L8** (in progress) lfm3 scenarios (also run all eight with `--repeat 5`, with and without `--think`), `doc/19_LOCAL_SCENARIOS.md`: `tools/scenario-bench.js` (recon, shell, edit).
   Then run it on lfm3 when no other client holds the model and the load is low
-- [✓] **Y16** `replace_declaration(path, name, text)` harness tool for JavaScript (`doc/34_REPLACE-DECLARATION.md`);
-  open: other languages
 - [ ] **N10** (waiting for evidence) BUGS batch 2026-12-28, one commit each, in this order:
-  - [x] **N10.1** `shells-pane-tail-stops` (83cfda5)
   - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: the perf slices of `tools/perf-stalls.js` name C functions only and are mostly of one session. Seen
     2026-12-31 in `lag.jsonl`: most slow timed sections are `paneLines` (about 200 ms), the view not recorded.
     Its rows are now `paneLines:MODE`; after some days of use read which view it is and fix that
@@ -210,19 +164,12 @@ In this order; C13 (live checks) belongs to it and stays below.
     (words the form does not show stay as they are); partial input shows a fault, the text is not touched
   - two views of one form: modal (bare command, Run executes) and docked under the live prompt (focus key)
   - qjs-modules `terminal/form` (stateless `form`/`formKey`, plain JSON fields): asked session `qjs-modules`
-  - [x] **H11.1** `lib/commands/form-line.js` (`readForm`/`writeForm` over one field table), `tests/test-form-line.js`
-  - [x] **H11.2** modal and docked TUI views (`lib/tui/form-view.js`), web view (`web/command-form.js`)
   - tried 2026-12-27 in a TUI with the installed `qjsm`: the `/config ?` dialog saves; the `/brief`, `/handoff`,
     `/agent` forms open; `/agent` run with Enter; docked `/handoff` (Ctrl-X f) edits the line. The web forms are not
     tried
   - [ ] **H11.3** the user's own look, in the terminal and the web console
 - [ ] **K8** chat-bridge file blocks (`qjs-lws/examples/chat-bridge`, asked 2026-12-27, DeepSeek first)
   - `WRITE_FILE:` and `PATCH_FILE:` code blocks become `write_file` / `edit_file` calls; its README, "File blocks"
-  - [x] **K8.1** parser, preamble, tests, fake-site suite, live DeepSeek check (321 lines identical, two hunks applied),
-    streaming with tools (no block text leaks)
-  - [x] **K8.2** phalanx planner (sends no `tools`, reads the blocks itself: `lib/planner/file-blocks.js`), checked
-    live with DeepSeek
-  - [x] **K8.3** committed in qjs-lws (`bee1cd4`)
   - [ ] **K8.4** needs the user's OK: install (a full qjs-lws install would take other sessions' uncommitted work
     along; meanwhile `CHAT_BRIDGE=<checkout>/examples/chat-bridge/chat-bridge.js`)
 - [ ] **L10** PIC experiment: DeepSeek web chat decides the engineering, a local model executes (USB-Stack, USB-MIDI)
@@ -255,17 +202,7 @@ In this order; C13 (live checks) belongs to it and stays below.
     phalanx; the sidebar title search is not proven live
 
 - [ ] **Y18** web planner build (in progress, spec `doc/web-planner-ux.md`), in slices, each with its test:
-  - [x] **Y18.1** done 2026-12-26: `lib/planner/` pure parts (`/agent` options and parser, anchor check, reply fitting)
-  - [x] **Y18.2** done: `lib/planner/recon.js` (file, grep, outline, imports, heads, list, path gate); `condense` runs on the
-     worker (`session.js`)
-     - reuse: `lib/project/project-brief.js` `listFiles`, `lib/agent/bounded-prompt.js`, `tandem-loop.js`,
-       `lib/agent/watch.js` `makeWatch`
-  - [x] **Y18.3** done 2026-12-26: headless loop (open, recon, task, check, report, redo), tested with scripted stubs
-  - [x] **Y18.4** done 2026-12-26: `/planner`, `/agent`, help, completion, README; tested in the TUI and over the control socket
-  - [x] **Y18.5** done 2026-12-26: explore, probe, patch, reviewer corrections, several tasks, worker permissions; live runs with
-     DeepSeek and Gemini web chats and an agnes-2.5-flash worker (`HANDOFF-web-planner.md`)
-     - not built: watch and goal typed in the browser, resume of a web
-       chat after a restart
+  - not built: a goal typed in the web chat watched live, resume of a web chat after a restart
   - decided 2026-12-26: `patch`, `probe`, `ask_planner` are in; agents drive or watch only main; mixed log, status
     pane above sub-agents, context pane with turns loaded, `/context` for an agent; close never deletes a chat
   - the user has not tried it yet
@@ -343,9 +280,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **R12** landed 2026-12-22, one look in a real session each (U/H, S): I3 compaction (gateway summarizer, pinned skills), I7
   Context block in the Status pane, Y2 resize re-wrap, T2 SGR cache, T5 palette entries, G1 quota/standby/provider events,
   F10 saved `/model` lists, G6 local-model panels, F12 gateway details, S2 sliced `/brief from`, `/model skip` hints.
-- [x] **Y14** web image upload: `/queue list` shows as a panel in the web page mid-turn, and a picture sent before
-  a mid-turn `/model OTHER` is answered by the new model (live in headless Chrome, local models, 2027-01-01).
-  Postponed: audio upload, a page-wide drop zone.
 
 ## P3. Live checks that need a real session or a model
 
@@ -355,9 +289,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **R5** (U, S) project exploration judged on more projects: read `CMakeLists.txt`/`README.md` first, never cut root files.
 - [ ] **R6** (with R7) (H, S) `/events lag` stalls of 2.27 s every 6.5 s and `writeQuota` rows of 300-980 ms (`perf record -g -p PID`);
   `/split status` spawns `ss` every 3 s (byte counters on LWSSocket, qjs-lws side).
-- [x] **Y10** background shells: Down panel and `/exit` prompt; harness output kept after a detach, foreground logs,
-  `/bg` and `/bg logs` as panels (TUI and web), jobs carried over `/restart` (`tests/test-background-shells.js`,
-  2027-01-01; not yet run live across a real `/restart`).
 - [ ] **Y13** model sweep batch 1 (U/H, M, INCOMPLETE; `doc/06_MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b measured. Start with
   `--no-failover` (or after P1.2): gemini-flash, agnes-2.5-flash, nemotron-3-ultra-550b-a55b, qwen3.8-flash,
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this
@@ -412,7 +343,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **H12** TUI performance (H, S each; numbers and method in `doc/21_TUI-PERF.md`, 2026-12-27; the user picks
   which of the rest to fix):
   - [ ] **H12.1** lws share with the pane open (`lwsjs_log_user_line`, `cclosure_call`)
-  - [x] **H12.3** `scrollBy`: do not filter the whole history per event (2.9 to 2.0 ms a scroll at 10000 lines)
   - [ ] **H12.4** resize: cap panel text before rendering; why two redraws per resize
   - [ ] **H12.5** pane: redraw per scrolled line (1 MB for a 10 kB reply)
 - [ ] **N1** rest (with X8): `loadavailability-stalls-the-loop`, `ui-stalls-in-pane-and-model-lists`, `stream-dropped-in-long-reasoning`
@@ -437,7 +367,6 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
   filter; **P2/P3/P4** keyboard drift test, `/sessions prune 7` first use.
 - [ ] **H1** (with H2 rest, H4-H8, W2, W3) net pane scrolling, pinned exploration panels, kitty keyboard, verbose
   colouring, `/context` subcommands, move helpers to qjs-modules `terminal` (Q), async-ask queue.
-- [✓] **Y4** remote prompts in their own pane (a `PANEL.remote` box in the transcript)
 - [ ] **Y37** **UX rework** (`doc/02_UX-REWORK.md`): per-key breakdown and
   next likely model in the Status pane, token ledger, waste detection, quota calendar; the user answers section 5 first.
 - [ ] **A3** rest keep or move `harness.mp4` (2.5 MB); decide on `qwen2.5-coder.json`.

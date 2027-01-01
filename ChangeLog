@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: the finished items are removed, their left-overs are Y40;
+	the Y batch is stopped.
+	* doc/36_Y-TASKS.md, doc/18_PLAN.md, doc/INDEX.md: say so and drop
+	the finished tasks.
+
 	* BUGS: fence-regexes-cut-or-miss, new.
 
 	* web/bridge-tabs.js: New.  The target info box shows the chat tab

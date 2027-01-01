@@ -3984,3 +3984,11 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 07:53 - Roman Senn
 
 > identify common functionality and the shape of a generic pure format detection that could be factored out and then used on all these sites you reported
+
+## 2027-01-01 07:59 - Roman Senn
+
+> stop here with those tasks... update TODO.md , remove the done tasks..
+
+## 2027-01-01 07:59 - Roman Senn
+
+> also remove done tasks from doc/
