@@ -3908,3 +3908,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 03:11 - Roman Senn
 
 > find all dialog forms we have in lib/ .... then make a base class lib/form.js  and in lib/form/ there will be implementations of each form... lib/form/ will also contain TUI and Web renderers (from the same data model)
+
+## 2027-01-01 03:17 - Roman Senn
+
+> well, but the agent/brief/handoff command's options  shouldn't be modelled in lib/form/ , somewhere else... what do you think?
