@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/data/conversation.js (Conversation): New. The message array with
+	its base count, and the changes that move both.
+	* lib/agent/agent.js (Agent): Hold a Conversation; messages and
+	baseMessageCount read and write through it.
+	* tests/test-data-conversation.js: New.
+
 	* web/chat-view.js (setupForm, draftLine, retarget, sendLine),
 	web/style.css, web/console.html: A link that opens an agent shows that
 	agent's form.  It is the form of /agent or /review on the line to be

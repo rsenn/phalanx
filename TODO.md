@@ -68,7 +68,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
     `gateway/selector.js`, `selector/model.js`, `failover-mask.js`
     (`baseName`); `complete-args.js` uses `GatewayModel#routes`.
   - [ ] **Y33.2** a `Conversation` model (`lib/data/conversation.js`) over the
-    same message array, plus the base count. Surveyed, not started. Order:
+    same message array, plus the base count. Model and `Agent` done; next the
+    writers. Order:
     model and tests; `Agent` holds it with `messages` and `baseMessageCount`
     as accessors; the writers that move the base; the three `base` copies in
     handoff, compact-hook and boot/repl; then `turn-repair`, `context-edit`.

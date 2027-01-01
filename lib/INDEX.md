@@ -1,6 +1,6 @@
 # lib/ index (read this first; paths relative to lib/)
 Task -> files:
-- pure data models, functions over plain objects: data/message.js (a conversation message), data/model.js (a model name; gateway/model.js adds what the gateway knows); doc/32_MESSAGE.md
+- pure data models, functions over plain objects: data/message.js (a conversation message), data/conversation.js (the history and its base), data/model.js (a model name; gateway/model.js adds what the gateway knows); doc/32_MESSAGE.md
 - slash commands: commands/index.js, commands/*.js; to=ID (a command's output to an agent): commands/send-to.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js

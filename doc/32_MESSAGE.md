@@ -47,6 +47,29 @@ functions, because the gateway extends it.
 `platforms`, `routes`, `caps`, `has(cap)`, `fits({ need, not })`, `rating`,
 `degraded`. Nothing of the gateway goes into `Model`.
 
+## Conversation
+
+`lib/data/conversation.js`, class `Conversation`: the message array and `base`,
+the number of leading messages that are not turns (system prompt, project scan
+or brief). Writers use a method that moves `base` with the array, so it cannot
+fall out of step.
+
+| Member | Does |
+|---|---|
+| `turns` | the messages after `base` |
+| `system` | the system message, or null |
+| `setSystem(text)` | changes it, adds it, or removes it when `text` is empty |
+| `addBase(...messages)` | inserts after the base and counts them into it |
+| `dropTurns()` | leaves the base |
+| `clear()` | leaves the system message |
+
+The array is edited in place and stays the same object: messages and the array
+itself are recognised by identity (turn repair, planner monitor, compaction).
+Assigning `messages` is for loading a saved session only.
+
+`Agent` holds one, as `conversation`; `agent.messages` and
+`agent.baseMessageCount` read and write through it.
+
 ## Open
 
 - not converted yet: the files listed under Y33 in `TODO.md`
