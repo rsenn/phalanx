@@ -1,5 +1,20 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/rolling.js (createRolling, lapBody, taskPrompt): New.
+	(reprompt): Leave an earlier handoff out.
+	* lib/planner/run.js (openPlanner): A role=reviewer agent follows the
+	main model lap by lap, with diff and check state.  Its nudges and stop
+	need no approval, clear and takeover ask first.
+	* lib/planner/monitor.js (createMonitor): New judge option, collect may
+	be async.
+	* lib/planner/agent-options.js (resolveOptions): role=reviewer defaults
+	to monitor=on and on=rounds:4.
+	* lib/planner/review-report.js (turnReport): New header option.
+	* lib/tui/chat-repl.js (halt): New.
+	* tests/test-planner-rolling.js, tests/test-web-planner-e2e.js,
+	tests/e2e/planner-rolling.json: Test the above.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, TODO.md: J21.
+
 	* lib/planner/rolling.js (lapMessage, parseLap, decide, reprompt): New.
 	Laps and verdicts of a rolling review, not wired in yet.
 	* tests/test-planner-rolling.js: New.

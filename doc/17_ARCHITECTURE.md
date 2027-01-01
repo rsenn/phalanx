@@ -2761,23 +2761,26 @@ then the one a session read from the browser (the env one runs out after 30 days
   diffs go in several messages and the verdict is asked after the last.
 - open: how the start is found (proposed: the newest prompt that is not a "continue", `from=` overrides).
 
-### Rolling review: `role=reviewer` (decided 2027-01-01, not built)
+### Rolling review: `role=reviewer` (built 2027-01-01)
 
 The user's idea: a reviewer is more than a monitor. Lap by lap it gets what changed since the last one (what is
 sent is selectable), builds up a picture, and sees that the main model gets its task done.
 
 - ladder: note, nudge, amend, stop, clear and reprompt, take over in the planner role.
-- there today: the monitor's deltas and `act=` (note, nudge; `lib/planner/monitor.js`), amend and stop for a worker
-  run (`lib/agent/watch.js`). `feed=` is parsed and does nothing.
-- missing: the diff since the last lap and check results in the feed; stop, clear and reprompt of the main model;
-  the takeover into the planner role during a run.
-- without asking: note, nudge, amend, and `/stop` when the reviewer finds the work hopeless, wasteful of tokens or
-  useless. Only with the user's approval: clear, and the takeover as planner.
-- a clear is preceded by a handoff (done, wrong, what stays in the working tree); a verdict names the lap
-  it judged and is checked against the newest delta before a stop or a clear.
-- a lap is what the monitor already sends (`on=turn|rounds:N`), numbered. The reviewer starts its answer with
-  `LAP n: ok|note|nudge|stop|clear|takeover`; amending is a nudge. A stop, clear or takeover that judged an older
-  lap than the newest only shows (`lib/planner/rolling.js`).
+- a `role=reviewer` agent is a monitor with verdicts: `monitor=on` and `on=rounds:4` unless said otherwise.
+- a lap is a monitor report, numbered: the turns, the check state and the diff of the files its write tools
+  touched (against HEAD, whole files up to 8000 characters, the rest named; `replies` without `tools` leaves it
+  out). The rules go with each lap until a reply shows they arrived.
+- the reviewer starts its answer with `LAP n: ok|note|nudge|stop|clear|takeover`; amending is a nudge. A nudge
+  goes out as monitor advice (`act=auto` unless `act=` was chosen, at most 3 in a row).
+- a stop, clear or takeover that judged an older lap than the newest only shows.
+- without asking: note, nudge, amend, and stop (as `/stop`, the queue stays) when the work is hopeless, wastes
+  tokens or is useless. Only with the user's yes: clear, and the takeover as planner.
+- a clear is preceded by the reviewer's handoff (done, wrong, what stays in the working tree), which goes with the
+  task into the fresh context. The task is the newest prompt that is not "continue" or monitor advice.
+- takeover: clear, then the reviewer gets the task and handoff as a planner goal and stops monitoring.
+- `lib/planner/rolling.js` holds laps and verdicts, `monitor.js` sends them, `run.js` wires stop, clear and takeover.
+- not there: `feed=` is parsed and does nothing; shell writes are not in a lap's diff.
 
 ### Reviewing a removal (decided 2026-12-30)
 

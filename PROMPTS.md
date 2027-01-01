@@ -4240,3 +4240,11 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 12:00 - Roman Senn
 
 > implement the reviewer role of agent as specified
+
+## 2027-01-01 12:30 - Roman Senn
+
+> [Image #26] use phalanx-ctl -s qjs-modules   to let its agent-1 investigate the problems and do more recon and then prompt the main-model again
+
+## 2027-01-01 12:45 - Roman Senn
+
+> [Image #27] we need to help it proceed, deepseek web chat should work out a solution.. please send the harness commands that could achieve it

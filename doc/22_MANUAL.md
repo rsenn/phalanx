@@ -1483,6 +1483,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   while nothing else runs. `/agent replay ID new` is what that queues.
 - `/agent bridge:SITE role=reviewer` tells the chat once that it no longer plans, with the newest turns; its
   suggestion is offered as after a `/review`.
+  It then follows the main model lap by lap (`monitor=on on=rounds:4`): each lap holds the turns, the check state
+  and the diff of what was written. Its nudges are sent to the model and it may stop the turn on its own; clearing
+  the context and taking the task over as planner ask you first.
 - `/agent set [ID] tools=emulated|recon write=files|heredoc style=readable|terse` - switches an open planner while it works; the next
   message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls: only
   commands that read run, and you are always asked first (`mode=auto` too).

@@ -79,6 +79,18 @@ function scenario(file, options = 'mode=auto', more = '') {
 
 {
   const before = failed,
+    r = scenario('planner-rolling.json', 'mode=auto role=reviewer', 'what does greet do\\n');
+  const laps = r.requests.split('\n').filter(l => l.includes('"model":"deepseek"') && l.includes('» Lap '));
+
+  ok('reviewer: the turn is lap 1, with the rules', !!laps[0]?.includes('You follow this work lap by lap') && laps[0].includes('what does greet do'));
+  ok('reviewer: its nudge reaches the main model', r.requests.split('\n').some(l => l.includes('"model":"worker"') && l.includes('[monitor agent-1] run the test now')));
+  ok('reviewer: the next turn is lap 2, without them', !!laps[1]?.includes('» Lap 2') && r.out.includes('agent-1 ✓ lap 2'));
+  if(failed === before) r.drop();
+  else console.log(`  kept ${r.work}`);
+}
+
+{
+  const before = failed,
     r = scenario('planner-monitor.json', 'mode=auto monitor=on act=auto', 'what does greet do\\n');
 
   ok('act=auto: the advice is shown', r.out.includes('add a test for greet'));

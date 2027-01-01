@@ -1,0 +1,9 @@
+{
+  "planner": [
+    "I review now.",
+    { "done": "ready to follow" },
+    "LAP 1: nudge\nrun the test now",
+    "LAP 2: ok"
+  ],
+  "worker": []
+}
