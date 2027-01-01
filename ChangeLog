@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* TODO.md: Y41 format detection on bytes, its patches and migration tasks.
+
 	* TODO.md: the finished items are removed, their left-overs are Y40;
 	the Y batch is stopped.
 	* doc/36_Y-TASKS.md, doc/18_PLAN.md, doc/INDEX.md: say so and drop

@@ -47,6 +47,32 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y41** format detection on bytes, `lib/detect/` (`doc/36_DETECT.md`, in the Y41.1 patch). Task files in
+  `handoff/format-detect/`: Y41.1-Y41.4 are finished patches, the rest move one site each onto them.
+  - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; doc/36_DETECT.md
+  - [ ] **Y41.2** lib/detect/marks.js: markdown marks, language and diff sign of one line
+  - [ ] **Y41.3** lib/detect/probe.js: JSON, XML, binary, shebang, image type
+  - [ ] **Y41.4** lib/detect/path.js: what a token has of a file name
+  - [ ] **Y41.5** migrate: scriptOf on the block scanner (lib/project/scenarios.js)
+  - [ ] **Y41.6** migrate: File: blocks on the block scanner (lib/project/file-blocks.js)
+  - [ ] **Y41.7** migrate: extractJson on the block scanner (lib/agent/bounded-prompt.js)
+  - [ ] **Y41.8** migrate: numberBlocks on the block scanner (lib/project/scenarios.js)
+  - [ ] **Y41.9** migrate: extract/parts fences on the scanner rules (lib/extract/parts.js, lib/detect/blocks.js)
+  - [ ] **Y41.10** migrate: content-kind on the detectors (lib/content-kind.js)
+  - [ ] **Y41.11** migrate: isMarkdown and isCode on the detectors (lib/tui/markdown.js)
+  - [ ] **Y41.12** migrate: markdown stream fences (lib/tui/markdown.js)
+  - [ ] **Y41.13** migrate: isJson on the probe (lib/tui/rawcolor.js)
+  - [ ] **Y41.14** migrate: colorContent fence state (lib/tui/rawcolor.js)
+  - [ ] **Y41.15** migrate: colorReasoning fence state (lib/tui/rawcolor.js)
+  - [ ] **Y41.16** migrate: blockPainter on the scanner (lib/planner/block-ink.js)
+  - [ ] **Y41.17** migrate: wire log body kind (lib/wire/wire-log.js)
+  - [ ] **Y41.18** migrate: scenario view XML test (lib/project/scenario-view.js)
+  - [ ] **Y41.19** migrate: argSyntax diff and JSON tests (lib/look.js)
+  - [ ] **Y41.20** migrate: imageExt from the probe (lib/image/request.js)
+  - [ ] **Y41.21** migrate: looksLikePath of file refs (lib/project/file-refs.js)
+  - [ ] **Y41.22** migrate: doc refs path and fence tests (lib/project/doc-refs.js)
+  - [ ] **Y41.23** migrate: looksLikePath of the delegate check (lib/agent/delegate-check.js)
+  - [ ] **Y41.24** migrate: looksLikeReport on line marks (lib/session/report.js)
 - [ ] **Y39** one tolerant parser for tool calls, files and scripts (`doc/35_EXTRACT.md`). `/apply` and model
   replies use `lib/extract/` ✓. Postponed: **Y39.1** `lib/planner/protocol.js` and the chat-bridge's
   `tool-calls.js` (in qjs-lws) still parse with their own code.

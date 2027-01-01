@@ -3992,3 +3992,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 07:59 - Roman Senn
 
 > also remove done tasks from doc/
+
+## 2027-01-01 08:01 - Roman Senn
+
+> /phalanx-drive phalanx mode=handoff granular planner=bridge:qwen model=nemotron-3-ultra-550b-a55b Make handoff prompts for implementation of generic and pure (operating on Uint8Array or ArrayBuffer) format detectors... already implement them, the handoffs only write them... and then make granular, bounded and anchored (to file:function/class) tasks to migrate all formation detection to use the new format detectors
