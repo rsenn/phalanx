@@ -80,9 +80,14 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
     as accessors; the writers that move the base; the three `base` copies in
     handoff, compact-hook and boot/repl; then `turn-repair`, `context-edit`.
     The array stays the same object (identity is relied on).
-- [ ] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion,
+- [ ] **Y32** (in progress; step 1 of `doc/31_COMMANDS.md` done) every command in `lib/commands/` declared as data; parser, validator, completion,
   help synopsis and the rest generated from it
-  (asked 2027-01-01, `doc/31_COMMANDS.md`); not started, open questions there first
+  (asked 2027-01-01, `doc/31_COMMANDS.md`)
+  - [✓] **Y32.1** declarations, web popup, fixed-word completion, form options
+  - [ ] **Y32.2** dispatch: names and aliases replace the match functions of `lib/commands/index.js`
+    (postponed while another session edits it)
+  - [ ] **Y32.3** parser, validator, usage errors, one handler at a time
+  - [ ] **Y32.4** `/help` list and the command names for Tab (`HELP_TEXT`)
 
 - [ ] **H22** idea only, not planned (2026-12-31): a 5x3 cell spinner (10 x 9 pixels) running a Pac-Man and ghost
   chase (no maze) or Space Invaders with a ship. Colour is per cell. A third row needs a line above the rule,

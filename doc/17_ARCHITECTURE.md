@@ -1548,8 +1548,9 @@ the stored brief, so there is nothing to wait for (decided 2026-12-28).
 
 | Layer | Where | Rule |
 |---|---|---|
+| declarations | `lib/commands/spec/` | plain data; `commands.js` has every command, one file per typed command; `lib/commands/declared.js` generates completion and `web/commands.js` (`31_COMMANDS.md`) |
 | data model | `lib/form.js` (`Form`) | fields and the line grammar; `read`, `write`, `kept`, `dialogFields`; no tty, no DOM |
-| one per form | `lib/form/{brief,handoff,agent,review}.js` | subclass: fields, faults, one-time words, colors; `lib/form/index.js` picks the form of a line |
+| one per form | `lib/form/{brief,handoff,agent,review}.js` | subclass: faults, colors (fields: `lib/commands/spec/`); `lib/form/index.js` picks the form of a line |
 | forms without a line | `lib/form/{config,selector}.js` | same field shape; `/config ?` and the selector of `/model next`, terminal only |
 | TUI panel | `lib/form/tui.js` (`FormView`), docked by `FormDock` (`lib/tui/form-view.js`) | modal (bare command, Run executes), docked under the live prompt |
 | TUI questions | `lib/form/dialog.js` (`optionDialog`) | `choose()`/`ask()`, for a terminal without the panel |

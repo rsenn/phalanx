@@ -78,7 +78,7 @@ eq('its bad value is a general fault', Object.keys(readForm('/agent bridge:deeps
 eq('an unknown option too', Object.keys(readForm('/agent x foo=1').faults), ['']);
 
 /* the web page loads these five: they may import each other, nothing else */
-const PAGE = ['form.js', 'form/index.js', 'form/brief.js', 'form/handoff.js', 'form/agent.js', 'form/review.js', 'form/web.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
+const PAGE = ['form.js', 'form/index.js', 'form/brief.js', 'form/handoff.js', 'form/agent.js', 'form/review.js', 'form/web.js', 'commands/spec/fields.js', 'commands/spec/brief.js', 'commands/spec/handoff.js', 'commands/spec/agent.js', 'commands/spec/review.js', 'project/brief-spec.js', 'planner/agent-options.js', 'count-arg.js', 'planner/review-options.js'];
 const lib = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '') + '../lib/';
 const imports = PAGE.flatMap(f => [...loadFile(lib + f).matchAll(/^import [^;]*?from '([^']+)';|import\('([^']+)'\)/gm)].map(m => (m[1] ?? m[2]).replace(/^.*\//, '')));
 eq('page files stay browser-safe', imports.filter(i => !PAGE.some(p => p.endsWith(i))), []);

@@ -184,7 +184,7 @@ file(WRITE \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/phalanx/BUILD_ID\" \"\$
 install(PROGRAMS tools/triage.js DESTINATION "share/phalanx")   # run by /triage
 install(DIRECTORY web/ DESTINATION "share/phalanx/web" FILES_MATCHING PATTERN "*.html" PATTERN "*.js" PATTERN "*.css" PATTERN "*.webmanifest" PATTERN "*.svg" PATTERN "*.png")
 install(FILES lib/tui/quips.js DESTINATION "share/phalanx/web")   # the web console's spinner quips (served next to the page)
-foreach(_f form.js form/index.js form/brief.js form/handoff.js form/agent.js form/review.js form/web.js project/brief-spec.js planner/agent-options.js planner/review-options.js count-arg.js)   # the command forms, run in the page too
+foreach(_f form.js form/index.js form/brief.js form/handoff.js form/agent.js form/review.js form/web.js commands/spec/fields.js commands/spec/brief.js commands/spec/handoff.js commands/spec/agent.js commands/spec/review.js project/brief-spec.js planner/agent-options.js planner/review-options.js count-arg.js)   # the command forms, run in the page too
   get_filename_component(_d "lib/${_f}" DIRECTORY)
   install(FILES lib/${_f} DESTINATION "share/phalanx/web/${_d}")
 endforeach()

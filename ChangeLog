@@ -1,5 +1,18 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/spec/: New.  Every slash command declared once, and the
+	options of /brief, /handoff, /agent and /review as data.
+	* lib/commands/declared.js: New.  Completion words, synopsis and the
+	web popup table made from the declarations.
+	* web/commands.js: The command popup is generated, and offers the same
+	words as Tab in the terminal.
+	* lib/tui/complete-args.js (completeArgs): Fixed word lists come from
+	the declarations.
+	* lib/form.js, lib/form/: The forms read their fields from the
+	declarations.
+	* web/server.js, web/auth.js, CMakeLists.txt: Serve them to the page.
+	* tests/test-declared.js: New.  test-form-line.js: Follow.
+
 	* lib/apply/apply-block.js, apply-run.js: New.  A handoff task that
 	ships a finished patch and a handoff block is applied, tested,
 	recorded, committed and pushed as a script.
