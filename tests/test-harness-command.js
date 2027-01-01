@@ -28,6 +28,17 @@ for(const no of ['/yolo on', '/agents', '/agent delete agent-1', '/say a b\n/yol
 eq('nothing else queued', queued.length, 1);
 eq('the tool names the open agents', withOpenAgents(TOOLS, runtime.planners).find(t => t.name === 'harness_command').description.includes('agent-1 (bridge:qwen)'), true);
 
+/* a line that does not parse is refused before the user is asked */
+answer = 0;
+queued.length = 1;
+const bad = await proposeCommand('/agent bridge:grok new');
+eq('the fault and the usage', [bad.includes('"new" is not name=value'), bad.includes('chat=resume|new')], [true, true]);
+for(const no of ['/agent', '/agent bridge:nosite', '/agent say agent-1', '/agent set agent-1 turns=5', '/monitor agent-1 later']) eq(`does not parse: ${no}`, (await proposeCommand(no)).startsWith('error'), true);
+eq('none of them queued', queued.length, 1);
+eq('set answers at once', await proposeCommand('/agent set agent-1 style=terse', async () => commandNote('agent-1: style=terse')), '[/agent set agent-1 style=terse] ok\nagent-1: style=terse');
+eq('grok opens', (await proposeCommand('/agent bridge:grok chat=new')).slice(0, 6), 'queued');
+eq('the tool lists the options', TOOLS.find(t => t.name === 'harness_command').description.includes('tools=emulated|recon|native|none'), true);
+
 queued.length = 0;
 answer = 0;
 

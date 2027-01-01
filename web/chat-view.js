@@ -20,6 +20,7 @@
     "kimi.com": "kimi",
     "chat.mistral.ai": "mistral",
     "chatgpt.com": "chatgpt",
+    "grok.com": "grok",
     "openrouter.ai": "openrouter",
     "duck.ai": "duck",
     "deepai.org": "deepai",

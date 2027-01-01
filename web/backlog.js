@@ -7,7 +7,7 @@
  */
 import fs from "fs";
 
-const HOSTS = { "chat.deepseek.com": "deepseek", "chat.qwen.ai": "qwen", "gemini.google.com": "gemini", "kimi.ai": "kimi", "kimi.com": "kimi", "chat.mistral.ai": "mistral", "chatgpt.com": "chatgpt", "openrouter.ai": "openrouter", "duck.ai": "duck", "deepai.org": "deepai" };
+const HOSTS = { "chat.deepseek.com": "deepseek", "chat.qwen.ai": "qwen", "gemini.google.com": "gemini", "kimi.ai": "kimi", "kimi.com": "kimi", "chat.mistral.ai": "mistral", "chatgpt.com": "chatgpt", "grok.com": "grok", "openrouter.ai": "openrouter", "duck.ai": "duck", "deepai.org": "deepai" };
 
 const env = name => globalThis.process?.env?.[name] ?? globalThis.std?.getenv?.(name);
 

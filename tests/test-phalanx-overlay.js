@@ -51,7 +51,7 @@ eq('no link: other chat, start page, no page', ['https://kimi.com/chat/ef', 'htt
 eq('two on one chat: none', linkedSession([...two, on('4', 'https://kimi.com/chat/ab')], 'https://kimi.com/chat/ab'), null);
 
 eq('site', [siteOf(chat), siteOf('https://www.kimi.ai/chat/x'), siteOf('https://example.org'), siteOf('nonsense')], ['gemini', 'kimi', null, null]);
-const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];
+const HOME = ['chat.deepseek.com', 'chat.qwen.ai', 'gemini.google.com', 'www.kimi.ai', 'chat.mistral.ai', 'chatgpt.com', 'grok.com', 'openrouter.ai', 'duck.ai', 'deepai.org'];
 eq('every bridge has a host', HOME.map(h => `bridge:${siteOf(`https://${h}/c/1`)}`), BRIDGES);
 
 const q = 'https://chat.qwen.ai/c/1';

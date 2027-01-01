@@ -20,8 +20,10 @@ a browser it did not start.
 - its profile is separate, so you log in to the chat sites there once
 
 **The model's own commands** **[D]**: every command the model asks for with `harness_command` is answered in
-plain text, headed `[LINE] ok` or `[LINE] failed`. `/agent list|show|close` and a bare `/monitor` run at once, the
-answer is the tool result. The others run after the turn; their notes and outcome (not the transcript) go to the
+plain text, headed `[LINE] ok` or `[LINE] failed`. The model opens, configures (`/agent set`, `/monitor`), prompts
+and steers (`/say`) and closes agents with it. The tool description lists the `/agent` options; a line that does not
+parse is refused at once with the fault and the usage, before you are asked. `/agent list|show|close|set` and a bare
+`/monitor` run at once, the answer is the tool result. The others run after the turn; their notes and outcome (not the transcript) go to the
 model as the next prompt, 6000 characters at most, none after `/stop`. A command you type is not answered.
 
 **Which chat** **[D]**: `chat=resume` (default) goes on in the chat titled with the session name; chat-bridge finds it

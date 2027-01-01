@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (BRIDGES), web/chat-view.js,
+	web/backlog.js (HOSTS): bridge:grok is a model of /agent, /planner and
+	/review, and grok.com its host.
+	(optionUsage): New.
+	* lib/agent/harness-command.js (syntaxFault): New.  A line of the model
+	that does not parse is refused at once, with the usage, instead of after
+	you approved it and its turn ended.  /agent set runs at once.
+	* lib/agent/tool-schemas.js (harness_command): Tell the model the /agent
+	options, set, chat=new, and that /say steers a running agent.
+	* tests/test-harness-command.js, tests/test-help-complete.js,
+	tests/test-phalanx-overlay.js, doc/web-planner-ux.md: Follow.
+
 	* lib/planner/protocol.js (OUTSIDE_FILES, briefingText, primingText),
 	lib/planner/review-report.js: A web chat is told that its own sandbox,
 	code interpreter and search cannot reach the project's files.
