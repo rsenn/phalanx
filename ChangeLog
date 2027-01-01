@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (setupForm, actionLine, sendLine): The chat view can
+	now set the site up as a delegate, with a tick per kind of job, beside
+	setting the chat up as an agent.
+	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js: record and check
+	it.
+
 	* lib/look.js (remotePanel), lib/tui/chat-repl.js (#echoed),
 	lib/palette.js, lib/tui/theme-sample.js, doc/22_MANUAL.md: a remote
 	line shows in a box of its own with a ruby border (PANEL.remote).

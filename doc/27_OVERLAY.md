@@ -148,6 +148,12 @@ The form (asked for again 2027-01-01, with the session selector):
   chat monitors, the chat reviews; the chat's address is the page's, editable;
 - the shown session, else the only one, is picked to begin with;
 - handovers are not in the form yet;
+- the session can use the chat in two ways, each with its own form (asked
+  2027-01-01): as an agent (`/agent`, the form below), or as a delegate
+  (`/delegate add bridge:SITE [KIND..]`, a tick per kind), which the main model
+  reaches with `spawn_agent`. A delegate is the site, not this chat, and counts
+  for every session on the machine; the form says so. Binding a delegate to one
+  chat is open: `/delegate` takes no `chat=`;
 - a choice that opens an agent shows that agent's form (asked 2027-01-01),
   the one of `/agent` or `/review` over the composer, on the line to be sent.
   A planner is edited as `/agent`, its goal in a box of its own. The chat's

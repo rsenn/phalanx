@@ -47,6 +47,8 @@ for(const [action, cmd] of [['planner', '/planner '], ['monitor', '/agent ']]) {
 eq('the goal ends the planner line', actionLine('planner', chat, 'do x').line.endsWith(`chat=${chat} do x`), true);
 eq('a start page is a new chat', actionLine('monitor', 'https://chat.qwen.ai/').line.endsWith(' chat=new'), true);
 eq('the session asks the chat', actionLine('agent', chat).line, `/agent bridge:${siteOf(chat)} chat=${chat}`);
+eq('a delegate is the site, not the chat', actionLine('delegate', chat).line, `/delegate add bridge:${siteOf(chat)}`);
+eq('the ticked jobs follow it', [sendLine('delegate', '/delegate add bridge:qwen', '', ['docs', 'build']).line, sendLine('delegate', '/delegate add bridge:qwen').line], ['/delegate add bridge:qwen docs build', '/delegate add bridge:qwen']);
 eq('the chat reviews', actionLine('review', 'https://chat.qwen.ai/').line, '/review bridge:qwen chat=new');
 const pair = [{ id: 1 }, { id: 2 }];
 eq('the form takes the tapped session, then the shown one', [formSession(pair, '2', 1), formSession(pair, 9, 1), formSession(pair, null, null), formSession([pair[1]], null, null)], ['2', 1, null, 2]);

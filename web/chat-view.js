@@ -84,7 +84,7 @@ message.`,
 
   /* the command for a chat URL: { line } | { error }.
    *
-   *   string  action  'planner', 'monitor', 'review' or 'agent'
+   *   string  action  'planner', 'monitor', 'review', 'agent' or 'delegate'
    *   string  chat    a chat's URL; a site's start page means a new chat
    *   string  goal    the planner's goal
    */
@@ -95,6 +95,8 @@ message.`,
 
     if(!site || /\s/.test(url)) return { error: 'not the URL of a known chat site' };
     if(action == 'planner' && !task) return { error: 'enter a goal' };
+    /* a delegate is the site: no chat address */
+    if(action == 'delegate') return { line: `/delegate add bridge:${site}` };
 
     const at = `chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? 'new' : url}`;
 
@@ -119,10 +121,12 @@ message.`,
     return [word(/\bbridge:\S+/), word(/\bchat=\S+/)].reduce((line, [re, w]) => (w ? line.replace(re, () => w) : line), draft);
   }
 
-  /* the edited draft as it is sent: { line } | { error } */
-  function sendLine(action, draft, goal = '') {
+  /* the edited draft as it is sent: { line } | { error }.
+   * kinds are the jobs a delegate is ticked for */
+  function sendLine(action, draft, goal = '', kinds = []) {
     const task = String(goal).replace(/\s+/g, ' ').trim();
 
+    if(action == 'delegate') return { line: [draft, ...kinds].join(' ') };
     if(action != 'planner') return { line: draft };
     return task ? { line: `${draft.replace(/^\/agent /, '/planner ')} ${task}` } : { error: 'enter a goal' };
   }
@@ -158,11 +162,15 @@ message.`,
   /* what the form offers, the first is preset */
   const LINKS = [
     ['open', 'Just open the session'],
-    ['agent', 'The session uses this chat (an agent it asks)'],
+    ['agent', 'The session uses this chat as an agent (/agent)'],
+    ['delegate', 'The session uses this site as a delegate (/delegate)'],
     ['planner', 'This chat plans, the session works'],
     ['monitor', 'This chat monitors the session'],
     ['review', 'This chat reviews the session'],
   ];
+
+  /* the jobs a delegate can be ticked for, KINDS of lib/agent/delegates.js */
+  const KINDS = ['docs', 'build', 'summary', 'repetitive', 'other'];
 
   /* the form under the session list.
    *
@@ -185,6 +193,9 @@ message.`,
       url = h('input', { type: 'url', placeholder: 'chat URL' }),
       goal = h('input', { type: 'text', placeholder: 'goal' }),
       agent = h('div', { id: 'setupform', className: 'cform', hidden: true }),
+      kinds = h('fieldset', {}, ...KINDS.map(k => h('label', {}, h('input', { type: 'checkbox', value: k }), ` ${k}`))),
+      about = h('div', { className: 'muted', textContent: 'The main model asks it with spawn_agent. It is the site, not this chat, for every session. Ticked jobs go to it first; with none it is one candidate.' }),
+      delegate = h('div', { hidden: true }, about, kinds),
       go = h('button', { type: 'button', textContent: 'Open' }),
       note = h('span', { className: 'muted' });
     let list = [],
@@ -197,7 +208,7 @@ message.`,
 
     /* the form of the agent the choice opens, on the line it will send */
     const paintAgent = () => {
-      const r = chosen() == 'open' ? {} : draftLine(chosen(), url.value);
+      const r = ['open', 'delegate'].includes(chosen()) ? {} : draftLine(chosen(), url.value);
 
       if(!r.line) return void ((agent.hidden = true), (draft = madeFor = ''));
       if(madeFor != chosen()) draft = r.line;
@@ -216,6 +227,7 @@ message.`,
       title.textContent = name ? `with session ${name}` : 'tap a session';
       url.hidden = chosen() == 'open';
       goal.hidden = chosen() != 'planner';
+      delegate.hidden = chosen() != 'delegate';
       go.textContent = chosen() == 'open' ? 'Open' : 'Open and link';
       go.disabled = name == null;
       paintAgent();
@@ -224,7 +236,8 @@ message.`,
     links.onchange = () => ((note.textContent = ''), paint());
     go.onclick = () => {
       const checked = chosen() == 'open' ? {} : draftLine(chosen(), url.value),
-        r = checked.line ? sendLine(chosen(), draft || checked.line, goal.value) : checked;
+        ticked = [...kinds.querySelectorAll('input:checked')].map(c => c.value),
+        r = checked.line ? sendLine(chosen(), draft || checked.line, goal.value, ticked) : checked;
 
       note.textContent = r.error ?? '';
       if(r.error || picked == null) return;
@@ -240,7 +253,7 @@ message.`,
       e => console.warn('command forms:', e),
     );
 
-    box.append(title, links, url, goal, agent, go, note);
+    box.append(title, links, url, goal, agent, delegate, go, note);
     paint();
     return {
       follow(sessions, current) {

@@ -3942,3 +3942,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 04:47 - Roman Senn
 
 > this [Image #12] https://transistorisiert.ch/phalanx/pop.html  is called POW or POP, or web-overlay...
+
+## 2027-01-01 04:49 - Roman Senn
+
+> respectively this: [Image #13]  .... it should have a better configuration form... to set the web-chat either up as an /agent or as /delegate (then the main-model can use spawn_agent on it) ... so it will have 2 configuration forms, depending on the mode selected
