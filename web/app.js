@@ -70,6 +70,38 @@ let listed = false; // a sessions_list came over the open socket
 let shown = null; // id of the displayed session
 /* the page's own verbose switch (Ctrl-O in the TUI is the session's, the two are independent); kept in this browser */
 let webVerbose = false;
+
+let bridgeEntries = [];
+let bridgePage = "";
+
+function normalizeBridgeUrl(raw) {
+  if (!raw) return "";
+  try {
+    const u = new URL(raw);
+    return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "");
+  } catch {
+    return String(raw).trim();
+  }
+}
+
+function syncBridgeStatus() {
+  if (typeof window.phalanxBridgeStatus !== "function") return;
+
+  const targetKey = normalizeBridgeUrl(bridgePage);
+  const match =
+    (targetKey && bridgeEntries.find(e => normalizeBridgeUrl(e.url) === targetKey)) ||
+    bridgeEntries[0] ||
+    null;
+
+  window.phalanxBridgeStatus(match || { url: bridgePage });
+}
+
+window.phalanxBridgePage = url => {
+  bridgePage = url || "";
+  syncBridgeStatus();
+};
+
+
 try {
   webVerbose = localStorage.getItem("phalanx-web-verbose") == "1";
 } catch {}
@@ -1183,11 +1215,12 @@ function renderSessions() {
       .join(""),
   );
 
-  const name = sessions.find(s => s.id == shown)?.name;
+const name = sessions.find(s => s.id == shown)?.name;
+    const label = name ? `Connected to '${name}'` : "no session";
 
-  $("spbtn").textContent = window.phalanxPopped ? "Disconnect" : (name ?? "sessions") + " \u25be";
-  $("spbtn").title = window.phalanxPopped ? `connected to ${name ?? "no session"}` : "session shown";
-  paintPick();
+    $("spbtn").textContent = window.phalanxPopped ? label : (name ?? "sessions") + " \u25be";
+    $("spbtn").title = window.phalanxPopped ? label : "session shown";
+    paintPick();
 }
 
 /* the second line of a session with agents */
@@ -1864,6 +1897,7 @@ function connect() {
     if(ws !== sock) return;
     $("wsstate").textContent = "open";
     sendMsg({ type: "list" });
+    sendMsg({ type: "bridge_status" });
   };
 
   sock.onclose = () => {
@@ -1892,6 +1926,7 @@ function connect() {
         const first = !sessions.length;
         const was = sessions;
         sessions = m.data;
+        syncBridgeStatus();
         listed = true;
         followRestarts(was);
         reattach(stale.splice(0));
@@ -1956,6 +1991,12 @@ function connect() {
           if("queued" in m.data) paintQueue(v);
         }
         break;
+
+      case "bridge_status": {
+        bridgeEntries = Array.isArray(m.data) ? m.data : [];
+        syncBridgeStatus();
+        break;
+      }
     }
   };
 }

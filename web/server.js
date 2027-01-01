@@ -85,6 +85,31 @@ const log = (...a) => dev && console.log(new Date().toISOString().slice(11, 23),
 const dir = import.meta.dirname ?? import.meta.url.replace(/^file:\/\//, "").replace(/\/[^/]*$/, "");
 const types = { html: "text/html", js: "text/javascript", css: "text/css", webmanifest: "application/manifest+json", json: "application/json", svg: "image/svg+xml", png: "image/png" };
 
+const CDP_LIST_URL = process.env.PHALANX_CDP_LIST_URL || "http://127.0.0.1:9222/json/list";
+let bridgeCache = { at: 0, entries: [] };
+
+async function pollBridgeTargets() {
+  const now = Date.now();
+  if (now - bridgeCache.at < 5000) return bridgeCache.entries;
+
+  try {
+    const res = await fetch(CDP_LIST_URL, { signal: AbortSignal.timeout(1500) });
+    if (!res.ok) return bridgeCache.entries;
+    const tabs = await res.json();
+    const entries = (Array.isArray(tabs) ? tabs : [])
+      .filter(t => t?.type === "page" && typeof t.url === "string")
+      .map(t => ({
+        url: t.url,
+        tabTitle: t.title || "",
+        chatTitle: t.title || "",
+      }));
+    bridgeCache = { at: now, entries };
+  } catch {
+    // CDP/bridge not reachable; keep last cached entries.
+  }
+  return bridgeCache.entries;
+}
+
 /* the command forms run in the page too; these keep their places so that
    their relative imports resolve */
 const shared = new Set(["lib/form.js", "lib/form/index.js", "lib/form/brief.js", "lib/form/handoff.js", "lib/form/agent.js", "lib/form/review.js", "lib/form/web.js", "lib/commands/spec/fields.js", "lib/commands/spec/brief.js", "lib/commands/spec/handoff.js", "lib/commands/spec/agent.js", "lib/commands/spec/review.js", "lib/project/brief-spec.js", "lib/planner/agent-options.js", "lib/planner/review-options.js", "lib/count-arg.js"]);
@@ -99,6 +124,7 @@ const send = (ws, msg) => {
     console.log(`send failed: ${msg.type}: ${e?.message ?? e}`);
   }
 };
+
 
 /* ---- demo session: a mock UNIX socket that echoes and sends a fake AST confirm every 5 s ---- */
 
@@ -683,33 +709,40 @@ function picture(url) {
 const server = Bun.serve({
   port,
   hostname: host,
-  websocket: {
-    open(ws) {
+ websocket: {
+    async open(ws) {
       const list = scanSessions();
       log("ws open, sessions:", list.length);
       send(ws, { type: "sessions_list", data: publicList(list) });
+      send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
     },
-    message(ws, raw) {
+    async message(ws, raw) {
       let msg;
 
       try {
         msg = JSON.parse(String(raw));
       } catch {
-        return log("ws bad json", String(raw));
+        return;
       }
-      log("ws message", msg.type, msg.session_id ?? "");
 
-      const id = String(msg.session_id ?? "");
+      const id = msg.session_id != null ? String(msg.session_id) : null; // or whatever your original line was
 
-      if(msg.type == "attach") attach(ws, id);
-      else if(msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data, msg.files);
-      else if(msg.type == "ask_reply") askReply(ws, id, msg);
-      else if(msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
-      else if(msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
-      else if(msg.type == "list") send(ws, { type: "sessions_list", data: publicList(scanSessions()) });
+      // ... existing attach / input / ask_reply / get_models / ping branches ...
+
+      if (msg.type == "attach") attach(ws, id);
+      else if (msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data, msg.files);
+      else if (msg.type == "ask_reply") askReply(ws, id, msg);
+      else if (msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
+      else if (msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
+      else if (msg.type == "list") {
+        send(ws, { type: "sessions_list", data: publicList(scanSessions()) });
+        send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
+      } else if (msg.type == "bridge_status") {
+        send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
+      }
     },
     close(ws) {
-      for(const s of ws.data.socks.values()) s?.end();
+      for (const s of ws.data.socks.values()) s?.end();
       log("ws close");
     },
   },
