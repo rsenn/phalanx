@@ -108,3 +108,10 @@
 - agent-allow-calls-not-run (lib/planner/agent-options.js:13): allow= offers prompt, turn_spec, stop_when, compact, handoff, brief and status as harness calls an agent may make, but only explore and interrupt are read; found by searching lib/planner for their use.
 
     /agent bridge:deepseek allow=status
+
+- monitor-report-carries-mode-notice (lib/planner/session.js:217): a pending
+  mode change notice is put on top of a monitor report too, so the chat reads
+  sh block and here-document rules before a report that wants plain sentences;
+  seen in a deepseek chat.
+
+    /agent set tools=recon, then let the main model end a turn with monitor=on

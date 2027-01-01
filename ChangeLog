@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: monitor-report-carries-mode-notice.
+
 	* doc/17_ARCHITECTURE.md, TODO.md (J21), PROMPTS.md: rolling review
 	agreed: stop without asking, clear and takeover only on approval.
 
