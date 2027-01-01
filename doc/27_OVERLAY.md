@@ -145,6 +145,10 @@ or only put into the input box, unticked at first. Sending needs a new port
 message in the script, which until then never submits anything.
 
 
+Each entry also says what the session does (`idle`, `thinking`, `responding`, a
+tool's name, `waiting for you`) and names its agents with their roles
+(asked 2027-01-01). The session writes both into its `<pid>.json`.
+
 ## Actions
 
 | Action | What it does |

@@ -179,7 +179,7 @@ function scanSessions() {
       try {
         const info = JSON.parse(fs.readFileSync(`${d}/${name}`, "utf8"));
         process.kill(info.pid, 0); // throws when the process is gone
-        out.push({ id: String(info.pid), name: info.name ?? String(info.pid), model: info.model, sock: info.sock, root: info.root, cwd: info.cwd, chats: info.chats });
+        out.push({ id: String(info.pid), name: info.name ?? String(info.pid), model: info.model, sock: info.sock, root: info.root, cwd: info.cwd, chats: info.chats, agents: info.agents, status: info.status });
       } catch {}
     }
   }
@@ -189,7 +189,7 @@ function scanSessions() {
   return out;
 }
 
-const publicList = list => (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats }) => ({ id, name, model, mock, chats }));
+const publicList = list => (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats, agents, status }) => ({ id, name, model, mock, chats, agents, status }));
 
 /* ---- history: the session cache, ~/.cache/phalanx/sessions/<name>/ (lib/session/session-cache.js) ---- */
 

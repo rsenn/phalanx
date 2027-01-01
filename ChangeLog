@@ -1,5 +1,13 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js (agentLine, paintPick), web/style.css, web/server.js: The
+	session list says whether a session is idle or what it runs, and names
+	its agents.
+	* lib/agent/control-socket.js (doingOf, sessionStatus, refreshStatus),
+	lib/planner/remember.js (agentNames), lib/agent/start-control.js: A
+	session publishes its status and agents.
+	* tests/test-ctl.js, tests/test-planner-remember.js: Check it.
+
 	* web/app.js (connectLinked), web/chat-view.js (linkedSession),
 	web/server.js: A web chat with an agent on it opens that agent's session
 	by itself.

@@ -4,7 +4,7 @@
 import { exit, setenv } from 'std';
 import { exec } from 'quickjs:os';
 import { runtime } from '../lib/session/runtime.js';
-import { agentChats, setOpen, rememberAgent, rememberSendAll, remembered, keepCursor, keptCursor } from '../lib/planner/remember.js';
+import { agentChats, agentNames, setOpen, rememberAgent, rememberSendAll, remembered, keepCursor, keptCursor } from '../lib/planner/remember.js';
 import { parseAgent } from '../lib/planner/agent-options.js';
 import { cmdSay, cmdAgent, cmdMonitor } from '../lib/planner/command.js';
 import { sendResult } from '../lib/commands/send-to.js';
@@ -27,11 +27,12 @@ eq('no session, nothing kept', (rememberAgent('agent-1', 'm', {}), remembered('a
 Object.assign(runtime, { cacheKey: 'remember', agent: { messages: [] }, opts: { root: '.', name: 'remember', provider: 'ollama' } });
 rememberAgent('agent-4', 'some-model', { mode: 'auto', chat: 'new' });
 eq('kept, without chat=new', remembered('agent-4'), { model: 'some-model', values: { mode: 'auto' } });
-let published;
-runtime.control = { update: p => (published = p.chats) };
+let published, names;
+runtime.control = { update: p => ((published = p.chats), (names = p.agents)) };
 rememberAgent('agent-7', 'bridge:kimi', { chat: 'https://kimi.com/chat/ab' });
 setOpen('agent-7', true);
 eq('the chats of open agents are published', published, [{ agent: 'agent-7', site: 'kimi', url: 'https://kimi.com/chat/ab' }]);
+eq('and their names', names.at(-1), { name: 'agent-7', role: 'planner' });
 setOpen('agent-7', false);
 eq('a closed agent has none', [published, agentChats()], [[], []]);
 delete runtime.control;

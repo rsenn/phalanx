@@ -2,7 +2,7 @@
    client runs on the same runtime */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
-import { ControlSocket } from '../lib/agent/control-socket.js';
+import { ControlSocket, doingOf, sessionStatus } from '../lib/agent/control-socket.js';
 
 const check = (what, ok, got) => {
   if(!ok) {
@@ -143,6 +143,16 @@ check('a waiting send exits 3, not 124', r.code === 3, r.err);
 const watching = ctl('watch');
 await new Promise(res => setTimeout(res, 700));
 cs.event({ type: 'output', text: 'seen\n' });
+{
+  const got = [doingOf('toolcall', { name: 'grep' }), doingOf('answer'), doingOf('idle'), doingOf('note')];
+  const said = [sessionStatus(false, false, 'grep'), sessionStatus(false, true, 'grep'), sessionStatus(false, true, ''), sessionStatus(true, true, 'grep')];
+
+  if(JSON.stringify([got, said]) !== JSON.stringify([['grep', 'responding', '', undefined], ['idle', 'grep', 'busy', 'waiting for you']])) {
+    console.log(`FAIL session status ${JSON.stringify([got, said])}`);
+    process.exit(1);
+  }
+}
+
 cs.close();
 r = await watching;
 check('watch ends with the session', r.code === 0 && r.out.endsWith('seen\n') && /closed the connection/.test(r.err), r.out + r.err);

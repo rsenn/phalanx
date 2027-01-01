@@ -1187,6 +1187,9 @@ function renderSessions() {
   paintPick();
 }
 
+/* the second line of a session with agents */
+const agentLine = agents => (agents?.length ? `<div class="muted">agents: ${agents.map(a => `${esc(a.name)} (${esc(a.role)})`).join(", ")}</div>` : "");
+
 /* why the chooser is empty before the server has answered */
 const NO_LIST = "not connected: log in to the console in this browser and keep that tab open";
 
@@ -1197,7 +1200,7 @@ function paintPick() {
 
   paint(
     $("splist"),
-    list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}</li>`).join("") ||
+    list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`).join("") ||
       `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
   );
 }

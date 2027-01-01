@@ -3846,3 +3846,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:01 - Roman Senn
 
 > 3. this can be chosen by a tickbox
+
+## 2027-01-01 01:04 - Roman Senn
+
+> in this session chooser there should also be shown if the session is currently idle, or what is running, and if it has agents (and list their name)
