@@ -1,5 +1,6 @@
 /* test-web-commands.js: every command of HELP_TEXT (lib/commands/help-text.js) is in the web popup table, with a synopsis and a description */
 import fs from 'fs';
+import { HELP_TEXT } from '../lib/commands/help-text.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-web-commands: ${what}`);
@@ -7,7 +8,7 @@ const check = (what, ok) => {
 const dir = import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '');
 const read = f => fs.readFileSync(`${dir}${f}`, 'utf8');
 const SLASH = new Function(`${read('../web/commands.js')}; return SLASH;`)();
-const help = /export const HELP_TEXT = `([^]*?)`;/.exec(read('../lib/commands/help-text.js'))[1];
+const help = HELP_TEXT;
 const names = new Set([...help.matchAll(/(?:^|, )(\/[a-z-]+)/gm)].map(m => m[1]));
 const have = new Set(SLASH.map(c => c[0]));
 

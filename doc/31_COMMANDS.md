@@ -57,10 +57,12 @@ that declaration, not written again.
 3. Parser, validator and usage errors, one handler at a time.
 4. The `/help` list and command names for Tab.
 
+## The `/help` list
+
+Each declaration holds its own lines (`help`), text as typed; `lib/commands/help-text.js` only orders them and
+builds `HELP_TEXT`. Not generated from `summary`: that would shorten `/help`.
+
 ## Open
 
-- The `/help` list: its lines say far more than a name and a synopsis. Moving them into the declarations only
-  relocates the text; generating them from `summary` would shorten `/help`. `tests/test-declared.js` holds the
-  list and the declarations to the same names.
 - Handlers with free arguments (numbers, ids, paths) check them themselves: a declaration has no types for them.
 - Grammars that a field list does not cover (`/model`, `/split`).

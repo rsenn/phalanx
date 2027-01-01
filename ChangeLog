@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/spec/commands.js: Each command holds its /help lines.
+	* lib/commands/help-text.js (HELP_TEXT): Built from them; the text is
+	unchanged.
+	* tools/command-comments.js: Import HELP_TEXT.
+	* tests/test-declared.js, test-web-commands.js, doc/31_COMMANDS.md:
+	Follow.
+
 	* lib/commands/session.js, project.js, view.js (cmdSystem),
 	lib/boot/resume.js: Change the base through Conversation.  A resumed
 	--no-system session kept the base one too high.

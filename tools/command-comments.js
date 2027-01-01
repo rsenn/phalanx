@@ -1,6 +1,6 @@
 /* tools/command-comments.js: the comment of every command function in lib/commands/*.js, from the /help text.
  *
- *   bun tools/command-comments.js [--yes] [HELP_SOURCE]
+ *   bun tools/command-comments.js [--yes] [--redo]
  *
  * For each `export async function cmdX(prompt[, ctx])` without a comment above it, finds the line of HELP_TEXT that
  * describes the command (cmdUsageHistory -> /usage history, cmdHandoffModel -> /handoff-model) and writes
@@ -15,18 +15,15 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { HELP_TEXT } from '../lib/commands/help-text.js';
 
 const args = process.argv.slice(2);
 const yes = args.includes('--yes');
 const redo = args.includes('--redo'); /* write the comments this tool wrote earlier again */
-const helpFile = args.find(a => !a.startsWith('--')) ?? 'repl.js';
 const dir = 'lib/commands';
 
-const helpSrc = fs.readFileSync(helpFile, 'utf8');
 const help = new Map();
-/* the text runs to the line that ends the template; a `${...}` inside it holds backticks of its own */
-const m = /const HELP_TEXT = `([\s\S]*?)`;\n/.exec(helpSrc);
-for(const line of (m?.[1] ?? '').split('\n')) {
+for(const line of HELP_TEXT.split('\n')) {
   const h = /^(\/[a-z][\w-]*(?: [a-z][\w-]*)?)(?:[^-\n]*?)\s+- (.*)$/.exec(line);
   if(h) help.set(h[1], h[2]);
 }

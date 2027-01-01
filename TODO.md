@@ -68,15 +68,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   uses it.
 - [✓] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`): message
   (with Y33.3 tool calls and reasoning), model (Y33.1), conversation (Y33.2).
-- [ ] **Y32** (the `/help` list of `doc/31_COMMANDS.md` is left) every command in `lib/commands/` declared as data; parser, validator, completion,
-  help synopsis and the rest generated from it
-  (asked 2027-01-01, `doc/31_COMMANDS.md`)
+- [✓] **Y32** every command in `lib/commands/` declared as data; parser, validator, completion, help synopsis
+  and the rest generated from it (asked 2027-01-01, `doc/31_COMMANDS.md`)
   - [✓] **Y32.1** declarations, web popup, fixed-word completion, form options
   - [✓] **Y32.2** dispatch: declarations replace the match functions of `lib/commands/index.js`
   - [✓] **Y32.3** parser, validator, usage errors for /theme, /bounded, /ledger, /bg, /task, /agents, /config,
     /delegate; handlers with typed arguments check them themselves
-  - [ ] **Y32.4** command names for Tab done; the `/help` list (`HELP_TEXT`) waits on a decision
-    (`doc/31_COMMANDS.md`, Open)
+  - [✓] **Y32.4** command names for Tab; the `/help` lines are in the declarations
 
 - [ ] **H22** idea only, not planned (2026-12-31): a 5x3 cell spinner (10 x 9 pixels) running a Pac-Man and ghost
   chase (no maze) or Space Invaders with a ship. Colour is per cell. A third row needs a line above the rule,
