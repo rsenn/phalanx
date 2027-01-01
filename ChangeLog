@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/style.css: The link form's text fields are dark like the rest.
+
 	* web/chat-view.js (setupForm, formSession, actionLine): The first screen
 	has a form that links the web chat with a session. It offers to open the
 	session, let it use this chat, or have this chat plan, monitor or review.

@@ -585,6 +585,7 @@ html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
 #setup { flex:none; display:flex; flex-direction:column; gap:8px; padding:8px 12px; border-top:1px solid #23232d; text-transform:none; letter-spacing:0; font-size:13px; }
 #setup fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 #setup [hidden] { display:none; }
+#setup input:not([type=radio]) { padding:6px 8px; font:inherit; background:#0b0b0f; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
 #setup label { cursor:pointer; color:var(--fg); }
 /* no login in a frame: uploads and pictures need it */
 html[data-embed] #attach, html[data-embed] #gallery { display:none; }
