@@ -1,5 +1,16 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/background-shells.js (BackgroundShells, procStat),
+	lib/agent/shell-ast.js (runHarness), lib/session/restart.js,
+	lib/boot/resume.js: Background shells now survive /restart, harness
+	output is kept after moving a job to the background, and foreground
+	commands keep a log.
+	* lib/commands/help-text.js (isReport), lib/commands/bg.js,
+	lib/tui/session-ui.js: /bg and /bg logs show as a panel, also on the
+	web.
+	* tests/test-background-shells.js, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md, TODO.md: check and record it.
+
 	* TODO.md: Y22 done; by=local and by=main ran live.
 
 	* web/chat-view.js (setupForm, actionLine, sendLine): The chat view can

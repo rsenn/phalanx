@@ -880,7 +880,9 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   for more. Several that end during a long turn arrive as one message, each exactly once. `wait_background` (tool;
   `/bg wait`) blocks on chosen jobs or on all of them, returning what ended and what still runs at the timeout. Commands
   that run in the foreground are listed too (`fg`) and can be stopped. `/bg` lists (`logs ID [N]`, `stop ID|all`,
-  `wait [ID...] [S]`, `prune`); Down at an empty prompt opens the panel while a job runs (Enter shows one job's command and output, `x`
+  `wait [ID...] [S]`, `prune`; the list and `logs` also show as a panel in the web page). A `/restart` takes the
+  running background jobs along, their exit code unknown if someone else reaped them; foreground jobs keep a log
+  for `/bg logs`; Down at an empty prompt opens the panel while a job runs (Enter shows one job's command and output, `x`
   stops it, Esc closes); the status line shows `❯_ N bg`. `/exit` or Ctrl-C ×3 with jobs running asks: 1 stop them and
   exit (default), 2 leave the background ones running and exit, 3 stay. A piped run waits for its shells before it ends.
   The system prompt also names the skills; the

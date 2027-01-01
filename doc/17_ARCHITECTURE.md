@@ -2606,7 +2606,16 @@ The harness pushes its lws sockets to control-socket clients; the web console dr
 - **Contract**: a background job waits for `confirmRun` (`approve`); with `shish --ast-harness` it runs through
   `runHarness` (`confirmAst`, output teed through `onOutput`), else through `spawnShell` (own session, output appended
   to the log by the child, so it survives the harness). Logs: `<scratchpad>/shells/bg-N-<ms>.log`; memory keeps the last
-  32 KB. Foreground jobs have no log file (their output is an unlinked scratch file read for the panel).
+  32 KB.
+- **Output that outlives us** (decided 2027-01-01): a harness run writes to `<log>.out`, removed when the job ends
+  while we run; after "move to background" or `/restart` it is the job's log, since nothing tees it any more.
+- **Foreground logs** (decided 2027-01-01): `fg-N-<ms>.log`, made with the first output; kept for the 10 ended
+  foreground jobs the list keeps.
+- **Across `/restart`** (decided 2027-01-01): running background jobs go into the state file (`handover()`) and the
+  new process takes them up (`adopt()`): it follows `/proc/PID/stat` and the log, since they are not its children.
+  The exit code is read from the zombie; it is unknown when someone else reaped it. A harness job cannot be asked
+  to confirm a further command after that, it is declined. Foreground jobs end.
+- `/bg`, `/bg list` and `/bg logs` are report commands: a panel in the TUI and in the web page.
 - **Events**: a background job that ends (any state) enqueues `{ type: 'shell-exit', id, kind, command, exitCode, state,
   elapsedMs, logPath, tail, reason }`; foreground ones never. `takeEvents()` hands each out once, in exit order.
 - **Delivery** (never mid-turn): `runPromptTurn` puts pending events in front of the user message (`deliverShellEvents`);
@@ -2621,7 +2630,7 @@ The harness pushes its lws sockets to control-socket clients; the web console dr
 - **TUI**: `ShellsPanel` owns the input rows like a `choose` dialog (`ChatREPL#openShells`, Down at an empty prompt);
   the status line shows `❯_ N bg`, reversed while the panel is open. `ChatREPL#requestExit` asks before `/exit`, Ctrl-D,
   Ctrl-C ×2 or ×3 when jobs run: stop and exit / `detach()` (foreground jobs end, background ones are left) and exit /
-  stay. A signal (SIGTERM) and `/restart` kill the jobs (`killAll` in the cleanup handler) unless detached.
+  stay. A signal (SIGTERM) kills the jobs (`killAll` in the cleanup handler) unless detached.
 - **Tests**: `tests/test-background-shells.js` (registry, events, wait, the idle wake-up through a fake client and the
   real tool loop), `tests/test-shells-pane.js` (panel, Down, exit prompt; needs a terminal: `script -qec ...`).
 

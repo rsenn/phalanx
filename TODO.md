@@ -50,7 +50,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
   committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
   (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
-  (7) Y22 ✓, Y10, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
+  (7) Y22 ✓, Y10 ✓, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
   local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
 
 - [ ] **W8** link dialog on the web chats' session selector
@@ -349,9 +349,9 @@ Scripts that talk to the gateway use `FREELLMAPI_URL` and `FREELLMAPI_KEY`, neve
 - [ ] **R5** (U, S) project exploration judged on more projects: read `CMakeLists.txt`/`README.md` first, never cut root files.
 - [ ] **R6** (with R7) (H, S) `/events lag` stalls of 2.27 s every 6.5 s and `writeQuota` rows of 300-980 ms (`perf record -g -p PID`);
   `/split status` spawns `ss` every 3 s (byte counters on LWSSocket, qjs-lws side).
-- [ ] **Y10** background shells (U/H, S): the Down panel and the `/exit` prompt work (checked 2026-12-24).
-  Open: output tee lost after "Move to background and exit" in harness mode; foreground jobs keep no log; no web jobs
-  view; `/restart` kills the shells (carry them over the re-exec).
+- [x] **Y10** background shells: Down panel and `/exit` prompt; harness output kept after a detach, foreground logs,
+  `/bg` and `/bg logs` as panels (TUI and web), jobs carried over `/restart` (`tests/test-background-shells.js`,
+  2027-01-01; not yet run live across a real `/restart`).
 - [ ] **Y13** model sweep batch 1 (U/H, M, INCOMPLETE; `doc/06_MODEL-SWEEP-2026-12-18.md`): only qwen3.8-27b measured. Start with
   `--no-failover` (or after P1.2): gemini-flash, agnes-2.5-flash, nemotron-3-ultra-550b-a55b, qwen3.8-flash,
   gemini-3.1-flash-lite, then both Gemini models; T1 and T2 per model, answer prompts with `phalanx-ctl reply ID "Yes, this

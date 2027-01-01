@@ -1,5 +1,6 @@
 /* test-background-shells.js: the registry, the exit events, the model's wait, the idle wake-up */
-import { BackgroundShells } from '../lib/agent/background-shells.js';
+import { isReport } from '../lib/commands/help-text.js';
+import { BackgroundShells, procStat } from '../lib/agent/background-shells.js';
 import { formatShellEvents, formatWait, deliverShellEvents, shellsStatus } from '../lib/agent/shell-events.js';
 import { runtime } from '../lib/session/runtime.js';
 import { bgShells } from '../lib/agent/state.js';
@@ -7,7 +8,19 @@ import { WAKE_LINE, wakeOnShellExit } from '../lib/agent/shell-turn.js';
 import { cmdBg } from '../lib/commands/bg.js';
 import { executeTool } from '../lib/agent/tool-requests.js';
 import { harnessAvailable } from '../lib/agent/shell-ast.js';
-import { getenv, popen } from 'std';
+import { getenv, loadFile, popen } from 'std';
+import { waitpid } from 'os';
+import { exitCode, scratchFile, spawnShell } from '../lib/run-command.js';
+
+/* one foreground command, as run_command drives a job's life */
+const executeFg = async (reg, cmd) => {
+  const h = reg.beginFg(cmd, '/tmp');
+  const fd = scratchFile();
+  const pid = spawnShell(cmd, { cwd: '/tmp', fd });
+  h.spawned(pid, fd);
+  const [, st] = waitpid(pid, 0);
+  h.end(exitCode(st), false);
+};
 
 const runCommand_ = async c => {
   const f = popen(c, 'r');
@@ -278,4 +291,48 @@ void run1(queue.shift());
 await until('drained', () => sent.length === 3 && !busy);
 
 bgShells.killAll();
+/* foreground jobs keep a log of their own, gone when the list forgets them */
+const fgSh = new BackgroundShells({ logDir: dir, tickMs: 20 });
+await executeFg(fgSh, 'echo kept');
+const fg1 = fgSh.list()[0];
+check('fg log on disk', fg1.logPath?.includes('/fg-') && loadFile(fg1.logPath) === 'kept\n');
+for(let i = 0; i < 11; i++) await executeFg(fgSh, `echo ${i}`);
+check('fg logs go with their jobs', loadFile(fg1.logPath) === null);
+
+/* a restart: handover() lists what runs, adopt() follows it without waitpid */
+const old = new BackgroundShells({ logDir: dir, tickMs: 20 });
+old.start('echo before; sleep 0.6; echo after; exit 4', { cwd: '/tmp' });
+old.start('sleep 30', { cwd: '/tmp' });
+await until('both run', () => old.list().every(j => j.pid > 0) && old.logs('bg-1').includes('before'));
+
+const carried = JSON.parse(JSON.stringify(old.handover()));
+check('handover: pid and start time', carried.length === 2 && carried[0].start === procStat(carried[0].pid).start && old.detached);
+
+const neu = new BackgroundShells({ logDir: dir, tickMs: 20 });
+neu.adopt(carried);
+check('adopted as running, ids kept', neu.active('bg').map(j => j.id).join() === 'bg-1,bg-2');
+check('ids go on', neu.start('true', { cwd: '/tmp' }) === 'bg-3');
+
+const [ad] = await neu.wait(['bg-1'], { timeoutMs: 5000 });
+check('adopted: state, output', ad.state === 'exited' && ad.tail.join() === 'before,after');
+/* this process still waits on the child in `old`, so the code may be reaped */
+check('adopted: exit code or none', ad.exitCode === 4 || ad.exitCode === null);
+
+neu.stop('bg-2');
+const [ad2] = await neu.wait(['bg-2'], { timeoutMs: 5000 });
+check('adopted job stops', ad2.state === 'killed' && !ad2.timedOut);
+
+/* a harness job's output stays in a file once nothing tees it */
+if(harnessAvailable()) {
+  const hs = new BackgroundShells({ logDir: dir, tickMs: 20 });
+  const id = hs.start('echo early; sleep 0.6; echo late', { cwd: '/tmp', confirmAst: async () => true });
+  await until('harness job spawned', () => hs.get(id).pid > 0);
+  hs.detach();
+  const { logPath } = hs.get(id);
+  await hs.wait([id], { timeoutMs: 5000 });
+  check('detached harness log', logPath.endsWith('.out') && /early[^]*late/.test(loadFile(logPath) ?? ''));
+}
+
+check('/bg panels', isReport('/bg') && isReport('/bg list') && isReport('/bg logs bg-1 5') && !isReport('/bg --notify x') && !isReport('/bg wait') && isReport('/status'));
+
 console.log('test-background-shells: ok');
