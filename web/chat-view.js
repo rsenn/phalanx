@@ -79,6 +79,31 @@ message.`,
     }
   }
 
+  const TARGET_INFO_FIELDS = [
+    ["site", "Site"],
+    ["tabTitle", "Tab title"],
+    ["chatTitle", "Chat title"],
+    ["messages", "Messages"],
+  ];
+
+  function formatMessagesSummary(info = {}) {
+    if(typeof info.messages === "string" && info.messages.trim()) return info.messages.trim();
+
+    const parts = [];
+    if(typeof info.requests === "number") parts.push(`${info.requests} ${info.requests === 1 ? "request" : "requests"}`);
+    if(typeof info.responses === "number") parts.push(`${info.responses} ${info.responses === 1 ? "response" : "responses"}`);
+
+    const attach = [];
+    if(typeof info.sourceFiles === "number") attach.push(`${info.sourceFiles} source ${info.sourceFiles === 1 ? "file" : "files"}`);
+    if(typeof info.documents === "number") attach.push(`${info.documents} ${info.documents === 1 ? "document" : "documents"}`);
+
+    let summary = parts.join(", ");
+    if(attach.length) summary += `${summary ? " " : ""}containing ${attach.join(", ")}`;
+    if(summary) return summary;
+    if(typeof info.messageCount === "number") return `${info.messageCount} msgs`;
+    return "-";
+  }
+
   /* compact status line for the connected chat-bridge -> CDP session */
   function formatBridgeStatus(info = {}) {
     const parts = [];
@@ -444,12 +469,20 @@ message.`,
         return { value, input, label: h("label", {}, input, ` ${label}`) };
       }),
       forwardGroup = h("fieldset", { className: "forward-group" }, h("legend", {}, "forward"), ...forwardInputs.map(x => x.label)),
+      targetInfoValues = new Map(),
+      targetInfoRows = TARGET_INFO_FIELDS.map(([key, label]) => {
+        const val = h("span", { className: "target-value", textContent: "-" });
+        targetInfoValues.set(key, val);
+        return h("div", { className: "target-row" }, `${label}: `, val);
+      }),
+      address = h("span", { className: "target-value target-url", textContent: "-" }),
+      copy = h("button", { type: "button", title: "copy the address", textContent: "\u29c9", disabled: true }),
+      focus = h("button", { type: "button", title: "go to that tab", textContent: "\u2197", disabled: true }),
+      urlRow = h("div", { className: "target-row" }, "URL: ", address, copy, focus),
+      targetInfoGroup = h("fieldset", { className: "target-info-group" }, h("legend", {}, "target info"), ...targetInfoRows, urlRow),
       controlBtn = toggleBtn("Model control", v => onToggle?.("control", v)),
       bridgeStatus = h("div", { className: "muted bridge-status", textContent: formatBridgeStatus() }),
       note = h("span", { className: "muted" });
-
-    const selectedForward = () => forwardInputs.filter(x => x.input.checked).map(x => x.value);
-    forwardGroup.onchange = () => onForward?.(selectedForward());
 
     const paint = () => {
       checks.hidden = pick.value != "prompt";
@@ -476,11 +509,32 @@ message.`,
     };
     goal.onkeydown = onEnter(() => go.onclick());
 
-    bar.append(pick, checks, url, goal, go, forwardGroup, controlBtn, bridgeStatus, note);
-    paint();
+    const selectedForward = () => forwardInputs.filter(x => x.input.checked).map(x => x.value);
+    forwardGroup.onchange = () => onForward?.(selectedForward());
+
+    const renderTargetInfo = (info = {}) => {
+      const site = info.site || (info.url ? siteOf(info.url) : null) || "-";
+      const values = {
+        site,
+        tabTitle: info.tabTitle || "-",
+        chatTitle: info.chatTitle || "-",
+        messages: formatMessagesSummary(info),
+      };
+      for(const [key, el] of targetInfoValues) el.textContent = values[key];
+      address.textContent = address.title = info.url || "-";
+      copy.disabled = !info.url;
+      /* only a tab the server found can be shown */
+      focus.disabled = !info.id;
+      copy.onclick = () => navigator.clipboard.writeText(info.url).then(() => (note.textContent = "address copied"), e => (note.textContent = e.message));
+      focus.onclick = () => window.phalanxBridgeFocus?.(info.id);
+      bridgeStatus.textContent = formatBridgeStatus(info);
+    };
+
+const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
+bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeStatus, note);    paint();
     return {
       page: u => (url.value = u),
-      status: info => (bridgeStatus.textContent = formatBridgeStatus(info)),
+      status: info => renderTargetInfo(info),
     };
   }
 

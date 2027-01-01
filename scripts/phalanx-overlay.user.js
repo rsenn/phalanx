@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         phalanx overlay: planner and control on web chats
 // @namespace    https://github.com/rsenn/phalanx
-// @version      10.1.0
+// @version      10.2.0
 // @description  the phalanx console's chat view in a box on web chats, to prompt them, run a planner or a monitor
 // @updateURL    https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
 // @downloadURL  https://raw.githubusercontent.com/rsenn/phalanx/refs/heads/main/scripts/phalanx-overlay.user.js
@@ -38,7 +38,7 @@
   const CONSOLE = 'https://transistorisiert.ch/phalanx/';
   const VIEW = `${CONSOLE}console.html?view=chat&embed`;
   const ORIGIN = 'https://transistorisiert.ch';
-  const PASS = ['list', 'attach', 'input', 'ask_reply', 'get_models', 'ping']; /* chat tab -> server */
+  const PASS = ['list', 'attach', 'input', 'ask_reply', 'get_models', 'ping', 'bridge_focus']; /* chat tab -> server */
   const SILENT = 10000; /* ms without an answer until the relay counts as gone */
   const IDLE = 300000; /* ms without a frame until a chat tab's socket is closed */
 

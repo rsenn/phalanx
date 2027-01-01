@@ -578,12 +578,15 @@ figure img { display:block; max-width:min(100%,320px); max-height:320px; border:
 /* console.html?view=chat: the middle pane alone */
 html[data-view=chat] #left, html[data-view=chat] #right, html[data-view=chat] #tabs { display:none !important; }
 html[data-view=chat] #grid { grid-template-columns:1fr; }
-html[data-view=chat] #middle { display:block; }
+/*html[data-view=chat] #middle { display:block; }*/
+
 /* the session chooser fills the view; openPick's inline place is overruled */
 html[data-view=chat] #sppop { inset:0 !important; width:auto; min-width:0 !important; max-height:none; border:0; border-radius:0; }
 html[data-view=chat] #splist li.none { line-height:1.5; }
 html[data-view=chat] #sppop:not([hidden]) { display:flex; flex-direction:column; overflow-y:auto; }
 html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
+
+
 #setup { flex:none; display:flex; flex-direction:column; gap:8px; padding:8px 12px; border-top:1px solid #23232d; text-transform:none; letter-spacing:0; font-size:13px; }
 #setup fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 #setup [hidden] { display:none; }
@@ -591,6 +594,235 @@ html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
 #setup label { cursor:pointer; color:var(--fg); }
 /* no login in a frame: uploads and pictures need it */
 html[data-embed] #attach, html[data-embed] #gallery { display:none; }
-#actions { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-#actions[hidden], #actions [hidden] { display:none; }
-#actions input[type=url], #actions input[type=text] { flex:1; min-width:10em; }
+ 
+
+ /* console.html?view=chat: pin #actions and #inputbar cleanly to the bottom */
+html[data-view="chat"],
+html[data-view="chat"] body {
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+}
+
+html[data-view="chat"] body {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-view="chat"] #grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+html[data-view="chat"] #middle {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#actions {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+align-items: flex-start;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+#actions[hidden],
+#actions [hidden] {
+  display: none;
+}
+
+#actions input[type=url],
+#actions input[type=text] {
+  flex: 1;
+  min-width: 10em;
+}
+html[data-view="chat"] #actions .forward-group,
+html[data-view="chat"] #actions .target-info-group {
+  flex: 1 1 0;
+  min-width: 12em;
+  margin: 0;
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Keep each checkbox row tidy as a vertical list */
+html[data-view="chat"] #actions .forward-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  line-height: 1.25;
+}
+
+html[data-view="chat"] #actions .target-row {
+  display: flex;
+  gap: 6px;
+  font-size: 0.9em;
+}
+/* System prompt + checkboxes + Put in chat box stay on one top row */
+html[data-view="chat"] #actions .action-top-row {
+  flex: 1 1 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html[data-view="chat"] #actions .action-top-row > button {
+  margin-left: auto; /* drop if you want Put in chat box directly beside clipboard recon */
+  flex: 0 0 auto !important;
+  height: auto !important;
+  white-space: nowrap;
+}
+
+/* Keep Model control compact instead of matching fieldset height */
+html[data-view="chat"] #actions > button,
+html[data-view="chat"] #actions [aria-pressed] {
+  flex: 0 0 auto !important;
+  align-self: flex-start !important;
+  height: auto !important;
+}
+html[data-view="chat"] #actions .bridge-status {
+  display: none;
+}
+html[data-view="chat"] main#middle {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+/* Transcript absorbs remaining space and scrolls internally */
+html[data-view="chat"] #transcript {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+/* Pin composer to the bottom edge; expanding #actions grows upward */
+html[data-view="chat"] #inputbar {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  position: sticky !important;
+  bottom: 0 !important;
+  z-index: 10 !important;
+  max-height: 75dvh;
+  overflow-y: auto;
+  background: var(--bg, #0a0a0a) !important;
+  border-top: 1px solid var(--line, #2a2a2a) !important;
+}
+
+/* Put #actions on its own full row above the message input + Stop button */
+html[data-view="chat"] #inputbar > #actions {
+  order: -1;
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+html[data-view="chat"] #inputbar > #input,
+html[data-view="chat"] #inputbar > input[type="text"],
+html[data-view="chat"] #inputbar > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Force chat popup into a true bottom-docked flex column */
+html[data-view="chat"],
+html[data-view="chat"] body {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html[data-view="chat"] #grid,
+html[data-view="chat"] #main {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+ 
+
+/* Put #actions on its own full row above the text input */
+html[data-view="chat"] #inputbar > #actions {
+  order: -1;
+  flex: 1 1 100% !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+}
+
+/* Side-by-side fieldsets */
+html[data-view="chat"] #actions .forward-group,
+html[data-view="chat"] #actions .target-info-group {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 4px 8px 6px !important;
+  box-sizing: border-box;
+}
+
+/* Vertical checkbox list inside forward */
+html[data-view="chat"] #actions .forward-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+html[data-view="chat"] #actions .forward-group label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+/* Target info rows */
+html[data-view="chat"] #actions .target-info-group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+html[data-view="chat"] #actions .target-row {
+  display: flex !important;
+  gap: 6px !important;
+}
+/* the address with its two buttons, on one line */
+html[data-view="chat"] #actions .target-row .target-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-view="chat"] #actions .target-row button {
+  flex: none;
+  padding: 0 6px;
+  font-size: 1em;
+  line-height: 1.4;
+}

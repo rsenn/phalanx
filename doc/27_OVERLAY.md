@@ -37,7 +37,7 @@ view (frame) --MessagePort--> userscript --GM storage--> console tab --ws--> ser
 - `console.html?view=chat` without `embed` is a normal console page, logged in
   like the console.
 
-## The script (version 10.1.0)
+## The script (version 10.2.0)
 
 One file, two roles, chosen by the address it runs on:
 
@@ -109,6 +109,15 @@ the header button reads "Disconnect" instead of the session's name (asked
 Tapping it drops the shown session and returns to the first screen; nothing in
 the harness is stopped. The web console and a `?view=chat` opened by hand keep
 the session chooser.
+
+## Target info (asked 2027-01-01)
+
+The chat view shows the page's tab, live: site, tab and chat title, the count
+of prompts and replies, the address with buttons to copy it and to go to the
+tab. `web/bridge-tabs.js` reads it over CDP from every running browser with a
+debugging port, since chat-bridge starts one per profile, each on its own
+port; `PHALANX_CDP_URLS` overrides. The server sends a change within 3 s. A
+chat in a browser without a debugging port shows its site and address only.
 
 ## Link dialog (`TODO.md` W8)
 
@@ -289,6 +298,7 @@ of the script reaches it only with a higher `@version`.
 | 9 | `3a452a4` | the own panel is gone: it frames the console's chat view and relays it |
 | 10 | | a refused frame gives way to a window button |
 | 10.1.0 | | numbers are `major.minor.patch` from here on; no change in behaviour |
+| 10.2.0 | | passes `bridge_focus`, so the framed view can go to its chat tab |
 
 Why 9: the panel was too big on the page and rebuilt the console's view in the
 script. The view now lives in the console, so it is changed in one place.

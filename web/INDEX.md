@@ -6,6 +6,7 @@ pop.html, pop.js — the bookmarklet and console command that open `?view=chat` 
 console.html — console DOM: 3 panes, modal, input bar, right tabs
 login.html — token login form (POST /login JSON {token,path})
 index.html — Shell harness demo UI (trace / AST / execution)
+bridge-tabs.js — chatTabs, activate: the chat tabs of the browsers, over CDP
 auth.js — COOKIE=phalanx_auth, parseCookies, safeEqual, cookiePath, randomToken, loadToken
 upload.js — MAX_IMAGE=5MiB, uploadDir, safeName, saveUpload, isUpload
 dashboard-token.js — dashboardTokens, fetchWithTokens: the gateway session tokens /quota.json tries

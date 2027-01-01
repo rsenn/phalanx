@@ -75,7 +75,7 @@ let bridgeEntries = [];
 let bridgePage = "";
 
 function normalizeBridgeUrl(raw) {
-  if (!raw) return "";
+  if(!raw) return "";
   try {
     const u = new URL(raw);
     return u.hostname.replace(/^www\./, "") + u.pathname.replace(/\/+$/, "");
@@ -85,22 +85,20 @@ function normalizeBridgeUrl(raw) {
 }
 
 function syncBridgeStatus() {
-  if (typeof window.phalanxBridgeStatus !== "function") return;
+  if(typeof window.phalanxBridgeStatus !== "function") return;
 
   const targetKey = normalizeBridgeUrl(bridgePage);
-  const match =
-    (targetKey && bridgeEntries.find(e => normalizeBridgeUrl(e.url) === targetKey)) ||
-    bridgeEntries[0] ||
-    null;
+  const match = targetKey ? bridgeEntries.find(e => normalizeBridgeUrl(e.url) === targetKey) : null;
 
   window.phalanxBridgeStatus(match || { url: bridgePage });
 }
+
+window.phalanxBridgeFocus = tab => sendMsg({ type: "bridge_focus", tab });
 
 window.phalanxBridgePage = url => {
   bridgePage = url || "";
   syncBridgeStatus();
 };
-
 
 try {
   webVerbose = localStorage.getItem("phalanx-web-verbose") == "1";
@@ -317,7 +315,10 @@ function runState(v) {
 
   v.nextQuip ??= quips?.slotQuip();
 
-  return ["run", `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.(phase ?? "thinking", elapsed) ?? "working"}\u2026${job ? ` ${job.label}` : ""} ${(elapsed / 1000).toFixed(0)}s`];
+  return [
+    "run",
+    `${SPIN_FRAMES[Math.floor(elapsed / 120) % SPIN_FRAMES.length]} ${v.nextQuip?.(phase ?? "thinking", elapsed) ?? "working"}\u2026${job ? ` ${job.label}` : ""} ${(elapsed / 1000).toFixed(0)}s`,
+  ];
 }
 
 /* one 120 ms ticker draws that line; the quip holds for 4 s per phase */
@@ -1215,12 +1216,12 @@ function renderSessions() {
       .join(""),
   );
 
-const name = sessions.find(s => s.id == shown)?.name;
-    const label = name ? `Connected to '${name}'` : "no session";
+  const name = sessions.find(s => s.id == shown)?.name;
+  const label = name ? `Connected to '${name}'` : "no session";
 
-    $("spbtn").textContent = window.phalanxPopped ? label : (name ?? "sessions") + " \u25be";
-    $("spbtn").title = window.phalanxPopped ? label : "session shown";
-    paintPick();
+  $("spbtn").textContent = window.phalanxPopped ? label : (name ?? "sessions") + " \u25be";
+  $("spbtn").title = window.phalanxPopped ? label : "session shown";
+  paintPick();
 }
 
 /* the second line of a session with agents */
@@ -1239,8 +1240,12 @@ function paintPick() {
 
   paint(
     $("splist"),
-    list.map(s => `<li data-id="${esc(s.id)}"${s.id == marked ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`).join("") ||
-      `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
+    list
+      .map(
+        s =>
+          `<li data-id="${esc(s.id)}"${s.id == marked ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`,
+      )
+      .join("") || `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
   );
 }
 
@@ -2051,7 +2056,9 @@ for(const b of document.querySelectorAll("#tabs button"))
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
   $("themebtn").textContent = t == "light" ? "Dark" : "Light";
-  try { localStorage.setItem("phalanx.theme", t); } catch(e) {}
+  try {
+    localStorage.setItem("phalanx.theme", t);
+  } catch(e) {}
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t == "light" ? "#f5f5f5" : "#0a0a0a");
 }
 $("themebtn").onclick = () => setTheme(document.documentElement.dataset.theme == "light" ? "dark" : "light");
@@ -2154,7 +2161,7 @@ $("input").oninput = () => {
 let formMod = null, // null until loaded: commands are then sent as typed
   formFor = ""; // the bare command the form was opened for
 
-import("./lib/form/web.js").then(m => (formMod = m), e => console.warn("command forms:", e));
+import("./lib/form/web.js").then( m => (formMod = m), e => console.warn("command forms:", e), );
 
 function paintCmdForm() {
   const text = $("input").value;
@@ -2163,13 +2170,15 @@ function paintCmdForm() {
   if(!bare && !text.startsWith(`${formFor} `)) formFor = "";
 
   const want = bare || formFor || /^\/(brief|handoff|agent|review) [^\n]*$/.test(text);
-  const open = !!want && !!formMod?.paintForm($("cmdform"), text, line => {
-    $("input").value = line;
-    /* stays open when the line is back to the bare command */
-    formFor = line.split(/\s/)[0];
-    paintSend(views.get(shown));
-    paintCmds();
-  });
+  const open =
+    !!want &&
+    !!formMod?.paintForm($("cmdform"), text, line => {
+      $("input").value = line;
+      /* stays open when the line is back to the bare command */
+      formFor = line.split(/\s/)[0];
+      paintSend(views.get(shown));
+      paintCmds();
+    });
 
   $("cmdform").hidden = !open;
   return open;
@@ -2284,7 +2293,9 @@ function paintAttach(v) {
   $("attach").hidden = !v;
   $("attach").title = ok ? "Attach an image (or paste / drop one)" : "Attach a picture for /image: this model reads none";
   $("pics").hidden = !pics.length;
-  $("pics").innerHTML = pics.map((p, i) => `<div class="pic${p.path ? "" : p.error ? " bad" : " up"}" title="${esc(p.error ?? p.name)}"><img src="${p.url}"><b data-i="${i}">\u00d7</b></div>`).join("");
+  $("pics").innerHTML = pics
+    .map((p, i) => `<div class="pic${p.path ? "" : p.error ? " bad" : " up"}" title="${esc(p.error ?? p.name)}"><img src="${p.url}"><b data-i="${i}">\u00d7</b></div>`)
+    .join("");
 }
 
 async function addPics(v, list) {

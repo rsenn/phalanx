@@ -12,6 +12,7 @@ import { MAX_IMAGE, uploadDir, saveUpload, isUpload } from "./upload.js";
 import { readPictures, pictureType, maySee } from "./pictures.js";
 import { COOKIE, parseCookies, safeEqual, cookiePath, loadToken, isPublic } from "./auth.js";
 import { dashboardTokens, fetchWithTokens } from "./dashboard-token.js";
+import { chatTabs, activate } from "./bridge-tabs.js";
 
 const USAGE = `usage: server.js [options]
 
@@ -85,34 +86,54 @@ const log = (...a) => dev && console.log(new Date().toISOString().slice(11, 23),
 const dir = import.meta.dirname ?? import.meta.url.replace(/^file:\/\//, "").replace(/\/[^/]*$/, "");
 const types = { html: "text/html", js: "text/javascript", css: "text/css", webmanifest: "application/manifest+json", json: "application/json", svg: "image/svg+xml", png: "image/png" };
 
-const CDP_LIST_URL = process.env.PHALANX_CDP_LIST_URL || "http://127.0.0.1:9222/json/list";
-let bridgeCache = { at: 0, entries: [] };
+/* every open page, and what it was last told about the chat tabs */
+const views = new Set();
+let bridge = { at: 0, entries: [], busy: null };
 
-async function pollBridgeTargets() {
-  const now = Date.now();
-  if (now - bridgeCache.at < 5000) return bridgeCache.entries;
-
-  try {
-    const res = await fetch(CDP_LIST_URL, { signal: AbortSignal.timeout(1500) });
-    if (!res.ok) return bridgeCache.entries;
-    const tabs = await res.json();
-    const entries = (Array.isArray(tabs) ? tabs : [])
-      .filter(t => t?.type === "page" && typeof t.url === "string")
-      .map(t => ({
-        url: t.url,
-        tabTitle: t.title || "",
-        chatTitle: t.title || "",
-      }));
-    bridgeCache = { at: now, entries };
-  } catch {
-    // CDP/bridge not reachable; keep last cached entries.
-  }
-  return bridgeCache.entries;
+/* the chat tabs of the browsers, read at most every 2 s */
+async function bridgeTargets() {
+  if(Date.now() - bridge.at < 2000) return bridge.entries;
+  bridge.busy ??= chatTabs()
+    .then(entries => (bridge.entries = entries))
+    .catch(e => log("chat tabs:", e.message))
+    .finally(() => ((bridge.at = Date.now()), (bridge.busy = null)));
+  await bridge.busy;
+  return bridge.entries;
 }
+
+/* the pages hear of a change within 3 s; no page, no look at the browsers */
+let told = "";
+setInterval(async () => {
+  if(!views.size) return;
+
+  const data = await bridgeTargets(),
+    now = JSON.stringify(data);
+
+  if(now == told) return;
+  told = now;
+  for(const ws of views) send(ws, { type: "bridge_status", data });
+}, 3000);
 
 /* the command forms run in the page too; these keep their places so that
    their relative imports resolve */
-const shared = new Set(["lib/form.js", "lib/form/index.js", "lib/form/brief.js", "lib/form/handoff.js", "lib/form/agent.js", "lib/form/review.js", "lib/form/web.js", "lib/commands/spec/fields.js", "lib/commands/spec/brief.js", "lib/commands/spec/handoff.js", "lib/commands/spec/agent.js", "lib/commands/spec/review.js", "lib/project/brief-spec.js", "lib/planner/agent-options.js", "lib/planner/review-options.js", "lib/count-arg.js"]);
+const shared = new Set([
+  "lib/form.js",
+  "lib/form/index.js",
+  "lib/form/brief.js",
+  "lib/form/handoff.js",
+  "lib/form/agent.js",
+  "lib/form/review.js",
+  "lib/form/web.js",
+  "lib/commands/spec/fields.js",
+  "lib/commands/spec/brief.js",
+  "lib/commands/spec/handoff.js",
+  "lib/commands/spec/agent.js",
+  "lib/commands/spec/review.js",
+  "lib/project/brief-spec.js",
+  "lib/planner/agent-options.js",
+  "lib/planner/review-options.js",
+  "lib/count-arg.js",
+]);
 
 const binary = new Set(["png"]);
 /* a socket of a session can close after its browser left; qjsm throws on a closed ws, bun does not */
@@ -124,7 +145,6 @@ const send = (ws, msg) => {
     console.log(`send failed: ${msg.type}: ${e?.message ?? e}`);
   }
 };
-
 
 /* ---- demo session: a mock UNIX socket that echoes and sends a fake AST confirm every 5 s ---- */
 
@@ -205,7 +225,17 @@ function scanSessions() {
       try {
         const info = JSON.parse(fs.readFileSync(`${d}/${name}`, "utf8"));
         process.kill(info.pid, 0); // throws when the process is gone
-        out.push({ id: String(info.pid), name: info.name ?? String(info.pid), model: info.model, sock: info.sock, root: info.root, cwd: info.cwd, chats: info.chats, agents: info.agents, status: info.status });
+        out.push({
+          id: String(info.pid),
+          name: info.name ?? String(info.pid),
+          model: info.model,
+          sock: info.sock,
+          root: info.root,
+          cwd: info.cwd,
+          chats: info.chats,
+          agents: info.agents,
+          status: info.status,
+        });
       } catch {}
     }
   }
@@ -215,7 +245,8 @@ function scanSessions() {
   return out;
 }
 
-const publicList = list => (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats, agents, status }) => ({ id, name, model, mock, chats, agents, status }));
+const publicList = list =>
+  (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats, agents, status }) => ({ id, name, model, mock, chats, agents, status }));
 
 /* ---- history: the session cache, ~/.cache/phalanx/sessions/<name>/ (lib/session/session-cache.js) ---- */
 
@@ -403,7 +434,11 @@ async function quotaJson() {
 
     body = { at: Date.now(), models };
   } catch(e) {
-    body = { at: Date.now(), models: {}, error: `${GW_ORIGIN}: ${e.message}${tokens.length ? "" : " (no dashboard token: set FREELLMAPI_DASHBOARD_TOKEN in phalanxd, or /gateway login in a session)"}` };
+    body = {
+      at: Date.now(),
+      models: {},
+      error: `${GW_ORIGIN}: ${e.message}${tokens.length ? "" : " (no dashboard token: set FREELLMAPI_DASHBOARD_TOKEN in phalanxd, or /gateway login in a session)"}`,
+    };
   }
 
   quotaCache = { at: Date.now(), body };
@@ -697,7 +732,10 @@ function picture(url) {
   if(!maySee(path, readPictures(undefined, 2000), uploadDir())) return new Response("not found", { status: 404 });
 
   try {
-    const name = path.split("/").pop().replace(/[^\w.-]+/g, "_");
+    const name = path
+      .split("/")
+      .pop()
+      .replace(/[^\w.-]+/g, "_");
     const headers = { "content-type": pictureType(path), "x-content-type-options": "nosniff", ...(url.searchParams.has("dl") ? { "content-disposition": `attachment; filename="${name}"` } : {}) };
 
     return new Response(fs.readFileSync(path), { headers });
@@ -709,12 +747,13 @@ function picture(url) {
 const server = Bun.serve({
   port,
   hostname: host,
- websocket: {
+  websocket: {
     async open(ws) {
+      views.add(ws);
       const list = scanSessions();
       log("ws open, sessions:", list.length);
       send(ws, { type: "sessions_list", data: publicList(list) });
-      send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
+      send(ws, { type: "bridge_status", data: await bridgeTargets() });
     },
     async message(ws, raw) {
       let msg;
@@ -729,20 +768,23 @@ const server = Bun.serve({
 
       // ... existing attach / input / ask_reply / get_models / ping branches ...
 
-      if (msg.type == "attach") attach(ws, id);
-      else if (msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data, msg.files);
-      else if (msg.type == "ask_reply") askReply(ws, id, msg);
-      else if (msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
-      else if (msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
-      else if (msg.type == "list") {
+      if(msg.type == "attach") attach(ws, id);
+      else if(msg.type == "input" && typeof msg.data == "string") input(ws, id, msg.data, msg.files);
+      else if(msg.type == "ask_reply") askReply(ws, id, msg);
+      else if(msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
+      else if(msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
+      else if(msg.type == "list") {
         send(ws, { type: "sessions_list", data: publicList(scanSessions()) });
-        send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
-      } else if (msg.type == "bridge_status") {
-        send(ws, { type: "bridge_status", data: await pollBridgeTargets() });
+        send(ws, { type: "bridge_status", data: await bridgeTargets() });
+      } else if(msg.type == "bridge_focus") {
+        activate(String(msg.tab));
+      } else if(msg.type == "bridge_status") {
+        send(ws, { type: "bridge_status", data: await bridgeTargets() });
       }
     },
     close(ws) {
-      for (const s of ws.data.socks.values()) s?.end();
+      views.delete(ws);
+      for(const s of ws.data.socks.values()) s?.end();
       log("ws close");
     },
   },

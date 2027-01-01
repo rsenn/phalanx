@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/bridge-tabs.js: New.  The target info box shows the chat tab
+	live, with buttons to copy its address and to go to it.
+	* web/server.js, web/app.js, web/chat-view.js, web/style.css:
+	find every browser with a debugging port, not only one on 9222; send
+	changes on; another chat's tab is no longer shown for an unknown one.
+	* scripts/phalanx-overlay.user.js: Version 10.2.0, passes the focus
+	request.
+	* web/INDEX.md, doc/27_OVERLAY.md, tests/test-web-bridge-tabs.js:
+	record and check it.
+
 	* lib/planner/take.js, lib/commands/plan-take.js: New.  /plan-take
 	lists what a planner reply asks for and runs nothing.
 	* lib/attach/clipboard.js (readClipboardText): New.

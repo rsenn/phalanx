@@ -3972,3 +3972,11 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 07:39 - Roman Senn
 
 > report me about the Y* task line.. describe them and the solution and list those which are still pending.. record the changes in ChangeLog, TODO.md and doc
+
+## 2027-01-01 07:45 - Roman Senn
+
+> [Image #16]  "target info" should carry live info about the web-chat connected.. and a tiny copy-button for the URL and  if a tiny button  for going to that tab (give that window the focus and switch tab)
+
+## 2027-01-01 07:50 - Roman Senn
+
+> chat-bridge can open multiple browsers with different profile directories and different CDP ports
