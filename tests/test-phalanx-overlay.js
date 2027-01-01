@@ -10,7 +10,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, draftKind, linkLines, hashPage } = globalThis.phalanxChatView;
+const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, draftKind, linkLines, connected, applyLines, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -19,6 +19,21 @@ function eq(name, got, want) {
 }
 
 const chat = 'https://gemini.google.com/app/7c97e1b5b94b1153';
+
+/* the agent switch */
+const ds = 'https://chat.deepseek.com/a/chat/s/be7c',
+  line = '/agent bridge:deepseek name=agent-1',
+  session = { chats: [{ agent: 'agent-1', site: 'deepseek', url: '', chat: 'be7c', monitor: false, line }], delegates: { 'bridge:deepseek': ds, 'bridge:qwen': 'https://chat.qwen.ai/c/1' } };
+const was = connected(session, ds);
+eq('what is connected to the chat', was, { ticked: ['agent', 'delegate'], agent: 'agent-1', line: `${line} chat=${ds}`, delegate: 'bridge:deepseek' });
+eq('nothing on another chat', connected(session, 'https://chat.deepseek.com/a/chat/s/0000').ticked, []);
+eq('found by the chat id', linkedSession([{ id: '7', ...session }], ds), '7');
+const sent = (ticked, draft = was.line) => applyLines(was, ticked, { chat: ds, draft }).lines;
+eq('unchanged: nothing is sent', sent(['agent', 'delegate']), []);
+eq('off closes both', sent([], ''), ['/agent close agent-1', '/delegate remove bridge:deepseek']);
+eq('an unticked executor is removed, the agent stays', sent(['agent']), ['/delegate remove bridge:deepseek']);
+eq('a supervisor is added to the agent', sent(['agent', 'delegate', 'monitor']), [`${was.line} monitor=on`]);
+eq('and taken off again', applyLines({ ...was, line: `${was.line} monitor=on` }, ['agent', 'delegate'], { chat: ds, draft: `${was.line} monitor=on` }).lines, [was.line]);
 
 /* the chat view starts on the session chooser: app.js is not importable */
 const app = std.loadFile(`${import.meta.url.replace(/^file:\/\//, '').replace(/[^/]*$/, '')}../web/app.js`);

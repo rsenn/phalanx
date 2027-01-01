@@ -119,6 +119,38 @@ debugging port, since chat-bridge starts one per profile, each on its own
 port; `PHALANX_CDP_URLS` overrides. The server sends a change within 3 s. A
 chat in a browser without a debugging port shows its site and address only.
 
+## Agent switch (asked 2027-01-01)
+
+Below the transcript the chat view has an `agent` switch in place of the
+"forward" group and the "Model control" button. On, it shows the form that
+wires this chat to the shown session:
+
+| Role | Box | Command |
+|---|---|---|
+| agent | Run this chat as an agent | `/agent` |
+| executor | usable by `spawn_agent` | `/delegate add` |
+| planner | this chat plans, the session works | `/planner` |
+| supervisor | this chat monitors the session | `/agent .. monitor=on` |
+| reviewer | this chat reviews the session | `/review` |
+
+It is the role form of the session selector (`setupForm`), on the page's own
+address, with "Apply".
+
+- Three columns: the chat's role, handover / brief, the executor's jobs. The
+  jobs are always shown, greyed until executor is ticked, so none looks
+  missing.
+- Without an `/agent` form under them, a line says why (no command for the
+  address, still loading, load failed).
+- The switch is on, the form filled, when the session already has an agent or a
+  delegate on this chat. The session publishes each agent's `/agent` line for
+  that, and the chat's id for one opened without `chat=URL`; the server adds
+  the delegates' chats from `delegates.json`.
+- Apply sends only what differs: an unticked role is closed (`/agent close`,
+  `/delegate remove`), an unchanged agent is not opened again.
+- Off closes the agent and removes the delegate at once; the web chat stays.
+- Open: the System prompt / Planner / Monitor picker above overlaps with the
+  form and may go.
+
 ## Link dialog (`TODO.md` W8)
 
 Asked 2027-01-01. The first screen (the session selector) also gets a dialog

@@ -208,6 +208,14 @@ if(demo) startDemo();
 /* the renamed harness registers under phalanx/, the installed older one under ollama-repl/ */
 const controlDirs = () => ["phalanx", "ollama-repl"].map(n => `${process.env.XDG_RUNTIME_DIR || `${process.env.HOME}/.cache`}/${n}`);
 
+/* the web chats of the /delegate models, { 'bridge:SITE': address }; they
+   are the same for every session */
+function delegateChats() {
+  try {
+    return JSON.parse(fs.readFileSync(`${process.env.XDG_CONFIG_HOME || `${process.env.HOME}/.config`}/phalanx/delegates.json`, "utf8")).chats;
+  } catch {}
+}
+
 /* live sessions with their private socket path; the browser never sees paths */
 function scanSessions() {
   const out = [];
@@ -233,6 +241,7 @@ function scanSessions() {
           root: info.root,
           cwd: info.cwd,
           chats: info.chats,
+          delegates: delegateChats(),
           agents: info.agents,
           status: info.status,
         });
@@ -246,7 +255,7 @@ function scanSessions() {
 }
 
 const publicList = list =>
-  (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats, agents, status }) => ({ id, name, model, mock, chats, agents, status }));
+  (list.length ? list : [{ id: "local", name: "local", mock: true }]).map(({ id, name, model, mock, chats, delegates, agents, status }) => ({ id, name, model, mock, chats, delegates, agents, status }));
 
 /* ---- history: the session cache, ~/.cache/phalanx/sessions/<name>/ (lib/session/session-cache.js) ---- */
 

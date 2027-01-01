@@ -49,14 +49,6 @@ Only read, never change anything. I run the block and paste its output as my nex
 message.`,
   };
 
-  /* options grouped under "forward" */
-  const FORWARD_OPTIONS = [
-    ["recon", "recon"],
-    ["file_outputs", "file outputs"],
-    ["code_output", "any code output"],
-    ["message_meta", "type, format, size of message"],
-  ];
-
   /* 'https://gemini.google.com/app/ab' -> 'gemini', null for an unknown site */
   function siteOf(url) {
     try {
@@ -117,12 +109,40 @@ message.`,
     return parts.length ? parts.join(" · ") : "no chat connected";
   }
 
+  /* is the agent's chat `c` the one at `page`? by its address, else by the
+     chat id that ends the address */
+  function onPage(c, page) {
+    const key = chatKey(page);
+
+    if(!key) return false;
+    return c.url ? chatKey(c.url) == key : !!c.chat && c.site == siteOf(page) && key.endsWith(`/${c.chat}`);
+  }
+
   /* the id of the one session with an agent on the chat at `page`, else null */
   function linkedSession(sessions, page) {
-    const key = chatKey(page),
-      found = key ? sessions.filter(s => s.chats?.some(c => chatKey(c.url) == key)) : [];
+    const found = sessions.filter(s => s.chats?.some(c => onPage(c, page)));
 
     return found.length == 1 ? found[0].id : null;
+  }
+
+  /* what a session has on the chat at `page`.
+   *
+   *   returns  { ticked, agent, line, delegate }: names of LINKS, the agent's
+   *            id and /agent line, the delegate's model; '' for none
+   */
+  function connected(session, page) {
+    const agent = session?.chats?.find(c => onPage(c, page)),
+      delegate = Object.entries(session?.delegates ?? {}).find(([id, url]) => onPage({ url, site: id.replace(/^bridge:/, "") }, page))?.[0];
+    let line = agent?.line ?? "";
+
+    if(line && !/ chat=/.test(line)) line += ` chat=${page}`;
+
+    return {
+      ticked: [agent && "agent", delegate && "delegate", agent?.monitor && "monitor"].filter(Boolean),
+      agent: agent?.agent ?? "",
+      line,
+      delegate: delegate ?? "",
+    };
   }
 
   /* the text of the checked prompts, '' for none */
@@ -237,6 +257,30 @@ message.`,
     return { lines };
   }
 
+  /* what "Apply" sends to make `was` (connected()) what is ticked: as
+   * linkLines, with what is unticked closed and an unchanged agent left alone
+   */
+  function applyLines(was, ticked, typed) {
+    const has = n => ticked.includes(n),
+      keeps = ["agent", "planner", "monitor"].some(has) || HANDOVERS.some(([n]) => has(n));
+    let draft = typed.draft ?? "";
+
+    if(was.agent && draft) {
+      if(!has("monitor")) draft = draft.replace(/ (monitor=on|role=monitor)(?= |$)/g, "");
+      else if(!/ (monitor=on|role=monitor)(?= |$)/.test(draft)) draft += " monitor=on";
+    }
+
+    const r = linkLines(ticked, { ...typed, draft });
+
+    if(r.error) return r;
+
+    /* a delegate is there already unless its jobs were ticked anew */
+    const same = line => line == was.line || (was.delegate && !typed.kinds?.length && line.startsWith("/delegate add "));
+    const off = [was.agent && !keeps && `/agent close ${was.agent}`, was.delegate && !has("delegate") && `/delegate remove ${was.delegate}`].filter(Boolean);
+
+    return { lines: [...off, ...r.lines.filter(l => !same(l))] };
+  }
+
   /* the session the form is about: the one tapped, else the shown one, else
      the only one; null when none of these is listed */
   function formSession(sessions, tapped, shown) {
@@ -266,72 +310,87 @@ message.`,
   };
 
   /* the boxes of the form, none is preset: then it only opens the session */
+  /* [name, caption, what it does] */
   const LINKS = [
-    ["agent", "Run this chat as an agent (/agent)"],
-    ["delegate", "Usable by spawn_agent (/delegate)"],
-    ["planner", "This chat plans, the session works"],
-    ["monitor", "This chat monitors the session"],
-    ["review", "This chat reviews the session"],
+    ["agent", "run as agent", "run this chat as an agent (/agent)"],
+    ["delegate", "executor for spawn_agent", "usable by spawn_agent (/delegate)"],
+    ["planner", "planner of the session", "this chat plans, the session works"],
+    ["monitor", "supervisor of the session", "this chat monitors the session"],
+    ["review", "reviewer of the session", "this chat reviews the session"],
   ];
 
   /* handovers between the two, each one needs the agent */
   const HANDOVERS = [
-    ["handoff-out", "Send the session's handover to the chat"],
-    ["brief-out", "Send the session's brief to the chat"],
-    ["handoff-in", "Get a handover from the chat"],
-    ["brief-in", "Get a brief from the chat"],
+    ["handoff-out", "send session handover", "send the session's handover to the chat"],
+    ["brief-out", "send session brief", "send the session's brief to the chat"],
+    ["handoff-in", "get handover from chat", "get a handover from the chat"],
+    ["brief-in", "get brief from chat", "get a brief from the chat"],
   ];
 
   /* the jobs a delegate can be ticked for, KINDS of lib/agent/delegates.js */
   const KINDS = ["docs", "build", "summary", "repetitive", "other"];
 
-  /* the form under the session list.
+  /* the form under the session list, or under the agent switch.
    *
    *   Element  box   where it goes
    *   function open  id -> void, shows that session
    *   function put   line -> void, sends it to the session shown
+   *   boolean  bar   under the switch: the page's chat and the shown session,
+   *                  filled with what is connected
    *
    *   returns  { follow(sessions, shown) -> the picked id, tap(id), page(url) }
    */
-  function setupForm(box, { open, put }) {
+  function setupForm(box, { open, put, bar = false }) {
     const h = (tag, props, ...children) => {
       const node = Object.assign(document.createElement(tag), props);
 
       node.append(...children);
       return node;
     };
-    const box1 = ([value, text]) => h("label", {}, h("input", { type: "checkbox", value }), ` ${text}`);
+    const box1 = ([value, text, title = ""]) => h("label", { title }, h("input", { type: "checkbox", value }), ` ${text}`);
+    const column = (head, ...rows) => h("fieldset", {}, h("div", { className: "muted", textContent: head }), ...rows);
     const title = h("div", { className: "muted" }),
-      links = h("fieldset", {}, ...LINKS.map(box1), h("div", { className: "muted", textContent: "handover / brief" }), ...HANDOVERS.map(box1)),
+      links = h("div", { className: "setup-links" }, column("this chat's role", ...LINKS.map(box1)), column("handover / brief", ...HANDOVERS.map(box1))),
       url = h("input", { type: "url", placeholder: "chat URL" }),
       goal = h("input", { type: "text", placeholder: "goal" }),
-      agent = h("div", { id: "setupform", className: "cform", hidden: true }),
-      kinds = h("fieldset", {}, ...KINDS.map(k => h("label", {}, h("input", { type: "checkbox", value: k }), ` ${k}`))),
-      about = h("div", {
-        className: "muted",
-        textContent: "The main model asks it with spawn_agent. Its tasks go into this chat, for every session. Ticked jobs go to it first; with none it is one candidate.",
-      }),
-      delegate = h("div", { hidden: true }, about, kinds),
+      agent = h("div", { className: "cform setupform", hidden: true }),
+      kinds = column("executor's jobs", ...KINDS.map(k => box1([k, k]))),
+      delegate = h("div", {
+        title: "The main model asks it with spawn_agent. Its tasks go into this chat, for every session. Ticked jobs go to it first; with none it is one candidate.",
+      }, kinds),
+      cols = h("div", { className: "setup-cols" }, links, delegate),
       go = h("button", { type: "button", textContent: "Open" }),
-      note = h("span", { className: "muted" });
-    let list = [],
+      note = h("span", { className: "muted" }),
+      lack = h("div", { className: "muted", hidden: true }),
+      toggle = h("input", { type: "checkbox", role: "switch" }),
+      body = h("div", { className: "setup-body" });
+    let was = connected(null, ""),
+      list = [],
       tapped = null,
       picked = null,
       shown = null,
       forms = null, // lib/form/web.js, once loaded
       draft = "",
-      madeFor = "";
+      madeFor = "",
+      broken = "";
+
+    /* why there is no form, '' hides the line */
+    const say = why => ((lack.textContent = why), (lack.hidden = !why));
 
     /* the form of the agent the ticks open, on the line it will send */
     const paintAgent = () => {
       const kind = draftKind(chosen()),
         r = kind ? draftLine(kind, url.value) : {};
 
-      if(!r.line) return void ((agent.hidden = true), (draft = madeFor = ""));
-      if(madeFor != kind) draft = r.line;
+      say("");
+      if(!r.line) return void ((agent.hidden = true), say(r.error ?? ""), (draft = madeFor = ""));
+      /* a connected agent keeps its line, whatever role is added */
+      if(was.agent && kind != "review") draft ||= was.line;
+      else if(madeFor != kind) draft = r.line;
       else draft = retarget(draft, r.line);
       madeFor = kind;
-      if(!forms?.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return;
+      if(!forms) return void say(broken || "loading the form…");
+      if(!forms.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return void say(`no form for: ${draft}`);
       agent.querySelector(".ftitle").textContent = kind == "planner" ? "/planner" : draft.split(" ")[0];
       /* the address has its own box above */
       for(const { f, row } of agent.rows) if(f.name == "chat") row.hidden = true;
@@ -343,33 +402,68 @@ message.`,
         ticked = chosen();
 
       title.textContent = name ? `with session ${name}` : "tap a session";
-      url.hidden = !ticked.length;
+      url.hidden = bar || !ticked.length;
       goal.hidden = !ticked.includes("planner");
-      delegate.hidden = !ticked.includes("delegate");
-      go.textContent = ticked.length ? "Open and link" : "Open";
+      kinds.disabled = !ticked.includes("delegate");
+      go.textContent = bar ? "Apply" : ticked.length ? "Open and link" : "Open";
       go.disabled = name == null;
+      if(bar) {
+        title.hidden = true;
+        body.hidden = !toggle.checked;
+      }
       paintAgent();
+    };
+
+    const tick = names => {
+      for(const c of links.querySelectorAll("input")) c.checked = names.includes(c.value);
+    };
+    const typed = () => ({ chat: url.value, draft, goal: goal.value, kinds: [...kinds.querySelectorAll("input:checked")].map(c => c.value) });
+
+    /* the switch and the boxes show what is connected, once it changes: what
+       is being edited stays through the other news of the session */
+    const fill = () => {
+      const now = connected(list.find(s => String(s.id) == String(picked)), url.value);
+
+      if(JSON.stringify(now) == JSON.stringify(was)) return;
+      was = now;
+      draft = madeFor = "";
+      toggle.checked = was.ticked.length > 0;
+      tick(was.ticked);
     };
 
     links.onchange = () => ((note.textContent = ""), paint());
     go.onclick = () => {
-      const r = linkLines(chosen(), { chat: url.value, draft, goal: goal.value, kinds: [...kinds.querySelectorAll("input:checked")].map(c => c.value) });
+      const r = bar ? applyLines(was, chosen(), typed()) : linkLines(chosen(), typed());
 
-      note.textContent = r.error ?? "";
+      note.textContent = r.error ?? (bar && !r.lines.length ? "nothing to change" : "");
       if(r.error || picked == null) return;
-      open(picked);
+      if(!bar) open(picked);
       r.lines.forEach(put);
-      for(const c of links.querySelectorAll("input")) c.checked = false;
+      if(!bar) tick([]);
+      paint();
+    };
+    toggle.onchange = () => {
+      note.textContent = "";
+      if(toggle.checked) tick(was.ticked.length ? was.ticked : ["agent"]);
+      else {
+        const lines = applyLines(was, [], typed()).lines;
+
+        lines.forEach(put);
+        note.textContent = lines.length ? "closed, the web chat stays" : "";
+        tick([]);
+      }
       paint();
     };
     url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
     url.oninput = paintAgent;
     import("./lib/form/web.js").then(
       m => ((forms = m), paintAgent()),
-      e => console.warn("command forms:", e),
+      e => ((broken = `the form did not load: ${e.message ?? e}`), paintAgent()),
     );
 
-    box.append(title, links, url, goal, agent, delegate, go, note);
+    body.append(title, cols, url, goal, lack, agent, go);
+    if(bar) box.append(h("label", { className: "agent-switch" }, toggle, " agent"), body, note);
+    else box.append(body, note);
     paint();
     return {
       follow(sessions, current) {
@@ -377,12 +471,17 @@ message.`,
         if(current !== shown) tapped = null;
         shown = current;
         list = sessions;
-        picked = formSession(sessions, tapped, current);
+        picked = bar ? current : formSession(sessions, tapped, current);
+        if(bar) fill();
         paint();
         return picked;
       },
       tap: id => (tapped = id),
-      page: u => ((url.value = u), paintAgent()),
+      page: u => {
+        url.value = u;
+        if(bar) fill();
+        paint();
+      },
     };
   }
 
@@ -427,7 +526,7 @@ message.`,
 
   /* the action row above the input; put(line) sends a line as if typed,
    * insert(text) puts text into the chat page's input box */
-  function actions(bar, { put, insert, onToggle, onForward }) {
+  function actions(bar, { put, insert }) {
     const h = (tag, props, ...children) => {
       const node = Object.assign(document.createElement(tag), props);
 
@@ -435,22 +534,6 @@ message.`,
       return node;
     };
     const check = (value, label) => h("label", {}, h("input", { type: "checkbox", value, checked: value == "emulated" }), ` ${label}`);
-    const toggleBtn = (label, onChange) => {
-      const btn = h("button", { type: "button", "aria-pressed": "false" }, label);
-      let on = false;
-      const paint = () => {
-        btn.setAttribute("aria-pressed", String(on));
-        btn.classList.toggle("active", on);
-        btn.textContent = on ? `${label}: on` : label;
-      };
-      btn.onclick = () => {
-        on = !on;
-        paint();
-        onChange?.(on);
-      };
-      paint();
-      return btn;
-    };
     const pick = h(
         "select",
         { title: "action" },
@@ -464,11 +547,6 @@ message.`,
       goal = h("input", { type: "text", placeholder: "goal" }),
       checks = h("span", {}, check("emulated", "emulated tool calls"), check("clipboard", "clipboard recon")),
       go = h("button", { type: "button" }),
-      forwardInputs = FORWARD_OPTIONS.map(([value, label]) => {
-        const input = h("input", { type: "checkbox", value });
-        return { value, input, label: h("label", {}, input, ` ${label}`) };
-      }),
-      forwardGroup = h("fieldset", { className: "forward-group" }, h("legend", {}, "forward"), ...forwardInputs.map(x => x.label)),
       targetInfoValues = new Map(),
       targetInfoRows = TARGET_INFO_FIELDS.map(([key, label]) => {
         const val = h("span", { className: "target-value", textContent: "-" });
@@ -480,7 +558,6 @@ message.`,
       focus = h("button", { type: "button", title: "go to that tab", textContent: "\u2197", disabled: true }),
       urlRow = h("div", { className: "target-row" }, "URL: ", address, copy, focus),
       targetInfoGroup = h("fieldset", { className: "target-info-group" }, h("legend", {}, "target info"), ...targetInfoRows, urlRow),
-      controlBtn = toggleBtn("Model control", v => onToggle?.("control", v)),
       bridgeStatus = h("div", { className: "muted bridge-status", textContent: formatBridgeStatus() }),
       note = h("span", { className: "muted" });
 
@@ -509,9 +586,6 @@ message.`,
     };
     goal.onkeydown = onEnter(() => go.onclick());
 
-    const selectedForward = () => forwardInputs.filter(x => x.input.checked).map(x => x.value);
-    forwardGroup.onchange = () => onForward?.(selectedForward());
-
     const renderTargetInfo = (info = {}) => {
       const site = info.site || (info.url ? siteOf(info.url) : null) || "-";
       const values = {
@@ -531,8 +605,12 @@ message.`,
     };
 
 const topRow = h("div", { className: "action-top-row" }, pick, checks, go);
-bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeStatus, note);    paint();
+    const wiring = h("div", { id: "agentbar" });
+
+    bar.append(topRow, url, goal, targetInfoGroup, wiring, bridgeStatus, note);
+    paint();
     return {
+      wiring,
       page: u => (url.value = u),
       status: info => renderTargetInfo(info),
     };
@@ -562,6 +640,8 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
     sendLine,
     draftKind,
     linkLines,
+    connected,
+    applyLines,
     hashPage,
   };
 
@@ -579,7 +659,6 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
   if(embed) root.dataset.embed = "";
 
   let insert = text => navigator.clipboard?.writeText(text),
-    bridgePort = null,
     view = null,
     page = "",
     hasDaemonStatus = false,
@@ -599,6 +678,7 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
     setStatus({ url: u, site: siteOf(u) });
     window.phalanxBridgePage?.(u);
     window.phalanxSetup?.page(u);
+    window.phalanxAgentBar?.page(u);
   };
 
   if(embed) {
@@ -608,7 +688,6 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
       addEventListener("message", e => {
         if(port || e.data?.phalanx != "port" || !e.ports[0] || (e.source != parent && e.source != opener)) return;
         port = e.ports[0];
-        bridgePort = port;
         resolve(port);
       });
     });
@@ -633,7 +712,6 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
 
       const port = e.ports[0];
 
-      bridgePort = port;
       insert = text => port.postMessage({ insert: text });
       port.onmessage = m => {
         if(m.data?.ws == "page") arrive(m.data.url);
@@ -656,27 +734,21 @@ bar.append(topRow, url, goal, targetInfoGroup, forwardGroup, controlBtn, bridgeS
       input.value = typed;
       input.dispatchEvent(new Event("input"));
     };
-    const onToggle = (kind, enabled) => {
-      bridgePort?.postMessage({ toggle: kind, enabled });
-      window.dispatchEvent(new CustomEvent("phalanx:chat-toggle", { detail: { kind, enabled } }));
-    };
-    const onForward = kinds => {
-      bridgePort?.postMessage({ forward: kinds });
-      window.dispatchEvent(new CustomEvent("phalanx:chat-forward", { detail: { kinds } }));
-    };
     const box = Object.assign(document.createElement("div"), { id: "setup" });
 
     bar.hidden = false;
-    view = actions(bar, { insert: t => insert(t), put, onToggle, onForward });
+    view = actions(bar, { insert: t => insert(t), put });
     window.phalanxBridgeStatus = info => setStatus(info, { fromDaemon: true });
     document.getElementById("sppop").append(box);
     window.phalanxSetup = setupForm(box, { open: id => window.phalanxOpen(id), put });
+    window.phalanxAgentBar = setupForm(view.wiring, { put, bar: true });
     if(pendingStatus) view.status(pendingStatus);
     if(page) {
       view.page(page);
       if(!pendingStatus) setStatus({ url: page, site: siteOf(page) });
       window.phalanxBridgePage?.(page);
       window.phalanxSetup.page(page);
+      window.phalanxAgentBar.page(page);
     }
   });
 })();

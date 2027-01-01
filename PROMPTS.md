@@ -3996,3 +3996,15 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:01 - Roman Senn
 
 > /phalanx-drive phalanx mode=handoff granular planner=bridge:qwen model=nemotron-3-ultra-550b-a55b Make handoff prompts for implementation of generic and pure (operating on Uint8Array or ArrayBuffer) format detectors... already implement them, the handoffs only write them... and then make granular, bounded and anchored (to file:function/class) tasks to migrate all formation detection to use the new format detectors
+
+## 2027-01-01 08:09 - Roman Senn
+
+> [Image #21] we need to be able to set up this whole wiring (of agents: planners, executors, supervisors etc.) here ... remove "forward" group and "Model control" button on that Web UI... instead a switch to enable agent and then an agent configuration form appears.. (the switch is on and the form is there from the beginning if the corresponding phalanx session has an agent connected to this web chat already)
+
+## 2027-01-01 08:12 - Roman Senn
+
+> [Image #22] make the tick-box captions alot smaller so the 3 groups can be 3 columns
+
+## 2027-01-01 08:17 - Roman Senn
+
+> [Image #23] tick-boxes are now too short captions almost, and did you omit some  of them?

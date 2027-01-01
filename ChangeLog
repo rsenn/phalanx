@@ -1,5 +1,20 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (setupForm, connected, applyLines): An agent switch
+	on the chat view wires this chat as agent, executor, planner,
+	supervisor or reviewer, in three columns; the executor's jobs are
+	greyed until executor is ticked.  It is on, the form filled, when the
+	session has an agent here already, and says why when it cannot show
+	the form.  The "forward" boxes and "Model control", which nothing
+	listened to, are gone.
+	* web/app.js, web/style.css, web/server.js: drive and style the form;
+	the session list carries the delegates' chats.
+	* lib/planner/remember.js (agentChats, keepCursor): publish each
+	agent's /agent line, and the chat id of one without chat=URL.
+	* tests/test-phalanx-overlay.js, tests/test-planner-remember.js: check
+	it.
+	* doc/27_OVERLAY.md, TODO.md (W9), web/INDEX.md: record it.
+
 	* TODO.md: Y41 format detection on bytes, its patches and migration tasks.
 
 	* TODO.md: the finished items are removed, their left-overs are Y40;

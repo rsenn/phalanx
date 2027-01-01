@@ -82,6 +82,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - [ ] **Y40.3** web: audio upload and a page-wide drop zone
   - [ ] **Y40.4** `replace_declaration` for other languages than JavaScript
 
+- [ ] **W9** (in progress) agent switch on the chat view: wire planner, executor, supervisor and reviewer to this
+  chat, in place of "forward" and "Model control" (`doc/27_OVERLAY.md` "Agent switch")
 - [ ] **W8** link dialog on the web chats' session selector
   (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
   check-boxes for agent, delegate, planner, monitor, review, and handover or

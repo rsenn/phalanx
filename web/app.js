@@ -1238,6 +1238,8 @@ function paintPick() {
   /* the form of the chat view is about the picked session */
   const marked = window.phalanxSetup?.follow(sessions, shown) ?? shown;
 
+  window.phalanxAgentBar?.follow(sessions, shown);
+
   paint(
     $("splist"),
     list

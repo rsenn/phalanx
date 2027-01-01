@@ -31,7 +31,7 @@ let published, names;
 runtime.control = { update: p => ((published = p.chats), (names = p.agents)) };
 rememberAgent('agent-7', 'bridge:kimi', { chat: 'https://kimi.com/chat/ab' });
 setOpen('agent-7', true);
-eq('the chats of open agents are published', published, [{ agent: 'agent-7', site: 'kimi', url: 'https://kimi.com/chat/ab' }]);
+eq('the chats of open agents are published', published, [{ agent: 'agent-7', site: 'kimi', url: 'https://kimi.com/chat/ab', chat: '', monitor: false, line: '/agent bridge:kimi chat=https://kimi.com/chat/ab name=agent-7' }]);
 eq('and their names', names.at(-1), { name: 'agent-7', role: 'planner' });
 setOpen('agent-7', false);
 eq('a closed agent has none', [published, agentChats()], [[], []]);
@@ -47,6 +47,14 @@ eq('not for an unknown id', (rememberSendAll('agent-8'), remembered('agent-8')),
 keepCursor('qwen', 'remember', { chat: 'be5', cursor: 'c_6' });
 eq('cursor: by the session', keptCursor('qwen', 'remember'), { chat: 'be5', cursor: 'c_6' });
 eq('cursor: another chat or site', [keptCursor('qwen', 'remember', 'other'), keptCursor('gemini', 'remember')], [null, null]);
+rememberAgent('agent-6', 'bridge:qwen', { role: 'monitor', chat: 'new' });
+setOpen('agent-6', true);
+eq('an agent without chat=URL is found by the chat id', agentChats(), [{ agent: 'agent-6', site: 'qwen', url: '', chat: 'be5', monitor: true, line: '/agent bridge:qwen role=monitor name=agent-6' }]);
+runtime.control = { update: p => (published = p.chats) };
+keepCursor('qwen', 'remember', { chat: 'f00', cursor: 'c_1' });
+eq('a new chat is published', published.map(c => c.chat), ['f00']);
+delete runtime.control;
+setOpen('agent-6', false);
 eq('replay args', [parseAgent('replay agent-1 2'), parseAgent('replay 3'), parseAgent('replay agent-1 x')].map(r => [r.ok, r.id, r.text]), [[true, 'agent-1', '2'], [true, null, '3'], [false, 'agent-1', 'x']]);
 
 /* a brief sent with to= is said to be one, anything else is a goal */

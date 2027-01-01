@@ -1,7 +1,7 @@
 # web/ index (read this first; paths relative to repo root)
 server.js 745 — HTTP+WS proxy; /login /upload /quota.json /ws; session scan/attach/follow; Shell harness LLM proxy
 app.js 2469 — console client: ws dispatch, rendering, completion, uploads, queue, telemetry, reconnect, update check
-chat-view.js — `?view=chat`: the middle pane alone with actions for a web chat; websocket over a MessagePort
+chat-view.js — `?view=chat`: the middle pane alone with actions for a web chat and the agent switch (setupForm); websocket over a MessagePort
 pop.html, pop.js — the bookmarklet and console command that open `?view=chat` from a chat page
 console.html — console DOM: 3 panes, modal, input bar, right tabs
 login.html — token login form (POST /login JSON {token,path})

@@ -171,8 +171,8 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 .cform .fspin button:last-child { border-bottom-right-radius:3px; }
 .cform .fchecks { display:flex; flex-wrap:wrap; gap:4px 12px; }
 .cform .fchecks label { display:flex; gap:4px; align-items:center; padding:3px 0; cursor:pointer; }
-#setupform { padding:6px 10px; font-size:13px; background:var(--fback); border:1px solid var(--fline,var(--line)); border-radius:6px; }
-#setupform .fhint { display:none; }
+.setupform { padding:6px 10px; font-size:13px; background:var(--fback); border:1px solid var(--fline,var(--line)); border-radius:6px; }
+.setupform .fhint { display:none; }
 #inputbar.drop #input { border-color:var(--amber); }
 #input { flex:1; min-width:0; resize:none; font:inherit; font-family:monospace; padding:8px;
   background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
@@ -644,7 +644,6 @@ align-items: flex-start;
   flex: 1;
   min-width: 10em;
 }
-html[data-view="chat"] #actions .forward-group,
 html[data-view="chat"] #actions .target-info-group {
   flex: 1 1 0;
   min-width: 12em;
@@ -653,15 +652,6 @@ html[data-view="chat"] #actions .target-info-group {
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-
-/* Keep each checkbox row tidy as a vertical list */
-html[data-view="chat"] #actions .forward-group label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  line-height: 1.25;
 }
 
 html[data-view="chat"] #actions .target-row {
@@ -685,13 +675,6 @@ html[data-view="chat"] #actions .action-top-row > button {
   white-space: nowrap;
 }
 
-/* Keep Model control compact instead of matching fieldset height */
-html[data-view="chat"] #actions > button,
-html[data-view="chat"] #actions [aria-pressed] {
-  flex: 0 0 auto !important;
-  align-self: flex-start !important;
-  height: auto !important;
-}
 html[data-view="chat"] #actions .bridge-status {
   display: none;
 }
@@ -777,27 +760,12 @@ html[data-view="chat"] #inputbar > #actions {
 }
 
 /* Side-by-side fieldsets */
-html[data-view="chat"] #actions .forward-group,
 html[data-view="chat"] #actions .target-info-group {
   flex: 1 1 0 !important;
   min-width: 0 !important;
   margin: 0 !important;
   padding: 4px 8px 6px !important;
   box-sizing: border-box;
-}
-
-/* Vertical checkbox list inside forward */
-html[data-view="chat"] #actions .forward-group {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 4px !important;
-}
-
-html[data-view="chat"] #actions .forward-group label {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin: 0 !important;
 }
 
 /* Target info rows */
@@ -826,3 +794,17 @@ html[data-view="chat"] #actions .target-row button {
   font-size: 1em;
   line-height: 1.4;
 }
+
+/* the agent switch and its form, on a line of their own */
+#agentbar { flex:1 1 100%; display:flex; flex-direction:column; gap:6px; max-height:45dvh; overflow-y:auto; font-size:13px; }
+#agentbar fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+#agentbar .setup-body { display:flex; flex-direction:column; gap:6px; }
+#agentbar .agent-switch { display:flex; gap:6px; align-items:center; cursor:pointer; }
+#agentbar [hidden] { display:none; }
+
+/* roles, handovers and executor jobs side by side, in small type */
+.setup-cols { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px 8px; align-items:start; font-size:11px; }
+.setup-links { display:contents; }
+.setup-cols label { display:flex; gap:4px; align-items:flex-start; }
+.setup-cols fieldset:disabled { opacity:.45; }
+.setup-cols input { margin:0; flex:none; }
