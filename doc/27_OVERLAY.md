@@ -114,7 +114,7 @@ the session chooser.
 
 Asked 2027-01-01. The first screen (the session selector) also gets a dialog
 that links this web chat with a phalanx session. Built: a chat connects to the session
-whose agent is on it. The form does all but the handovers.
+whose agent is on it. 
 
 To offer:
 
@@ -132,8 +132,8 @@ tested without a browser, and the script needs no new version.
 | chat plans, session works | `/planner bridge:SITE chat=URL GOAL` | exists |
 | chat monitors the session | `/agent bridge:SITE role=monitor monitor=on chat=URL` | exists |
 | chat reviews the session | `/review bridge:SITE chat=URL` | exists, not tried from the box |
-| session hands over to the chat | `/handoff`, its text into the chat's input box | the text does not reach the view |
-| chat hands over to the session | a prompt into the chat box, then its reply into the session | only the prompt |
+| session hands over to the chat | `/handoff to=ID`, `/brief to=ID` | exists |
+| chat hands over to the session | a prompt that has the main model ask `spawn_agent model=ID` | exists |
 | session controls the chat | `/agent bridge:SITE chat=URL`, an agent that stays; the main model asks it with `spawn_agent` `model=agent-1` | exists |
 
 Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
@@ -144,10 +144,15 @@ The form (asked for again 2027-01-01, with the session selector):
 
 - a tap on a session picks it, highlighted; the button under the list opens it
   and sends the command of the chosen link. So no agent starts by a stray tap;
-- choices: just open (preset), the session uses this chat, the chat plans, the
-  chat monitors, the chat reviews; the chat's address is the page's, editable;
+- check-boxes, not radio-buttons (asked 2027-01-01): agent, usable by
+  `spawn_agent`, the chat plans, monitors, reviews; none ticked only opens the
+  session. The chat's address is the page's, editable;
+- the roles share one agent, since a site holds one;
 - the shown session, else the only one, is picked to begin with;
-- handovers are not in the form yet;
+- handover and brief in both directions, each a box. Out: `/brief explore
+  to=web-SITE`, `/handoff size=12000 to=web-SITE`. In: the session's model is
+  asked to fetch it with `spawn_agent model=web-SITE`, so the text enters its
+  context. With a planner they follow its run;
 - the session can use the chat in two ways, each with its own form (asked
   2027-01-01): as an agent (`/agent`, the form below), or as a delegate
   (`/delegate add bridge:SITE chat=URL [KIND..]`, a tick per kind), which the

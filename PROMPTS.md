@@ -3954,3 +3954,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 05:26 - Roman Senn
 
 > add support for chat= on the /delegate command
+
+## 2027-01-01 05:47 - Roman Senn
+
+> [Image #14] the "phalanx console" resp. "POP" ([Image #15]) shouldn't have radio-buttons but check-boxes , one for "run as an agent", one for "useable by spawn_agent"   and some check-boxes for sending handover/brief  in either direction

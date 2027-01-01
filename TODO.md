@@ -55,9 +55,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 - [ ] **W8** link dialog on the web chats' session selector
   (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
-  just open, session uses the chat, chat plans, monitors or reviews. Left:
-  handovers both ways with the send tickbox (needs a submit message in the
-  script), the chat's system prompt and reply path, `chat=new`/title agents.
+  check-boxes for agent, delegate, planner, monitor, review, and handover or
+  brief both ways; not yet run against a live chat. Left: the chat's system
+  prompt, `chat=new`/title agents.
   Then more modes, not designed (doc/27 "More modes"): the chat runs tool
   calls, either side reads the other's history, the main model steers the
   chat, briefs and handoffs both ways.

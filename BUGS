@@ -89,3 +89,7 @@
 - life-window-check-flaky (tests/test-life.js:51): the check that the window is rarely empty needs more than 0.9 of the samples lit; one full suite run got exactly 0.9 and failed, three reruns passed.
 
     qjsm tests/test-life.js, run repeatedly
+
+- agent-form-size-suffix (lib/planner/agent-options.js:55): the agent form offers max-chars= as free text and shows 64k there, which the option refuses; it takes digits only. seen in a screenshot of the web link dialog on 2027-01-01.
+
+    /agent bridge:mistral max-chars=64k

@@ -155,6 +155,63 @@ message.`,
     return task ? { line: `${draft.replace(/^\/agent /, "/planner ")} ${task}` } : { error: "enter a goal" };
   }
 
+  /* the role whose form edits the agent's line, null when no agent is ticked */
+  function draftKind(ticked) {
+    const has = n => ticked.includes(n);
+
+    if(has("planner")) return "planner";
+    if(has("monitor")) return "monitor";
+    if(has("agent") || HANDOVERS.some(([n]) => has(n))) return "agent";
+    return has("review") ? "review" : null;
+  }
+
+  /* what the ticked boxes send: { lines } | { error }.
+   *
+   *   Array   ticked  names of LINKS and HANDOVERS
+   *   object  typed   { chat, draft, goal, kinds }; draft is the agent's
+   *                   line as edited, kinds the delegate's ticked jobs
+   *
+   * one agent per site, so all roles share it; a handover needs its id
+   */
+  function linkLines(ticked, { chat, draft = "", goal = "", kinds = [] }) {
+    const has = n => ticked.includes(n),
+      kind = draftKind(ticked),
+      lines = [];
+
+    if(!ticked.length) return { lines };
+
+    const base = actionLine(has("delegate") ? "delegate" : (kind ?? "agent"), chat, "-");
+
+    if(base.error) return base;
+
+    const site = siteOf(String(chat).trim()),
+      handover = HANDOVERS.some(([n]) => has(n));
+    let id = null;
+
+    if(kind) {
+      let line = draft || draftLine(kind, chat).line;
+
+      if(has("planner") && has("monitor") && !/ monitor=/.test(line)) line += " monitor=on";
+      id = line.match(/ name=(\S+)/)?.[1] ?? null;
+      if(!id && handover) line += ` name=${(id = `web-${site}`)}`;
+
+      const r = sendLine(kind == "review" ? "review" : kind, line, goal);
+
+      if(r.error) return r;
+      lines.push(r.line);
+    }
+    if(has("delegate")) lines.push(sendLine("delegate", actionLine("delegate", chat).line, "", kinds).line);
+    if(has("brief-out")) lines.push(`/brief explore to=${id}`);
+    if(has("handoff-out")) lines.push(`/handoff size=12000 to=${id}`);
+
+    const asked = [has("handoff-in") && "a handover of its chat (what was discussed, decided and left to do)", has("brief-in") && "a brief for you (what it wants done, and how)"].filter(Boolean);
+
+    if(asked.length) lines.push(`Ask the agent ${id} with spawn_agent (model="${id}") for ${asked.join(" and ")}, then tell me what it answered.`);
+    /* a review of the agent just opened, else of the chat itself */
+    if(has("review") && kind != "review") lines.push(id ? `/review ${id}` : `/review ${lines[0].match(/bridge:\S+/)[0]}`);
+    return { lines };
+  }
+
   /* the session the form is about: the one tapped, else the shown one, else
      the only one; null when none of these is listed */
   function formSession(sessions, tapped, shown) {
@@ -183,14 +240,21 @@ message.`,
     fn();
   };
 
-  /* what the form offers, the first is preset */
+  /* the boxes of the form, none is preset: then it only opens the session */
   const LINKS = [
-    ["open", "Just open the session"],
-    ["agent", "The session uses this chat as an agent (/agent)"],
-    ["delegate", "The session uses this site as a delegate (/delegate)"],
+    ["agent", "Run this chat as an agent (/agent)"],
+    ["delegate", "Usable by spawn_agent (/delegate)"],
     ["planner", "This chat plans, the session works"],
     ["monitor", "This chat monitors the session"],
     ["review", "This chat reviews the session"],
+  ];
+
+  /* handovers between the two, each one needs the agent */
+  const HANDOVERS = [
+    ["handoff-out", "Send the session's handover to the chat"],
+    ["brief-out", "Send the session's brief to the chat"],
+    ["handoff-in", "Get a handover from the chat"],
+    ["brief-in", "Get a brief from the chat"],
   ];
 
   /* the jobs a delegate can be ticked for, KINDS of lib/agent/delegates.js */
@@ -211,9 +275,9 @@ message.`,
       node.append(...children);
       return node;
     };
-    const radio = ([value, text]) => h("label", {}, h("input", { type: "radio", name: "link", value, checked: value == "open" }), ` ${text}`);
+    const box1 = ([value, text]) => h("label", {}, h("input", { type: "checkbox", value }), ` ${text}`);
     const title = h("div", { className: "muted" }),
-      links = h("fieldset", {}, ...LINKS.map(radio)),
+      links = h("fieldset", {}, ...LINKS.map(box1), h("div", { className: "muted", textContent: "handover / brief" }), ...HANDOVERS.map(box1)),
       url = h("input", { type: "url", placeholder: "chat URL" }),
       goal = h("input", { type: "text", placeholder: "goal" }),
       agent = h("div", { id: "setupform", className: "cform", hidden: true }),
@@ -233,44 +297,44 @@ message.`,
       draft = "",
       madeFor = "";
 
-    /* the form of the agent the choice opens, on the line it will send */
+    /* the form of the agent the ticks open, on the line it will send */
     const paintAgent = () => {
-      const r = ["open", "delegate"].includes(chosen()) ? {} : draftLine(chosen(), url.value);
+      const kind = draftKind(chosen()),
+        r = kind ? draftLine(kind, url.value) : {};
 
       if(!r.line) return void ((agent.hidden = true), (draft = madeFor = ""));
-      if(madeFor != chosen()) draft = r.line;
+      if(madeFor != kind) draft = r.line;
       else draft = retarget(draft, r.line);
-      madeFor = chosen();
+      madeFor = kind;
       if(!forms?.paintForm(agent, draft, line => ((draft = line), paintAgent()))) return;
-      agent.querySelector(".ftitle").textContent = chosen() == "planner" ? "/planner" : draft.split(" ")[0];
+      agent.querySelector(".ftitle").textContent = kind == "planner" ? "/planner" : draft.split(" ")[0];
       /* the address has its own box above */
       for(const { f, row } of agent.rows) if(f.name == "chat") row.hidden = true;
     };
 
-    const chosen = () => links.querySelector("input:checked").value;
+    const chosen = () => [...links.querySelectorAll("input:checked")].map(c => c.value);
     const paint = () => {
-      const name = list.find(s => String(s.id) == String(picked))?.name;
+      const name = list.find(s => String(s.id) == String(picked))?.name,
+        ticked = chosen();
 
       title.textContent = name ? `with session ${name}` : "tap a session";
-      url.hidden = chosen() == "open";
-      goal.hidden = chosen() != "planner";
-      delegate.hidden = chosen() != "delegate";
-      go.textContent = chosen() == "open" ? "Open" : "Open and link";
+      url.hidden = !ticked.length;
+      goal.hidden = !ticked.includes("planner");
+      delegate.hidden = !ticked.includes("delegate");
+      go.textContent = ticked.length ? "Open and link" : "Open";
       go.disabled = name == null;
       paintAgent();
     };
 
     links.onchange = () => ((note.textContent = ""), paint());
     go.onclick = () => {
-      const checked = chosen() == "open" ? {} : draftLine(chosen(), url.value),
-        ticked = [...kinds.querySelectorAll("input:checked")].map(c => c.value),
-        r = checked.line ? sendLine(chosen(), draft || checked.line, goal.value, ticked) : checked;
+      const r = linkLines(chosen(), { chat: url.value, draft, goal: goal.value, kinds: [...kinds.querySelectorAll("input:checked")].map(c => c.value) });
 
       note.textContent = r.error ?? "";
       if(r.error || picked == null) return;
       open(picked);
-      if(r.line) put(r.line);
-      links.querySelector("input").checked = true;
+      r.lines.forEach(put);
+      for(const c of links.querySelectorAll("input")) c.checked = false;
       paint();
     };
     url.onkeydown = goal.onkeydown = onEnter(() => go.onclick());
@@ -442,6 +506,8 @@ message.`,
     draftLine,
     retarget,
     sendLine,
+    draftKind,
+    linkLines,
     hashPage,
   };
 

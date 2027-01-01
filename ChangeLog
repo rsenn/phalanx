@@ -10,6 +10,12 @@
 	* tests/test-planner-pane.js, doc/22_MANUAL.md,
 	doc/web-planner-ux.md, TODO.md: check and record it.
 
+	* web/chat-view.js (setupForm, linkLines, draftKind): The link dialog
+	has check-boxes now, so one chat can be an agent and a delegate at
+	once, with handovers and briefs in both directions.
+	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js, TODO.md, BUGS:
+	record and check it.
+
 	* lib/agent/models-push-key.js (ownModelRows),
 	lib/agent/start-control.js: The web page can attach pictures to an
 	Ollama session now: it gets a row for the model in use with what it

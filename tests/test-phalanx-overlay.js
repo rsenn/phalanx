@@ -10,7 +10,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, hashPage } = globalThis.phalanxChatView;
+const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, draftKind, linkLines, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -67,6 +67,18 @@ new Function(pop.short);
 eq('both open the chat view of that console', [mark.endsWith('("https://x.test/phalanx/console.html?view=chat")'), pop.short.startsWith("open('https://x.test/phalanx/console.html?view=chat&t='")], [true, true]);
 eq('the address in the fragment is a chat or nothing', [hashPage(`#${encodeURIComponent(chat)}`), hashPage('#https://example.org/'), hashPage('#%'), hashPage('')], [chat, '', '', '']);
 eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
+
+/* the ticked boxes of the link dialog */
+const q = 'https://chat.qwen.ai/c/1';
+eq('nothing ticked only opens', linkLines([], { chat: '' }), { lines: [] });
+eq('agent and delegate', linkLines(['agent', 'delegate'], { chat: q, kinds: ['docs'] }).lines, [`/agent bridge:qwen chat=${q}`, `/delegate add bridge:qwen chat=${q} docs`]);
+eq('a handover names the agent and sends to it', linkLines(['handoff-out', 'brief-out'], { chat: q }).lines, [`/agent bridge:qwen chat=${q} name=web-qwen`, '/brief explore to=web-qwen', '/handoff size=12000 to=web-qwen']);
+eq('one from the chat is asked for with spawn_agent', linkLines(['handoff-in'], { chat: q }).lines[1].startsWith('Ask the agent web-qwen with spawn_agent (model="web-qwen") for a handover'), true);
+eq('a name set in the form is the id', linkLines(['brief-out'], { chat: q, draft: `/agent bridge:qwen name=bob chat=${q}` }).lines[1], '/brief explore to=bob');
+eq('plans and monitors in one agent, then reviews', linkLines(['planner', 'monitor', 'review'], { chat: q, goal: 'g' }).lines.map(l => [l.split(' ')[0], / monitor=on/.test(l)]), [['/planner', true], ['/review', false]]);
+eq('a review alone opens its own', linkLines(['review'], { chat: q }).lines, [`/review bridge:qwen chat=${q}`]);
+eq('which form is shown', [draftKind([]), draftKind(['delegate']), draftKind(['brief-in']), draftKind(['agent', 'monitor'])], [null, null, 'agent', 'monitor']);
+eq('a bad address sends nothing', Object.keys(linkLines(['delegate'], { chat: 'x' })), ['error']);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);
 
