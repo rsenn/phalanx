@@ -4224,3 +4224,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 > if an agent in the reviewer role is not happy, it can stop the main-model, clear it and bump itself into the planner role again
 
 > i mistakenly sent the prompts concerning phalanx here.. please everything i prompted and which is not concerning chat-bridge you task the phalanx-2 claude session with
+
+## 2027-01-01 11:40 - Roman Senn
+
+> all good... if the reviewer deems it hopeless or see's token waste or just plain useless things the main-model does it may also do a /stop without user intervention..  but a clear + takeover also needs the users approval

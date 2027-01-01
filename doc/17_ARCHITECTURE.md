@@ -2761,7 +2761,7 @@ then the one a session read from the browser (the env one runs out after 30 days
   diffs go in several messages and the verdict is asked after the last.
 - open: how the start is found (proposed: the newest prompt that is not a "continue", `from=` overrides).
 
-### Rolling review: `role=reviewer` (proposed 2027-01-01, not agreed, not built)
+### Rolling review: `role=reviewer` (decided 2027-01-01, not built)
 
 The user's idea: a reviewer is more than a monitor. Lap by lap it gets what changed since the last one (what is
 sent is selectable), builds up a picture, and sees that the main model gets its task done.
@@ -2771,9 +2771,11 @@ sent is selectable), builds up a picture, and sees that the main model gets its 
   run (`lib/agent/watch.js`). `feed=` is parsed and does nothing.
 - missing: the diff since the last lap and check results in the feed; stop, clear and reprompt of the main model;
   the takeover into the planner role during a run.
-- proposed: a clear is preceded by a handoff (done, wrong, what stays in the working tree); a verdict names the lap
+- without asking: note, nudge, amend, and `/stop` when the reviewer finds the work hopeless, wasteful of tokens or
+  useless. Only with the user's approval: clear, and the takeover as planner.
+- a clear is preceded by a handoff (done, wrong, what stays in the working tree); a verdict names the lap
   it judged and is checked against the newest delta before a stop or a clear.
-- open: what asks the user and what runs on its own; how often a lap is.
+- open: how often a lap is.
 
 ### Reviewing a removal (decided 2026-12-30)
 
