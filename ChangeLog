@@ -1,5 +1,19 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/replace-declaration.js: New. The replace_declaration
+	tool rewrites one JavaScript declaration found by name, so the model
+	does not copy the old code.
+
+	* lib/agent/tool-requests.js, lib/agent/file-edit.js (writeProblem),
+	lib/agent/modes.js, lib/agent/edit-check.js,
+	lib/agent/edit-recovery.js, lib/agent/delegate-tools.js,
+	lib/agent/direct-edit.js, lib/agent/bounded-prompt.js,
+	lib/agent/loop-control.js, lib/agent/system-prompt.js,
+	lib/planner/protocol.js, lib/failover/handoff.js, lib/look.js:
+	offer the tool and treat it as a write tool.
+
+	* tests/test-replace-declaration.js: New.
+
 	* tests/test-declared.js: check that every declared help line shows
 	in /help.
 

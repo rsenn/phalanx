@@ -36,6 +36,7 @@ Design, plans, measurements and reference. Introduction and installation: [READM
 | [26_REPORT.md](26_REPORT.md) | `/report`: its data model and rules |
 | [27_OVERLAY.md](27_OVERLAY.md) | the userscript and the chat view it frames: parts, protocol, install, use, state, pending |
 | [33_APPLY.md](33_APPLY.md) | `/apply`: handoff tasks with a finished patch run as a script, the `handoff` block |
+| [34_REPLACE-DECLARATION.md](34_REPLACE-DECLARATION.md) | the `replace_declaration` tool: what it replaces and refuses |
 | [28_IMAGES.md](28_IMAGES.md) | picture generation and editing: `/image`, the web panel, mask, gallery, events |
 | [10_GATEWAY-PROPOSALS.md](10_GATEWAY-PROPOSALS.md) | gateway changes the harness cannot make, and its mitigations |
 | [11_DRAFT-gemini-qwen-recovery.md](11_DRAFT-gemini-qwen-recovery.md) | draft: evidence on recovering Gemini and Qwen turns |

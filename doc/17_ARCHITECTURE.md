@@ -211,6 +211,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/agent/tool-requests.js` | `TOOLS` (schemas), `executeTool`. |
 | `lib/agent/command-output.js` | cutting tool output: `clipMiddle`, `clipLines`, `capLines`, `TIMEOUT_HINT`. |
 | `lib/agent/tool-read.js` | reading and listing: `readFile`, `listFiles`, path resolution, read dedupe (`forgetReads`), `nearEntries`. |
+| `lib/agent/replace-declaration.js` | `replace_declaration`: one JavaScript declaration by name, parsed with meriyah (doc/34). |
 | `lib/agent/file-edit.js` | writing files: path guard, edits, `writeCount`, `journalPaths`/`undoJournal`/`resetJournal` (`/undo`). |
 | `lib/agent/task-budget.js` | requests and tokens of a task over its turns; when to ask before going on. |
 | `lib/agent/edit-recovery.js` | what a failed edit call is answered with: the one near block of the file, the file read last. |

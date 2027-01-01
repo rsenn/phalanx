@@ -179,7 +179,8 @@ In this order; C13 (live checks) belongs to it and stays below.
   session (it was cancelled); `/brief from` reads only the doc files it names, not the sources.
 - [ ] **L8** (in progress) lfm3 scenarios (also run all eight with `--repeat 5`, with and without `--think`), `doc/19_LOCAL_SCENARIOS.md`: `tools/scenario-bench.js` (recon, shell, edit).
   Then run it on lfm3 when no other client holds the model and the load is low
-- [ ] **Y16** (proposed, waits for the user) `replace_declaration(path, name, text)` harness tool, JS first, in `lib/`
+- [✓] **Y16** `replace_declaration(path, name, text)` harness tool for JavaScript (`doc/34_REPLACE-DECLARATION.md`);
+  open: other languages
 - [ ] **N10** (waiting for evidence) BUGS batch 2026-12-28, one commit each, in this order:
   - [x] **N10.1** `shells-pane-tail-stops` (83cfda5)
   - [ ] **N10.2** `ui-stalls-in-pane-and-model-lists`: the perf slices of `tools/perf-stalls.js` name C functions only and are mostly of one session. Seen
