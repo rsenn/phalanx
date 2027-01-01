@@ -3022,6 +3022,8 @@ them.
 - **Model names** (`qwen3:4b-instruct`) are in `MODEL` (theme).
 - **Where.** `highlight()` (`lib/look.js`) does numbers, models, paths for any text; `logLine()` adds the label,
   tool names and tool calls for pane and log lines. New panes use `logLine()`, not `dim()`.
+- **Old calls.** The bracket of `summarising old result N/M (…)` is dim as a whole: a coloured tool name there
+  reads as a call that is running now.
 
 ### Sextant spinner (decided 2026-12-30)
 

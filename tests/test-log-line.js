@@ -31,4 +31,6 @@ check('tools in prose', painted(status, TOOL_COLORS.grep).join() === 'grep' && p
 check('only whole numbers', painted(status, NUMBERS).join() === '6');
 check('no digits inside words', painted(highlight('v1.2 x86_64 utf-8 i3 wasm3 1.5 7'), NUMBERS).join() === '1.5,7');
 check('a model with a provider', painted(highlight('via agnes/agnes-2.5-flash, ok'), MODEL).join() === 'agnes/agnes-2.5-flash');
+const old = logLine('handoff: summarising old result 277/304 (edit_file tests/fixed.sh, 743 chars)');
+check('an old call is not painted as a call', painted(old, TOOL_COLORS.edit_file).length === 0 && stripAnsi(old).includes('(edit_file tests/fixed.sh, 743 chars)'));
 console.log('test-log-line: ok');

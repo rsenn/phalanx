@@ -4351,3 +4351,13 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 15:30 - gnil0
 
 > when giving our brief to grok this happened: [Image #32]  we need to take care when we set up grok for emulated tool calls.. it may try to search files within his own sandbox
+
+## 2027-01-01 16:20 - gnil0
+
+> [Image #45] lfm3 does weird tool calls on /handoff , what could we do against it?
+
+## 2027-01-01 16:25 - gnil0
+
+> yes, make all the changes as proposed
+
+(a clearer label for the old results /handoff reads, and skip reads a later read covers)

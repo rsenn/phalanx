@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/failover/handoff.js (supersededReads): New.
+	(buildKnowledge), lib/look.js (logLine): /handoff local=on skips a read
+	that a later read covers, and its progress line reads "summarising old
+	result", the old call dim, so it does not look like a running one.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-handoff.js,
+	tests/test-log-line.js: follow.
+
 	* lib/planner/agent-options.js (BRIDGES), web/chat-view.js,
 	web/backlog.js (HOSTS): bridge:grok is a model of /agent, /planner and
 	/review, and grok.com its host.
