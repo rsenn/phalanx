@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/view.js (cmdContextArg), lib/planner/pane.js
+	(agentLoad, agentContextLines), lib/tui/session-ui.js: /context
+	agent-1 shows an open planner's turns, size and messages; the context
+	pane lists the open agents.
+	* lib/commands/spec/commands.js, lib/commands/help-text.js,
+	web/commands.js: the help line; the web list is regenerated after it
+	was reformatted by hand.
+	* tests/test-planner-pane.js, doc/22_MANUAL.md,
+	doc/web-planner-ux.md, TODO.md: check and record it.
+
 	* lib/agent/models-push-key.js (ownModelRows),
 	lib/agent/start-control.js: The web page can attach pictures to an
 	Ollama session now: it gets a row for the model in use with what it

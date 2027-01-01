@@ -1667,6 +1667,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/context` - where the window goes: a grid and the tokens per category (system prompt, project scan, tool schemas, user, assistant, tool results, free space); also `/context usage`
 - `/context SELECTION`, `/context save SELECTION [FILE]`, `/context copy SELECTION` - those messages in full, with the
   selections of `/copy msg:` (no `msg:` needed).
+- `/context agent-1 [all|show|save|copy SELECTION]` - the same for an open planner agent: its turns, size and
+  messages; `/split context` lists the open agents at its end
 - `/context all` - inspect the full context about to be sent to the model
   (system prompt + project scan + conversation) - a one-line-per-message
   summary by default, or the raw message objects (`console.log`, so

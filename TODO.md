@@ -261,13 +261,14 @@ In this order; C13 (live checks) belongs to it and stays below.
   - [x] **Y18.4** done 2026-12-26: `/planner`, `/agent`, help, completion, README; tested in the TUI and over the control socket
   - [x] **Y18.5** done 2026-12-26: explore, probe, patch, reviewer corrections, several tasks, worker permissions; live runs with
      DeepSeek and Gemini web chats and an agnes-2.5-flash worker (`HANDOFF-web-planner.md`)
-     - not built: status and context panes, `/context agent-1`, watch and goal typed in the browser, resume of a web
+     - not built: watch and goal typed in the browser, resume of a web
        chat after a restart
   - decided 2026-12-26: `patch`, `probe`, `ask_planner` are in; agents drive or watch only main; mixed log, status
     pane above sub-agents, context pane with turns loaded, `/context` for an agent; close never deletes a chat
   - the user has not tried it yet
   - decided: the report after a task is sent by itself in auto mode, answered `ACCEPT` or `REDO`
-  - open: lessons kept between runs; `/context agent-1` and an agent in the context pane; a goal typed in the web chat
+  - done 2027-01-01: `/context agent-1` and the agents in the context pane
+  - open: lessons kept between runs; a goal typed in the web chat
     is read only when the agent is opened again, not watched live; dialogs for `/limits`, `/delegate`, `/tandem`
     (proposed, your decision)
 

@@ -259,6 +259,10 @@ planner agent-1  deepseek  waiting for reply · 7 turns · 31k of 64k chars · n
 
 For a web chat the turns and size are phalanx's count of what it sent and read, not what the site holds **[P]**.
 
+Decided 2027-01-01: `/context agent-1` (also `all`) prints turns, size and one line per message of an open agent;
+`show`, `save` and `copy` take a selection of its messages as for the main model. The context pane lists each open
+agent with turns and size at its end. An agent has no `tools`, `usage` or `find` form.
+
 ## The report after a task **[D]**
 
 In auto mode it goes to the planner by itself; in manual mode you send it. The planner answers `ACCEPT`, or `REDO`
