@@ -111,6 +111,12 @@ r = fitReply([item('a', [20]), item('b', [2000])], 500);
 eq('cuts when nothing narrower is left', [r.text.length <= 500, r.text.includes('x'.repeat(20)), r.text.includes('[cut:')], [true, true, true]);
 eq('same input, same message', fitReply([item('a', [20]), item('b', [2000])], 500).text, r.text);
 
+/* a range too long for one message: its first lines, not an outline */
+const long = Array.from({ length: 300 }, (_, i) => `int v${i + 1};`).join('\n'),
+  ranged = createRecon({ root: '/p', files: ['long.c'], read: () => long, realpath: p => p }),
+  part = fitReply([await ranged.call('file', { path: 'long.c', from: 100, to: 250 })], 600).text;
+eq('a long range comes as far as it fits', [part.includes('outline only'), part.includes('100: int v100;'), /\n\d+: int v\d+;\n\[cut:/.test(part), part.length <= 600], [false, true, true, true]);
+
 /* recon: an in-memory project; link.txt resolves to outside */
 const project = {
     'src/b.js': "import { f } from './a.js';\nf();\n",

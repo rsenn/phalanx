@@ -124,3 +124,8 @@
 - planner-first-message-typed-twice (lib/planner/session.js:retryPause): from reading the code, not reproduced: chat-bridge records what it typed only for a chat it has a record of, so a restart while the first message of a new chat is answered can make the retry type it again.
 
     note: start a planner on chat=new and restart chat-bridge while the first reply comes in
+- outline-c-name-on-own-line (lib/agent/outline.js:19): a C function whose name starts its line,
+  with the return type on the line above, is not found, so a file of that style outlines as
+  (nothing found). confirmed by reading the rule, which needs a type and a space before the name.
+
+    outlineOf("int\nfoo(int a) {\n}\n", "a.c")

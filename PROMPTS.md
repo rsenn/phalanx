@@ -4315,3 +4315,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:35 - gnil0
 
 > [screenshot: the web chat sends its report and plan as prose, is told the reply was not usable, and answers with a one line DONE:] we should prevent this from happening... any idea how?
+
+## 2027-01-01 13:52 - gnil0
+
+> yes fix it as proposed... [screenshot] then here.. are .gitignore'd files not readable or why did this happen here? [screenshot: planner reports handoff/status.md as not available because handoff/ is gitignored]

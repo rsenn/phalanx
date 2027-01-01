@@ -1,5 +1,13 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/recon.js (file): A line range that does not fit the
+	message is no longer answered with an outline; the planner got none of
+	the lines it asked for.
+	* lib/planner/fit-reply.js (fitReply): Cut a too long answer after a
+	whole line.
+	* tests/test-planner.js, doc/17_ARCHITECTURE.md, BUGS, PROMPTS.md:
+	follow.
+
 	* lib/planner/session.js (go): A planner's report sent as prose, with
 	no next step, is kept and heads the result when DONE: follows; the
 	result was the DONE: line alone.
