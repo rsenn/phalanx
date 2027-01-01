@@ -4297,3 +4297,11 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:20 - gnil0
 
 > [screenshot: "agent-2 stopped after 2 replies: planner: OpenAI connection failed: server closed before responding"] this was because chat-bridge was restarted... phalanx should reconnect and be able to recover from that (continue on with the task)
+
+## 2027-01-01 13:40 - gnil0
+
+> [screenshot: web chat taken over from the sublime-decomp session by the c-utils session] here we have connected the web-chat first to the sublime-decomp session and afterwards to the c-utils session.... then on NEXT GOAL the agent isn't told that the session and thus the project directory has changed.. in the recon that follows he asks for files of the previous project directory....  in such a case it should be told..  we should detect that we connect to a web-chat that was connected with a different session previously and then we should prepend everything needed to steer to the new session  to the prompt
+
+## 2027-01-01 13:45 - gnil0
+
+> [screenshot: the web chat answers recon with a prose report only, phalanx replies "I could not read your last reply"] that "» I could not read your last reply" is because it only reported and didn't provide further recon or a stop that the harness recognizes...     we should prompt the model in this way:    during recon/exploration it is allowed to reply with prose, but it should always also include further recon in the reply or a marker that it is done (and that the harness will recognize)

@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/primed.js (chatState, dirsIn, MOVED): New.  Which
+	project a web chat's rules were for.
+	* lib/planner/run.js, lib/planner/session.js: A chat of another or
+	unnamed project gets the rules, files and directories again; its old
+	replies are not run.  Another scratchpad alone sends the directory
+	rules.
+	* lib/planner/protocol.js (primingText), lib/planner/session.js: A
+	reply may hold prose but has to name the next step, more recon or
+	DONE:.
+	* tests/test-planner-primed.js, doc/17_ARCHITECTURE.md, PROMPTS.md:
+	follow.
+
 	* lib/planner/session.js (retryPause): A connection chat-bridge
 	closed or refuses is retried for 2 minutes, so a run goes on after
 	the bridge was restarted.
