@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/session.js (retryPause): A connection chat-bridge
+	closed or refuses is retried for 2 minutes, so a run goes on after
+	the bridge was restarted.
+	* tests/test-planner-session.js, BUGS, TODO.md, PROMPTS.md: follow.
+
 	* lib/planner/shell-recon.js (shellFault): Refuse only never-send
 	files; a script that writes or runs a program is asked about.
 	(shellOutside, withScratch): New.

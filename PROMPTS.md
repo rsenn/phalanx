@@ -4293,3 +4293,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:05 - gnil0
 
 > yeah well, the chat should use $SCRATCH in shell scripts... but in other tool calls how do we do it there?
+
+## 2027-01-01 13:20 - gnil0
+
+> [screenshot: "agent-2 stopped after 2 replies: planner: OpenAI connection failed: server closed before responding"] this was because chat-bridge was restarted... phalanx should reconnect and be able to recover from that (continue on with the task)

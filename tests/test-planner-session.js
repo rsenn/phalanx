@@ -241,6 +241,12 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
     u = setup([refused, done]);
   await u.session.run('goal');
   eq('a refused connection is sent again', u.sent.length, 2);
+
+  /* chat-bridge restarted: the same message again, until it is back */
+  const closed = new Error('OpenAI connection failed: server closed before responding'),
+    v = setup([closed, refused, refused, refused, refused, done], { sleep: async () => {} }),
+    end = await v.session.run('goal');
+  eq('a restarted bridge is waited for', [end.ok, v.sent.length, new Set(v.sent).size], [true, 6, 1]);
 }
 {
   /* stopped while a read call runs: nothing more goes to the planner */

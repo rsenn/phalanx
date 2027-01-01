@@ -47,6 +47,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y49** `$SCRATCH/name` in the planner's `READ:`, `PATCH_FILE:` and `WRITE_FILE:` (`TASK:` `files:` stays):
+  proposed, waits for a yes. Today only `sh` blocks reach the scratchpad (`lib/planner/session.js:inside`,
+  `lib/planner/run.js:projectFiles`)
 - [ ] **Y48** planner and reviewer replies as structured text, JSON still read
   (`doc/web-planner-design.md`, "Reply format"): built; open: not tried with a real web chat
 - [ ] **Y47** popup lamp button for "replies take effect", `live=on` (`doc/38_AGENT-SYNC.md`, "Replies take
