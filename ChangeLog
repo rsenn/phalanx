@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/tool-loop.js (loopBody): Import changes again.  A file
+	write that succeeded threw a ReferenceError when its card was set.
+
 	* web/app.js, web/chat-view.js (isPopped): In the popup and userscript
 	views the session button is a Disconnect button.  It drops the shown
 	session and returns to the first screen.
