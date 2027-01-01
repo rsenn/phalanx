@@ -76,4 +76,13 @@ check(
   { command: 'ls' },
 );
 check('tags stripped', stripCallTags('ok\n<\uff5c\uff5cDSML\uff5c\uff5c calls>'), 'ok');
+/* the planner's read form, and broken JSON */
+const recon = [{ name: 'grep' }, { name: 'list_directory' }];
+const asked = '```json\n{"calls": [{"read": "grep", "pattern": "a", "in": "src/"}, {"read": "list", "in": "include/"}]}\n```';
+const got = extractTextToolCalls(asked, recon);
+check('read calls', got.toolCalls.map(c => [c.name, c.args]), [['grep', { path: 'src/', pattern: 'a' }], ['list_directory', { dir: 'include/' }]]);
+check('nothing left over', got.content, '');
+check('a trailing comma is repaired', extractTextToolCalls('{"name": "grep", "arguments": {"pattern": "a",}}', recon).toolCalls[0].args, { pattern: 'a' });
+check('a JS literal is no call', extractTextToolCalls("{ name: 'grep', args: { pattern: 'a' } }", recon).toolCalls, undefined);
+check('a half call is no call', extractTextToolCalls('{"name": "grep", "arguments": {"pattern": "a"', recon).toolCalls, undefined);
 console.log('ok');

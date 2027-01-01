@@ -3955,6 +3955,16 @@ Relayed by the chat-bridge session:
 
 > add support for chat= on the /delegate command
 
+## 2027-01-01 05:40 - Roman Senn
+
+> we need a solid and error-tolerant parser with which we can extract tool-calls, embedded files,  shell script etc.
+
 ## 2027-01-01 05:47 - Roman Senn
 
 > [Image #14] the "phalanx console" resp. "POP" ([Image #15]) shouldn't have radio-buttons but check-boxes , one for "run as an agent", one for "useable by spawn_agent"   and some check-boxes for sending handover/brief  in either direction
+
+## 2027-01-01 05:50 - Roman Senn
+
+> we should support this tool-call format on /apply and everywhere:
+>
+> {"calls": [{"read": "grep", "pattern": "JS_NewError|JS_SetPropertyStr\\(ctx, .*\"code\"|JS_ThrowRangeError|JS_ThrowTypeError", "in": "quickjs-"}, {"read": "grep", "pattern": "static JSValue js_.*throw|throw_.*\\(ctx", "in": "src/"}, {"read": "list", "in": "include/"}]}

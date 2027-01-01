@@ -5,6 +5,7 @@ Task -> files:
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js
 - /apply, handoff tasks with a finished patch, no model: commands/apply.js, apply/apply-run.js, apply/apply-block.js (pure); pasted tool calls and scripts: apply/paste-calls.js
+- tool calls, files, patches, scripts out of text: extract/parts.js (`extractParts`), extract/call-shapes.js, extract/loose-json.js (all pure); doc/35_EXTRACT.md
 - a tool call that throws: agent/tool-exception.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/replace-declaration.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`)

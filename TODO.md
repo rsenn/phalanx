@@ -47,6 +47,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y39** one tolerant parser for tool calls, files and scripts (`doc/35_EXTRACT.md`). `/apply` and model
+  replies use `lib/extract/` ✓. Postponed: **Y39.1** `lib/planner/protocol.js` and the chat-bridge's
+  `tool-calls.js` (in qjs-lws) still parse with their own code.
 - [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
   committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
   (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,

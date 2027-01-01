@@ -77,10 +77,13 @@ the model's edits do: as soon as they are in the tree, so a failing task shows t
 something for the clipboard). The paste stays in the input line, and nothing runs when it arrives.
 
 - JSON: the common shapes (`name` with `input` / `arguments`, OpenAI `tool_calls`, Anthropic `tool_use`; one, an
-  array or one per line, fenced or not).
+  array or one per line, fenced or not; the planner's `{"calls": [{"read": ...}]}`).
+- A whole reply may be pasted: files, patches and shell blocks become calls in order, prose is shown as not
+  run, a part that is not closed refuses the paste (`35_EXTRACT.md`).
 - Shell: dry-run by shish's `tools/dryrun.js` (`PHALANX_DRYRUN`, else `~/Sources/shish/tools/dryrun.js`). Its file
   calls replace the script only if the run is `ok`, exit 0, silent on stderr, leaves at least one call, and the
   script names no `chmod` or `ln` (dryrun.js drops those). In every other case, and without dryrun.js, the
   original script is the one command call, and why is said.
 - Both become phalanx's own tool calls (`write_file`, `edit_file`, `run_command`), are shown, asked for once and
-  only then executed, as a model's calls are (changes pane, `/undo`). An unknown tool name refuses the paste.
+  only then executed, as a model's calls are (changes pane, `/undo`). An unknown tool name refuses the paste. A script after a changing call is
+  not dry-run.

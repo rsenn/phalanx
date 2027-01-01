@@ -7,7 +7,7 @@ import { parseBlock, addChangelog, applyEdit, isoDate } from '../lib/apply/apply
 import { openQueue, applyQueue } from '../lib/apply/apply-run.js';
 import { runCommand } from '../lib/run-command.js';
 import { applyFirst, cmdApply } from '../lib/commands/apply.js';
-import { pasteCalls, jsonCalls, unfence } from '../lib/apply/paste-calls.js';
+import { pasteCalls } from '../lib/apply/paste-calls.js';
 import { undoJournal } from '../lib/agent/file-edit.js';
 import { runtime } from '../lib/session/runtime.js';
 import { patchDiff } from '../lib/look.js';
@@ -131,11 +131,21 @@ const shapes = [
   '[{"type":"function","function":{"name":"write_file","arguments":"{\\"path\\":\\"n\\",\\"content\\":\\"x\\"}"}}]',
   '{"role":"assistant","content":[{"type":"text","text":"t"},{"type":"tool_use","name":"Write","input":{"file_path":"n","content":"x"}}]}',
 ];
-for(const s of shapes) check(`shape ${s}`, JSON.stringify(jsonCalls(s)) === '[{"name":"write_file","args":{"path":"n","content":"x"}}]');
-check('one call per line', jsonCalls('{"name":"Bash","input":{"command":"a"}}\n{"name":"Bash","input":{"command":"b"}}').length === 2);
-check('a script is not JSON', jsonCalls('[ -f a ] && echo') === null && jsonCalls('{ echo; }') === null);
-check('an unknown tool refuses', throws(() => jsonCalls('{"name":"rm_all","input":{}}')));
-check('one outer fence goes', unfence('```sh\necho\n```') === 'echo');
+const noRun = { root: '/p', scratch: '/tmp', run: async () => ({ output: '' }), dryrun: null };
+const paste = async text => (await pasteCalls(text, noRun)).calls.map(c => [c.name, c.args]);
+const refused = text => paste(text).then(() => false, () => true);
+
+for(const s of shapes) check(`shape ${s}`, JSON.stringify(await paste(s)) === '[["write_file",{"path":"n","content":"x"}]]');
+check('one call per line', (await paste('{"name":"Bash","input":{"command":"a"}}\n{"name":"Bash","input":{"command":"b"}}')).length === 2);
+check('a shell test is a script', (await paste('[ -f a ] && echo'))[0][0] === 'run_command');
+check('an unknown tool refuses', await refused('{"name":"rm_all","input":{}}'));
+check('JSON naming no tool refuses', await refused('{"version": 1}'));
+check('a half call refuses', await refused('{"name":"Write","input":{"file_path":"n","content":"x'));
+check('the read-call form', JSON.stringify(await paste('{"calls":[{"read":"list","in":"lib/"}]}')) === '[["list_directory",{"dir":"lib/"}]]');
+
+const reply = await pasteCalls('Do this:\n\nFile: n\n```\nx\n```\n```bash\nmake\n```', noRun);
+check('files and scripts of a reply, in order', reply.calls.map(c => c.name).join() === 'write_file,run_command');
+check('its prose is not run', reply.skipped.join() === 'Do this:');
 
 /* a fake dryrun.js: the result and the calls it would print */
 const fake = (result, calls = []) => async command => ({ status: 0, output: command.includes('-f json') ? JSON.stringify({ call: 1, ...result }) : calls.map(c => JSON.stringify(c)).join('\n') });
@@ -156,13 +166,13 @@ for(const [what, s, run] of [
   check(`${what}: the script runs as it is`, r.why && r.calls.length === 1 && r.calls[0].name === 'run_command' && r.calls[0].args.command === s);
 }
 
-const paste = '/apply {"name":"Write","input":{"file_path":"a.txt","content":"pasted\\n"}}';
+const pasted = '/apply {"name":"Write","input":{"file_path":"a.txt","content":"pasted\\n"}}';
 answer = 1;
-await cmdApply(paste);
+await cmdApply(pasted);
 check('declined: nothing is written', loadFile(`${proj}/a.txt`) === 'four\n');
 answer = 0;
 changes.length = 0;
-await cmdApply(paste);
+await cmdApply(pasted);
 check('a write replaces the file', loadFile(`${proj}/a.txt`) === 'pasted\n');
 check('it is in the changes pane', changes.map(c => c.title).join() === 'write_file a.txt' && countChange(changes[0].diff).del === 1);
 undoJournal();

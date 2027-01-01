@@ -1,5 +1,22 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/extract/parts.js, lib/extract/call-shapes.js,
+	lib/extract/loose-json.js: New.  One tolerant parser for tool calls,
+	files, patches and shell scripts in pasted or model text; broken JSON is
+	repaired, a part that ends early is marked cut.
+	* lib/apply/paste-calls.js (pasteCalls), lib/commands/apply.js: /apply
+	takes a whole reply and the {"calls": [{"read": ...}]} form; a part that
+	is not closed refuses the paste.
+	* lib/clients/text-tool-calls.js (extractTextToolCalls): Take the "calls"
+	form and repair broken JSON in model replies.
+	* lib/agent/tool-requests.js (runTool): grep takes the start of a name as
+	path.
+	* lib/planner/file-blocks.js (hunksOf): Export.
+	* doc/35_EXTRACT.md: New.
+	* doc/33_APPLY.md, doc/17_ARCHITECTURE.md, doc/INDEX.md, lib/INDEX.md,
+	TODO.md, tests/test-extract.js, tests/test-handoff-apply.js,
+	tests/test-text-tool-calls.js: record and check it.
+
 	* lib/commands/view.js (cmdContextArg), lib/planner/pane.js
 	(agentLoad, agentContextLines), lib/tui/session-ui.js: /context
 	agent-1 shows an open planner's turns, size and messages; the context
