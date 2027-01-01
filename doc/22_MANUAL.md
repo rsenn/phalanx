@@ -1478,6 +1478,11 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   lines) are never sent. Transcripts are in `~/.cache/phalanx/planner/`. `style=readable` (default) keeps the web
   chat followable: a few plain sentences from the planner and a `»` headline on each message; `style=terse` leaves
   both out.
+- `/agent set [ID] live=on|off` (also `live=on` when opening, popup: the lamp button) - replies of the web chat
+  take effect between runs too: what you type there and it answers with a request is run. Looked at every 5 s
+  while nothing else runs. `/agent replay ID new` is what that queues.
+- `/agent bridge:SITE role=reviewer` tells the chat once that it no longer plans, with the newest turns; its
+  suggestion is offered as after a `/review`.
 - `/agent set [ID] tools=emulated|recon write=files|heredoc style=readable|terse` - switches an open planner while it works; the next
   message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls: only
   commands that read run, and you are always asked first (`mode=auto` too).

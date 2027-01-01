@@ -5,6 +5,22 @@
 	* tests/test-planner-rolling.js: New.
 	* doc/17_ARCHITECTURE.md, lib/INDEX.md, TODO.md, PROMPTS.md: J21.
 
+	* web/chat-view.js (liveButton, setupForm), web/style.css: A button
+	with a lamp shows whether the web chat's replies take effect in the
+	harness, and keeps that on.  It switches live=.
+	* lib/planner/live.js (createLive): New.  Looks at the chat of a
+	live=on agent while nothing runs and queues what asks for something.
+	* lib/planner/run.js (setLive, introduce, catchUp), command.js,
+	agent-options.js, activity.js, remember.js, lib/commands/spec/agent.js,
+	lib/commands/help-detail.js: New /agent option live=, /agent replay ID
+	new.
+	* lib/planner/session.js (introduce), review-report.js
+	(reviewerBriefing), primed.js (briefedIn): role=reviewer tells the chat
+	its role once, with the newest turns; the planner rules no longer count.
+	* tests/test-planner-live.js: New.  tests/test-planner-session.js,
+	tests/test-phalanx-overlay.js, doc/38_AGENT-SYNC.md, doc/22_MANUAL.md,
+	lib/INDEX.md, TODO.md (J20, J22, Y47), PROMPTS.md: follow.
+
 	* BUGS: monitor-report-carries-mode-notice.
 
 	* doc/17_ARCHITECTURE.md, TODO.md (J21), PROMPTS.md: rolling review

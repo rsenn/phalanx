@@ -10,7 +10,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, linkedSession, promptText, portSocket, onEnter, retarget, connected, commandLines, resumeLine, modeLine, syncLine, hashPage } = globalThis.phalanxChatView;
+const { siteOf, actionLine, linkedSession, promptText, portSocket, onEnter, retarget, connected, commandLines, resumeLine, liveButton, modeLine, syncLine, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -80,6 +80,15 @@ eq('off closes what is connected', [lines('agent', {}, was, false), lines('agent
 eq('a bad address writes nothing', Object.keys(commandLines(none, true, 'agent', { chat: 'x' })), ['error']);
 eq('mode switches', [modeLine('agent-1', 'tools', 'clipboard'), modeLine('agent-1', 'tools', 'emulated'), modeLine('agent-1', 'style', 'terse'), modeLine('agent-1', 'write', 'heredoc')], ['/agent set agent-1 tools=recon', '/agent set agent-1 tools=emulated', '/agent set agent-1 style=terse', '/agent set agent-1 write=heredoc']);
 eq('sync line', [syncLine('a', undefined), syncLine('a', 0), syncLine('a', 4)], ['a: never synced', 'a: in sync', 'a: 4 messages behind']);
+eq(
+  'the lamp is lit while replies take effect, the press switches live=',
+  [{ agent: 'agent-1' }, { agent: 'agent-1', activity: { acting: true } }, { agent: 'agent-1', live: true }].map(e => liveButton(e)),
+  [
+    { lit: false, text: 'replies take effect: off', line: '/agent set agent-1 live=on' },
+    { lit: true, text: 'replies take effect: running', line: '/agent set agent-1 live=on' },
+    { lit: true, text: 'replies take effect: forced', line: '/agent set agent-1 live=off' },
+  ],
+);
 eq('Resume runs the unprocessed replies, else the last', [resumeLine('agent-1', 3), resumeLine('agent-1', 0), resumeLine('agent-1', undefined)], ['/agent replay agent-1 3', '/agent replay agent-1 1', '/agent replay agent-1 1']);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);

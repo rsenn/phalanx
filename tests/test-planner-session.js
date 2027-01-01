@@ -770,5 +770,17 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   lacks('explore not allowed', primingText({ goal: 'g', index: '', maxChars: 1000, explore: false }), '{"explore"');
 }
 
+/* a new reviewer: looks are answered, its ask comes back as the follow-up */
+{
+  const s = setup([
+    json({ calls: [{ read: 'file', path: 'greet.js' }] }),
+    `Nearly done.\n${json({ calls: [{ read: 'ask', question: 'What next?', options: [{ label: 'Fix it', do: 'plan', goal: 'fix a.js' }, { label: 'Leave it', do: 'none' }] }] })}`,
+  ]);
+  const end = await s.session.introduce('» You are now the reviewer of this session');
+
+  has('the look is answered', s.sent[1], 'export const greet');
+  eq('its suggestion is the follow-up', [s.sent.length, end.followup?.options[0].goal], [2, 'fix a.js']);
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

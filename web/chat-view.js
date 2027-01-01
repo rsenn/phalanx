@@ -204,6 +204,22 @@ message.`,
     return { lines };
   }
 
+  /* the lamp button of an agent: lit while its chat's replies take effect.
+   *
+   *   object  entry  a `chats` entry of the session list
+   *
+   *   returns  { lit, text, line }, line switching live= the other way
+   */
+  function liveButton(entry) {
+    const running = !!entry.activity?.acting;
+
+    return {
+      lit: !!entry.live || running,
+      text: `replies take effect: ${entry.live ? "forced" : running ? "running" : "off"}`,
+      line: `/agent set ${entry.agent} live=${entry.live ? "off" : "on"}`,
+    };
+  }
+
   /* Resume's command: '/agent replay agent-1 2' */
   const resumeLine = (agent, behind) => `/agent replay ${agent} ${behind || 1}`;
 
@@ -283,6 +299,7 @@ message.`,
       counts = h("div", { className: "muted", hidden: true }),
       sync = h("div", { className: "muted", hidden: true }),
       pane = h("div", { className: "agentpane", hidden: true }),
+      lamp = h("button", { type: "button", className: "livebtn", hidden: true }),
       toggle = h("input", { type: "checkbox", role: "switch" }),
       body = h("div", { className: "setup-body" }, h("div", { className: "cform setupform" }, h("div", { className: "frow" }, h("b", {}, "command"), commands), lack, pane, ...Object.values(forms)));
     /* the forms' lines, the /agent one is `draft` */
@@ -341,9 +358,16 @@ message.`,
       const entry = entryOf();
 
       sync.hidden = !entry;
+      lamp.hidden = !entry;
       for(const name of ["write", "style"]) if(modes?.[name]) modes[name].hidden = !entry;
       if(!entry) return;
       sync.textContent = syncLine(was.agent, entry.behind);
+      const live = liveButton(entry);
+
+      lamp.textContent = live.text;
+      lamp.classList.toggle("on", live.lit);
+      lamp.title = entry.live ? "press to act on replies only during a run" : "press to act on this chat's replies at any time";
+      lamp.onclick = () => put(live.line);
       for(const [name, on] of [["tools", entry.tools == "recon" ? "clipboard" : "emulated"], ["write", entry.write ?? "files"], ["style", entry.style ?? "readable"]])
         for(const el of modes?.[name]?.querySelectorAll("input") ?? []) el.checked = el.value == on;
     };
@@ -411,7 +435,7 @@ message.`,
       e => ((broken = `the form did not load: ${e.message ?? e}`), paint()),
     );
 
-    box.append(counts, sync, h("label", { className: "agent-switch" }, toggle, " agent"), body, note);
+    box.append(counts, sync, lamp, h("label", { className: "agent-switch" }, toggle, " agent"), body, note);
     paint();
     return {
       follow(sessions, shown) {
@@ -555,6 +579,7 @@ message.`,
     connected,
     commandLines,
     resumeLine,
+    liveButton,
     modeLine,
     syncLine,
     hashPage,

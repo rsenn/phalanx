@@ -4215,6 +4215,14 @@ Relayed by the chat-bridge session:
 
 Agreed with "yes": add the proposed rules to the /review design.
 
+## 2027-01-01 11:40 - Roman Senn
+
+> [Image #43]  in the popup here there needs to be an button with indicator light  if the agents replies take effect in the harness.. we might want to force this state so it is not only during /review or in planner mode
+
+## 2027-01-01 11:45 - Roman Senn
+
+> yes, do J20
+
 ## 2027-01-01 11:30 - Roman Senn
 
 Typed into the chat-bridge session by mistake, relayed by it:

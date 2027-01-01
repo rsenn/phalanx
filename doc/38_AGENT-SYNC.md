@@ -106,7 +106,36 @@ The calls a chat may make are listed once: in the planner rules, and in its firs
 names only what is acted on (no `explore` without `allow=explore`); a watching agent's replies run nothing, so
 it is told of no calls.
 
-Open (`TODO.md` J20): what `role=reviewer` sends a chat on connecting, and rules that change between versions.
+Open (`TODO.md` J22): rules that change between versions.
+
+## Connecting as reviewer
+
+`/agent bridge:SITE role=reviewer` typed by the user tells the chat its new role, once. Without that it keeps
+the planner rules and goes on answering in their JSON. Opening the agent again sends nothing, and neither does
+a chat whose newest instructions are these already.
+
+| Sent | |
+|---|---|
+| the role | planning is over, answer in plain text; `/review` requests bring their own format |
+| the session | the newest turns of the main model, cut to one message |
+| the calls | the list of `/review` (`ask`, `agent`, looks) |
+
+The reply is shown. Its looks are answered, its `ask` is offered as the follow-up of a review is, and its
+`agent` call asks the user as any other. `mode=manual` asks before the message goes.
+
+## Replies take effect (`live=`)
+
+A chat's replies are acted on while a planner round, a review or a replay runs. `/agent set [ID] live=on`
+keeps it so in between: what is typed into the web chat and answered there takes effect too.
+
+- the chat is looked at every 5 s, and only while the session and the agent are idle
+- a reply that asks for something is queued as `/agent replay ID new`: run like a typed command, so it waits
+  its turn and Escape stops it; no `resume?` question
+- what is always asked stays asked (shell blocks, here-documents; with `mode=manual` every send, task and patch)
+- a watching agent's reply to a monitor report is acted on too
+- `live=on` is kept with the agent's options; without a terminal it does nothing
+- popup: a button with a lamp in the agent's part. Lit: replies take effect now (forced, or a run is on). A
+  press switches `live=`
 
 ## Activity pane (popup)
 

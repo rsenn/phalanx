@@ -47,9 +47,13 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y47** popup lamp button for "replies take effect", `live=on` (`doc/38_AGENT-SYNC.md`, "Replies take
+  effect"): built; open: not seen in the browser, not tried with a real web chat
 - [ ] **J21** rolling review: a `role=reviewer` agent follows the main model lap by lap and may nudge, stop, clear and reprompt it, or take over as planner (`doc/17_ARCHITECTURE.md`, "Rolling review"). Agreed: `/stop` on its own, clear and takeover on approval. Builds on J20. In progress: `lib/planner/rolling.js` is done; wiring (run.js, monitor.js, command.js) waits for J20 to be committed.
-- [ ] **J20** follow-up in a chat a planner reopens, as reviewer (`role=reviewer`) or by `/review`. Today `role=reviewer` sends the chat nothing (`lib/planner/run.js` promptOf, `agent-options.js` systemPrompt), so it keeps the planner's JSON rules; `/review` sees only uncommitted changes (`run.js` review). Done: a goal after a review or monitor report brings the planner rules again (`doc/38_AGENT-SYNC.md`, "Which rules a chat still has"). Open: what `role=reviewer` sends on connecting; design not agreed yet.
+- [ ] **J20** follow-up in a chat a planner reopens: `role=reviewer` tells the chat its role on connecting
+  (`doc/38_AGENT-SYNC.md`, "Connecting as reviewer"): built; open: not tried with a real web chat
   - [ ] **J20.1** `/review` takes the messages from the task's start (prompt or task-file read), with or without an uncommitted change (`doc/17_ARCHITECTURE.md`, "What /review reviews"). Replaces the `since=COMMIT` idea.
+- [ ] **J22** a chat told the rules of an older version of phalanx counts as primed; not designed
 - [ ] **Y43** rebuild agent settings from a chat's history (next, after the Y42 resume prompt is committed): on
   taking a chat, tell which turns are harness <-> agent (planner rules, tool results, monitor reports, mode
   notices) by their framing, and from them the `/agent` configuration: role, tools=, write=, style=, monitor.
