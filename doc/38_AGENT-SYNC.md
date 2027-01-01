@@ -90,6 +90,19 @@ a recon block, file blocks, tasks) is listed and asked about: `resume?`.
   about again; `/agent replay ID` still takes it
 - a reply that asks for nothing raises no question
 
+## Which rules a chat still has
+
+A web chat follows the newest instructions it was given. The planner rules are sent once, so the harness reads
+the history (what this session sent, and the chat's items through chat-bridge) before a goal:
+
+| Newest instructions in a user turn | Goal is sent |
+|---|---|
+| the planner rules | alone (`NEXT GOAL`) |
+| a `/review` request or a monitor report | with the planner rules again |
+| none in the history | with the planner rules |
+
+Open (`TODO.md` J20): what `role=reviewer` sends a chat on connecting, and rules that change between versions.
+
 ## Activity pane (popup)
 
 A web chat with an agent shows what the agent does, not how to set one up.

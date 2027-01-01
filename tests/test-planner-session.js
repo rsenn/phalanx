@@ -739,5 +739,16 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   has('with what was asked for', sent[1], "export const greet");
 }
 
+/* a review asked in the chat replaces the rules: the next goal brings them again */
+{
+  const { session, sent } = setup([json({ done: 'a' }), '````review\nVERDICT: approved\nCOMMIT:\nx\n````', json({ done: 'b' })]);
+
+  await session.run('one');
+  await session.review('» Review the changes of this session\n\nthe diff');
+  await session.run('two');
+  has('rules again after a review', sent[2], 'REPLY FORMAT');
+  has('with the new goal', sent[2], 'two');
+}
+
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');
 exit(failed ? 1 : 0);

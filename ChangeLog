@@ -3,6 +3,14 @@
 	* doc/17_ARCHITECTURE.md, TODO.md (J20.1), PROMPTS.md: what /review
 	reviews.
 
+	* lib/planner/primed.js (rulesInForce): New.  Whose rules the newest
+	instructions of a chat gave: a review request or a monitor report
+	replaces the planner rules, so a chat with one is not primed.
+	* lib/planner/session.js (run): Send the rules again with a goal that
+	follows a review in the same chat.
+	* tests/test-planner-primed.js, tests/test-planner-session.js,
+	doc/38_AGENT-SYNC.md, TODO.md: follow.
+
 	* TODO.md (J20), PROMPTS.md: follow-up as reviewer or by /review.
 
 	* lib/planner/review-options.js, lib/commands/spec/review.js,
