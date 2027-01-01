@@ -23,6 +23,9 @@ a browser it did not start.
 in its record, else in the site's sidebar (deepseek, qwen, gemini, kimi). `chat=new` sends `x-chat-bridge-chat: new`
 up to the first reply. The offer by turn count below is **not built**.
 
+`chat="TITLE"` looks in chat-bridge's record and in the tabs of every local browser with a debugging port **[D]**:
+chat-bridge has one browser per login and reports only the first one's port. A remote bridge: that port only.
+
 | Recorded chat for this project | Then |
 |---|---|
 | none | new chat, send the opening |

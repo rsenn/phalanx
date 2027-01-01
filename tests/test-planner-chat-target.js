@@ -33,6 +33,14 @@ eq('open tab, site suffix', await findChat('phalanx  Harness', where(sources([],
 eq('record and tab of one chat', await findChat('x', where(sources([{ url: A, title: 'x' }], [tab(A, 'x')]))), A);
 eq('another site is not it', (await thrown(() => findChat('x', where(sources([], [tab('https://gemini.google.com/app/1', 'x')]))))).startsWith('no chat titled'), true);
 eq('two chats', (await thrown(() => findChat('x', where(sources([{ url: A, title: 'x' }], [tab(B, 'x')]))))).startsWith('2 chats are titled'), true);
+/* a browser for each login; their ports are only known on this machine */
+const browsersAt = byUrl => async url => (url.includes('/v1/chats') ? { data: [] } : (byUrl[url.replace('/json/list', '')] ?? null));
+const local = (byUrl, cdpUrl = 'http://127.0.0.1:9223') => ({ ...where(browsersAt(byUrl)), cdpUrl, running: () => [9223, 9224] });
+const second = { 'http://127.0.0.1:9224': [tab(A, 'x')] };
+
+eq("another browser's tab", await findChat('x', local(second)), A);
+eq('a remote bridge is asked alone', (await thrown(() => findChat('x', local(second, 'http://10.0.0.2:9223')))).startsWith('no chat titled'), true);
+eq('titled in two browsers', (await thrown(() => findChat('x', local({ ...second, 'http://127.0.0.1:9223': [tab(B, 'x')] })))).startsWith('2 chats are titled'), true);
 eq('a ref is not looked up', await chatTarget(B, where(() => eq('looked up', true, false))), { header: B });
 
 const ahead = { code: 'chat_ahead', body: JSON.stringify({ error: { turns: [{ role: 'assistant', content: 'old' }, { role: 'user', content: 'later' }] } }) };

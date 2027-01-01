@@ -1,5 +1,11 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/chat-target.js (findChat, browsers): chat="TITLE" is
+	looked for in the tabs of every local browser with a debugging port,
+	not only the bridge's first one.
+	* tests/test-planner-chat-target.js, doc/22_MANUAL.md,
+	doc/web-planner-ux.md: follow.
+
 	* lib/tui/tui.js (resize): A resize that leaves the size unchanged no
 	longer redraws.
 	* tests/test-tui-overlay.js, tests/test-tui-resize-count.js,

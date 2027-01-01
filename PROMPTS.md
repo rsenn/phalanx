@@ -4329,3 +4329,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 14:40 - gnil0
 
 > 'chat-bridge' claude session is doing some investigation and changes... in the meanwhile prepare the chrome browsers and the chat-bridge service so we can have 3 profiles, and can launch all instances with CDP port
+
+## 2027-01-01 15:30 - gnil0
+
+> mitigate that phalanx gap
