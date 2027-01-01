@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/apply/apply-block.js (isoDate), lib/commands/apply.js: /apply
+	dates ChangeLog headings as 2027-01-31, not 01/31/2027.
+
 	* web/commands.js: The command list shows /quota and /supervisor, and
 	the full forms of /bg, /task, /config and /delegate.
 	* lib/commands/spec/commands.js: Say which lines each command takes;

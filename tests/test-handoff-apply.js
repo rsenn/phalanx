@@ -3,7 +3,7 @@
 import './own-cache.js';
 import { mkdir } from 'quickjs:os';
 import { loadFile, open, getenv } from 'std';
-import { parseBlock, addChangelog, applyEdit } from '../lib/apply/apply-block.js';
+import { parseBlock, addChangelog, applyEdit, isoDate } from '../lib/apply/apply-block.js';
 import { openQueue, applyQueue } from '../lib/apply/apply-run.js';
 import { runCommand } from '../lib/run-command.js';
 import { applyFirst } from '../lib/commands/apply.js';
@@ -41,6 +41,8 @@ check('a missing line is an error', throws(() => applyEdit('a\n', { file: 'TODO'
 const two = patchDiff('--- a/x\n+++ b/x\n@@ -1 +1 @@\n--- y\n+z\n@@ -9,0 +10 @@\n+w\n-- \n2.1\n--- /dev/null\n+++ b/n\n@@ -0,0 +1 @@\n+new\n');
 check('a patch is split by file', two.map(f => f.path).join() === 'x,n');
 check('hunk lines are counted, a signature is not', JSON.stringify(two.map(f => countChange(f.diff))) === '[{"add":2,"del":1},{"add":1,"del":0}]');
+
+check('the date is ISO, local', isoDate(new Date(2027, 0, 5, 0, 30)) === '2027-01-05');
 
 /* a real repository with a bare remote; A2's check fails */
 const base = `${getenv('XDG_CACHE_HOME')}/apply-${Date.now()}`;
@@ -117,6 +119,7 @@ check('a line that names no handoff is untouched', (await applyFirst('read a.txt
 check('declined: the line goes to the model', (await applyFirst(request)) === request && loadFile(`${proj}/a.txt`) === 'two\n');
 answer = 0;
 check('all scripted: no model request', (await applyFirst(request)) === null);
+check('a typed request dates the entry in ISO', loadFile(`${proj}/ChangeLog`).startsWith(`${isoDate()}:`));
 check('and the patch is in', loadFile(`${proj}/a.txt`) === 'four\n');
 check('the changes pane lists what was written', changes.map(c => c.title).join() === 'apply a.txt,apply ChangeLog,apply TODO');
 
