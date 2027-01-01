@@ -51,24 +51,9 @@ See [04_MIGRATION-TOOLS.md](../doc/04_MIGRATION-TOOLS.md) and [14_MIGRATION-PLAN
 | [rename-raw-palette.js](rename-raw-palette.js) | one-off rename of the raw palette variables |
 | [dest-map.json](dest-map.json) | reviewed destination file per function |
 
-## lib/ (shared by the tools)
+## Where the migration tools live
 
-| File | What |
-|---|---|
-| [ast.js](lib/ast.js) | walks a meriyah AST: names bound, read and written |
-| [branch-split.js](lib/branch-split.js) | a command branch becomes a named function |
-| [branches-cli.js](lib/branches-cli.js) | `extract-js.js --list-branches` and `--split-branch` |
-| [comments.js](lib/comments.js) | finds and builds the comment above a function |
-| [graph.js](lib/graph.js) | cycle search in the dependency graph |
-| [lib-index.js](lib/lib-index.js) | what the files of `lib/` export and import |
-| [migrate.js](lib/migrate.js) | plans, applies and verifies a migration |
-| [migration-plan.js](lib/migration-plan.js) | the migration decisions as pure functions |
-| [ollama.js](lib/ollama.js) | Ollama client of the tools, with an answer cache (bun) |
-| [ollama-facts.js](lib/ollama-facts.js) | prompt and answer parsing of the function analysis |
-| [parse.js](lib/parse.js) | the one place that loads the JS parser |
-| [script.js](lib/script.js) | the shell script of a migration: state, backups, rollback |
-| [source.js](lib/source.js) | source text helpers of the mover |
-| [words.js](lib/words.js) | splits identifiers and file names into words |
+`extract-js.js` to `wrap-phase.js` above are wrappers, the code and its helpers are in `../../qjs-modules/utilities/`.
 
 ## Other
 

@@ -1,7 +1,7 @@
 # Migrating an entry point: planner, plan script, executor
 
 Moves a big entry point (`repl.js`) into `lib/` with a resumable, verified shell script. Used for the repl.js migration
-(commit 3123e5a); `tools/lib/migrate.js` holds the code. Tools run on bun (meriyah) or node; no phalanx runtime needed.
+(commit 3123e5a); `qjs-modules/utilities/lib/migrate.js` holds the code. Tools run on bun (meriyah) or node; no phalanx runtime needed.
 
 ## Workflow
 

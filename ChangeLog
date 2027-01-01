@@ -1,5 +1,13 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* tools/extract-js.js, tools/move-function.js, tools/split-top.js,
+	tools/wrap-arrow.js, tools/wrap-phase.js, tools/hoist-main.js,
+	tools/live-reads.js, tools/lib-imports.js: wrappers, moved to
+	qjs-modules/utilities.  tools/lib/ and their nine tests moved along.
+	* tools/INDEX.md, doc/04_MIGRATION-TOOLS.md: say so.
+
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
 	* lib/agent/tool-loop.js (loopBody): Import changes again.  A file
 	write that succeeded threw a ReferenceError when its card was set.
 
