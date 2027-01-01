@@ -8,7 +8,7 @@
 	that does not parse is refused at once, with the usage, instead of after
 	you approved it and its turn ended.  /agent set runs at once.
 	* lib/agent/tool-schemas.js (harness_command): Tell the model the /agent
-	options, set, chat=new, and that /say steers a running agent.
+	options, set, chat=new, and that /say steers an agent.
 	* tests/test-harness-command.js, tests/test-help-complete.js,
 	tests/test-phalanx-overlay.js, doc/web-planner-ux.md: Follow.
 
