@@ -14,7 +14,7 @@ const NOW = [
 const WAITS = [
   '/clear', '/reset', '/undo', '/compact', '/handoff', '/brief', '/each ls :: x', '/skill x', '/skill off x', '/restart',
   '/goal do it', '/task run f', '/system off', '/provider ollama', '/tools probe', '/proxy keyless fix', '/tandem run x',
-  '/triage handoff', '/report by=main', '/agent', '/review', '/image', 'hello',
+  '/triage handoff', '/report by=main', '/agent', '/review', '/image', '/apply x', 'hello',
 ];
 
 for(const l of NOW) check(`at once: ${l}`, isInstant(l));

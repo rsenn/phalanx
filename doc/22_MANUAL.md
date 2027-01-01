@@ -1558,6 +1558,8 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `/exit` / `/quit` - quit (Ctrl-D also works)
 - `/help` - list commands; `/help COMMAND [SUBCOMMAND]` explains one in depth (`/help brief recon`). Tab offers file names only where a command takes one
 - `/keys`, `/shortcuts [word]` - the keyboard shortcuts (see "Keyboard shortcuts" above)
+- `/apply DIR|TASK-FILE` - handoff tasks that ship a finished patch, run as a
+  script; the model is asked only when a step fails (`doc/33_APPLY.md`).
 - `/run <command>` - run a shell command yourself, immediately - no model
   round trip, no approval prompt (that's only for the model's own `RUN:`
   requests - see above)

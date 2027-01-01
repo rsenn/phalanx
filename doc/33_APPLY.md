@@ -1,0 +1,69 @@
+# Scripted apply of handoff tasks (`/apply`)
+
+A handoff task that ships a finished patch needs no model: phalanx runs it as a script and asks a model only
+when a step fails. Task queue and `status.md` as written by the phalanx-drive skill.
+
+## The block
+
+A task file takes part when it holds one fenced block with the info string `handoff`, JSON inside. The prose of
+the task file stays; it is what the model reads after a failure.
+
+````
+```handoff
+{
+  "patch": "BF6b.patch",
+  "files": ["lib/binfmt/binfmt_init_pe.c", "tests/test_binlist.sh"],
+  "env": { "B": "build/x86_64-linux-gnu" },
+  "steps": [
+    { "run": "cmake $B && cmake --build $B --target all_tests binlist" },
+    { "run": "$B/tests/all_tests", "expect": "FAILURE: 0" },
+    { "run": "TMPDIR=$T sh tests/test_binlist.sh $B/binlist" },
+    { "run": "cmake --build $B && cmake --install $B" }
+  ],
+  "changelog": { "file": "ChangeLog", "heading": "{date}:", "text": "- binfmt: `binlist -e` works on PE" },
+  "edits": [
+    { "file": "TODO", "delete_line": "    BF6b exports, PE" },
+    { "file": "BUGS", "delete_entry": "- binfmt-macho-unchecked:" },
+    { "file": "TODO", "replace_entry": "- binfmt-listing:", "with": "- binfmt-left-out:\n  text" }
+  ],
+  "commit": "binfmt: add PE exports",
+  "push": ["origin main", "local main"]
+}
+```
+````
+
+| Key | Meaning |
+|---|---|
+| `patch` | beside the task file; default `ID.patch` |
+| `files` | required; exactly the files the patch touches |
+| `env` | variables for every step; `T` is always a new empty directory |
+| `steps` | run in the project root after the patch; `exit` (0), `expect` / `reject` (regex on the output), `timeout` (s, max 600) |
+| `changelog` | `text` goes on top of the bullets under `heading` (`{date}` = today); a missing heading is made at the top |
+| `edits` | `delete_line`: that exact line. `delete_entry` / `replace_entry`: the line and all blank or indented lines after it |
+| `commit` | required; the message as it is, no trailer is added |
+| `push` | `"REMOTE BRANCH"` each; nothing starting with `-` or `+` |
+
+## Order
+
+Lines of `status.md` from the top; the project root is the git top level of that directory.
+
+1. `[x]` and `[!]` are passed over. A `[~]` line, or a `[ ]` task without a block, ends the scripted part: the
+   model takes it from there.
+2. `Needs: ID,ID` in the task file: a needed task that is `[!]` blocks this one (`[!]`, note `needs ID`); one not
+   done ends the scripted part.
+3. Preflight: nothing staged; patch, record files clean; the patch touches exactly `files`; `git apply --check`.
+4. Mark `[~]`, apply, run the steps, write ChangeLog and edits, stage `files` and the record files by name,
+   commit, push.
+5. Mark `[x]` with `check ok, HASH`.
+
+A failing point stops the queue, leaves the tree and the `[~]` mark as they are, and hands the failing command
+and its output to the model, which finishes the task or marks it blocked by the rules of the task file.
+
+## Starting it
+
+- `/apply DIR|TASK-FILE`.
+- A typed request that names `prompt.txt` or a `task*` file of a directory with `status.md` ("Read
+  handoff/x/prompt.txt and follow it.") runs the scripted tasks first; the model gets the line only when
+  something is left.
+- The commands are shown and asked for once ("yes, whole session" ends the asking). Declined: nothing runs and a
+  typed request goes to the model unchanged.

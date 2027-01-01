@@ -1,5 +1,19 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/apply/apply-block.js, apply-run.js: New.  A handoff task that
+	ships a finished patch and a handoff block is applied, tested,
+	recorded, committed and pushed as a script.
+	* lib/commands/apply.js: New.  /apply, and the same for a typed request
+	that names such a prompt.txt or task file.  A model is asked only when
+	a step fails, with its output.
+	* lib/commands/index.js, run-line.js, help-text.js, help-detail.js:
+	/apply and its help.
+	* web/commands.js: The web console lists /apply, which runs finished
+	patches from a handoff without using a model.
+	* doc/33_APPLY.md: New.  doc/22_MANUAL.md, TODO.md: Y35.
+	* tests/test-handoff-apply.js: New.
+	* tests/test-commands-registry.js, test-instant-commands.js: /apply.
+
 	* lib/form.js: New.  Form, the data model and line grammar of a form.
 	* lib/form/brief.js, handoff.js, agent.js, review.js, config.js,
 	selector.js, index.js: New.  One class per form.

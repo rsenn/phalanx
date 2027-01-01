@@ -18,6 +18,7 @@ const SLASH = [
   ["/mouse", "/mouse [on|off]", "wheel scrolls the transcript (TUI)", ["on", "off"]],
   ["/uptime", "/uptime", "how long this process has been running"],
   ["/about", "/about", "version, model, endpoint, gateway, mode"],
+  ["/apply", "/apply DIR|TASK", "run handoff tasks that ship a finished patch, no model unless one fails"],
   ["/run", "/run COMMAND", "run a shell command now, no model round trip"],
   ["/undo", "/undo", "restore the files the last prompt changed"],
   ["/diff", "/diff", "git diff of the project"],

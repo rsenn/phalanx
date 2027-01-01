@@ -4,6 +4,7 @@ Task -> files:
 - slash commands: commands/index.js, commands/*.js; to=ID (a command's output to an agent): commands/send-to.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js
+- /apply, handoff tasks with a finished patch, no model: commands/apply.js, apply/apply-run.js, apply/apply-block.js (pure)
 - a tool call that throws: agent/tool-exception.js
 - tool loop & tools: agent/tool-loop.js, agent/tool-requests.js, agent/tool-read.js, agent/command-output.js, agent/file-edit.js, agent/tool-mode.js, agent/limits.js, agent/loop-control.js, agent/loop-budget.js
 - sub-agents: agent/delegate-tools.js, agent/spawn-agent.js, agent/subagent-dir.js, agent/doc-stream.js, agent/delegates.js, agent/delegate-candidates.js, agent/open-agents.js (`spawn_agent` to an `/agent`)

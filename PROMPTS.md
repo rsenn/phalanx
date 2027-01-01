@@ -3912,3 +3912,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 03:17 - Roman Senn
 
 > well, but the agent/brief/handoff command's options  shouldn't be modelled in lib/form/ , somewhere else... what do you think?
+
+## 2027-01-01 03:05 - Roman Senn (relayed by the c-utils Claude session)
+
+> Request from the user: phalanx should apply handoff tasks that ship a finished patch directly, with no model request. [...] detect that a task has <ID>.patch and run the whole thing as a deterministic script: dependency order from status.md, check the listed files are clean, git apply --check, apply, build, test, record, commit, push, mark done; hand over to the model only when a step fails, with the failing output; otherwise mark blocked; never force-push; stage only listed files by name; follow the project's commit rules; steps must be machine readable.

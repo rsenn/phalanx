@@ -47,6 +47,10 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y35** the phalanx-drive skill writes the `handoff` block
+  (`doc/33_APPLY.md`) into task files that ship a patch. It needs the user's
+  yes; `/apply` itself is built.
+
 - [ ] **W8** link dialog on the web chats' session selector
   (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
   just open, session uses the chat, chat plans, monitors or reviews. Left:
