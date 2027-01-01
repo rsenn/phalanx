@@ -1183,7 +1183,10 @@ function renderSessions() {
       .join(""),
   );
 
-  $("spbtn").textContent = (sessions.find(s => s.id == shown)?.name ?? "sessions") + " \u25be";
+  const name = sessions.find(s => s.id == shown)?.name;
+
+  $("spbtn").textContent = window.phalanxPopped ? "Disconnect" : (name ?? "sessions") + " \u25be";
+  $("spbtn").title = window.phalanxPopped ? `connected to ${name ?? "no session"}` : "session shown";
   paintPick();
 }
 
@@ -2016,7 +2019,12 @@ $("viewbtn").onclick = () => setView($("middle").dataset.view == "monitor" ? "ra
 setView("raw");
 
 $("verbose").onclick = toggleVerbose;
-$("spbtn").onclick = () => openPick($("sppop").hidden);
+/* a popped view has no chooser button: it drops the session for the first screen */
+$("spbtn").onclick = () => {
+  if(!window.phalanxPopped) return openPick($("sppop").hidden);
+  shown = null;
+  openPick(true);
+};
 $("spq").oninput = paintPick;
 if(chatView) openPick(true);
 $("spq").onkeydown = e => {

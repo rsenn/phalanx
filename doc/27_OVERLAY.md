@@ -103,6 +103,13 @@ selector and attaches nothing until a session is picked: the view is small and
 the last session is often not the one wanted for this chat. It is the header's
 session chooser, filling the view; the header button brings it back.
 
+In a popped view (userscript: `&embed`; bookmarklet or console command: `&t=`)
+the header button reads "Disconnect" instead of the session's name (asked
+2027-01-01): such a view belongs to one chat page, so it is linked or not.
+Tapping it drops the shown session and returns to the first screen; nothing in
+the harness is stopped. The web console and a `?view=chat` opened by hand keep
+the session chooser.
+
 ## Link dialog (`TODO.md` W8)
 
 Asked 2027-01-01. The first screen (the session selector) also gets a dialog

@@ -341,7 +341,15 @@ message.`,
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, hashPage };
+  /* true for a view belonging to one chat page: the userscript's (&embed) or
+     the one web/pop.js opens (&t=) */
+  function isPopped(search) {
+    const p = new URLSearchParams(search);
+
+    return p.get('view') == 'chat' && (p.has('embed') || p.has('t'));
+  }
+
+  const api = { isPopped, siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, hashPage };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 
@@ -353,6 +361,7 @@ message.`,
     root = document.documentElement;
 
   root.dataset.view = 'chat';
+  window.phalanxPopped = isPopped(location.search);
   if(embed) root.dataset.embed = '';
 
   let insert = text => navigator.clipboard?.writeText(text),

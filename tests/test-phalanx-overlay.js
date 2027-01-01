@@ -163,5 +163,8 @@ eq('the data is not', ['/', '/ws', '/server.js', '/upload', '/pictures', '/quota
 const header = std.loadFile('scripts/phalanx-overlay.user.js').split('==/UserScript==')[0];
 eq('update URLs', (header.match(/@(update|download)URL +https:\/\/raw\.githubusercontent\.com\/rsenn\/phalanx\/.*\.user\.js$/gm) ?? []).length, 2);
 
+/* only a view tied to a chat page gets "Disconnect" for the chooser */
+eq('popped views', ['?view=chat&embed', '?view=chat&t=1798768000000', '?view=chat', '', '?t=1'].map(globalThis.phalanxChatView.isPopped), [true, true, false, false, false]);
+
 console.log(failed ? `${failed} failed` : 'phalanx-overlay: all ok');
 exit(failed ? 1 : 0);

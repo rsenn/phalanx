@@ -3900,3 +3900,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 02:54 - Roman Senn
 
 > the changes which are shown in Alt-1 changes sidepane are not persisted across a restart.. persist them
+
+## 2027-01-01 02:59 - Roman Senn
+
+> [Image #11] instead of the session chooser there in the upper left, we'll have a "Disconnect" button instead of the session chooser... but not in the normal phalanx Web UI... only when in "pop" (bookmarklet or userscript) mode

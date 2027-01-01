@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/app.js, web/chat-view.js (isPopped): In the popup and userscript
+	views the session button is a Disconnect button.  It drops the shown
+	session and returns to the first screen.
+	* doc/27_OVERLAY.md, tests/test-phalanx-overlay.js: Say and cover it.
+
 	* lib/session/changes-store.js: New.  The changes pane (Alt-1) is kept
 	in the session's changes.jsonl, the newest 500; panel ids are not.
 	* lib/boot/resume.js (bootResume): Restore it.
