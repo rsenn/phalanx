@@ -1,6 +1,6 @@
 /* test-send-to.js: to=ID - the word is taken from the line, an unknown id stops before the work */
 import { takeTo, readForm, writeForm, keptLine } from '../lib/form/index.js';
-import { sendResult } from '../lib/commands/send-to.js';
+import { sendResult, reachesMain, targetsOf } from '../lib/commands/send-to.js';
 import { isTurn } from '../lib/commands/run-line.js';
 
 const check = (ok, what) => {
@@ -28,4 +28,25 @@ await sendResult('nobody', null, async () => (made++, 'text'));
 console.log = log;
 
 check(made === 0 && printed.join('').replace(/\x1b\[[0-9;]*m/g, '').includes('no agent nobody'), 'unknown id runs nothing');
+check(taken('/report to=@') === '["/report","@"]' && taken('/report to=*') === '["/report","*"]', '@ and * are targets');
+check(targetsOf('main').join() === 'main' && targetsOf('@').join() === 'main', 'main and @');
+check(targetsOf('*', () => ['a', 'b']).join() === 'main,a,b', '* is main and every agent');
+check(targetsOf('a').join() === 'a', 'one agent');
+check(reachesMain('*') && reachesMain('@') && !reachesMain('agent-1'), 'reachesMain');
+check(isTurn('/report to=*'), 'to=* is a turn');
+
+const got = [];
+const how = {
+  say: async (id, text, client, o) => got.push(`${id}:${text}:${o.brief}`),
+  ask: async (text, client, o) => got.push(`main:${text}:${o.brief}`),
+  agents: () => ['a', 'b'],
+};
+
+made = 0;
+await sendResult('*', null, async () => (made++, 't'), { ...how, cmd: 'brief' });
+check(made === 1 && got.join() === 'main:t:true,a:t:true,b:t:true', `* sends once made text to all, got ${got}`);
+
+got.length = 0;
+await sendResult('@', null, async () => 'u', how);
+check(got.join() === 'main:u:false', '@ sends to main only');
 console.log('test-send-to: ok');

@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/send-to.js (sendResult, targetsOf, reachesMain, askMain):
+	to=main and to=@ send a command's output to the session's model, to=*
+	to it and then to every agent.
+	* lib/planner/command.js (allAgents): New.
+	* lib/commands/run-line.js (runLine): a turn that reaches the main model
+	is watched by the monitors.
+	* lib/commands/spec/commands.js, lib/INDEX.md, doc/17_ARCHITECTURE.md,
+	doc/22_MANUAL.md: document it.
+	* tests/test-send-to.js: check it.
+
 	* web/chat-view.js (setupForm, connected, applyLines): An agent switch
 	on the chat view wires this chat as agent, executor, planner,
 	supervisor or reviewer, in three columns; the executor's jobs are

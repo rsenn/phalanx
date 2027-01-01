@@ -4008,3 +4008,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:17 - Roman Senn
 
 > [Image #23] tick-boxes are now too short captions almost, and did you omit some  of them?
+
+## 2027-01-01 08:30 - Roman Senn
+
+> every command that supports to= option can send its output to a model.. do a generic handler for the to= target... to=main means the main-model of the session , to=@ also,   and to=* means it is sent to all models (main-model + agents)

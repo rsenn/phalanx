@@ -1527,6 +1527,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - A closed planner, also after `/restart`, is opened again by `/say agent-1 GOAL` (or a bare `/say agent-1`, which only
   opens it) with the model and options the session last used for that id; `chat=new` is not repeated, its chat is
   resumed. A new planner may take a closed one's number.
+- `to=main` (or `to=@`) on the same commands sends it to the session's model as a prompt of its own, `to=*` to
+  the session's model and then to every agent of the session, one after the other; Esc stops the rest. The
+  command runs once
 - `to=ID` on `/brief`, `/handoff`, `/report`, `/triage` or `/export` sends what the command made to that agent,
   as `/say ID` would: `/report 3 to=agent-1`. A brief is the exception: a brief is not a goal, so it goes as
   background the agent only acknowledges, and the goal is given afterwards with `/say`. `ID` is an open agent or a closed one `/say` can open, checked before
