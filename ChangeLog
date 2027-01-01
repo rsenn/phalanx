@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md, TODO.md (J21), PROMPTS.md: rolling review,
+	proposed.
+
 	* doc/17_ARCHITECTURE.md, PROMPTS.md: how /review sends commit diffs.
 
 	* lib/planner/review-report.js (callsOnce), lib/planner/session.js

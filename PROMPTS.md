@@ -4214,3 +4214,13 @@ Relayed by the chat-bridge session:
 > include whole diffs of the commits?
 
 Agreed with "yes": add the proposed rules to the /review design.
+
+## 2027-01-01 11:30 - Roman Senn
+
+Typed into the chat-bridge session by mistake, relayed by it:
+
+> what is the currently supposed use case of /agent reviewer role?  tell me..  then i tell you a musing: i would have thought of it like a "rolling review"  , an agent which is not only a monitor, but kind of a supervisor.. it looks that the main-model gets its task done... or if not it can nudge/stop/clear/reprompt it ... an agent in the reviewer role gets similar data (should be selectable what) , changes since the last lap/turn and then it incrementally gets a picture...
+
+> if an agent in the reviewer role is not happy, it can stop the main-model, clear it and bump itself into the planner role again
+
+> i mistakenly sent the prompts concerning phalanx here.. please everything i prompted and which is not concerning chat-bridge you task the phalanx-2 claude session with

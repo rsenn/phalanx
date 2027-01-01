@@ -47,6 +47,7 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **J21** rolling review: a `role=reviewer` agent follows the main model lap by lap and may nudge, stop, clear and reprompt it, or take over as planner (`doc/17_ARCHITECTURE.md`, "Rolling review"). Proposal, not agreed; builds on J20.
 - [ ] **J20** follow-up in a chat a planner reopens, as reviewer (`role=reviewer`) or by `/review`. Today `role=reviewer` sends the chat nothing (`lib/planner/run.js` promptOf, `agent-options.js` systemPrompt), so it keeps the planner's JSON rules; `/review` sees only uncommitted changes (`run.js` review). Done: a goal after a review or monitor report brings the planner rules again (`doc/38_AGENT-SYNC.md`, "Which rules a chat still has"). Open: what `role=reviewer` sends on connecting; design not agreed yet.
   - [ ] **J20.1** `/review` takes the messages from the task's start (prompt or task-file read), with or without an uncommitted change (`doc/17_ARCHITECTURE.md`, "What /review reviews"). Replaces the `since=COMMIT` idea.
 - [ ] **Y43** rebuild agent settings from a chat's history (next, after the Y42 resume prompt is committed): on
