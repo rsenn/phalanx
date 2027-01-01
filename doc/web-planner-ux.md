@@ -411,3 +411,8 @@ request holds the correction; a late one is dropped.
 - `/agent close` closes the agent and keeps the web chat. `/restart`, and `/say` of a closed agent, open it again in
   the same chat, and replies it missed are acted on.
 - `/agent delete ID` also deletes the chat on the site, only after a question that defaults to no.
+
+## A web chat's own sandbox **[D]**
+
+Some sites (Grok) search their own sandbox or the web for the project's files. The briefing, the priming text
+and the review prompt say that those cannot reach the files (`OUTSIDE_FILES` in `lib/planner/protocol.js`).

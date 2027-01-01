@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/protocol.js (OUTSIDE_FILES, briefingText, primingText),
+	lib/planner/review-report.js: A web chat is told that its own sandbox,
+	code interpreter and search cannot reach the project's files.
+	* tests/test-planner-session.js, doc/web-planner-ux.md: follow.
+
 	* lib/tui/tui.js (updatePanel): A panel keeps every line, no silent cut
 	to 200.
 	* tests/test-tui-panels.js: Test it.

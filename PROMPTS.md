@@ -4347,3 +4347,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 > yes
 
 (to: plain text replies to harness_command; quick commands answer as the tool result, long ones as the next message)
+
+## 2027-01-01 15:30 - gnil0
+
+> when giving our brief to grok this happened: [Image #32]  we need to take care when we set up grok for emulated tool calls.. it may try to search files within his own sandbox

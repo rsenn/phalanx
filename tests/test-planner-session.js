@@ -728,6 +728,7 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
 /* a brief is background: the goal that follows it still opens the run */
 {
   const s = setup(['noted', json({ done: 'x' })]);
+  has('brief: the files are not in its sandbox', briefingText('x'), 'sandbox');
   await s.session.observe(briefingText('the project greets people'));
   has('brief: said to be no goal', s.sent[0], 'not a goal');
   has('brief: whole', s.sent[0], 'the project greets people');
