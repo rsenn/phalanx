@@ -115,3 +115,8 @@
   seen in a deepseek chat.
 
     /agent set tools=recon, then let the main model end a turn with monitor=on
+
+- reopen-test-both-are-back (tests/test-planner-reopen.js): the check "both are
+  back" fails, also without the shell approval change.
+
+    script -qec "qjsm tests/test-planner-reopen.js" /dev/null

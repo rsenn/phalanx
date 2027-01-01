@@ -4268,3 +4268,12 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 12:00 - Roman Senn
 
 > if /agent has explicit on=rounds:N or on=turn then manual mode doesn't matter.. but the user is asked if he wants to send that to the reviewer/planner resp. agent
+
+## 2027-01-01 12:13 - Roman Senn
+
+(forwarded by the shish session)
+
+> Every shell script received from agents (recon scripts or shell tool calls) is first dry-run against the
+> project directory. The "execute shell script from agent-1?" question then offers YES, NO, and also ALWAYS for
+> read-only scripts. The question says whether the script writes. If it does, an additional choice is offered:
+> "ALWAYS when read OR write (dangerous!)".

@@ -4,6 +4,7 @@ Task -> files:
 - slash commands: commands/index.js, commands/*.js; to=TARGET (a command's output to an agent, main or all): commands/send-to.js
 - one prompt / chat round: agent/turn.js, agent/chat-round.js
 - /goal, turns until the goal is met: commands/goal.js
+- question before an agent's shell script, dry run verdict, ALWAYS answers: agent/shell-approval.js
 - /apply, handoff tasks with a finished patch, no model: commands/apply.js, apply/apply-run.js, apply/apply-block.js (pure); pasted tool calls and scripts: apply/paste-calls.js
 - tool calls, files, patches, scripts out of text: extract/parts.js (`extractParts`), extract/call-shapes.js, extract/loose-json.js (all pure); doc/35_EXTRACT.md
 - a tool call that throws: agent/tool-exception.js

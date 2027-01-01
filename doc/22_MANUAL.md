@@ -1488,7 +1488,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
   the context and taking the task over as planner ask you first.
 - `/agent set [ID] tools=emulated|recon write=files|heredoc style=readable|terse` - switches an open planner while it works; the next
   message says so first. With `tools=recon` it explores by ```` ```sh ```` blocks instead of tool calls: only
-  commands that read run, and you are always asked first (`mode=auto` too).
+  commands that read run, and you are asked first (`mode=auto` too).
+  The question before any agent shell script says whether it writes (a dry run) and offers ALWAYS for read-only
+  scripts, and for the others also ALWAYS read or write (`doc/38_AGENT-SYNC.md`).
   `write=heredoc` asks for files as `cat > PATH <<'EOF'` blocks instead of code-fenced file blocks (`files`, the
   default, which the web chat offers as downloads); they are shown as diffs and asked about
 - `/monitor ID recap` - as `/monitor ID`, and sends what the agent has not seen as one report, cut to `max-chars`.

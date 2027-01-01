@@ -57,8 +57,26 @@ the results that asks for a `sh` block next time.
 A shell block of a web chat is untrusted text:
 
 - only commands that read are run, inside the project, never a never-send file
-- it is always asked about first, in `mode=auto` too
+- it is asked about first, in `mode=auto` too, unless an ALWAYS answer covers it (below)
 - its output goes out cleaned like every other message
+
+## The question before a shell script
+
+Every agent script that would be asked about (`run_command` in `mode=manual|edits`, a planner's check, a web
+chat's `sh` block in any mode) is dry-run first with shish's `tools/dryrun.js` (`$PHALANX_DRYRUN`, else
+`~/Sources/shish/tools/dryrun.js`), which writes nothing. `lib/agent/shell-approval.js`.
+
+| Verdict | When | Choices |
+|---|---|---|
+| read-only | every condition below | Yes, ALWAYS for read-only scripts, No |
+| writes | the dry run changed a file | Yes, ALWAYS for read-only, ALWAYS read OR write (dangerous!), No |
+| cannot tell | anything else | as writes |
+
+Read-only needs all of: status `ok`, no change, no `after_unknown`, exit 0, empty stderr, and none of what the dry
+run gets wrong: `mkdir chmod chown ln kill` (dropped), `eval trap source .` (hide a command), `$VAR`, `~` or a bare
+`cd` (its `HOME` is the project). So `grep` that finds nothing and `git status` are asked about.
+
+An ALWAYS answer holds for that sender (`agent-1`, `the model`) until the conversation ends.
 
 ## Writing in shell recon
 

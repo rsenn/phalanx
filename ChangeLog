@@ -1,5 +1,17 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/agent/shell-approval.js: New.  An agent's shell script is
+	dry-run with shish's dryrun.js before it is asked about; the question
+	says whether it writes and offers ALWAYS for read-only scripts, else
+	also ALWAYS read or write, per sender.  Anything the dry run cannot
+	vouch for does not count as read-only.
+	* lib/boot/approvals.js, lib/planner/run.js: Use it for run_command
+	and for shell recon blocks, which are now asked about once.
+	* lib/commands/apply.js: dryrunPath comes from there.
+	* tests/test-shell-approval.js: New.
+	* doc/38_AGENT-SYNC.md, doc/22_MANUAL.md, lib/INDEX.md, PROMPTS.md:
+	follow.
+
 	* lib/planner/agent-options.js (workerWatch): New.  An on=turn or
 	on=rounds:N that was said holds in mode=manual too, implies
 	monitor=on and turns on the check of the planner's worker run.
