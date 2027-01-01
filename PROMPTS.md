@@ -4337,3 +4337,13 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 15:12 - gnil0
 
 > remove that silent cut to 200 lines
+
+## 2027-01-01 15:40 - gnil0
+
+> the anwer of the /agent list command is not sent back to the model.. all such commands which work over harness_command must  give a reply to the model.. ... what would you suggest, plaintext or JSON? 
+
+## 2027-01-01 15:50 - gnil0
+
+> yes
+
+(to: plain text replies to harness_command; quick commands answer as the tool result, long ones as the next message)

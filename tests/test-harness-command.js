@@ -1,4 +1,4 @@
-import { proposeAgent, proposeCommand } from '../lib/agent/harness-command.js';
+import { commandNote, proposeAgent, proposeCommand, withReply } from '../lib/agent/harness-command.js';
 import { withOpenAgents } from '../lib/agent/open-agents.js';
 import { TOOLS } from '../lib/agent/tool-schemas.js';
 import { parseReview } from '../lib/planner/review-options.js';
@@ -30,6 +30,34 @@ eq('the tool names the open agents', withOpenAgents(TOOLS, runtime.planners).fin
 
 queued.length = 0;
 answer = 0;
+
+/* a quick command: its answer is the result, nothing queued */
+const listed = async () => commandNote('agent-1  bridge:qwen');
+eq('list answers at once', await proposeCommand('/agent list', listed), '[/agent list] ok\nagent-1  bridge:qwen');
+eq('a warning fails it', await proposeCommand('/agent show x', async () => commandNote('no agent x', 'warn')), '[/agent show x] failed\nno agent x');
+eq('a throw too', await proposeCommand('/monitor', async () => { throw new Error('boom'); }), '[/monitor] failed\nboom');
+eq('nothing queued for those', queued, []);
+
+/* a queued one answers after it ran */
+const goal = '/say agent-1 fix it';
+await proposeCommand(goal);
+queued.length = 0;
+await withReply(goal, async () => commandNote('agent-1: done after 2 replies: fixed', 'architect'));
+eq('the outcome is the next prompt', queued, [`[${goal}] ok\nagent-1: done after 2 replies: fixed`]);
+queued.length = 0;
+await withReply(goal, async () => commandNote('typed'));
+eq('a typed line is not answered', queued, []);
+await proposeCommand(goal);
+queued.length = 0;
+runtime.stopRequested = true;
+await withReply(goal, async () => {});
+runtime.stopRequested = false;
+eq('none after a stop', queued, []);
+await proposeCommand(goal);
+queued.length = 0;
+await withReply(goal, async () => commandNote('x'.repeat(7000)));
+eq('a long outcome is cut', [queued[0].length < 6100, queued[0].includes('\n...\n')], [true, true]);
+queued.length = 0;
 await proposeAgent('bridge:deepseek', 'monitor=on');
 await proposeAgent('bridge:deepseek', 'role=monitor');
 eq('a reviewer sets itself up', queued, ['/agent bridge:deepseek role=reviewer monitor=on', '/agent bridge:deepseek role=monitor']);

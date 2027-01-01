@@ -4,6 +4,15 @@
 	to 200.
 	* tests/test-tui-panels.js: Test it.
 
+	* lib/agent/harness-command.js (proposeCommand, withReply,
+	commandNote): The model gets a plain text reply to every command it
+	runs: list, show and close as the tool result, the others as the
+	next prompt when they end.
+	* lib/planner/command.js (say, cmdAgent), lib/planner/run.js
+	(ended), lib/commands/run-line.js (runLine),
+	lib/agent/tool-schemas.js, tests/test-harness-command.js,
+	doc/web-planner-ux.md: follow.
+
 	* lib/planner/chat-target.js (findChat, browsers): chat="TITLE" is
 	looked for in the tabs of every local browser with a debugging port,
 	not only the bridge's first one.

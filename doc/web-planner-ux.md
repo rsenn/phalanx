@@ -19,6 +19,11 @@ a browser it did not start.
 - **[P]** it listens on 9222 if free, else on the next free port, and is reused while it runs
 - its profile is separate, so you log in to the chat sites there once
 
+**The model's own commands** **[D]**: every command the model asks for with `harness_command` is answered in
+plain text, headed `[LINE] ok` or `[LINE] failed`. `/agent list|show|close` and a bare `/monitor` run at once, the
+answer is the tool result. The others run after the turn; their notes and outcome (not the transcript) go to the
+model as the next prompt, 6000 characters at most, none after `/stop`. A command you type is not answered.
+
 **Which chat** **[D]**: `chat=resume` (default) goes on in the chat titled with the session name; chat-bridge finds it
 in its record, else in the site's sidebar (deepseek, qwen, gemini, kimi). `chat=new` sends `x-chat-bridge-chat: new`
 up to the first reply. The offer by turn count below is **not built**.
