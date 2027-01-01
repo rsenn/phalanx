@@ -1,5 +1,9 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/tui.js (updatePanel): A panel keeps every line, no silent cut
+	to 200.
+	* tests/test-tui-panels.js: Test it.
+
 	* lib/planner/chat-target.js (findChat, browsers): chat="TITLE" is
 	looked for in the tabs of every local browser with a debugging port,
 	not only the bridge's first one.

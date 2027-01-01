@@ -80,5 +80,9 @@ const back = timeRows(t4);
 check(`trim stays fast after a backfill (${fast} ms, then ${back} ms)`, back < 3 * fast + 100);
 t4.close();
 
+const long = Array.from({ length: 500 }, (_, i) => `row ${i}`).join('\n');
+const big = tui.openPanel('╭ big\n╰', 0);
+check('a long panel keeps every line', tui.updatePanel(big, long) && lines().includes('row 499'));
+
 tui.close();
 console.log('test-tui-panels: ok');

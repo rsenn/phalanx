@@ -4333,3 +4333,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 15:30 - gnil0
 
 > mitigate that phalanx gap
+
+## 2027-01-01 15:12 - gnil0
+
+> remove that silent cut to 200 lines
