@@ -62,7 +62,7 @@ const mark = decodeURIComponent(pop.bookmarklet.slice('javascript:'.length));
 /* throws on a syntax error */
 new Function(mark);
 new Function(pop.short);
-eq('both open the chat view of that console', [mark.endsWith('("https://x.test/phalanx/console.html?view=chat")'), pop.short.startsWith("open('https://x.test/phalanx/console.html?view=chat#'")], [true, true]);
+eq('both open the chat view of that console', [mark.endsWith('("https://x.test/phalanx/console.html?view=chat")'), pop.short.startsWith("open('https://x.test/phalanx/console.html?view=chat&t='")], [true, true]);
 eq('the address in the fragment is a chat or nothing', [hashPage(`#${encodeURIComponent(chat)}`), hashPage('#https://example.org/'), hashPage('#%'), hashPage('')], [chat, '', '', '']);
 eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');

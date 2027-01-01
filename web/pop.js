@@ -12,7 +12,8 @@ function phalanxPop(view) {
   const origin = new URL(view).origin;
 
   window.phalanxPopOff?.();
-  const win = window.open(`${view}#${encodeURIComponent(location.href)}`, 'phalanx-chat', 'popup,width=520,height=720');
+  /* t= reloads a window already open, which then asks for a new port */
+  const win = window.open(`${view}&t=${Date.now()}#${encodeURIComponent(location.href)}`, 'phalanx-chat', 'popup,width=520,height=720');
 
   if(!win) return console.warn('phalanx: allow pop-ups for this site');
 
@@ -55,7 +56,7 @@ function popCommands(base) {
   const view = new URL('console.html?view=chat', base).href;
 
   return {
-    short: `open('${view}#'+encodeURIComponent(location.href),'phalanx-chat','popup,width=520,height=720')`,
+    short: `open('${view}&t='+Date.now()+'#'+encodeURIComponent(location.href),'phalanx-chat','popup,width=520,height=720')`,
     bookmarklet: `javascript:${encodeURIComponent(`void(${phalanxPop})(${JSON.stringify(view)})`)}`,
   };
 }
