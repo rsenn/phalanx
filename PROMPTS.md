@@ -3874,3 +3874,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:48 - Roman Senn
 
 > yes, spawn_agent will also accept an open agent's id
+
+## 2027-01-01 01:53 - Roman Senn
+
+> we need the configuration dialog along with the session chooser in the userscript

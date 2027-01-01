@@ -84,7 +84,7 @@ message.`,
 
   /* the command for a chat URL: { line } | { error }.
    *
-   *   string  action  'planner' or 'monitor'
+   *   string  action  'planner', 'monitor', 'review' or 'agent'
    *   string  chat    a chat's URL; a site's start page means a new chat
    *   string  goal    the planner's goal
    */
@@ -99,7 +99,94 @@ message.`,
     const at = `chat=${/^\/(app|chat)?\/?$/.test(new URL(url).pathname) ? 'new' : url}`;
 
     if(action == 'planner') return { line: `/planner bridge:${site} ${FLAGS} ${at} ${task}` };
+    if(action == 'agent') return { line: `/agent bridge:${site} ${at}` };
+    if(action == 'review') return { line: `/review bridge:${site} ${at}` };
     return { line: `/agent bridge:${site} role=monitor monitor=on mode=auto ${at}` };
+  }
+
+  /* the session the form is about: the one tapped, else the shown one, else
+     the only one; null when none of these is listed */
+  function formSession(sessions, tapped, shown) {
+    const has = id => id != null && sessions.some(s => String(s.id) == String(id));
+
+    return has(tapped) ? tapped : has(shown) ? shown : sessions.length == 1 ? sessions[0].id : null;
+  }
+
+  /* what the form offers, the first is preset */
+  const LINKS = [
+    ['open', 'Just open the session'],
+    ['agent', 'The session uses this chat (an agent it asks)'],
+    ['planner', 'This chat plans, the session works'],
+    ['monitor', 'This chat monitors the session'],
+    ['review', 'This chat reviews the session'],
+  ];
+
+  /* the form under the session list.
+   *
+   *   Element  box   where it goes
+   *   function open  id -> void, shows that session
+   *   function put   line -> void, sends it to the session shown
+   *
+   *   returns  { follow(sessions, shown) -> the picked id, tap(id), page(url) }
+   */
+  function setupForm(box, { open, put }) {
+    const h = (tag, props, ...children) => {
+      const node = Object.assign(document.createElement(tag), props);
+
+      node.append(...children);
+      return node;
+    };
+    const radio = ([value, text]) => h('label', {}, h('input', { type: 'radio', name: 'link', value, checked: value == 'open' }), ` ${text}`);
+    const title = h('div', { className: 'muted' }),
+      links = h('fieldset', {}, ...LINKS.map(radio)),
+      url = h('input', { type: 'url', placeholder: 'chat URL' }),
+      goal = h('input', { type: 'text', placeholder: 'goal' }),
+      go = h('button', { type: 'button', textContent: 'Open' }),
+      note = h('span', { className: 'muted' });
+    let list = [],
+      tapped = null,
+      picked = null,
+      shown = null;
+
+    const chosen = () => links.querySelector('input:checked').value;
+    const paint = () => {
+      const name = list.find(s => String(s.id) == String(picked))?.name;
+
+      title.textContent = name ? `with session ${name}` : 'tap a session';
+      url.hidden = chosen() == 'open';
+      goal.hidden = chosen() != 'planner';
+      go.textContent = chosen() == 'open' ? 'Open' : 'Open and link';
+      go.disabled = name == null;
+    };
+
+    links.onchange = () => ((note.textContent = ''), paint());
+    go.onclick = () => {
+      const r = chosen() == 'open' ? {} : actionLine(chosen(), url.value, goal.value);
+
+      note.textContent = r.error ?? '';
+      if(r.error || picked == null) return;
+      open(picked);
+      if(r.line) put(r.line);
+      links.querySelector('input').checked = true;
+      paint();
+    };
+    url.onkeydown = goal.onkeydown = e => e.key == 'Enter' && (e.preventDefault(), go.onclick());
+
+    box.append(title, links, url, goal, go, note);
+    paint();
+    return {
+      follow(sessions, current) {
+        /* the shown session changed: the form goes with it */
+        if(current !== shown) tapped = null;
+        shown = current;
+        list = sessions;
+        picked = formSession(sessions, tapped, current);
+        paint();
+        return picked;
+      },
+      tap: id => (tapped = id),
+      page: u => (url.value = u),
+    };
   }
 
   /* a WebSocket look-alike whose frames go over a port that arrives later.
@@ -186,7 +273,7 @@ message.`,
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, linkedSession, promptText, portSocket };
+  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 
@@ -221,7 +308,11 @@ message.`,
     window.phalanxSocket = () => {
       const s = new Socket();
 
-      s.onpage = u => view?.page((page = u));
+      s.onpage = u => {
+        page = u;
+        view?.page(u);
+        window.phalanxSetup?.page(u);
+      };
       return s;
     };
     opener?.postMessage({ phalanx: 'ready' }, '*');
@@ -231,18 +322,21 @@ message.`,
     const bar = document.getElementById('actions'),
       input = document.getElementById('input');
 
-    bar.hidden = false;
-    view = actions(bar, {
-      insert: t => insert(t),
-      put(line) {
-        const typed = input.value;
+    /* a line sent as if typed, what was being typed stays */
+    const put = line => {
+      const typed = input.value;
 
-        input.value = line;
-        document.getElementById('inputbar').requestSubmit();
-        input.value = typed;
-        input.dispatchEvent(new Event('input'));
-      },
-    });
-    if(page) view.page(page);
+      input.value = line;
+      document.getElementById('inputbar').requestSubmit();
+      input.value = typed;
+      input.dispatchEvent(new Event('input'));
+    };
+    const box = Object.assign(document.createElement('div'), { id: 'setup' });
+
+    bar.hidden = false;
+    view = actions(bar, { insert: t => insert(t), put });
+    document.getElementById('sppop').append(box);
+    window.phalanxSetup = setupForm(box, { open: id => window.phalanxOpen(id), put });
+    if(page) view.page(page), window.phalanxSetup.page(page);
   });
 })();

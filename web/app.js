@@ -1198,9 +1198,12 @@ function paintPick() {
   const q = $("spq").value.trim().toLowerCase();
   const list = sessions.filter(s => !q || `${s.name} ${s.model ?? ""}`.toLowerCase().includes(q));
 
+  /* the form of the chat view is about the picked session */
+  const marked = window.phalanxSetup?.follow(sessions, shown) ?? shown;
+
   paint(
     $("splist"),
-    list.map(s => `<li data-id="${esc(s.id)}"${s.id == shown ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`).join("") ||
+    list.map(s => `<li data-id="${esc(s.id)}"${s.id == marked ? ' class="on"' : ""}>${esc(s.name)}${s.model ? ` <span class="muted">${esc(shortModel(s.model))}</span>` : ""}${s.status ? ` <span class="${s.status == "idle" ? "muted" : "run"}">· ${esc(s.status)}</span>` : ""}${agentLine(s.agents)}</li>`).join("") ||
       `<li class="none">${sessions.length ? "no match" : listed ? "no session" : NO_LIST}</li>`,
   );
 }
@@ -2024,7 +2027,13 @@ $("splist").onclick = e => {
   const li = e.target.closest("li[data-id]");
 
   if(!li) return;
+  /* in the chat view a tap only picks: the form's button opens */
+  if(window.phalanxSetup) return void (window.phalanxSetup.tap(li.dataset.id), paintPick());
   select(li.dataset.id);
+  openPick(false);
+};
+window.phalanxOpen = id => {
+  select(id);
   openPick(false);
 };
 document.addEventListener("click", e => {

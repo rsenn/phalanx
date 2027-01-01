@@ -93,7 +93,7 @@ session chooser, filling the view; the header button brings it back.
 
 Asked 2027-01-01. The first screen (the session selector) also gets a dialog
 that links this web chat with a phalanx session. Built: a chat connects to the session
-whose agent is on it. The dialog is not built.
+whose agent is on it. The form does all but the handovers.
 
 To offer:
 
@@ -102,7 +102,7 @@ To offer:
 - which side is asked to write a handover for the other;
 - an agent in phalanx for this chat: planner, monitor or reviewer.
 
-Proposed: the dialog is in `web/chat-view.js`, under the session list, and only
+The dialog is in `web/chat-view.js`, under the session list, and only
 builds command lines for the picked session, as `actionLine` does. So it can be
 tested without a browser, and the script needs no new version.
 
@@ -118,6 +118,15 @@ tested without a browser, and the script needs no new version.
 Links (decided 2027-01-01): none is remembered. A link is what runs now: when a
 live session has an agent on the chat of this page, the view connects to that
 session by itself.
+
+The form (asked for again 2027-01-01, with the session selector):
+
+- a tap on a session picks it, highlighted; the button under the list opens it
+  and sends the command of the chosen link. So no agent starts by a stray tap;
+- choices: just open (preset), the session uses this chat, the chat plans, the
+  chat monitors, the chat reviews; the chat's address is the page's, editable;
+- the shown session, else the only one, is picked to begin with;
+- handovers are not in the form yet.
 
 | Step | Where |
 |---|---|

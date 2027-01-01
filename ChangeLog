@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (setupForm, formSession, actionLine): The first screen
+	has a form that links the web chat with a session. It offers to open the
+	session, let it use this chat, or have this chat plan, monitor or review.
+	* web/app.js (paintPick, phalanxOpen), web/style.css: In the chat view a
+	tap picks a session, the form's button opens it.
+	* tests/test-phalanx-overlay.js: Check the lines and the picked session.
+
 	* lib/agent/open-agents.js (withOpenAgents): New. spawn_agent names the
 	open /agent agents in its description.
 	* lib/agent/spawn-agent.js (spawnAgent), lib/planner/run.js (ask),

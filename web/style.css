@@ -580,6 +580,12 @@ html[data-view=chat] #middle { display:block; }
 /* the session chooser fills the view; openPick's inline place is overruled */
 html[data-view=chat] #sppop { inset:0 !important; width:auto; min-width:0 !important; max-height:none; border:0; border-radius:0; }
 html[data-view=chat] #splist li.none { line-height:1.5; }
+html[data-view=chat] #sppop:not([hidden]) { display:flex; flex-direction:column; overflow-y:auto; }
+html[data-view=chat] #splist { flex:1 0 auto; max-height:none; }
+#setup { flex:none; display:flex; flex-direction:column; gap:8px; padding:8px 12px; border-top:1px solid #23232d; text-transform:none; letter-spacing:0; font-size:13px; }
+#setup fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+#setup [hidden] { display:none; }
+#setup label { cursor:pointer; color:var(--fg); }
 /* no login in a frame: uploads and pictures need it */
 html[data-embed] #attach, html[data-embed] #gallery { display:none; }
 #actions { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
