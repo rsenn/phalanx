@@ -7,6 +7,8 @@ import { createRecon } from '../lib/planner/recon.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 import { createMonitor } from '../lib/planner/monitor.js';
 import { stopReason, withAbort } from '../lib/planner/run.js';
+import { reviewMessage, CALLS, CALLS_AGAIN } from '../lib/planner/review-report.js';
+import { primingText } from '../lib/planner/protocol.js';
 import { createPlanSession, forbidden, waitOrStop } from '../lib/planner/session.js';
 import { exit } from 'std';
 
@@ -748,6 +750,24 @@ eq('the /agent form waits', ['/agent', '/planner', '/planner bridge:qwen'].map(i
   await session.run('two');
   has('rules again after a review', sent[2], 'REPLY FORMAT');
   has('with the new goal', sent[2], 'two');
+}
+
+/* the calls are listed once per chat; explore only when allowed */
+{
+  const ok = '````review\nVERDICT: approved\nCOMMIT:\nx\n````',
+    request = reviewMessage({ messages: [], files: ['a.js'], patch: '+x' });
+  const { session, sent } = setup([ok, ok, json({ done: 'a' }), ok]);
+
+  await session.review(request);
+  await session.review(request);
+  has('the first review lists the calls', sent[0], CALLS);
+  lacks('the second does not', sent[1], CALLS);
+  has('and says they hold', sent[1], CALLS_AGAIN);
+  await session.run('one');
+  await session.review(request);
+  has('again after planner rules', sent[3], CALLS);
+  has('explore offered', primingText({ goal: 'g', index: '', maxChars: 1000 }), '{"explore"');
+  lacks('explore not allowed', primingText({ goal: 'g', index: '', maxChars: 1000, explore: false }), '{"explore"');
 }
 
 console.log(failed ? `planner session: ${failed} failed` : 'planner session: all ok');

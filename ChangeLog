@@ -2,6 +2,13 @@
 
 	* doc/17_ARCHITECTURE.md, PROMPTS.md: how /review sends commit diffs.
 
+	* lib/planner/review-report.js (callsOnce), lib/planner/session.js
+	(review): A chat is told its calls once: a later review request says
+	only that they still work.
+	* lib/planner/protocol.js (primingText), lib/planner/session.js (run):
+	Do not offer explore without allow=explore.
+	* tests/test-planner-session.js, doc/38_AGENT-SYNC.md: follow.
+
 	* doc/17_ARCHITECTURE.md, TODO.md (J20.1), PROMPTS.md: what /review
 	reviews.
 

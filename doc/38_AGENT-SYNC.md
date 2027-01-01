@@ -101,6 +101,11 @@ the history (what this session sent, and the chat's items through chat-bridge) b
 | a `/review` request or a monitor report | with the planner rules again |
 | none in the history | with the planner rules |
 
+The calls a chat may make are listed once: in the planner rules, and in its first `/review` request with
+`recon=yes`. A later request says only that they still work; after planner rules the list goes again. The list
+names only what is acted on (no `explore` without `allow=explore`); a watching agent's replies run nothing, so
+it is told of no calls.
+
 Open (`TODO.md` J20): what `role=reviewer` sends a chat on connecting, and rules that change between versions.
 
 ## Activity pane (popup)

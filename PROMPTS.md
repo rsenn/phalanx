@@ -4205,6 +4205,10 @@ Relayed by the chat-bridge session:
 
 > a /review shouldn't be limited to git uncommitted changes.. preferrably it would be this: all messages up to the task-initiating prompt or tool-reply (could be that the task was read from a file)...  review can be based not only on file changes , but also all other types of messages...
 
+## 2027-01-01 11:13 - Roman Senn
+
+> lets also include to the prompt to an agent model what tools-calls it may do in case it can (only send it one time not with every prompt)
+
 ## 2027-01-01 11:20 - Roman Senn
 
 > include whole diffs of the commits?
