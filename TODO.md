@@ -47,9 +47,9 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
-- [ ] **Y41** format detection on bytes, `lib/detect/` (`doc/36_DETECT.md`, in the Y41.1 patch). Task files in
+- [ ] **Y41** format detection on bytes, `lib/detect/` (`doc/37_DETECT.md`, in the Y41.1 patch). Task files in
   `handoff/format-detect/`: Y41.1-Y41.4 are finished patches, the rest move one site each onto them.
-  - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; doc/36_DETECT.md
+  - [ ] **Y41.1** lib/detect/bytes.js, blocks.js: input forms, fences, diffs, patch markers; doc/37_DETECT.md
   - [ ] **Y41.2** lib/detect/marks.js: markdown marks, language and diff sign of one line
   - [ ] **Y41.3** lib/detect/probe.js: JSON, XML, binary, shebang, image type
   - [ ] **Y41.4** lib/detect/path.js: what a token has of a file name
