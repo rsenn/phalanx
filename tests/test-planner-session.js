@@ -267,6 +267,18 @@ const task = { goal: 'greet takes a name', files: ['greet.js'], check: 'node tes
   eq('stop: check not run', s.commands.length, 0);
 }
 {
+  /* a declined check leaves the worker running */
+  const s = setup([json({ tasks: [task] }), json({ done: 'x' })], {
+    watching: () => 1,
+    confirm: async what => what !== 'observation',
+    worker: async (spec, watch) => (await watch.round({ calls: [], tokens: 1, round: 1 })).stop ?? 'ran on',
+  });
+  const end = await s.session.run('g');
+  eq('declined check: not sent', s.sent.filter(m => m.includes('Checking on the worker')).length, 0);
+  has('declined check: worker ran on', s.sent[1], 'ran on');
+  eq('declined check: session goes on', [s.sent.length, end.done.length], [2, 1]);
+}
+{
   /* a web chat's code-block chrome around the one-line verdict */
   for(const [reply, want] of [['json\nCopy\nDownload\n```\nINTERRUPT: wrong file\n```', 'wrong file'], ['**STOP** IT NOW, wrong function', 'IT NOW, wrong function']]) {
     const s = setup([json({ tasks: [task] }), reply, json({ done: 'x' })], { watchEvery: 1, worker: async (spec, watch) => (await watch.round({ calls: [], tokens: 1, round: 1 })).stop ?? 'ran on' });

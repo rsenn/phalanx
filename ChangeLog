@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/planner/agent-options.js (workerWatch): New.  An on=turn or
+	on=rounds:N that was said holds in mode=manual too, implies
+	monitor=on and turns on the check of the planner's worker run.
+	* lib/planner/run.js: The check follows "stop asking" and a later
+	/monitor; a report made while another is out is asked about too.
+	* lib/planner/session.js (watchFor): Take the rounds for each run; a
+	declined check no longer stops the worker.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, BUGS, PROMPTS.md,
+	tests/test-planner.js, tests/test-planner-session.js: follow.
+
 	* BUGS: stop-asking-no-worker-watch.
 
 	* lib/planner/reply-text.js (textAction): New.  Planner and reviewer

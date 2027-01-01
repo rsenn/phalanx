@@ -1,6 +1,6 @@
 /* test-planner.js: the pure parts of the web planner (lib/planner/). */
 import { providerPrefix } from '../lib/agent/provider-prefix.js';
-import { parseAgent, parseMonitor, systemPrompt, resolveOptions, completeOption, agentSynopsis, expandModel, modelFault } from '../lib/planner/agent-options.js';
+import { parseAgent, parseMonitor, systemPrompt, resolveOptions, workerWatch, completeOption, agentSynopsis, expandModel, modelFault } from '../lib/planner/agent-options.js';
 import { turnReport } from '../lib/planner/review-report.js';
 import { parseAnchors, checkAnchor } from '../lib/planner/anchors.js';
 import { fitReply } from '../lib/planner/fit-reply.js';
@@ -38,6 +38,14 @@ eq('name that is a subcommand word is refused (list)', parseAgent('ollama:lfm3 n
 eq('name of 33 characters is refused', parseAgent('ollama:lfm3 name=' + 'a'.repeat(33)).ok, false);
 eq('name of 32 characters is accepted', parseAgent('ollama:lfm3 name=' + 'a'.repeat(32)).ok, true);
 eq('recommended', resolveOptions({}).mode, { value: 'manual', from: 'recommended' });
+
+/* an on= that was said: reports in any mode */
+const watched = (typed, mode = 'manual', kept = {}) => workerWatch(resolveOptions(typed, kept), mode);
+eq('default on= watches in auto only', [watched({}), watched({}, 'auto')], [0, 4]);
+eq('on=rounds:N watches in manual', [watched({ on: 'rounds:2' }), watched({}, 'manual', { on: 'rounds:7' })], [2, 7]);
+eq('on=turn: trouble only', watched({ on: 'turn' }, 'auto'), Infinity);
+eq('no interrupt, no watch', watched({ on: 'rounds:2', allow: 'explore' }), 0);
+eq('on= implies monitor=on', [resolveOptions({ on: 'turn' }).monitor.value, resolveOptions({ on: 'turn', monitor: 'off' }).monitor.value, resolveOptions({}).monitor.value], ['on', 'off', 'off']);
 
 /* modelFault: a word no list has is refused, with no list it is accepted */
 const NO = 'not a model (/model list)';

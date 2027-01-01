@@ -4264,3 +4264,7 @@ Typed into the chat-bridge session by mistake, relayed by it:
 ## 2027-01-01 13:30 - Roman Senn
 
 > i'd like to be able to put agent-1 in a mode where it gets some (summarized) lap info before the loop ends of fails
+
+## 2027-01-01 12:00 - Roman Senn
+
+> if /agent has explicit on=rounds:N or on=turn then manual mode doesn't matter.. but the user is asked if he wants to send that to the reviewer/planner resp. agent

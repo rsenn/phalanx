@@ -1508,6 +1508,9 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - `act=show` (default) only shows the advice; `act=ask` proposes it as your next prompt (Enter sends it); `act=auto`
   sends it itself, into the running turn if there is one, at most 3 times without a prompt of yours
 - `on=rounds:N` also reports every N tool rounds of a long turn; `on=turn` is the default
+- an `on=turn` or `on=rounds:N` you said holds in `mode=manual` too, which asks before each report. It also has the
+  planner check its own worker run: every N rounds, with `on=turn` only on trouble. On an open planner:
+  `/monitor agent-1 rounds:4`, from its next worker run
 - `/monitor [MODEL | ID] [off] [show|ask|auto] [turn|rounds:N] [replies] [tools]` - the same in plain words:
   `/monitor ollama:lfm3` opens a monitoring planner, `/monitor agent-1 auto rounds:3` changes it, `/monitor agent-1
   off` stops. No ID: the only open agent. `replies`, `tools` send only what is named.
