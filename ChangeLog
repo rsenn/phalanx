@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* BUGS: fence-regexes-cut-or-miss, new.
+
 	* web/bridge-tabs.js: New.  The target info box shows the chat tab
 	live, with buttons to copy its address and to go to it.
 	* web/server.js, web/app.js, web/chat-view.js, web/style.css:

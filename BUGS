@@ -93,3 +93,7 @@
 - agent-form-size-suffix (lib/planner/agent-options.js:55): the agent form offers max-chars= as free text and shows 64k there, which the option refuses; it takes digits only. seen in a screenshot of the web link dialog on 2027-01-01.
 
     /agent bridge:mistral max-chars=64k
+
+- fence-regexes-cut-or-miss (lib/project/file-blocks.js:FENCE_RE, lib/project/scenarios.js:scriptOf): their fence patterns know only three backticks and no fence length; a four-backtick block with a three-backtick block inside is saved cut off at the inner close by extractAnonymousBlocks and gives scriptOf an empty script, and a tilde fence is not seen, so scriptOf returns the fence lines as part of the script.
+
+    scriptOf('````md\n```js\nx;\n```\n````\n'); scriptOf('~~~sh\nls\n~~~\n')

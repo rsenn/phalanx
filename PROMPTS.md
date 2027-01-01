@@ -3980,3 +3980,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 07:50 - Roman Senn
 
 > chat-bridge can open multiple browsers with different profile directories and different CDP ports
+
+## 2027-01-01 07:53 - Roman Senn
+
+> identify common functionality and the shape of a generic pure format detection that could be factored out and then used on all these sites you reported
