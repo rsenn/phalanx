@@ -4196,3 +4196,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 11:00 - Roman Senn
 
 > [Image #22] so this chat still is system prompted for returning  its review in a JSON format... phalanx should have changed it but how do we update it in the deepseek chat? with a /say agent-1 ? i want to reconnect the agent to the chat in the reviewer role or do a /review (2 different things, but both should be able to do a followup) 
+
+## 2027-01-01 11:10 - Roman Senn
+
+> a /review shouldn't be limited to git uncommitted changes.. preferrably it would be this: all messages up to the task-initiating prompt or tool-reply (could be that the task was read from a file)...  review can be based not only on file changes , but also all other types of messages...

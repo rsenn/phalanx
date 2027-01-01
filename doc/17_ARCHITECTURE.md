@@ -2747,6 +2747,16 @@ then the one a session read from the browser (the env one runs out after 30 days
   (`Tui.clickText`, OSC 7778) kept in the history lines, so re-wrapping and scroll back keep them without another
   per-line array. `lib/tui/open-message.js` finds the message by its text; a removed one opens as shown.
 
+### What `/review` reviews (decided 2027-01-01, not built)
+
+- the reviewed range runs from the message that started the task to the newest one. That message is a typed prompt,
+  or a tool result that delivered the task (a task file read).
+- every kind of message in the range can be reviewed: prompts, tool calls and results, replies, reasoning.
+- a diff is one part of the report when there is one, not a precondition: work without file changes, or already
+  committed, is reviewed too. An approval commits only what is uncommitted.
+- open: how the start is found (proposed: the newest prompt that is not a "continue", `from=` overrides), and whether
+  commits made inside the range add their diff.
+
 ### Reviewing a removal (decided 2026-12-30)
 
 - `v` on "Remove these N messages?" (and "Summarize these") opens all of them in the pager, in full and in order,

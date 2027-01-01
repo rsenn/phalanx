@@ -1,5 +1,8 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/17_ARCHITECTURE.md, TODO.md (J20.1), PROMPTS.md: what /review
+	reviews.
+
 	* TODO.md (J20), PROMPTS.md: follow-up as reviewer or by /review.
 
 	* lib/planner/review-options.js, lib/commands/spec/review.js,
