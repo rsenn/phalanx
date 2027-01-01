@@ -3838,3 +3838,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 00:59 - Roman Senn
 
 > 1. a link shouldn't be remembered, BUT you will correlate with phalanx-session that have an agent running... if we're that particular chat an agent linked to, then we automatically establish the connection
+
+## 2027-01-01 01:00 - Roman Senn
+
+> 2. either we tell main model that it can use the chat through spawn_agent or we tell the chat how it should interact with the main-model and give it a system prompt

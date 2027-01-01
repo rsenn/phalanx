@@ -127,9 +127,15 @@ session by itself.
 Open: an agent started with `chat=new` or `chat="TITLE"` has no address in the
 harness yet; it has to be asked from chat-bridge. Open: two sessions on one chat.
 
+Who controls whom (decided 2027-01-01): the dialog offers both.
+
+| Direction | How | Today |
+|---|---|---|
+| main model uses the chat | the model is told it can ask this chat through `spawn_agent` | `spawn_agent` takes `bridge:SITE`, but no chat address: it cannot name this chat |
+| chat works with the main model | the chat gets a system prompt on how to interact with it | put into the input box as the other prompts are; the prompt and the way its replies reach the session are not written |
+
 Open questions:
 
-- Does "session controls the chat" mean the session's main model, or an agent in it?
 - Is a handover sent by itself, or only put into the input box to be sent by hand?
 
 ## Actions

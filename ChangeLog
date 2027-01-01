@@ -1,5 +1,7 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* doc/27_OVERLAY.md: The link dialog offers both directions of control.
+
 	* doc/27_OVERLAY.md: A link is not remembered; a chat is connected to
 	the session whose agent is on it.
 
