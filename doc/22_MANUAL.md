@@ -485,7 +485,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   red when it reports an error. `/help` is a sectioned panel. Pipes and
   `phalanx-ctl` clients get the plain text as before.
 - Panels are at most half the screen high. The full text of every panel
-  is kept (the model's replies and summaries too): `/view N` or `/view #N` opens panel N (the last one without N), `/view agent-1` all of that planner's blocks, in a
+  is kept (the model's replies and summaries too): `/view N` or `/view #N` opens panel N (the last one without N), `/view N M...` opens several panels together, `/view agent-1` all of that planner's blocks, in a
   full-screen pager on the terminal's alternate screen. Keys: arrows and
   j/k, PgUp/PgDn and space, Home/End and g/G, the mouse wheel; q (or Esc
   Esc) goes back. Output that arrives meanwhile waits and appears after it.
@@ -568,7 +568,11 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   really differs (and says so if it does not), clears the cooldowns and
   sends one small request per provider to see whether its model answers
   through the new address; providers that still fail get a second address.
-  `/proxy off` and `/proxy on` switch the global proxy of the gateway
+  `/proxy off` and `/proxy on` set the own route of the session's model
+  (direct or through the proxy, on every provider that serves it; after an
+  auto route, the model that answered last). It wins over the global switch
+  and holds for every session that uses the model; `/proxy inherit` drops it.
+  `/proxy global off` and `/proxy global on` switch the global proxy of the gateway
   (dashboard setting `enabled`, the URL stays saved, effective for the next
   request; needs a dashboard session, also works through `phalanx-ctl`).
 - `/gateway limits [FILTER]` and `/gateway limited [FILTER]` (dashboard
@@ -577,7 +581,7 @@ last 1.4k+66 · session 2 req 3.0k tok · req/min ██·· 3/10 · gateway █
   what stops it now - a minute or day window, the monthly budget or a key
   cap, a cooldown (exact end), a key without credits or outside the model's
   scope, and cooldowns whose errors point at the IP or region (marked
-  `IP limit?`: `/proxy exit` or `/proxy off` may lift them). The gateway
+  `IP limit?`: `/proxy exit` or `/proxy global off` may lift them). The gateway
   only says a model is exhausted; the end is worked out from the key
   cooldowns, the windows (a minute window frees within 60 s, a day window
   within 24 h, shown `<=`) and the budget (start of the next UTC month). A

@@ -70,8 +70,6 @@
 	qjs-modules/utilities.  tools/lib/ and their nine tests moved along.
 	* tools/INDEX.md, doc/04_MIGRATION-TOOLS.md: say so.
 
-2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
-
 	* lib/agent/tool-loop.js (loopBody): Import changes again.  A file
 	write that succeeded threw a ReferenceError when its card was set.
 
@@ -87,6 +85,13 @@
 	* lib/commands/session.js (cmdReset, cmdClear): Clear the file too.
 	* tests/test-session-cache.js: Cover it.
 
+	* web/pop.js, web/pop.html: New.  A bookmarklet and a console command
+	open the chat view from a chat page without the userscript; see
+	/phalanx/pop.html.
+	* web/chat-view.js (hashPage): That window takes the chat's address
+	and sends prompts back to the page.
+	* web/auth.js (PUBLIC): pop.html and pop.js need no login.
+
 	* lib/data/message.js (toolCall, toolCallsOf, reasoningOf, callOf): New.
 	One way to build and read tool calls and reasoning; toolCallsOf reads a
 	provider's tool_calls into the same shape.
@@ -95,13 +100,6 @@
 	lib/session/replay.js, lib/tui/transcript-text.js, lib/boot/repl.js,
 	lib/project/explore.js, lib/clients/text-tool-calls.js: Use them.
 	* tests/test-data-message.js: Cover them.
-
-	* web/pop.js, web/pop.html: New.  A bookmarklet and a console command
-	open the chat view from a chat page without the userscript; see
-	/phalanx/pop.html.
-	* web/chat-view.js (hashPage): That window takes the chat's address
-	and sends prompts back to the page.
-	* web/auth.js (PUBLIC): pop.html and pop.js need no login.
 
 	* lib/data/conversation.js (Conversation): New. The message array with
 	its base count, and the changes that move both.
@@ -144,14 +142,14 @@
 	* doc/27_OVERLAY.md: a session controlling the chat is its main model
 	calling spawn_agent on bridge:SITE.
 
-	* lib/data/model.js (Model, bareId): New. One model as its name says:
-	provider, id, bare name, free or not.
-	* lib/gateway/model.js (GatewayModel): New. Extends it with who serves
-	the model, its capabilities, rating and latency.
-	* lib/gateway/capabilities.js, lib/gateway/modalities.js,
-	lib/gateway/route-queue.js, lib/gateway/gateway-report.js,
-	lib/failover/fallback-trail.js: Take bare names and providers from it.
-	* tests/test-data-model.js: New.
+	* lib/selector/view.js (ViewSelector, selectionCandidates): New.
+	* lib/commands/view.js (cmdView, cmdCopy): /view N M... opens several
+	panels, like /copy N M... copies them.
+	* lib/planner/command.js (run): /say ID takes panel numbers and ids of
+	running planners through ViewSelector; anything else is the goal.
+	* tests/test-selector-view.js: New.
+
+2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
 	* lib/failover/summary-model.js (summaryTarget, summaryClient,
 	asSummarizer): New. model= of /compact, /handoff and /brief takes a model
@@ -173,20 +171,22 @@
 	* tests/test-line-diff.js: New.
 	* tests/test-tool-call-line.js: Edits.
 
+	* lib/data/model.js (Model, bareId): New. One model as its name says:
+	provider, id, bare name, free or not.
+	* lib/gateway/model.js (GatewayModel): New. Extends it with who serves
+	the model, its capabilities, rating and latency.
+	* lib/gateway/capabilities.js, lib/gateway/modalities.js,
+	lib/gateway/route-queue.js, lib/gateway/gateway-report.js,
+	lib/failover/fallback-trail.js: Take bare names and providers from it.
+	* tests/test-data-model.js: New.
+
 	* lib/agent/turn.js (runShellTurn), lib/tui/context-usage.js
 	(contextUsage): Use lib/data/message.js here too.
 
-	* lib/data/message.js, doc/32_MESSAGE.md: New. A conversation message
-	as plain data: constructors and role predicates that import nothing, so
-	its shape is written in one place.
-
-	* lib/agent/, lib/boot/, lib/clients/, lib/commands/, lib/failover/,
-	lib/gateway/, lib/planner/, lib/project/, lib/session/, lib/tui/: build
-	and test messages through lib/data/message.js.
-
-	* tests/test-data-message.js: New.
-	tests/test-context-file-cache.js: compute the fingerprint of the file
-	the test attaches instead of hard-coding it.
+	* lib/selector.js (register, checkItems, complete): Selector kinds take
+	plugins: the items of a registered scope are completed and checked
+	against the list the plugin gives.
+	* tests/test-selector-base.js: Check it.
 
 	* web/app.js (agentLine, paintPick), web/style.css, web/server.js: The
 	session list says whether a session is idle or what it runs, and names
@@ -221,6 +221,27 @@
 	* web/app.js (setView), web/style.css, web/console.html: The
 	Monitor/Raw button now lights up red on Raw, and is unlit on Monitor.
 	* tests/test-web-commands.js: Check it.
+
+	* lib/data/message.js, doc/32_MESSAGE.md: New. A conversation message
+	as plain data: constructors and role predicates that import nothing, so
+	its shape is written in one place.
+
+	* lib/agent/, lib/boot/, lib/clients/, lib/commands/, lib/failover/,
+	lib/gateway/, lib/planner/, lib/project/, lib/session/, lib/tui/: build
+	and test messages through lib/data/message.js.
+
+	* tests/test-data-message.js: New.
+	tests/test-context-file-cache.js: compute the fingerprint of the file
+	the test attaches instead of hard-coding it.
+
+	* lib/commands/proxy.js (cmdProxy, routeModel): /proxy on|off now
+	routes only the session's model, /proxy inherit drops that route, and
+	/proxy global on|off is the gateway's switch.
+	* lib/gateway/model-route.js (rowsOfModel, setModelRoute): New.
+	* lib/gateway/availability.js, lib/tui/complete-args.js,
+	lib/commands/help-text.js, lib/commands/help-detail.js,
+	doc/22_MANUAL.md: Say so.
+	* tests/test-model-route.js: New.
 
 	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, doc/18_PLAN.md,
 	doc/00_J1-STATE.md: Describe the prompt's model and spinner, and name

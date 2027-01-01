@@ -1,6 +1,6 @@
 /* context-selector: which messages a text names */
 import { completeArgs } from '../lib/tui/complete-args.js';
-import { parseSelection, formatSelection, selectionOfIds, selectMessages } from '../lib/session/context-selector.js';
+import { MessageSelector, selectionCandidates, selectionOfIds, parseSelection, formatSelection, selectMessages } from '../lib/selector/message.js';
 
 const same = (a, b, what) => {
   if(JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`test-context-selector: ${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);

@@ -231,7 +231,8 @@ window still throws; the error carries thinking and token counts.
 | `lib/attach/attachments.js`, `lib/attach/clipboard.js` | attachments on a user message: labels, store, per-wire parts; clipboard/file reading (Ctrl-V, pasted path). |
 | `lib/gateway/capabilities.js` | the capability tags and where they come from (`learnCaps`, `capsList`, `capsOk`). |
 | `lib/gateway/media-view.js` | `/gateway media`: the media models as text. |
-| `lib/gateway/selector.js` | the model selector `[providers/]models [+cap -cap]`: `parseSelector`, `matchesSelector`, `formatSelector` (`doc/15_DESIGNATORS.md`); `lib/commands/selector-build.js` is its dialog. |
+| `lib/selector/model.js` | `ModelSelector`: pure base class for model selection grammar (`doc/25_SELECTORS.md`); scopes=providers, items=names/masks, filters=+cap/-cap. |
+| `lib/gateway/selector.js` | `GatewaySelector extends ModelSelector`: fills ctx/env from runtime; `parseSelector`, `matchesSelector`, `formatSelector` (`doc/15_DESIGNATORS.md`); `lib/commands/selector-build.js` is its dialog. |
 | `lib/gateway/modalities.js` | which models take images/audio: dashboard `supportsVision`, speech lists, probe; cache `modalities.json` (`doc/09_MODALITIES.md`). |
 
 ### Model choice (gateway intelligence)
@@ -282,6 +283,7 @@ window still throws; the error carries thinking and token counts.
 | `lib/gateway/backoff.js` | `createBackoff`: exponential back-off for gateway calls that are not decisions (failed autoExit waits instead of retrying on the next tick). |
 | `lib/gateway/gateway-report.js` | `gatewayReport`, `reportText`: `/gateway status`; includes back-off state when the gateway is not answering. |
 | `lib/gateway/proxy-probe.js` | `proxySettings`, `setProxyEnabled`, `proxied`, `measure` (also stamps `proxyRtt`, a bare TCP connect to the proxy's host, and `exit`, its exit address), `exitIp`, `newExit` (Tor `NEWNYM`), `PROBE_URL`, `EXIT_IP_URL`. |
+| `lib/gateway/model-route.js` | `setModelRoute`, `rowsOfModel`: a model's own route (`/proxy on\|off\|inherit`), `PATCH /api/models/:id {egress}` on every provider row. |
 | `lib/gateway/ip-check.js` | `externalIp`, `parseIp`, `isPublicIp`, `IP_HOSTS`. |
 | `lib/gateway/ip-fix.js` | `ipCandidates`, `routedKeys`, `routedAll`, `setKeyProxy`, `clearCooldowns`, `ipProxyTargets`, `ipLimitedPlatforms`, `ANON_PROXY`. §14. |
 | `lib/session/usage-baseline.js` | `baseline`, `baselineText`, `errorClass`: the numbers of usage.jsonl (turns, failure runs, per platform); run by `usage-baseline.js`. |
@@ -355,7 +357,8 @@ window still throws; the error carries thinking and token counts.
 |---|---|
 | `lib/session/facts.js` | `FactLog`, `appendFact`, `compactFacts`: the append-only log all sessions share (doc/23_SHARED-STATE.md). |
 | `lib/session/session-cache.js` | `cacheDir`, `sessionKey`, `sessionDir`, `sessionFile`, `loadSessionState`/`saveSessionState`, `debugLogPath`. |
-| `lib/session/context-selector.js` | `parseSelection`, `selectMessages`: which messages a text names (`24_CONTEXT-SELECTION.md`); shares the word helpers of `lib/selector.js` with the model selector. |
+| `lib/selector/message.js` | `MessageSelector`, `parseSelection`, `selectMessages`, `formatSelection`, `selectionOfIds`, `selectionCandidates`, `KINDS`: which messages a text names (`24_CONTEXT-SELECTION.md`, `25_SELECTORS.md`); extends `lib/selector.js`. |
+| `lib/selector/view.js` | `ViewSelector`, `selectionCandidates`: which panels a text names — N, #N, a planner id, `msg:SEL` a `MessageSelector`; no scopes or filters, empty is the last panel (`25_SELECTORS.md`). Used by `/view`, `/copy` and a planner goal. |
 | `lib/tui/open-message.js` | `openMessage`: a clicked message of the log in the pager. |
 | `lib/session/context-edit.js` | `withPairs`, `removeMessages`, `restoreMessages`: `/clear msg:`, `/compact msg:`, `/undo`. |
 | `lib/session/message-id.js` | `stampMessages`: a stable id and a time on every message (tool round, save, load). |

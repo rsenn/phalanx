@@ -47,6 +47,12 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 
 ## Open right now
 
+- [ ] **Y36** (in progress) "do the remaining Y* tasks" (2027-01-01). In this order, each tested, installed,
+  committed and pushed: (1) commit the selector work taken over from the shared tree (Y15.2-4), (2) Y34,
+  (3) Y33, (4) Y32.4: the `/help` lines move into the declarations, text unchanged, (5) Y16, (6) Y4,
+  (7) Y22 (local ollama only), Y10, Y14, Y18 and Y20 leftovers, Y21, Y27.4, Y29. Rules: live calls only with
+  local ollama; Y23.3, Y1/Y11 audio, Y13 stay open; Y3 and Y6 are not to be done.
+
 - [ ] **W8** link dialog on the web chats' session selector
   (`doc/27_OVERLAY.md` "Link dialog"). Built: auto-connect, and the form for
   just open, session uses the chat, chat plans, monitors or reviews. Left:
@@ -56,7 +62,11 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   calls, either side reads the other's history, the main model steers the
   chat, briefs and handoffs both ways.
 
-- [ ] **Y33** pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
+- [✓] **Y34** selectors take plugins with completion and
+  validation (`doc/25_SELECTORS.md`, "Plugins"): `register`, `complete` in
+  `lib/selector.js`; `ollama` in `lib/selector/model.js`; `complete-args.js`
+  uses it.
+- [ ] **Y33** (in progress) pure data models in `lib/data/` (`doc/32_MESSAGE.md`); `message.js`
   is in and used by the files that had no open edits. Left, once the selector
   work (Y15) is committed: `lib/commands/session.js`,
   `lib/session/context-edit.js`, `lib/tui/context-view.js` (its own
@@ -92,8 +102,6 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
 - [ ] **H23** idea (2027-01-01): when a turn is done and the transcript has stopped, the snake escapes the spinner,
   flees up into the blank space, slips behind paragraphs and hides. Blank cells only; any output, scroll or key
   takes it away.
-- [ ] **Y15** (in progress) steps 2-4 of `doc/25_SELECTORS.md`, run by the `phalanx` session from `handoff/selectors/`
-  (`/phalanx-drive phalanx mode=handoff granular`), asked 2026-12-31. Details under Y15 below.
 - [ ] **J19** engine: detachable, resumable, movable sessions under `phalanxd`, asked 2026-12-31 (no tmux). Design in
   `doc/30_ENGINE.md`, proposed; nothing built. In this order:
   - [ ] **J19.1** (M) engine mode without a terminal; `phalanxd` starts, stops and lists engines, which survive its
@@ -173,13 +181,13 @@ In this order; C13 (live checks) belongs to it and stays below.
   `/model next` picker"). `lib/tui/choose-dialog.js` (marks), `lib/tui/chat-repl.js` (`choose`),
   `lib/commands/model-skip.js` (`modelNext`). Postponed: the same in the `/model skip` chooser and in web clients.
 - [x] **I8** select and edit the session context: `doc/24_CONTEXT-SELECTION.md`. Built, the pane and completion too.
-- [ ] **Y15** model, view and message selectors on one pure base class (`lib/selector.js`, `lib/selector/`): plan in
+- [✓] **Y15** model, view and message selectors on one pure base class (`lib/selector.js`, `lib/selector/`): plan in
   `doc/25_SELECTORS.md`, approved. One commit per step, in this order; step 1 (the base class) is done.
-  - [ ] **Y15.2** `selector/message.js` (`MessageSelector`) replaces `session/context-selector.js`;
+  - [✓] **Y15.2** `selector/message.js` (`MessageSelector`) replaces `session/context-selector.js`;
     `tests/test-context-selector.js` changes only its import.
-  - [ ] **Y15.3** `selector/model.js` (`ModelSelector`) and `GatewaySelector` in `gateway/selector.js`; `capsOk` takes
+  - [✓] **Y15.3** `selector/model.js` (`ModelSelector`) and `GatewaySelector` in `gateway/selector.js`; `capsOk` takes
     `has` instead of reading `runtime`. The model needs its own `static words` and `split` (comma lists).
-  - [ ] **Y15.4** `selector/view.js` (`ViewSelector`); `cmdView`, `cmdCopy` and the planner's `run` use it, `/view 2 5`
+  - [✓] **Y15.4** `selector/view.js` (`ViewSelector`); `cmdView`, `cmdCopy` and the planner's `run` use it, `/view 2 5`
     opens both panels. Open in the doc: designators as a fourth selector, one case-insensitive mask reader.
 
 - [ ] **K5** shared chat-bridge runit service: installed disabled (2026-12-28). Open:

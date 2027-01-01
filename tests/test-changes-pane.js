@@ -2,6 +2,8 @@
 import { changesPaneLines, gitPaneLines, changeLog, countChange, showChangeView, clickChange, CHANGE_VIEWS } from '../lib/tui/changes-pane.js';
 import { numberedDiff } from '../lib/look.js';
 import { runtime } from '../lib/session/runtime.js';
+import { MUTED, REPLY } from '../lib/palette.js';
+import { style } from 'terminal/style';
 import { Tui } from '../lib/tui/tui.js';
 import { stripAnsi } from 'terminal';
 import * as std from 'std';
@@ -31,14 +33,14 @@ check('stat: a long path is whole', text(changesPaneLines(60, [edit(long, '', 'x
 const foot = text(changesPaneLines(60, [], 'stat', ['x']).foot);
 check('the bar names every hotkey', CHANGE_VIEWS.every(v => foot[1].includes(`${v.name} ${v.id === 'log' ? 'ChangeLog' : v.label}`)));
 
-const git = ' a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n\x1b[1mdiff --git a/a.c b/a.c\x1b[m\n-old\n+new';
-check('git full: the whole output', text(gitPaneLines(60, git)).join('\n') === `git diff\n${stripAnsi(git)}`);
-check('git stat: up to the first diff', text(gitPaneLines(60, git, 'stat')).join('\n') === 'git diff --stat\n a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)');
+const gitText = ' a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)\n\x1b[1mdiff --git a/a.c b/a.c\x1b[m\n-old\n+new';
+check('git full: the whole output', text(gitPaneLines(60, gitText)).join('\n') === `git diff\n${stripAnsi(gitText)}`);
+check('git stat: up to the first diff', text(gitPaneLines(60, gitText, 'stat')).join('\n') === 'git diff --stat\n a.c | 2 +-\n 1 file changed, 1 insertion(+), 1 deletion(-)');
 check('git stat: no diff to cut', text(gitPaneLines(60, '(not a git repository: /x)', 'stat'))[1] === '(not a git repository: /x)');
 check('git: no changes, the bar stays', text(gitPaneLines(60, '')).includes('(no changes)') && gitPaneLines(60, '').foot.length === 2);
 
-check('git log: its own text', text(gitPaneLines(60, git, 'log', 'commit abc\n  first')).join('\n') === 'git log\ncommit abc\n  first');
-check('git log: none yet', text(gitPaneLines(60, git, 'log', '')).includes('(no commits)'));
+check('git log: its own text', text(gitPaneLines(60, gitText, 'log', 'commit abc\n  first')).join('\n') === 'git log\ncommit abc\n  first');
+check('git log: none yet', text(gitPaneLines(60, gitText, 'log', '')).includes('(no commits)'));
 
 /* the ChangeLog view is offered only where the project has one */
 const root = `/tmp/phalanx-test-changes-pane-${Date.now()}`;
@@ -52,8 +54,27 @@ file.close();
 const logged = changesPaneLines(60, changes, 'log', changeLog(root));
 check('ChangeLog: its lines', text(logged).join('\n') === 'ChangeLog\n\n2027-01-01  A  <a@b>\n\n  * a.c: x.');
 check('ChangeLog: named in the bar', stripAnsi(logged.foot[1]).includes('Alt-G ChangeLog'));
-os.remove(`${root}/ChangeLog`);
-os.remove(root);
+
+/* uncommitted lines are light grey, committed ones dark grey */
+const git = args => os.exec(['git', '-C', root, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args]);
+const write = body => {
+  const f = std.open(`${root}/ChangeLog`, 'w');
+  f.puts(body);
+  f.close();
+};
+const colors = () => changeLog(root).filter(l => l !== '').map(l => l.match(/38;2;[\d;]+m/)?.[0] ?? '');
+const [light, dark] = [REPLY, MUTED].map(c => style('x', { fg: c }).match(/38;2;[\d;]+m/)[0]);
+
+git(['init', '-q']);
+git(['add', 'ChangeLog']);
+git(['commit', '-qm', 'one']);
+check('committed: all dark', colors().every(c => c === dark));
+write('2027-01-02  A  <a@b>\n\n\t* b.c: y.\n\n2027-01-01  A  <a@b>\n\n\t* a.c: x.\n');
+const mixed = colors();
+check(`added lines light, the rest dark: ${mixed}`, mixed.slice(0, 2).every(c => c === light) && mixed.slice(2).every(c => c === dark));
+git(['commit', '-qam', 'two']);
+check('after the commit: dark again', colors().every(c => c === dark));
+os.exec(['rm', '-rf', root]);
 
 const path = '/tmp/phalanx-test-changes-pane.out';
 const out = std.open(path, 'w');

@@ -27,7 +27,7 @@ Task -> files:
 - folded panels (Alt-R, Alt-A): tui/collapse.js; what a message holds: content-kind.js
 - colours and look of the TUI: palette.js, look.js, agent-colors.js
 - the line diff under an edit's tool call: tui/line-diff.js
-- "which ones" grammar, base class and word helpers: selector.js (doc/25_SELECTORS.md)
+- "which ones" grammar, base class and word helpers: selector.js (doc/25_SELECTORS.md); message selector: selector/message.js; model selector: selector/model.js, gateway/selector.js; view selector: selector/view.js (/view, /copy, /say goals)
 - paths and globs: paths.js, rel-path.js, match.js
 - event loop stalls: lag.js, perf-stalls.js
 - config/CLI: config.js, cli/parse-args.js, paths.js

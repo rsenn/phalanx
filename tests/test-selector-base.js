@@ -62,6 +62,15 @@ same(s.withItem('3') === s, true, 'a repeated item changes nothing');
 same(s.withItem('x').error, '"x": not an item', 'composing refuses');
 same(Object.isFrozen(s) && Object.isFrozen(s.items), true, 'immutable');
 
+/* plugins: a registered scope is completed and checked */
+class Boxes extends Selector {}
+Boxes.register('box', { list: () => ['one', 'two'] });
+same(Selector.plugins.size, 0, 'a registry per class');
+same(String(Boxes.parse('box/two,o*')), 'box/two,o*', 'known items');
+same(Boxes.parse('box/six').error, '"six": not in box (one, two)', 'unknown item');
+same(Boxes.complete('box/t'), ['box/two'], 'complete an item');
+same(Boxes.complete('b'), ['box/'], 'complete a scope');
+
 /* lib/selector.js and lib/selector/ import each other only */
 const dir = scriptArgs[0].replace(/[^/]*$/, '') || './';
 for(const file of ['selector.js']) {

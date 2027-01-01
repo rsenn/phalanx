@@ -67,8 +67,31 @@ step is a value that can be tested.
 | filters | `+cap -cap` | none | `+kind -kind since: until: ~text` |
 | `toString` | the text | the text | the text |
 
-`msg:SEL` in `/view`, `/copy`, `/say` and `/report` is a `MessageSelector`; `ViewSelector.parse` returns it as the
-selector's `messages` instead of panel items. In `/say`, a text that is not a view selector is the goal.
+`/view` and `/copy` hand `msg:SEL` to a `MessageSelector`; `ViewSelector` keeps it as one item and matches with it.
+`ViewSelector#named(panels)` gives the panels in the order named, the last one for no item. `/say` takes a view
+selector only if every item is a panel number or a running planner; any other text is the goal.
+
+## Plugins, completion and validation (Y34)
+
+A selector kind takes plugins. A plugin is registered under the scope it
+serves and says which items exist:
+
+```js
+ModelSelector.register('ollama', { list: () => ['qwen3:8b', ...] });   // null: unknown
+ModelSelector.complete('ollama/qw', ctx);     // ['ollama/qwen3:8b']
+ModelSelector.parse('ollama/nope', ctx);      // { error }
+```
+
+- a registered name is a known scope, without `ctx` naming it
+- `complete(word, ctx)`: scopes, then the items of the scope typed, then the
+  filters; it is what Tab offers, so a command writes no list of its own
+- validation is part of `parse`: an item (name or mask) of a plugin's scope
+  must match one of its list. A list of `null` (the server does not answer)
+  accepts every item: a selector must not fail because a service is down
+- `list` is synchronous, Tab cannot wait
+- `ollama` is registered in `selector/model.js` and asks `ollama list`, which
+  honours `OLLAMA_HOST`. The purity rule below is therefore: nothing of
+  phalanx is imported; `std` is allowed for a plugin
 
 ## Users
 

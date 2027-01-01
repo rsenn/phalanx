@@ -13,7 +13,7 @@ const SLASH = [
   ["/keys","/keys [WORD]","the keyboard shortcuts",["split","theme","input"]],
   ["/shortcuts","/shortcuts [WORD]","same as /keys",["split","theme","input"]],
   ["/split","/split [diff|git|status|net|quota|context|report|off|next|prev] [%N]","the pane right of the transcript",["diff","git","status","net","quota","context","report","proxy","off","next","prev"]],
-  ["/proxy","/proxy [on|off|auto|probe|exit|keyless]","the socks proxy of the gateway",["on","off","auto","auto on","auto off","probe","exit","keyless","keyless apply","keyless clear","keyless fix"]],
+  ["/proxy","/proxy [on|off|inherit|global|auto|probe|exit|keyless]","the socks proxy of the gateway",["on","off","inherit","global","global on","global off","auto","auto on","auto off","probe","exit","keyless","keyless apply","keyless clear","keyless fix"]],
   ["/view","/view [N|ID]","panel N, or all of planner ID, full-screen in a pager (TUI)"],
   ["/mouse","/mouse [on|off]","wheel scrolls the transcript (TUI)",["on","off"]],
   ["/uptime","/uptime","how long this process has been running"],

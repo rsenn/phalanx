@@ -3851,6 +3851,14 @@ Relayed by the chat-bridge session:
 
 > in this session chooser there should also be shown if the session is currently idle, or what is running, and if it has agents (and list their name)
 
+## 2027-01-01 01:08 - Roman Senn
+
+> make lib/selector.js a pluggable system which also includes the tab-completion and validation of selectors.. for example 'ollama' will be registered as provider in lib/selector/model.js and there will be a completion listing and validation function that executes ```ollama list```shell command or queries the models from http://127.0.0.1:11434
+
+## 2027-01-01 01:23 - Roman Senn
+
+> also do a pure model for "model"... lib/gateway/model.js then extends it with the gateway related functions
+
 ## 2027-01-01 01:26 - Roman Senn
 
 > [Image #18] on an editing tool call we should truncate the large arguments (and put them at the end of the line) ... we'd better show the diff of an edit below it.. then the changes that were made are more obvious
@@ -3858,10 +3866,6 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:31 - Roman Senn
 
 > it doesn't show yet what the session is doing and the agents... use claude in chrome on the bridge browser to investigate and fix
-
-## 2027-01-01 01:23 - Roman Senn
-
-> also do a pure model for "model"... lib/gateway/model.js then extends it with the gateway related functions
 
 ## 2027-01-01 01:42 - Roman Senn
 
@@ -3921,10 +3925,16 @@ Relayed by the chat-bridge session:
 
 > implement doc/31_COMMANDS.md
 
+## 2027-01-01 03:29 - Roman Senn
+
+> do the Y32 tasks
+
 ## 2027-01-01 03:31 - Roman Senn
 
 > [Image #19] we ran scripted tasks but nothing appears in "changes" sidepane
 
-## 2027-01-01 03:29 - Roman Senn
+## 2027-01-01 03:45 - Roman Senn
 
-> do the Y32 tasks
+> do the remaining Y* tasks
+>
+> (answers) take over the uncommitted selector work; live calls: only local; include the Y16 tool and the Y4 pane
