@@ -12,7 +12,15 @@ eq(call('read_file', { path: 'a/b.js', offset: 3 }, 80), '● read_file path="a/
 
 /* the long argument goes below, the short one after it stays on the first line */
 eq(call('grep', { pattern: 'a|b|c|d|e|f|g|h', path: '.' }, 30), '● grep path="."\n  pattern="a|b|c|d|e|f|g|h"');
-eq(call('edit_file', { old_string: 'Blah\nmore', new_string: 'Lala' }, 80).replace(/ +$/gm, ''), '● edit_file new_string="Lala"\n  old_string="Blah\n  more"');
+/* an edit: its texts end the line, cut to one row, and the diff follows */
+const edit = { path: 'a.c', old_string: 'int a;\nint b;\nint c;', new_string: 'int a;\nint B;\nint c;' };
+eq(call('edit_file', edit, 80), '● edit_file path="a.c" old_string="int a;…" new_string="int a;…"\n         int a;\n       - int b;\n       + int B;\n         int c;');
+
+/* with the file before the change, the diff has its line numbers */
+eq(stripAnsi(toolCallLine('edit_file', edit, 80, `x\n${edit.old_string}`)).split('\n')[2], '     3 - int b;');
+
+const wide = { path: 'a.c', old_string: 'a'.repeat(100), new_string: 'b'.repeat(100) };
+if(call('edit_file', wide, 60).split('\n').some(l => stringWidth(l) > 60)) throw new Error('edit too wide');
 
 const command = `${'word '.repeat(40)}end`;
 const long = call('run_command', { command }, 60).split('\n');
@@ -61,4 +69,4 @@ if(!piped) {
   eq(toolCallLine('read_file', { path: 'a.c' }, 40).split('\n')[0].includes('  \x1b[49m'), false);
 }
 
-console.log('11 tests succeeded.');
+console.log('14 tests succeeded.');

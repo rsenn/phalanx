@@ -3850,3 +3850,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 01:04 - Roman Senn
 
 > in this session chooser there should also be shown if the session is currently idle, or what is running, and if it has agents (and list their name)
+
+## 2027-01-01 01:26 - Roman Senn
+
+> [Image #18] on an editing tool call we should truncate the large arguments (and put them at the end of the line) ... we'd better show the diff of an edit below it.. then the changes that were made are more obvious

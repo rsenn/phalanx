@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/tui/line-diff.js (lineDiff, diffHunks): New. The lines an edit
+	keeps, removes and adds.
+	* lib/look.js (toolCallLine): An edit's text arguments end the line, cut
+	to one row, and the diff of the edit follows.
+	(numberedDiff): Show a line diff instead of all old lines, then all new.
+	* lib/agent/tool-loop.js (runToolLoop): Pass the file before the edit,
+	for the diff's line numbers.
+	* tests/test-line-diff.js: New.
+	* tests/test-tool-call-line.js: Edits.
+
 	* lib/agent/turn.js (runShellTurn), lib/tui/context-usage.js
 	(contextUsage): Use lib/data/message.js here too.
 
