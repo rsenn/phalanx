@@ -82,6 +82,20 @@ Grants are those four; `@noframes` keeps it out of frames.
 So the last line typed in the view, and the session text of an open tab, pass
 through Tampermonkey's storage on disk.
 
+## Without the userscript
+
+Asked 2027-01-01: the overlay without a Tampermonkey extension, hosted on the
+console, started by a command in the web inspector or a bookmarklet.
+`/phalanx/pop.html` (`web/pop.js`) offers both.
+
+- It is a window of its own, not a box in the page. A framed console gets no
+  login cookie, and relaying through the page instead would let the chat
+  site's scripts send the harness commands.
+- The window is a logged-in console page, so no console tab has to be open.
+- The bookmarklet holds all its code: a chat page's CSP can refuse a script
+  from elsewhere. It passes the page's address and puts prompts into the input
+  box; the short command passes only the address of that moment.
+
 ## Session selector
 
 The chat view (`?view=chat`, framed or not) starts on a full-screen session

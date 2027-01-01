@@ -4,12 +4,13 @@ import * as std from 'std';
 import { exit } from 'std';
 import '../scripts/phalanx-overlay.user.js';
 import '../web/chat-view.js';
+import '../web/pop.js';
 import { BRIDGES, parseAgent } from '../lib/planner/agent-options.js';
 import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine } = globalThis.phalanxChatView;
+const { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -56,6 +57,13 @@ const planned = draftLine('planner', 'https://kimi.com/chat/abc').line;
 eq('a planner is edited as /agent, without its goal', [planned.startsWith('/agent bridge:kimi '), planned.endsWith(' chat=https://kimi.com/chat/abc')], [true, true]);
 eq('and sent as /planner with it', [sendLine('planner', planned, ' fix  it ').line, sendLine('planner', planned, '').error, sendLine('agent', '/agent bridge:kimi', 'x').line], [`/planner${planned.slice(6)} fix it`, 'enter a goal', '/agent bridge:kimi']);
 eq('another chat keeps the edited options', retarget('/agent bridge:kimi turns=7 chat=https://kimi.com/chat/abc', draftLine('agent', 'https://chatgpt.com/c/1').line), '/agent bridge:chatgpt turns=7 chat=https://chatgpt.com/c/1');
+const pop = globalThis.phalanxPopCommands('https://x.test/phalanx/pop.html');
+const mark = decodeURIComponent(pop.bookmarklet.slice('javascript:'.length));
+/* throws on a syntax error */
+new Function(mark);
+new Function(pop.short);
+eq('both open the chat view of that console', [mark.endsWith('("https://x.test/phalanx/console.html?view=chat")'), pop.short.startsWith("open('https://x.test/phalanx/console.html?view=chat#'")], [true, true]);
+eq('the address in the fragment is a chat or nothing', [hashPage(`#${encodeURIComponent(chat)}`), hashPage('#https://example.org/'), hashPage('#%'), hashPage('')], [chat, '', '', '']);
 eq('no site, no goal, no line', [actionLine('monitor', 'https://example.org'), actionLine('planner', chat, ' ')].map(Object.keys), [['error'], ['error']]);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);

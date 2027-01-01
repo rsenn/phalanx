@@ -1,5 +1,12 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/pop.js, web/pop.html: New.  A bookmarklet and a console command
+	open the chat view from a chat page without the userscript; see
+	/phalanx/pop.html.
+	* web/chat-view.js (hashPage): That window takes the chat's address
+	and sends prompts back to the page.
+	* web/auth.js (PUBLIC): pop.html and pop.js need no login.
+
 	* lib/data/conversation.js (Conversation): New. The message array with
 	its base count, and the changes that move both.
 	* lib/agent/agent.js (Agent): Hold a Conversation; messages and

@@ -3890,3 +3890,9 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 02:32 - Roman Senn
 
 > well, when the configuration involves an agent on the phalanx side then show the configuration form for that agent
+
+## 2027-01-01 02:47 - Roman Senn
+
+> the overlay from the userscript should also be attainable without tampermonkey extension... it should be hosted on http://transistorsiert.ch/phalanx/  and only some easy command must be entered into the "Console" of the web instpector to start it
+>
+> or a "bookmarklet"!

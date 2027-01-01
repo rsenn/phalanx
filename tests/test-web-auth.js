@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { parseCookies, safeEqual, cookiePath, randomToken, loadToken } from '../web/auth.js';
+import { parseCookies, safeEqual, cookiePath, randomToken, loadToken, isPublic } from '../web/auth.js';
 
 let fails = 0;
 const eq = (a, b, what) => { if(JSON.stringify(a) !== JSON.stringify(b)) { fails++; console.log('FAIL', what, JSON.stringify(a), '!=', JSON.stringify(b)); } };
@@ -21,6 +21,8 @@ try { fs.rmdirSync(d); } catch {}
 /* the manifest's icons exist and are served without the login cookie */
 for(const { src } of JSON.parse(fs.readFileSync('web/manifest.webmanifest', 'utf-8')).icons)
   eq([fs.existsSync(`web/${src}`), /^icon[\w.-]*\.(svg|png)$/.test(src)], [true, true], `manifest icon ${src}`);
+
+eq(['/pop.html', '/pop.js', '/web-token', '/server.js'].map(isPublic), [true, true, false, false], 'the bookmarklet page is public');
 
 console.log(fails ? `${fails} failed` : 'ok');
 process.exit(fails ? 1 : 0);

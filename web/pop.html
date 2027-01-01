@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phalanx on a web chat</title>
+<style>
+  body { font: 14px sans-serif; background: #0a0a0a; color: #d0d0d0; max-width: 60em; margin: 2em auto; padding: 0 1em; }
+  pre { background: #0b0b0f; border: 1px solid #222; border-radius: 4px; padding: 10px; white-space: pre-wrap; word-break: break-all; user-select: all; }
+  a { color: #d29922; }
+  #mark { display: inline-block; border: 1px solid #d29922; border-radius: 4px; padding: 6px 14px; text-decoration: none; }
+</style>
+<h2>phalanx on a web chat, without the userscript</h2>
+<p>Both open the chat view in a window of its own. Log in to <a href="console.html">the console</a> in this browser first.</p>
+<h3>Bookmarklet</h3>
+<p>Drag this to the bookmarks bar, then click it on a chat page:</p>
+<p><a id="mark" href="#">phalanx</a></p>
+<p>The window follows the chat's address, and prompts go into the chat's input box.</p>
+<h3>Console command</h3>
+<p>Or paste this into the Console of the web inspector on the chat page (the browser may first ask you to type <code>allow pasting</code>):</p>
+<pre id="short"></pre>
+<p>Shorter, with less: the address is the one at that moment, and prompts go to the clipboard.</p>
+<script src="pop.js"></script>

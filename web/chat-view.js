@@ -135,6 +135,18 @@ message.`,
     return has(tapped) ? tapped : has(shown) ? shown : sessions.length == 1 ? sessions[0].id : null;
   }
 
+  /* the chat page's address from the fragment the bookmarklet sets, '' if it
+   * is none of a known chat */
+  function hashPage(hash) {
+    try {
+      const u = decodeURIComponent(String(hash).slice(1));
+
+      return siteOf(u) ? u : '';
+    } catch(e) {
+      return '';
+    }
+  }
+
   /* a keydown handler: Enter calls fn.
    * returns nothing, since a false from onkeydown cancels the keystroke */
   const onEnter = fn => e => {
@@ -329,7 +341,7 @@ message.`,
     return { page: u => (url.value = u) };
   }
 
-  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine };
+  const api = { siteOf, actionLine, formSession, linkedSession, promptText, portSocket, onEnter, draftLine, retarget, sendLine, hashPage };
 
   if(typeof document === 'undefined') return void (globalThis.phalanxChatView = api);
 
@@ -346,6 +358,13 @@ message.`,
   let insert = text => navigator.clipboard?.writeText(text),
     view = null,
     page = '';
+
+  /* the chat page's address changed */
+  const arrive = u => {
+    page = u;
+    view?.page(u);
+    window.phalanxSetup?.page(u);
+  };
 
   if(embed) {
     /* the first port from the frame's parent or the window's opener */
@@ -364,13 +383,23 @@ message.`,
     window.phalanxSocket = () => {
       const s = new Socket();
 
-      s.onpage = u => {
-        page = u;
-        view?.page(u);
-        window.phalanxSetup?.page(u);
-      };
+      s.onpage = arrive;
       return s;
     };
+    opener?.postMessage({ phalanx: 'ready' }, '*');
+  } else {
+    /* opened by web/pop.js: a logged-in page of its own, so it keeps the real
+     * websocket; only the address and inserts go over the opener's port */
+    page = hashPage(location.hash);
+    window.phalanxLinked = sessions => linkedSession(sessions, page);
+    addEventListener('message', e => {
+      if(!opener || e.source != opener || e.data?.phalanx != 'port' || !e.ports[0]) return;
+
+      const port = e.ports[0];
+
+      insert = text => port.postMessage({ insert: text });
+      port.onmessage = m => m.data?.ws == 'page' && arrive(m.data.url);
+    });
     opener?.postMessage({ phalanx: 'ready' }, '*');
   }
 
