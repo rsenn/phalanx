@@ -184,8 +184,11 @@ counts them and runs them on a button.
 - Shown as "N processed, N unprocessed messages", asked every 15 s while the
   view is visible. Nothing is shown for a chat without a cursor. `Resume`
   runs them.
-- Open: a reply still being handled counts as unprocessed until the next
-  message leaves, so pressing then runs it twice.
+- A reply still being handled is not kept yet. So while the agent is acting
+  (a run, review or replay), the line reads "N processed, N being handled" and
+  `Resume` is disabled: pressing would run those replies twice.
+- The harness's own "Resume?" question may still be open when `Resume` is
+  pressed. A Yes given after the replies were acted on does nothing.
 
 The composer stays at the bottom edge and the log takes the remaining height;
 the actions above the input scroll past 45% of the window.

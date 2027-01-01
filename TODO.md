@@ -106,8 +106,8 @@ The letter of a task you add: use the one that fits; a new kind of work gets a n
   - [ ] **Y40.3** web: audio upload and a page-wide drop zone
   - [ ] **Y40.4** `replace_declaration` for other languages than JavaScript
 
-- [ ] **W9** (in progress) agent switch on the chat view: the TUI's `/agent`, `/brief`, `/handoff` and `/review`
-  forms and a Resume button (`doc/27_OVERLAY.md` "Agent switch"). Not yet run against a live chat.
+- [ ] **W9** agent switch on the chat view: the TUI's `/agent`, `/brief`, `/handoff` and `/review` forms and a
+  Resume button (`doc/27_OVERLAY.md` "Agent switch"). Run with a stand-in bridge; left: one run on a real chat site.
 - [ ] **W8** link of a web chat and a session (`doc/27_OVERLAY.md` "Link dialog"): the dialog is removed, auto-connect
   stays. Left: the chat's system prompt, `chat=new`/title agents.
   Then more modes, not designed (doc/27 "More modes"): the chat runs tool

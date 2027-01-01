@@ -10,7 +10,7 @@ import { parseReply } from '../lib/planner/protocol.js';
 import { isPublic } from '../web/auth.js';
 
 const { makeRelay, makeBridge, framingRefused } = globalThis.phalanxOverlay;
-const { siteOf, actionLine, linkedSession, promptText, portSocket, onEnter, retarget, connected, commandLines, resumeLine, liveButton, modeLine, syncLine, hashPage } = globalThis.phalanxChatView;
+const { siteOf, actionLine, linkedSession, promptText, portSocket, onEnter, retarget, connected, commandLines, resumeLine, resumeState, liveButton, modeLine, syncLine, hashPage } = globalThis.phalanxChatView;
 let failed = 0;
 function eq(name, got, want) {
   if(JSON.stringify(got) === JSON.stringify(want)) return;
@@ -89,6 +89,11 @@ eq(
     { lit: true, text: 'replies take effect: forced', line: '/agent set agent-1 live=off' },
   ],
 );
+const behind = { processed: 5, unprocessed: 2 },
+  idle = resumeState({ agent: 'agent-1' }, behind),
+  acting = resumeState({ agent: 'agent-1', activity: { acting: true } }, behind);
+eq('Resume counts the unprocessed replies', [idle.counts, idle.text, idle.lit, idle.disabled], ['5 processed, 2 unprocessed messages', 'Resume (2)', true, false]);
+eq('no second run of replies being handled', [acting.counts, acting.text, acting.lit, acting.disabled], ['5 processed, 2 being handled', 'Resume', false, true]);
 eq('Resume runs the unprocessed replies, else the last', [resumeLine('agent-1', 3), resumeLine('agent-1', 0), resumeLine('agent-1', undefined)], ['/agent replay agent-1 3', '/agent replay agent-1 1', '/agent replay agent-1 1']);
 eq('the emulated prompt shows a call the harness reads', parseReply(promptText(['emulated'])).kind, 'calls');
 eq('prompts join, unknown ones are left out', [promptText([]), promptText(['emulated', 'clipboard', 'x']).split('xclip').length], ['', 2]);

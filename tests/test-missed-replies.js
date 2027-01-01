@@ -1,5 +1,5 @@
 /* test-missed-replies.js: what is read back from chat-bridge's watch journal */
-import { missedReplies } from '../lib/planner/missed-replies.js';
+import { missedReplies, resumeGuard } from '../lib/planner/missed-replies.js';
 
 const check = (what, ok) => {
   if(!ok) throw new Error(`test-missed-replies: ${what}`);
@@ -40,5 +40,13 @@ check('an expired cursor runs nothing', r.expired && !r.replies.length && r.curs
 p = pages([{ status: 404, body: { error: { message: 'chat_not_found' } } }]);
 r = await missedReplies({ ...where, get: p.get }).catch(e => e.message);
 check('other errors are thrown', r === 'watch: 404 chat_not_found');
+
+const guard = resumeGuard();
+let answer;
+const asked = guard.ask(() => new Promise(done => (answer = done)));
+guard.acted();
+answer(true);
+check('a yes after the replies were acted on is dropped', (await asked) === false);
+check('a yes otherwise holds, a no stays no', (await guard.ask(async () => true)) === true && (await guard.ask(async () => false)) === false);
 
 console.log('test-missed-replies: ok');

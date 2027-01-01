@@ -223,6 +223,27 @@ message.`,
   /* Resume's command: '/agent replay agent-1 2' */
   const resumeLine = (agent, behind) => `/agent replay ${agent} ${behind || 1}`;
 
+  /* the Resume button and the counts line.
+   *
+   *   object  entry  the connected agent's `chats` entry, if any
+   *   object  known  { processed, unprocessed } of the page's chat, or null
+   *
+   *   returns  { counts, text, lit, disabled, title }
+   */
+  function resumeState(entry, known) {
+    const acting = !!entry?.activity?.acting,
+      n = known?.unprocessed ?? 0,
+      open = acting ? 0 : n;
+
+    return {
+      counts: known ? `${known.processed} processed, ${n} ${acting ? "being handled" : "unprocessed messages"}` : "",
+      text: open ? `Resume (${open})` : "Resume",
+      lit: open > 0,
+      disabled: acting,
+      title: acting ? "the agent is acting on this chat's replies" : open ? `act on the ${open} unprocessed replies of this chat` : "act on this chat's last reply again",
+    };
+  }
+
   /* the chat page's address from the fragment the bookmarklet sets, '' if it
    * is none of a known chat */
   function hashPage(hash) {
@@ -336,15 +357,16 @@ message.`,
 
     const paintBehind = () => {
       const known = behind && chatKey(behind.chat) == chatKey(chat) ? behind : null,
-        n = known?.unprocessed ?? 0;
+        r = resumeState(entryOf(), known);
 
       counts.hidden = !known;
-      if(known) counts.textContent = `${known.processed} processed, ${n} unprocessed messages`;
+      counts.textContent = r.counts;
       if(!resume) return;
       resume.hidden = !was.agent;
-      resume.textContent = n ? `Resume (${n})` : "Resume";
-      resume.classList.toggle("on", n > 0);
-      resume.title = n ? `act on the ${n} unprocessed replies of this chat` : "act on this chat's last reply again";
+      resume.textContent = r.text;
+      resume.disabled = r.disabled;
+      resume.classList.toggle("on", r.lit);
+      resume.title = r.title;
     };
     if(resume)
       resume.onclick = () => {
@@ -439,9 +461,13 @@ message.`,
     paint();
     return {
       follow(sessions, shown) {
+        const acted = entryOf()?.activity?.acting;
+
         list = sessions;
         picked = shown;
         fill();
+        /* the counts from during a run are stale once it ended */
+        if(acted && !entryOf()?.activity?.acting) behind = null;
         paint();
       },
       backlog: b => ((behind = b), paintBehind()),
@@ -578,7 +604,7 @@ message.`,
     retarget,
     connected,
     commandLines,
-    resumeLine,
+    resumeLine, resumeState,
     liveButton,
     modeLine,
     syncLine,

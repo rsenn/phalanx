@@ -1,5 +1,15 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* web/chat-view.js (resumeState, setupForm): Resume is off while the
+	agent is acting on the replies, so they are not run twice.  The line
+	then reads "being handled".
+	tests/test-phalanx-overlay.js, doc/27_OVERLAY.md: follow.
+
+	* lib/planner/missed-replies.js (resumeGuard): New.
+	lib/planner/run.js (catchUp): a Yes to "Resume?" given after the
+	replies were already acted on does nothing; it ran them a second time.
+	tests/test-missed-replies.js, doc/27_OVERLAY.md, TODO.md: follow.
+
 	* lib/planner/rolling.js (createRolling, lapBody, taskPrompt): New.
 	(reprompt): Leave an earlier handoff out.
 	* lib/planner/run.js (openPlanner): A role=reviewer agent follows the
