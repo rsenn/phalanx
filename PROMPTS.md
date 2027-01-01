@@ -4024,3 +4024,7 @@ Relayed by the chat-bridge session:
 ## 2027-01-01 08:45 - Roman Senn
 
 > code-fence with type (e.g. ```markdown ) in case our detector detects a format, plain-text unfenced...
+
+## 2027-01-01 08:54 - Roman Senn
+
+> when an output is sent due to to= , then it is shown as an event in the main log pane

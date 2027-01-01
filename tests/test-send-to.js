@@ -2,6 +2,7 @@
 import { takeTo, readForm, writeForm, keptLine } from '../lib/form/index.js';
 import { sendResult, reachesMain, targetsOf, takesTo, shows, captured, framed, fenceType } from '../lib/commands/send-to.js';
 import { isTurn, runLineNow } from '../lib/commands/run-line.js';
+import { eventsText } from '../lib/events.js';
 import { isInstant } from '../lib/tui/instant-commands.js';
 
 const check = (ok, what) => {
@@ -81,4 +82,6 @@ console.log = s => {};
 const uptime = await captured(() => runLineNow('/uptime'));
 console.log = real;
 check(/^\S+ up .*pid \d+$/.test(uptime), `a real command is captured, got ${JSON.stringify(uptime)}`);
+const events = eventsText({ filter: 'send', n: 50 }).replace(/\x1b\[[0-9;]*m/g, '');
+check(events.includes('sent to main') && events.includes('sent to b'), `a send is an event, got ${events}`);
 console.log('test-send-to: ok');

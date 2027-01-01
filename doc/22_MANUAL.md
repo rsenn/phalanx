@@ -1530,6 +1530,7 @@ A number given to a command (a size, a count, a limit) takes `k` (1024) or `M`: 
 - a command that only shows something takes `to=` too: `/brief show to=main`, `/diff to=agent-1`,
   `/status to=*`, `/run git log -3 to=@` (also `/files`, `/context`, `/log`, `/ledger`, `/usage`, `/agent list`
   and the like). What it prints is sent as background to acknowledge, not as a goal
+- each send is an event in the log (`➤ send output of /diff to=@ sent to main`, `/events send`), one per target
 - whatever `to=` sends is framed: one line saying it is the output of a harness command, with the whole
   command line, then the output: in a code fence naming its format (`json`, `diff`, `markdown`, a
   language) when one is detected, plain text without a fence

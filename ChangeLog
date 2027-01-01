@@ -1,5 +1,10 @@
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
+	* lib/commands/send-to.js (sendResult), lib/events.js (showAlways),
+	lib/session/state.js: every to= send is a "send" event, shown in the log.
+	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-send-to.js: record
+	and check it.
+
 	* lib/commands/send-to.js (shows, takesTo, captured): New.  A command
 	that only shows something takes to= too; what it prints is sent as
 	background.
