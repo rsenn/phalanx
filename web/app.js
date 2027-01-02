@@ -757,7 +757,17 @@ function paintSend(v) {
 
   const text = !!$("input").value.trim();
 
-  $("input").rows = Math.min(8, $("input").value.split("\n").length);
+  const input = $("input");
+  input.style.height = "auto";
+  const lines = input.value.split("\n").length;
+  const isMultiLine = lines >= 2 || input.scrollHeight > 45;
+  input.style.minHeight = isMultiLine ? "120px" : "";
+  const target = isMultiLine ? Math.max(120, input.scrollHeight) : input.scrollHeight;
+  input.style.height = Math.min(600, target) + "px";
+
+  const bar = $("inputbar");
+  const stacked = input.scrollHeight > 88;
+  bar.classList.toggle("stacked", stacked);
 
   $("send").textContent = busy ? "Queue" : "Send";
   $("send").disabled = !v;
@@ -1085,7 +1095,6 @@ async function history(v, h) {
   const upto = n => {
     while(li < log.length && (log[li].n ?? 0) <= n) {
       const e = log[li++];
-      /* a prompt typed on the TUI: skipped when the history holds it as a user message, else (turn still running) shown */
       if(
         e.note &&
         /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) &&
@@ -1107,38 +1116,47 @@ async function history(v, h) {
     term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
   }
 
-  for(const [k, m] of h.data.entries()) {
-    if(k && k % 25 == 0) {
-      setLoad(v, 40 + (55 * k) / h.data.length); // a frame between chunks, so the bar paints
+  /* Load newest-first: iterate in reverse and prepend each block so newest ends up at top */
+  const frag = document.createDocumentFragment();
+  for(let k = h.data.length - 1; k >= 0; k--) {
+    if((h.data.length - 1 - k) % 25 == 0 && k < h.data.length - 1) {
+      setLoad(v, 40 + (55 * (h.data.length - 1 - k)) / h.data.length);
       await nextFrame();
     }
 
+    const m = h.data[k];
     const text = textOf(m.content);
 
     upto(m.i ?? 0);
-    if(m.role == "system") {
-      mon(v, "tsystem", `<span class="label">system</span>${fold(text, 4)}`);
-      term(v, `[system] ${text}\n`);
-    } else if(m.role == "user") {
-      mon(v, "uprompt", promptHtml(fold(text)));
-      term(v, `> ${text}\n`);
-    } else if(m.role == "assistant") {
-      if(text) {
-        mon(v, "answer", answerHtml(text));
-        term(v, `${text}\n`);
-      }
 
+    let html = "";
+    if(m.role == "system") {
+      html = `<span class="label">system</span>${fold(text, 4)}`;
+    } else if(m.role == "user") {
+      html = promptHtml(fold(text));
+    } else if(m.role == "assistant") {
+      if(text) html = answerHtml(text);
       for(const tc of m.toolCalls ?? []) {
-        mon(v, "tool", `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`);
-        term(v, `* ${tc.name} ${argsText(tc.args, 240)}\n`);
+        html += `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`;
       }
     } else if(m.role == "tool") {
-      monResult(v, "\u2514 ", text);
-      term(v, `  ${text.split("\n").slice(0, 3).join("\n  ")}\n`);
+      html = `\u2514 ${esc(text.split("\n").slice(0, 3).join("\n  "))}`;
+    }
+
+    if(html) {
+      const d = document.createElement("div");
+      d.className = "transcript-entry " + (m.role == "system" ? "tsystem" : m.role == "user" ? "uprompt" : m.role == "assistant" ? "answer" : "tool");
+      d.setAttribute("data-label", d.className.split(" ")[1]);
+      d.innerHTML = html;
+      if(!/\btool\b/.test(d.className)) d.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
+      frag.prepend(d);
     }
   }
+  v.transcript.prepend(frag);
 
+  /* Now add remaining log entries (those after the last message) */
   upto(Infinity);
+
   /* prompts sent from here that the saved history does not hold yet (a turn still running) */
   v.sent = (v.sent ?? []).filter(t => !saved.has(t));
   for(const t of v.sent) mon(v, "uprompt queued", promptHtml(esc(t)));

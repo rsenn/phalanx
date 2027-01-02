@@ -4,6 +4,10 @@
 	never hides behind the input bar or bottom tabs; keyboard resizes layout.
 	* web/style.css: Larger image previews (96x200px thumbnails, 128x280px in
 	history).
+	* web/console.html, web/style.css, web/app.js: Attachment buttons stack above
+	the input bar when it grows taller than 2x button width.
+	* web/app.js: History loads newest-first so the latest messages appear at the
+	top of the transcript.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
