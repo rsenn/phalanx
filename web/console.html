@@ -50,17 +50,21 @@
       <div id="pics" hidden></div>
       <div id="runstate" role="status" hidden></div>
       <div id="actions" hidden></div>
-      <button type="button" id="attach" hidden title="Attach an image (or paste / drop one)">&#128206;</button>
-      <button type="button" id="gallery" title="Pictures: make one, running jobs, gallery">&#127912;</button>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
-      <textarea id="input" rows="1" placeholder="message or command"></textarea>
-      <span id="qbox" hidden>
-        <button type="button" id="qnext" title="Send the next queued prompt now (/queue next)"></button>
-        <button type="button" id="qup" title="Pull the newest queued prompt into the input">&#9650;</button>
-        <button type="button" id="qdown" title="Drop the newest queued prompt">&#9660;</button>
-      </span>
-      <button type="button" id="stop" hidden>Stop</button>
-      <button type="submit" id="send" disabled>Send</button>
+      <div class="input-row">
+        <div id="attachbar">
+          <button type="button" id="attach" hidden title="Attach an image (or paste / drop one)">&#128206;</button>
+          <button type="button" id="gallery" title="Pictures: make one, running jobs, gallery">&#127912;</button>
+        </div>
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <textarea id="input" rows="1" placeholder="message or command"></textarea>
+        <span id="qbox" hidden>
+          <button type="button" id="qnext" title="Send the next queued prompt now (/queue next)"></button>
+          <button type="button" id="qup" title="Pull the newest queued prompt into the input">&#9650;</button>
+          <button type="button" id="qdown" title="Drop the newest queued prompt">&#9660;</button>
+        </span>
+        <button type="button" id="stop" hidden>Stop</button>
+        <button type="submit" id="send" disabled>Send</button>
+      </div>
     </form>
   </main>
 

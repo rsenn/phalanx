@@ -11,6 +11,10 @@
 	* web/style.css: Restored mobile Workspace input bar as single horizontal row
 	with compact buttons (paperclip, palette, textarea flex:1, Stop), status line
 	above, and bottom tabs (Sessions/Workspace/Telemetry) pinned at bottom.
+	* web/style.css, web/console.html: Fixed mobile input bar layout: paperclip
+	and palette now share one compact row side-by-side (not stacked); input row
+	has textarea flex:1 + Stop button (hidden when idle); transcript never clips
+	under status/input/bottom tabs; bottom nav tabs visible and pinned.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 

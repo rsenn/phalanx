@@ -245,7 +245,11 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
   #cmdform { max-height:55vh; }
   .cform input[type=text], .cform .fdrop { font-size:16px; }
   #cmdpop li { padding:10px 12px; }
-  #inputbar { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; padding:6px 8px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
+  /* Inputbar: column layout so status line sits above the input row */
+  #inputbar { display:flex; flex-direction:column; gap:4px; padding:6px 8px 8px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
+  #inputbar #runstate { flex:0 0 auto; min-height:24px; padding:2px 8px; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #inputbar #runstate[hidden] { display:none; }
+  #inputbar .input-row { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; }
   #attachbar { display:flex; gap:4px; align-items:center; flex:0 0 auto; }
   #attachbar > button { flex:0 0 auto; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:1; background:none; border:0; border-radius:6px; }
   #attachbar > button:hover { background:#222; }
@@ -254,8 +258,6 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
     field-sizing:content; min-height:44px; max-height:120px; overflow-y:auto; }
   #inputbar #stop { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--red); background:transparent; border:2px solid var(--red); border-radius:6px; }
   #inputbar #send { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--green); background:transparent; border:2px solid var(--green); border-radius:6px; }
-  #inputbar #runstate { order:-1; flex:0 0 100%; min-height:28px; padding:2px 8px; font-size:13px; color:var(--amber); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #inputbar #runstate[hidden] { display:none; }
   /* Transcript flexes to fill remaining space */
   #middle > #transcript, #middle > #term { flex:1 1 auto; min-height:0; overflow-y:auto; }
   #middle > #inputbar { flex:0 0 auto; }
