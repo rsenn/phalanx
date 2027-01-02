@@ -219,7 +219,8 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
   #grid { display:flex; flex-direction:column; height:100dvh; min-height:0; overflow:hidden; }
   #grid > .pane { display:none; width:100%; height:100%; border:0; padding:0; overflow:hidden; }
   #grid > .pane.active { display:flex; flex-direction:column; }
-  #grid > #middle { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; height:auto; padding:12px; }
+  /* #middle: no side padding - transcript has its own; inputbar spans full width */
+  #grid > #middle { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; height:auto; padding:0; }
   
   #diff { overflow-wrap:anywhere; }
   #diff div, .prompt, .reason { white-space:pre-wrap; overflow-wrap:anywhere; }
@@ -249,15 +250,17 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
   #inputbar { display:flex; flex-direction:column; gap:4px; padding:6px 8px 8px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
   #inputbar #runstate { flex:0 0 auto; min-height:24px; padding:2px 8px; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #inputbar #runstate[hidden] { display:none; }
-  #inputbar .input-row { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; }
-  #attachbar { display:flex; gap:4px; align-items:center; flex:0 0 auto; }
-  #attachbar > button { flex:0 0 auto; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:1; background:none; border:0; border-radius:6px; }
+  #inputbar .input-row { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+  #attachbar { display:flex; gap:2px; align-items:center; flex:0 0 auto; }
+  #attachbar > button { flex:0 0 auto; width:40px; height:40px; padding:0; display:flex; align-items:center; justify-content:center; font-size:17px; line-height:1; background:none; border:0; border-radius:6px; }
   #attachbar > button:hover { background:#222; }
   #input { flex:1 1 auto; min-width:0; resize:none; font:inherit; font-size:16px; padding:8px 10px;
     background:#111; color:var(--fg); border:1px solid var(--line); border-radius:6px;
     field-sizing:content; min-height:44px; max-height:120px; overflow-y:auto; }
-  #inputbar #stop { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--red); background:transparent; border:2px solid var(--red); border-radius:6px; }
-  #inputbar #send { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--green); background:transparent; border:2px solid var(--green); border-radius:6px; }
+  #inputbar #stop { flex:0 0 auto; width:auto; min-width:52px; height:44px; padding:0 8px; font-size:13px; font-weight:600; color:var(--red); background:transparent; border:2px solid var(--red); border-radius:6px; }
+  #inputbar #send { flex:0 0 auto; width:auto; min-width:52px; height:44px; padding:0 8px; font-size:13px; font-weight:600; color:var(--green); background:transparent; border:2px solid var(--green); border-radius:6px; }
+  #inputbar #qbox { flex:0 0 auto; }
+  #inputbar #qbox button { height:44px; min-width:40px; padding:0 6px; font-size:13px; }
   /* Transcript flexes to fill remaining space */
   #middle > #transcript, #middle > #term { flex:1 1 auto; min-height:0; overflow-y:auto; }
   #middle > #inputbar { flex:0 0 auto; }

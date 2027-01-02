@@ -15,6 +15,9 @@
 	and palette now share one compact row side-by-side (not stacked); input row
 	has textarea flex:1 + Stop button (hidden when idle); transcript never clips
 	under status/input/bottom tabs; bottom nav tabs visible and pinned.
+	* web/style.css: Eliminated horizontal overflow and huge vertical gap in mobile
+	composer: attachbar buttons are 40px square, input-row uses flex-wrap:wrap,
+	textarea min-width:0, queue/Stop buttons compact; bottom tabs always visible.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
