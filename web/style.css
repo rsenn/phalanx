@@ -132,6 +132,11 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 /* tab nav exists only on mobile */
 #tabs { display:none; }
 #inputbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; position:relative; }
+#attachbar { display:flex; gap:8px; align-items:center; }
+#inputbar.stacked #attachbar { flex-direction:column; align-items:flex-start; width:100%; }
+#inputbar.stacked #attachbar > button { width:100%; justify-content:flex-start; padding-left:12px; padding-right:12px; }
+#inputbar #runstate { order:-1; flex:0 0 100%; min-height:24px; padding:2px 8px; font-size:12px; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#inputbar #runstate[hidden] { display:none; }
 /* slash command popup: opens upward from the input */
 #cmdpop { position:absolute; left:0; right:0; bottom:100%; margin-bottom:6px; z-index:40; max-height:45vh; display:flex; flex-direction:column; background:#14141a; border:1px solid var(--line); border-radius:6px; box-shadow:0 -6px 18px rgba(0,0,0,.6); font-size:13px; }
 #cmdpop[hidden] { display:none; }
@@ -240,10 +245,17 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
   #cmdform { max-height:55vh; }
   .cform input[type=text], .cform .fdrop { font-size:16px; }
   #cmdpop li { padding:10px 12px; }
-  #inputbar { display:flex; gap:8px; padding:8px 12px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
-  #input { flex:1; min-width:0; resize:vertical; max-height:35vh; font:inherit; font-size:16px; padding:8px;
-    background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px;
-    field-sizing:content; min-height:38px; overflow-y:auto; }
+  #inputbar { display:flex; flex-wrap:nowrap; gap:6px; align-items:center; padding:6px 8px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
+  #attachbar { display:flex; gap:4px; align-items:center; flex:0 0 auto; }
+  #attachbar > button { flex:0 0 auto; width:44px; height:44px; padding:0; display:flex; align-items:center; justify-content:center; font-size:18px; line-height:1; background:none; border:0; border-radius:6px; }
+  #attachbar > button:hover { background:#222; }
+  #input { flex:1 1 auto; min-width:0; resize:none; font:inherit; font-size:16px; padding:8px 10px;
+    background:#111; color:var(--fg); border:1px solid var(--line); border-radius:6px;
+    field-sizing:content; min-height:44px; max-height:120px; overflow-y:auto; }
+  #inputbar #stop { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--red); background:transparent; border:2px solid var(--red); border-radius:6px; }
+  #inputbar #send { flex:0 0 auto; width:auto; min-width:60px; height:44px; padding:0 12px; font-size:14px; font-weight:600; color:var(--green); background:transparent; border:2px solid var(--green); border-radius:6px; }
+  #inputbar #runstate { order:-1; flex:0 0 100%; min-height:28px; padding:2px 8px; font-size:13px; color:var(--amber); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #inputbar #runstate[hidden] { display:none; }
   /* Transcript flexes to fill remaining space */
   #middle > #transcript, #middle > #term { flex:1 1 auto; min-height:0; overflow-y:auto; }
   #middle > #inputbar { flex:0 0 auto; }

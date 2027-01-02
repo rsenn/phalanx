@@ -8,6 +8,9 @@
 	the input bar when it grows taller than 2x button width.
 	* web/app.js: History loads newest-first so the latest messages appear at the
 	top of the transcript.
+	* web/style.css: Restored mobile Workspace input bar as single horizontal row
+	with compact buttons (paperclip, palette, textarea flex:1, Stop), status line
+	above, and bottom tabs (Sessions/Workspace/Telemetry) pinned at bottom.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
