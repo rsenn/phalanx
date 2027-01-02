@@ -128,20 +128,45 @@ export function fitFrame(h) {
  * the saved conversation (system messages and full prompts included, `i` = its index), the TUI log lines (`n` = the
  * message count when printed: it belongs before message n) and the saved verbose setting of a session, or null
  */
-export function loadHistory(info) {
+export function loadHistory(info, { limit = 50, before } = {}) {
   const d = historyDir(info);
   const conv = d && readJson(`${d}/session.json`);
 
   if(!conv?.messages) return null;
 
   const all = conv.messages.map(({ role, content, name, toolCalls }, i) => ({ i, role, content, name, toolCalls }));
-  const data = all.slice(-HISTORY_KEEP);
-  const from = data[0]?.i ?? 0;
+  
+  let data;
+  let from;
+  
+  if (before !== undefined) {
+    // Load messages before the given index (exclusive)
+    const idx = all.findIndex(m => m.i === before);
+    if (idx === -1) {
+      // before index not found, return empty
+      data = [];
+      from = before;
+    } else {
+      // Get messages before the index
+      const endIdx = idx;
+      const startIdx = Math.max(0, endIdx - limit);
+      data = all.slice(startIdx, endIdx);
+      from = data[0]?.i ?? 0;
+    }
+  } else {
+    // Load newest messages (last N)
+    data = all.slice(-limit);
+    from = data[0]?.i ?? 0;
+  }
+
+  const hasMore = before !== undefined ? (data[0]?.i ?? before) > 0 : all.length > data.length;
 
   return fitFrame({
     total: all.length,
     data,
-    log: loadLog(d).filter(e => (e.n ?? 0) >= from),
+    log: loadLog(d).filter(e => (e.n ?? 0) >= from && (e.n ?? 0) < (data[data.length - 1]?.i ?? Infinity)),
     verbose: readJson(`${d}/state.json`)?.settings?.verbose ?? null,
+    hasMore,
+    from,
   });
 }

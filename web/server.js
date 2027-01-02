@@ -351,7 +351,7 @@ async function attach(ws, id) {
 
   tell(ws, id, { type: "load", pct: 15 }); // the page locks the input until 100 (doc/17_ARCHITECTURE.md, "Web UI load bar")
 
-  const past = loadHistory(info);
+  const past = loadHistory(info, { limit: 50 });
 
   if(past) tell(ws, id, { type: "history", ...past }); // before the live events: the socket opens after this
 
@@ -785,6 +785,13 @@ const server = Bun.serve({
       else if(msg.type == "ask_reply") askReply(ws, id, msg);
       else if(msg.type == "get_models") ws.data.socks.get(id)?.write('{"type":"get_models"}\n');
       else if(msg.type == "ping") ws.data.socks.get(id)?.write(`${JSON.stringify({ type: "ping", payload: msg.payload })}\n`);
+      else if(msg.type == "history_more") {
+        const info = scanSessions().find(s => s.id == id);
+        if(info) {
+          const past = loadHistory(info, { limit: msg.limit ?? 50, before: msg.before });
+          if(past) tell(ws, id, { type: "history", ...past });
+        }
+      }
       else if(msg.type == "list") {
         send(ws, { type: "sessions_list", data: publicList(scanSessions()) });
         send(ws, { type: "bridge_status", data: await bridgeTargets() });

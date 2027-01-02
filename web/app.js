@@ -143,6 +143,7 @@ function view(id) {
       quota: null,
       load: null,
       q: Promise.resolve(),
+      history: { cursor: null, hasMore: true, loading: false, firstLoad: true },
     };
     views.set(id, v);
   }
@@ -252,6 +253,19 @@ $("transcript").addEventListener("scroll", () => {
   const c = $("transcript");
   if(c.scrollHeight - c.scrollTop - c.clientHeight > 24) c.dataset.away = "1";
   else delete c.dataset.away;
+
+  /* Lazy-load older messages when scrolling near the bottom (older end) */
+  const v = views.get(shown);
+  if(v && v.history.hasMore && !v.history.loading && c.scrollTop + c.clientHeight >= c.scrollHeight - c.clientHeight * 1.5) {
+    v.history.loading = true;
+    const before = v.history.cursor;
+    if(before != null && before > 0) {
+      sendMsg({ type: "history_more", session_id: shown, limit: 50, before });
+    } else {
+      v.history.loading = false;
+      v.history.hasMore = false;
+    }
+  }
 });
 
 /* while the log scrolls (a swipe, a fling) the panes inside it ignore touches, so a pane passing under the finger does not
@@ -1088,55 +1102,16 @@ const answerHtml = text => `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u26
 /* the same blocks the live events make: system message, user line, answer, tool call, tool result, and between them
    the panels and notes of the TUI log (transcript.jsonl: reasoning, /brief steps, reports) at the place they were printed */
 async function history(v, h) {
+  const isFirstLoad = h.firstLoad ?? v.history.firstLoad;
   const log = [...(h.log ?? [])].sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.at ?? 0) - (b.at ?? 0));
   const saved = new Set(h.data.filter(m => m.role == "user").map(m => textOf(m.content).trim()));
 
-  if(h.total > h.data.length) {
-    mon(v, "idle", `\u2026 ${h.total - h.data.length} earlier messages not shown`);
-    term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
-  }
-
-  /* Load newest-first: build all message elements in reverse, then prepend once */
-  const frag = document.createDocumentFragment();
-  for(let k = h.data.length - 1; k >= 0; k--) {
-    if((h.data.length - 1 - k) % 25 == 0 && k < h.data.length - 1) {
-      setLoad(v, 40 + (55 * (h.data.length - 1 - k)) / h.data.length);
-      await nextFrame();
-    }
-
-    const m = h.data[k];
-    const text = textOf(m.content);
-
-    let html = "";
-    if(m.role == "system") {
-      html = `<span class="label">system</span>${fold(text, 4)}`;
-    } else if(m.role == "user") {
-      html = promptHtml(fold(text));
-    } else if(m.role == "assistant") {
-      if(text) html = answerHtml(text);
-      for(const tc of m.toolCalls ?? []) {
-        html += `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`;
-      }
-    } else if(m.role == "tool") {
-      html = `\u2514 ${esc(text.split("\n").slice(0, 3).join("\n  "))}`;
-    }
-
-    if(html) {
-      const d = document.createElement("div");
-      d.className = "transcript-entry " + (m.role == "system" ? "tsystem" : m.role == "user" ? "uprompt" : m.role == "assistant" ? "answer" : "tool");
-      d.setAttribute("data-label", d.className.split(" ")[1]);
-      d.innerHTML = html;
-      if(!/\btool\b/.test(d.className)) d.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
-      frag.prepend(d);
-    }
-  }
-  v.transcript.prepend(frag);
-
-  /* Now process all log entries in forward order (interleaved by message index) */
+  /* Process log entries for this page only */
+  const pageLog = log.filter(e => (e.n ?? 0) >= (h.from ?? 0) && (e.n ?? 0) < (h.data[h.data.length - 1]?.i ?? Infinity));
   let li = 0;
   const upto = n => {
-    while(li < log.length && (log[li].n ?? 0) <= n) {
-      const e = log[li++];
+    while(li < pageLog.length && (pageLog[li].n ?? 0) <= n) {
+      const e = pageLog[li++];
       if(
         e.note &&
         /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) &&
@@ -1153,16 +1128,113 @@ async function history(v, h) {
     }
   };
 
-  for(const m of h.data) {
-    upto(m.i ?? 0);
-  }
-  upto(Infinity);
+  if(isFirstLoad) {
+    if(h.total > h.data.length) {
+      mon(v, "idle", `\u2026 ${h.total - h.data.length} earlier messages not shown`);
+      term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
+    }
 
-  /* prompts sent from here that the saved history does not hold yet (a turn still running) */
-  v.sent = (v.sent ?? []).filter(t => !saved.has(t));
-  for(const t of v.sent) mon(v, "uprompt queued", promptHtml(esc(t)));
-  mon(v, "idle", "\u2014 saved history above, live below");
-  term(v, "--- live ---\n");
+    /* Build message elements in reverse (newest first) so oldest ends up at bottom */
+    const frag = document.createDocumentFragment();
+    for(let k = h.data.length - 1; k >= 0; k--) {
+      const m = h.data[k];
+      const text = textOf(m.content);
+
+      let html = "";
+      if(m.role == "system") {
+        html = `<span class="label">system</span>${fold(text, 4)}`;
+      } else if(m.role == "user") {
+        html = promptHtml(fold(text));
+      } else if(m.role == "assistant") {
+        if(text) html = answerHtml(text);
+        for(const tc of m.toolCalls ?? []) {
+          html += `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`;
+        }
+      } else if(m.role == "tool") {
+        html = `\u2514 ${esc(text.split("\n").slice(0, 3).join("\n  "))}`;
+      }
+
+      if(html) {
+        const d = document.createElement("div");
+        d.className = "transcript-entry " + (m.role == "system" ? "tsystem" : m.role == "user" ? "uprompt" : m.role == "assistant" ? "answer" : "tool");
+        d.setAttribute("data-label", d.className.split(" ")[1]);
+        d.innerHTML = html;
+        if(!/\btool\b/.test(d.className)) d.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
+        frag.prepend(d);
+      }
+    }
+    v.transcript.prepend(frag);
+
+    /* Interleave log entries for this page */
+    for(const m of h.data) {
+      upto(m.i ?? 0);
+    }
+    upto(Infinity);
+
+    /* prompts sent from here that the saved history does not hold yet (a turn still running) */
+    v.sent = (v.sent ?? []).filter(t => !saved.has(t));
+    for(const t of v.sent) mon(v, "uprompt queued", promptHtml(esc(t)));
+    mon(v, "idle", "\u2014 saved history above, live below");
+    term(v, "--- live ---\n");
+  } else {
+    /* Pagination: prepend older messages above existing content */
+    if(h.total > h.data.length && h.data.length < (h.limit ?? 50)) {
+      mon(v, "idle", `\u2026 ${h.total - h.data.length} earlier messages not shown`);
+      term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
+    }
+
+    /* Scroll anchoring: record before prepending older content */
+    const c = $("transcript");
+    const oldScrollHeight = c.scrollHeight;
+    const oldScrollTop = c.scrollTop;
+
+    const frag = document.createDocumentFragment();
+    /* Render oldest-first within this page so they prepend correctly */
+    for(const m of h.data) {
+      const text = textOf(m.content);
+
+      let html = "";
+      if(m.role == "system") {
+        html = `<span class="label">system</span>${fold(text, 4)}`;
+      } else if(m.role == "user") {
+        html = promptHtml(fold(text));
+      } else if(m.role == "assistant") {
+        if(text) html = answerHtml(text);
+        for(const tc of m.toolCalls ?? []) {
+          html += `<span class="dot">\u25cf</span> <span class="tname">${esc(tc.name)}</span> <span class="targs">${esc(argsText(tc.args, 240))}</span>`;
+        }
+      } else if(m.role == "tool") {
+        html = `\u2514 ${esc(text.split("\n").slice(0, 3).join("\n  "))}`;
+      }
+
+      if(html) {
+        const d = document.createElement("div");
+        d.className = "transcript-entry " + (m.role == "system" ? "tsystem" : m.role == "user" ? "uprompt" : m.role == "assistant" ? "answer" : "tool");
+        d.setAttribute("data-label", d.className.split(" ")[1]);
+        d.innerHTML = html;
+        if(!/\btool\b/.test(d.className)) d.insertAdjacentHTML("beforeend", '<button class="cp" title="copy this block">\u29c9</button>');
+        frag.appendChild(d);
+      }
+    }
+    v.transcript.prepend(frag);
+
+    /* Restore visual position after prepending (older content goes above) */
+    if(isShown(v)) {
+      c.scrollTop = oldScrollTop + (c.scrollHeight - oldScrollHeight);
+    }
+
+    /* Interleave log entries for this page in forward order */
+    for(const m of h.data) {
+      upto(m.i ?? 0);
+    }
+    upto(Infinity);
+  }
+
+  /* Update pagination state */
+  v.history.cursor = h.from;
+  v.history.hasMore = h.hasMore;
+  v.history.firstLoad = false;
+  v.history.loading = false;
 }
 
 /* ---- verbose: this page's own switch; the TUI's /verbose does not move it, and verbose-only panels are always sent ---- */

@@ -18,6 +18,12 @@
 	* web/style.css: Eliminated horizontal overflow and huge vertical gap in mobile
 	composer: attachbar buttons are 40px square, input-row uses flex-wrap:wrap,
 	textarea min-width:0, queue/Stop buttons compact; bottom tabs always visible.
+	* web/app.js: Fix history loading performance - remove redundant upto() calls in reverse loop
+	* web/history.js, web/server.js, web/app.js: Paginated session history with lazy
+	loading on scroll. Initial load fetches only the newest 50 messages. When
+	user scrolls to older end, next 50 are fetched and prepended with scroll
+	anchoring. Log entries interleaved per page (fixes upto cursor bug). Connect
+	time reduced from full-history to first slice.
 
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
 
