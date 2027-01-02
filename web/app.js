@@ -1089,34 +1089,14 @@ const answerHtml = text => `<span class="mark"><i>\u224b</i><i>\u2248</i><i>\u26
    the panels and notes of the TUI log (transcript.jsonl: reasoning, /brief steps, reports) at the place they were printed */
 async function history(v, h) {
   const log = [...(h.log ?? [])].sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.at ?? 0) - (b.at ?? 0));
-  let li = 0;
   const saved = new Set(h.data.filter(m => m.role == "user").map(m => textOf(m.content).trim()));
-
-  const upto = n => {
-    while(li < log.length && (log[li].n ?? 0) <= n) {
-      const e = log[li++];
-      if(
-        e.note &&
-        /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) &&
-        saved.has(
-          e.text
-            .replace(/\x1b\[[\d;]*m/g, "")
-            .slice(2)
-            .trim(),
-        )
-      )
-        continue;
-      if(e.note) mon(v, "tnote", noteHtml(e.text));
-      else panelBlock(v, { ...e, id: undefined });
-    }
-  };
 
   if(h.total > h.data.length) {
     mon(v, "idle", `\u2026 ${h.total - h.data.length} earlier messages not shown`);
     term(v, `... ${h.total - h.data.length} earlier messages not shown\n`);
   }
 
-  /* Load newest-first: iterate in reverse and prepend each block so newest ends up at top */
+  /* Load newest-first: build all message elements in reverse, then prepend once */
   const frag = document.createDocumentFragment();
   for(let k = h.data.length - 1; k >= 0; k--) {
     if((h.data.length - 1 - k) % 25 == 0 && k < h.data.length - 1) {
@@ -1126,8 +1106,6 @@ async function history(v, h) {
 
     const m = h.data[k];
     const text = textOf(m.content);
-
-    upto(m.i ?? 0);
 
     let html = "";
     if(m.role == "system") {
@@ -1154,7 +1132,30 @@ async function history(v, h) {
   }
   v.transcript.prepend(frag);
 
-  /* Now add remaining log entries (those after the last message) */
+  /* Now process all log entries in forward order (interleaved by message index) */
+  let li = 0;
+  const upto = n => {
+    while(li < log.length && (log[li].n ?? 0) <= n) {
+      const e = log[li++];
+      if(
+        e.note &&
+        /^\x1b\[38;2;45;212;191m\u276f/.test(e.text) &&
+        saved.has(
+          e.text
+            .replace(/\x1b\[[\d;]*m/g, "")
+            .slice(2)
+            .trim(),
+        )
+      )
+        continue;
+      if(e.note) mon(v, "tnote", noteHtml(e.text));
+      else panelBlock(v, { ...e, id: undefined });
+    }
+  };
+
+  for(const m of h.data) {
+    upto(m.i ?? 0);
+  }
   upto(Infinity);
 
   /* prompts sent from here that the saved history does not hold yet (a turn still running) */
