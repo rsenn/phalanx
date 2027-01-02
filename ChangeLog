@@ -1,4 +1,18 @@
+2027-01-02  Roman Senn  <roman.l.senn@gmail.com>
+
+	* web/style.css: Mobile Workspace uses 100dvh flex column so the transcript
+	never hides behind the input bar or bottom tabs; keyboard resizes layout.
+	* web/style.css: Larger image previews (96x200px thumbnails, 128x280px in
+	history).
+
 2027-01-01  Roman Senn  <roman.l.senn@gmail.com>
+
+	* lib/planner/control.js: New.  A planner or reviewer takes the main
+	model as its worker: its chat is told once, and SAY: (or PROMPT:),
+	STOP: and COMPACT do what allow= names.
+	* lib/planner/reply-text.js, lib/planner/primed.js (controlledIn),
+	lib/planner/session.js, lib/planner/run.js: read those lines, run
+	them, and report the turn that answers an instruction back.
 
 	* lib/failover/handoff.js (supersededReads): New.
 	(buildKnowledge), lib/look.js (logLine): /handoff local=on skips a read
@@ -6,6 +20,17 @@
 	result", the old call dim, so it does not look like a running one.
 	* doc/17_ARCHITECTURE.md, doc/22_MANUAL.md, tests/test-handoff.js,
 	tests/test-log-line.js: follow.
+
+	* lib/planner/condense.js (shortenFile, numberedChunks): New.
+	* lib/planner/session.js (condense), lib/planner/run.js: A planner's
+	condense of a file is written by the handoff model, without tools; the
+	worker does it only when that model cannot.
+	* lib/commands/spec/commands.js, doc/22_MANUAL.md, doc/web-planner-ux.md,
+	lib/INDEX.md, tests/test-planner-session.js: follow.
+
+	* lib/planner/session.js (retryPause), tests/test-planner-session.js:
+	a send refused because the prompt box lost the focus (a reloaded
+	page) is tried again instead of stopping the planner.
 
 	* lib/planner/agent-options.js (BRIDGES), web/chat-view.js,
 	web/backlog.js (HOSTS): bridge:grok is a model of /agent, /planner and

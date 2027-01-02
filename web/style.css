@@ -23,13 +23,15 @@ th { color:var(--mute); font-weight:normal; }
 .add { color:var(--green); } .del { color:var(--red); }
 pre { margin:0; white-space:pre-wrap; word-break:break-all; }
 #term { color:#9a9a9a; line-height:1.5; }
-#middle { position:relative; border:2px solid transparent; }
+#middle { display:flex; flex-direction:column; min-height:0; height:100%; position:relative; border:2px solid transparent; overflow:hidden; }
 #middle.paused { animation:pulse 1.2s ease-in-out infinite; }
 @keyframes pulse {
   0%, 100% { border-color:rgba(210,153,34,.35); box-shadow:0 0 0 rgba(210,153,34,0); }
   50% { border-color:var(--amber); box-shadow:0 0 18px rgba(210,153,34,.55); }
 }
-#modal { margin-top:16px; border:1px solid var(--amber); border-radius:6px; padding:12px; background:#14110a; }
+#modal { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.7); }
+#modal[hidden] { display:none; }
+#modal > div { width:min(600px, 92vw); max-height:80vh; overflow:auto; border:1px solid var(--amber); border-radius:6px; padding:16px; background:#14110a; box-shadow:0 8px 32px rgba(0,0,0,.6); }
 .banner { color:var(--amber); font-weight:600; margin-bottom:10px; }
 #diff { font-family:monospace; margin-bottom:8px; }
 #diff div { padding:2px 6px; }
@@ -129,7 +131,7 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 
 /* tab nav exists only on mobile */
 #tabs { display:none; }
-#inputbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; position:relative; }
+#inputbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; position:relative; }
 /* slash command popup: opens upward from the input */
 #cmdpop { position:absolute; left:0; right:0; bottom:100%; margin-bottom:6px; z-index:40; max-height:45vh; display:flex; flex-direction:column; background:#14141a; border:1px solid var(--line); border-radius:6px; box-shadow:0 -6px 18px rgba(0,0,0,.6); font-size:13px; }
 #cmdpop[hidden] { display:none; }
@@ -146,12 +148,12 @@ button { font:inherit; padding:6px 18px; border-radius:4px; border:1px solid var
 #pics { position:absolute; left:0; right:0; bottom:100%; margin-bottom:6px; display:flex; gap:6px; flex-wrap:wrap; }
 #pics[hidden], #attach[hidden] { display:none; }
 #pics .pic { position:relative; border:1px solid var(--line); border-radius:4px; background:#111; }
-#pics .pic img { display:block; height:56px; max-width:120px; object-fit:cover; border-radius:3px; }
+#pics .pic img { display:block; height:96px; max-width:200px; object-fit:cover; border-radius:3px; }
 #pics .pic.up { opacity:.5; }
 #pics .pic.bad { border-color:var(--red); }
 #pics .pic b { position:absolute; top:-6px; right:-6px; width:16px; height:16px; line-height:15px; text-align:center; border-radius:8px; background:#333; color:#fff; font-size:12px; cursor:pointer; }
 .uprompt .pimgs { display:flex; gap:6px; margin-top:4px; }
-.uprompt .pimgs img { height:64px; max-width:140px; object-fit:cover; border-radius:4px; border:1px solid var(--line); }
+.uprompt .pimgs img { height:128px; max-width:280px; object-fit:cover; border-radius:4px; border:1px solid var(--line); }
 /* command forms (lib/form/web.js): the rows of /brief, /handoff, /agent */
 #cmdform { position:absolute; left:0; bottom:100%; margin-bottom:6px; z-index:40; max-height:50vh; overflow-y:auto; padding:6px 12px; background:var(--fback,#14141a); border:1px solid var(--fline,var(--line)); border-radius:8px; box-shadow:0 -6px 18px rgba(0,0,0,.6); font-size:13px; min-width:420px; max-width:calc(100% - 24px); width:fit-content; }
 .cform .ftitle { color:var(--fline); font-family:monospace; font-weight:bold; padding:2px 0 4px; }
@@ -201,21 +203,19 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
 .cform.setupform .fspin button { min-width:0; min-height:0; font-size:14px; border:0; border-left:1px solid var(--fline,var(--line)); border-radius:0; }
 .cform.setupform .fspin input { padding-right:52px; }
 #inputbar.drop #input { border-color:var(--amber); }
-#input { flex:1; min-width:0; resize:none; font:inherit; font-family:monospace; padding:8px;
-  background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
+#input { flex:1; min-width:0; resize:vertical; font:inherit; font-family:monospace; padding:8px;
+  background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px;
+  field-sizing:content; min-height:38px; max-height:40vh; overflow-y:auto; }
 
 @media (max-width: 768px) {
-  /* clip, not hidden: a hidden box can still be scrolled sideways by script, a text selection or focus; app.js also puts
-     the panes back at 0 */
-  /* no pinch-zoom: a zoomed page pans sideways and pushes the bars out of view */
-  html, body { position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none; touch-action:pan-x pan-y; }
-  /* the grid is pinned to the screen: the document itself never scrolls, only the panes do, so the top bar of the
-     workspace pane (sticky inside it) is always in view */
-  #grid { display:block; position:fixed; inset:0; height:auto; overflow:hidden; }
-  #grid > .pane { display:none; width:100%; height:100%; border:0; padding:12px 12px 64px; overflow-y:auto; overflow-x:hidden; }
-  #grid > .pane.active { display:block; }
-  #grid > #middle { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
-  #modal { margin-top:12px; padding:10px; }
+  /* Use dynamic viewport height (dvh) so layout responds to virtual keyboard.
+     interactive-widget=resizes-content in viewport meta makes visual viewport resize. */
+  html, body { height:100dvh; margin:0; overflow:hidden; touch-action:pan-x pan-y; }
+  #grid { display:flex; flex-direction:column; height:100dvh; min-height:0; overflow:hidden; }
+  #grid > .pane { display:none; width:100%; height:100%; border:0; padding:0; overflow:hidden; }
+  #grid > .pane.active { display:flex; flex-direction:column; }
+  #grid > #middle { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; height:auto; padding:12px; }
+  
   #diff { overflow-wrap:anywhere; }
   #diff div, .prompt, .reason { white-space:pre-wrap; overflow-wrap:anywhere; }
   .buttons button { flex:1; padding:10px 0; }
@@ -230,18 +230,24 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
   .cform .fspin button { min-width:44px; min-height:40px; font-size:16px; }
   #viewtabs button { flex:1; min-height:44px; padding:0 6px; font-size:14px; }
   table { table-layout:fixed; }
-  #tabs { display:flex; position:fixed; left:0; right:0; bottom:0; height:calc(56px + env(safe-area-inset-bottom)); z-index:5;
-    background:var(--bg); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
-  #tabs button { flex:1; border:0; border-radius:0; background:none; color:var(--mute); font-size:12px; }
+  /* Bottom nav tabs as flex child, not fixed - so transcript scrolls above them */
+  #tabs { display:flex; flex:0 0 auto; gap:0; background:var(--bg); border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom); }
+  #tabs button { flex:1; border:0; border-radius:0; background:none; color:var(--mute); font-size:12px;
+    min-height:56px; display:flex; align-items:center; justify-content:center; }
   #tabs button.active { color:#fff; box-shadow:inset 0 2px 0 var(--amber); }
   #cmdpop { max-height:40vh; }
   #cmdform { max-height:55vh; }
   .cform input[type=text], .cform .fdrop { font-size:16px; }
   #cmdpop li { padding:10px 12px; }
-  #inputbar { display:flex; gap:8px; position:fixed; left:0; right:0; bottom:56px; z-index:2;
-    padding:8px 12px; background:var(--bg); border-top:1px solid var(--line); }
-  #input { flex:1; min-width:0; resize:none; max-height:96px; font:inherit; font-size:16px; padding:8px;
-    background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px; }
+  #inputbar { display:flex; gap:8px; padding:8px 12px; background:var(--bg); border-top:1px solid var(--line); flex:0 0 auto; }
+  #input { flex:1; min-width:0; resize:vertical; max-height:35vh; font:inherit; font-size:16px; padding:8px;
+    background:#111; color:var(--fg); border:1px solid var(--line); border-radius:4px;
+    field-sizing:content; min-height:38px; overflow-y:auto; }
+  /* Transcript flexes to fill remaining space */
+  #middle > #transcript, #middle > #term { flex:1 1 auto; min-height:0; overflow-y:auto; }
+  #middle > #inputbar { flex:0 0 auto; }
+  #middle > h2:first-child { flex:0 0 auto; }
 }
 .card { border:1px solid #3fb950; border-radius:6px; padding:8px 8px 4px; position:relative; margin-top:12px !important; background:rgba(63,185,80,.04); }
 .card .label { position:absolute; top:-9px; left:8px; background:var(--bg); padding:0 4px; color:#3fb950; font-size:11px; }
@@ -273,6 +279,10 @@ html[data-view="chat"] #inputbar > #input { field-sizing:content; flex:1 1 0; wi
 
 /* unified chronological transcript */
 .transcript-flow { display:flex; flex-direction:column; gap:8px; padding:8px 12px; overflow-y:auto; min-height:0; flex:1; }
+#middle > #transcript { flex:1 1 auto; min-height:0; overflow-y:auto; }
+#middle > #term { flex:1 1 auto; min-height:0; overflow-y:auto; }
+#middle > #inputbar { flex:0 0 auto; }
+#middle > h2:first-child { flex:0 0 auto; }
 .transcript-entry { animation:fadeIn 0.15s ease-out; }
 @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
 
